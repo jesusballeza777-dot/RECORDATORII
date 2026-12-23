@@ -191,5 +191,10 @@ export const elegirArchivoEnDialogo = (p: Programa, archivo: string | null): Pro
 /** Espera a que el programa termine por su cuenta (tras restaurar se cierra para reiniciar). */
 export function esperarSalida(p: Programa): Promise<void> {
   const proceso = p.app.process();
-  return new Promise((listo) => { if (proceso.exitCode !== null) listo(); else proceso.once('exit', () => listo()); });
+  return new Promise((listo, falla) => {
+    if (proceso.exitCode !== null) { listo(); return; }
+    // Si no se cierra, que la prueba lo diga pronto y claro en vez de quedarse esperando hasta su limite.
+    const limite = setTimeout(() => falla(new Error('El programa no se cerro por su cuenta en 30 segundos.')), 30_000);
+    proceso.once('exit', () => { clearTimeout(limite); listo(); });
+  });
 }

@@ -109,8 +109,10 @@ test('F01 recorrido completo: capturar, aviso con la ventana cerrada, reiniciar,
     await v.locator('[data-prueba="resp-frase-1"]').fill(FRASE);
     await v.locator('[data-prueba="resp-frase-2"]').fill(FRASE);
     await v.locator('[data-prueba="resp-frase-guardar"]').click();
-    await expect.poll(() => readdirSync(carpeta).length).toBe(1);                // el primer respaldo sale solo
-    const archivo = join(carpeta, readdirSync(carpeta)[0]!);
+    // El primer respaldo sale solo. Mientras se escribe se llama «.parcial»: se espera al archivo ya terminado.
+    const terminados = (): string[] => readdirSync(carpeta).filter((n) => n.endsWith('.axbk'));
+    await expect.poll(terminados).toHaveLength(1);
+    const archivo = join(carpeta, terminados()[0]!);
     const alRespaldar = await consultar<DetalleFicha>(p, 'ficha', { fichaId: cerradas[0]!.id });
 
     c = await abrirCaptura(p);
