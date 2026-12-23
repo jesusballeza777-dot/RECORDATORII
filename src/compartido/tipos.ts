@@ -32,7 +32,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada', 'registrarMedicion', 'fijarMeta', 'guardarVista', 'quitarVista',
   'marcarRequisito', 'empezarPiloto', 'anotarJornada',
   // F04 · Plan, proyectos, decisiones y resumen semanal
-  'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo'] as const;
+  'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo', 'guardarHitos', 'aceptarHito', 'reabrirHito'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -672,7 +672,12 @@ export interface ObjetivoResumen {
   avancePb: number | null; faltaParaLaMeta: number | null; situacion: SituacionDeObjetivo;
   corte: string; diasAlCorte: number; anio: number | null;
   archivadoEn: string | null; creadoEn: string;
+  /** Sus hitos, en resumen. En un objetivo «por hitos» ese avance es su valor de hoy; en los demas es solo un apoyo. */
+  hitos: ResumenDeHitos;
 }
+export interface ResumenDeHitos { total: number; aceptados: number; avancePb: number | null }
+/** Un paso del objetivo. pesoPb: su parte del 100 %. atrasado: su fecha ya paso y no esta aceptado. */
+export interface HitoDeObjetivo { id: string; nombre: string; fecha: string | null; pesoPb: number; aceptadoEn: string | null; aceptadoNota: string | null; atrasado: boolean }
 export interface LecturaDeObjetivo { numero: number; fecha: string; valor: number; nota: string | null; registradaEn: string; vigente: boolean }
 /** Un mes de «Credito» visto desde su objetivo: la medicion original, sin volver a capturarla. */
 export interface MesDeObjetivo { mes: string; version: number; totalCentavos: number; creditoCentavos: number; acumuladoPb: number | null }
@@ -682,6 +687,8 @@ export interface ObjetivoDetalle extends Momento {
   lecturas: LecturaDeObjetivo[];
   /** Solo en el de credito. */
   meses: MesDeObjetivo[];
+  /** En su orden. */
+  hitos: HitoDeObjetivo[];
   historial: EventoHistorial[];
 }
 export interface Plan extends Momento {
@@ -692,4 +699,5 @@ export interface Plan extends Momento {
 }
 export interface ResultadoObjetivo { objetivoId: string; version: number; cambio: boolean }
 /** corrige: ese dia ya tenia un valor y este lo sustituye (el anterior queda en la lista). */
+export interface ResultadoHitos { objetivoId: string; version: number; cambio: boolean; avancePb: number | null }
 export interface ResultadoLectura { objetivoId: string; numero: number; nueva: boolean; corrige: boolean }

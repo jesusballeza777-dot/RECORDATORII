@@ -748,3 +748,27 @@ Tiempo: 9 minutos. Usa datos ficticios. Es la primera pantalla de la fase F04: e
 | 17 | «Bitácora» › «Plan» | Renglones «Creaste el objetivo…», «Cambiaste el objetivo…», «Archivaste…», «Regresaste…» y «…: 4 al (día)» | |
 
 Lo que esta historia todavía no hace (llega con las siguientes): hitos con peso (H04.3), proyectos con sus fichas (H04.4), decisiones (H04.5) y el resumen semanal (H04.6). Un objetivo «Avanza por hitos» se puede crear, pero se queda en «Sin datos» hasta H04.3.
+
+## H04.3 Hitos con peso
+
+Tiempo: 8 minutos. Usa datos ficticios. Los hitos son los pasos de un objetivo; cada uno pesa una parte del 100 %.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Alt + O › «+ Nuevo objetivo». Nombre «Contrato marco de prueba», qué se mide «Pasos cumplidos», elige «Avanza por hitos» y guarda | No pide unidad, partida ni meta. Aparece la tarjeta con «Sin datos» | |
+| 2 | Abre el objetivo | «Hoy» dice «Define sus hitos para ver el avance.» y abajo, en «Hitos», «Todavía no hay hitos.» | |
+| 3 | Pulsa «Definir hitos» › «Usar el ejemplo de cuatro pasos» | Cuatro renglones: Diagnóstico 20, Negociación 30, Firma 30, Implementación 20. A la derecha, en verde: «Suman 100 %. Listo para guardar.» | |
+| 4 | Cambia el último peso a 10 | En ámbar: «Suman 90.0% · faltan 10.0%» | |
+| 5 | Pulsa «Guardar hitos» | En rojo: «Los pesos de los hitos deben sumar 100 %.» No se guardó nada | |
+| 6 | Pulsa «Repartir parejo» | Los cuatro pesos quedan en 25 y vuelve el texto verde | |
+| 7 | Regresa los pesos a 20, 30, 30 y 20, ponle fecha al primero y pulsa «Guardar hitos» | «Hitos guardados.» «0 de 4 aceptados · 0.0%», una barra de cuatro tramos y la lista con el peso de cada uno | |
+| 8 | En «Diagnóstico» pulsa «Aceptar», escribe con qué se da por cumplido y «Confirmar» | ««Diagnóstico» aceptado. El avance por hitos va en 20.0%.» El primer tramo se pone verde y «Hoy» dice **20.0%** | |
+| 9 | Pulsa «Cambiar hitos» | El renglón de «Diagnóstico» dice «aceptado» y no tiene «Quitar»; los otros sí. Pulsa «Cancelar» | |
+| 10 | «Volver a los objetivos» | La tarjeta dice «20.0% meta 100.0%» y «Hitos: 1 de 4» | |
+| 11 | Abre el objetivo, pulsa «Quitar aceptación» en «Diagnóstico» y «Confirmar» sin escribir nada | En rojo: «Escribe el motivo.» | |
+| 12 | Escribe un motivo y «Confirmar» | «Se quitó la aceptación de «Diagnóstico». El avance por hitos va en 0.0%.» | |
+| 13 | Mira «Historial» | «Definiste los hitos de…», «Aceptaste el hito «Diagnóstico»…» con «Avance por hitos: 0.0% → 20.0%», y «Quitaste la aceptación…» con su motivo | |
+| 14 | Abre el objetivo de crédito (o uno que se anota a mano), define ahí dos hitos de 50 y acepta uno | Su número de «Hoy» **no cambia**; en «Hitos» dice «1 de 2 aceptados · 50.0%» | |
+| 15 | Cierra AXIOM por completo y ábrelo otra vez. Alt + O | Todo sigue igual | |
+
+Si un hito tiene fecha, ya pasó y no está aceptado, dice «Atrasado» en rojo y su tramo de la barra se marca en rojo.

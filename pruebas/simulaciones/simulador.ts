@@ -17,6 +17,7 @@ import { enSilencio } from '../../src/dominio/avisos';
 import { aMinutosDelDia } from '../../src/dominio/calculos';
 import { minutosUtiles } from '../../src/dominio/configuracion';
 import { hoyLocal, sumarDias } from '../../src/dominio/fechas';
+import { repartirParejo } from '../../src/dominio/plan';
 import { instanteDeRevision } from '../../src/dominio/prontoPago';
 import { nombreNormalizado } from '../../src/dominio/texto';
 import { textoDeError, textos } from '../../src/interfaz/textos';
@@ -88,6 +89,7 @@ export interface Resumen {
   cierres: number; decisionesDeCierre: number; cierresRechazados: number;
   mediciones: number; correcciones: number; metasFijadas: number;
   objetivosCreados: number; objetivosCambiados: number; objetivosArchivados: number; objetivosRegresados: number; lecturasAnotadas: number; lecturasCorregidas: number;
+  hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
@@ -151,6 +153,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   const objetivosVistos = new Map<string, string>();            // objetivo → lo que nunca cambia de él
   const lecturasVistas = new Map<string, string>();             // objetivo#numero → lo anotado, que no cambia
   let objetivosCreados = 0, objetivosCambiados = 0, objetivosArchivados = 0, objetivosRegresados = 0, lecturasAnotadas = 0, lecturasCorregidas = 0;
+  let hitosVistos = 0, hitosGuardados = 0, hitosAceptados = 0, hitosReabiertos = 0;
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
   let pilotoAntes = { terminadas: '', omitidos: 0 };
@@ -468,6 +471,20 @@ export function simular(semilla: number, pasos: number): Resumen {
           if (o.actual !== suyo.resumen.avancePb || o.meta !== suyo.meta.objetivoPb || o.actualDe !== suyo.resumen.ultimoMes) falla(paso, `el objetivo «${o.nombre}» muestra ${String(o.actual)} de ${String(o.meta)} y «Crédito» dice ${String(suyo.resumen.avancePb)} de ${suyo.meta.objetivoPb}`);
         }
         if (o.fuente === 'hitos' && (o.base !== 0 || o.meta !== 10_000 || o.unidad !== 'porcentaje')) falla(paso, `el objetivo por hitos «${o.nombre}» no va de 0 a 100 %`);
+      }
+      // Hitos (H04.3): los pesos vigentes de un objetivo suman 100 % o no hay ninguno; un hito no desaparece; los aceptados son
+      // exactamente los que dice el historial; la pantalla cuenta lo mismo que la base y el objetivo «por hitos» vale su avance.
+      if (cuenta('SELECT COUNT(*) FROM (SELECT objetivo_id FROM hito WHERE quitado_en IS NULL GROUP BY objetivo_id HAVING SUM(peso_pb) <> 10000)') > 0) falla(paso, 'los pesos de los hitos de un objetivo no suman 100 %');
+      const hitosEnBase = cuenta('SELECT COUNT(*) FROM hito');
+      if (hitosEnBase < hitosVistos) falla(paso, 'desapareció un hito');
+      hitosVistos = hitosEnBase;
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'hito' AND json_extract(despues, '$.accion') = 'aceptado'") - cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'hito' AND json_extract(despues, '$.accion') = 'reabierto'")
+        !== cuenta('SELECT COUNT(*) FROM hito WHERE aceptado_en IS NOT NULL')) falla(paso, 'los hitos aceptados no coinciden con lo que dice el historial');
+      for (const o of enPantalla) {
+        const suyos = db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(aceptado_en IS NOT NULL), 0) AS aceptados, COALESCE(SUM(CASE WHEN aceptado_en IS NOT NULL THEN peso_pb ELSE 0 END), 0) AS avance FROM hito WHERE objetivo_id = ? AND quitado_en IS NULL')
+          .get(o.id) as { total: number; aceptados: number; avance: number };
+        if (o.hitos.total !== suyos.total || o.hitos.aceptados !== suyos.aceptados || o.hitos.avancePb !== (suyos.total === 0 ? null : suyos.avance)) falla(paso, `el objetivo «${o.nombre}» muestra ${o.hitos.aceptados} de ${o.hitos.total} hitos (${String(o.hitos.avancePb)}) y la base dice ${suyos.aceptados} de ${suyos.total} (${suyos.avance})`);
+        if (o.fuente === 'hitos' && o.actual !== o.hitos.avancePb) falla(paso, `el objetivo por hitos «${o.nombre}» vale ${String(o.actual)} y sus hitos aceptados suman ${String(o.hitos.avancePb)}`);
       }
     }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
@@ -1048,6 +1065,51 @@ export function simular(semilla: number, pasos: number): Resumen {
       }
       if (todasLasFichas() !== antesF) falla(paso, 'una orden de objetivos cambió una ficha');
       if (medidas() !== antesM) falla(paso, 'una orden de objetivos cambió una medición de crédito');
+    } else if (u > 63 && u <= 67) {
+      // Hitos (H04.3): definir el conjunto (a veces sin sumar 100 %, con un peso imposible, nombres repetidos, quitando uno aceptado o
+      // con un id ajeno), aceptar y quitar la aceptación (a veces sin motivo o con una versión que no es). Nunca tocan una ficha.
+      const todasLasFichas = (): string => JSON.stringify(db.prepare('SELECT * FROM ficha ORDER BY numero').raw().all());
+      const antesF = todasLasFichas();
+      const losObjetivos = db.prepare('SELECT id, version, archivado_en FROM objetivo ORDER BY rowid').all() as { id: string; version: number; archivado_en: string | null }[];
+      if (losObjetivos.length > 0) {
+        const o = r.uno(losObjetivos), viejo = r.si(0.08), ver = viejo ? o.version + 1 : o.version;
+        const vivosDe = (): { id: string; nombre: string; peso_pb: number; aceptado_en: string | null }[] =>
+          db.prepare('SELECT id, nombre, peso_pb, aceptado_en FROM hito WHERE objetivo_id = ? AND quitado_en IS NULL ORDER BY orden').all(o.id) as never;
+        const vivos = vivosDe(), w = r.entero(1, 10);
+        if (vivos.length === 0 || w <= 3) {
+          const conservados = vivos.filter((h) => (h.aceptado_en !== null ? r.si(0.93) : r.si(0.6)));
+          const n = r.si(0.07) ? 0 : Math.max(conservados.length, r.entero(1, 6)) + (r.si(0.02) ? 20 : 0);
+          const partes = repartirParejo(n), rompe = r.si(0.15);
+          const lista = Array.from({ length: n }, (_, i) => ({
+            ...(i < conservados.length ? { id: r.si(0.97) ? conservados[i]!.id : r.uuid() } : {}),
+            nombre: i < conservados.length && r.si(0.7) ? conservados[i]!.nombre : r.si(0.95) ? `Paso ${r.uno(PALABRAS)} ${i + 1}` : ' ',
+            pesoPb: partes[i]! + (rompe && i === 0 ? r.uno([-1, 1, 500, -partes[i]!]) : 0),
+            ...(r.si(0.4) ? { fecha: dia(-10, 60) } : {}),
+          }));
+          const x = ordenar(paso, 'guardarHitos', { objetivoId: o.id, version: ver, hitos: r.si(0.1) ? [...lista].reverse() : lista });
+          if (x.ok) {
+            const res = x.resultado as { version: number; cambio: boolean; avancePb: number | null }, quedan = vivosDe();
+            if (viejo || o.archivado_en !== null) falla(paso, 'se guardaron hitos en un objetivo archivado o con una versión que no era la suya');
+            if (res.version !== o.version + (res.cambio ? 1 : 0)) falla(paso, `guardar hitos dejó al objetivo en la versión ${res.version} y estaba en la ${o.version}`);
+            if (quedan.length !== n || (n > 0 && quedan.reduce((s, h) => s + h.peso_pb, 0) !== 10_000)) falla(paso, 'después de guardar, los hitos no son los pedidos o no suman 100 %');
+            if (vivos.some((h) => h.aceptado_en !== null && !quedan.some((q) => q.id === h.id && q.aceptado_en === h.aceptado_en))) falla(paso, 'guardar hitos quitó o cambió la aceptación de uno ya aceptado');
+            if (res.cambio) hitosGuardados += 1;
+          }
+        } else {
+          const h = r.uno(vivos), aceptar = h.aceptado_en === null ? r.si(0.9) : r.si(0.3);
+          const x = aceptar
+            ? ordenar(paso, 'aceptarHito', { hitoId: r.si(0.95) ? h.id : r.uuid(), version: ver, ...(r.si(0.4) ? { nota: `Con ${r.uno(PALABRAS)}` } : {}) })
+            : ordenar(paso, 'reabrirHito', { hitoId: h.id, version: ver, motivo: r.si(0.85) ? `Faltó ${r.uno(PALABRAS)}` : '   ' });
+          if (x.ok) {
+            const res = x.resultado as { version: number; cambio: boolean; avancePb: number | null };
+            if (viejo || o.archivado_en !== null) falla(paso, 'se aceptó o reabrió un hito de un objetivo archivado o con una versión que no era la suya');
+            if (res.cambio !== (aceptar === (h.aceptado_en === null))) falla(paso, 'aceptar o reabrir un hito dijo que cambió cuando no, o al revés');
+            if (res.avancePb !== vivosDe().reduce((s, q) => s + (q.aceptado_en !== null ? q.peso_pb : 0), 0)) falla(paso, `el avance por hitos que respondió la orden (${String(res.avancePb)}) no es la suma de los aceptados`);
+            if (res.cambio) { if (aceptar) hitosAceptados += 1; else hitosReabiertos += 1; }
+          }
+        }
+      }
+      if (todasLasFichas() !== antesF) falla(paso, 'una orden de hitos cambió una ficha');
     } else if (u > 42 && u <= 46) {
       // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
       const hoyP = hoyLocal(datos.ahora(), datos.zona), fechaP = r.si(0.12) ? dia(-2, 3) : hoyP;
@@ -1339,6 +1401,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       cierres: cuenta('SELECT COUNT(*) FROM cierre_diario'), decisionesDeCierre: decisionesGuardadas, cierresRechazados,
       mediciones, correcciones, metasFijadas,
       objetivosCreados, objetivosCambiados, objetivosArchivados, objetivosRegresados, lecturasAnotadas, lecturasCorregidas,
+      hitosGuardados, hitosAceptados, hitosReabiertos,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

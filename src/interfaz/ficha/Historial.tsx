@@ -278,6 +278,24 @@ function renglonesDeLectura(antes: Mapa, despues: Mapa): string[] {
   ];
 }
 
+/** Hitos (H04.3): como quedo el conjunto, que se quito y cuanto avanza el objetivo con cada aceptacion. */
+const tph = textos.plan.hitos.evento;
+const pct = (v: unknown): string => (typeof v === 'number' ? `${conUnDecimal(v)}%` : tph.sinAvance);
+function renglonesDeHitos(despues: Mapa): string[] {
+  const lista = Array.isArray(despues.hitos) ? despues.hitos as Mapa[] : [], quitados = Array.isArray(despues.quitados) ? despues.quitados as unknown[] : [];
+  return [
+    ...lista.map((h) => tph.renglon(String(h.nombre ?? ''), pct(h.peso), typeof h.fecha === 'string' ? diaCompleto(h.fecha) : null)),
+    ...quitados.map((n) => tph.quitado(String(n))),
+  ];
+}
+function renglonesDeHito(antes: Mapa, despues: Mapa): string[] {
+  return [
+    tph.peso(pct(despues.peso)),
+    tph.avance(pct(antes.avance), pct(despues.avance)),
+    ...(typeof despues.nota === 'string' && despues.nota !== '' ? [`«${despues.nota}»`] : []),
+  ];
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
@@ -292,6 +310,8 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'piloto') return renglonesDePiloto(antes, despues);
   if (e.tipo === 'objetivo') return renglonesDeObjetivo(antes, despues);
   if (e.tipo === 'lectura_objetivo') return renglonesDeLectura(antes, despues);
+  if (e.tipo === 'hitos') return renglonesDeHitos(despues);
+  if (e.tipo === 'hito') return renglonesDeHito(antes, despues);
   if (e.tipo === 'capturada') {
     return [
       ...(typeof despues.rutina === 'string' && typeof despues.fecha === 'string' ? [textos.rutinas.evento.toca(valor('plan_fecha', despues.fecha, m))] : []),
@@ -393,6 +413,15 @@ export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'objetivo') {
     const d = mapa(e.despues), accion = (tpl.evento as unknown as Record<string, unknown>)[String(d.accion)];
     return typeof accion === 'function' ? (accion as (n: string) => string)(String(d.nombre ?? '')) : t.tipos.objetivo;
+  }
+  if (e.tipo === 'hitos') {
+    const d = mapa(e.despues), a = mapa(e.antes), nombre = String(d.nombre ?? '');
+    const habia = Array.isArray(a.hitos) && a.hitos.length > 0, hay = Array.isArray(d.hitos) && d.hitos.length > 0;
+    return !hay ? tph.sinHitos(nombre) : habia ? tph.cambiados(nombre) : tph.definidos(nombre);
+  }
+  if (e.tipo === 'hito') {
+    const d = mapa(e.despues);
+    return (d.accion === 'reabierto' ? tph.reabierto : tph.aceptado)(String(d.hito ?? ''), String(d.nombre ?? ''));
   }
   if (e.tipo === 'lectura_objetivo') {
     const d = mapa(e.despues), unidad = unidadDe(d);

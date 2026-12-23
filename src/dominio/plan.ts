@@ -3,6 +3,7 @@
 import { aCentavos, aPuntosBase, pesosDe } from './condiciones';
 import { conUnDecimal } from './credito';
 import { diaValido } from './fechas';
+import { nombreNormalizado } from './texto';
 
 export const UNIDADES_DE_OBJETIVO = ['porcentaje', 'cantidad', 'dinero'] as const;
 export type UnidadDeObjetivo = (typeof UNIDADES_DE_OBJETIVO)[number];
@@ -111,4 +112,41 @@ export function valorDeObjetivoEditable(valor: number, unidad: UnidadDeObjetivo)
   if (unidad === 'porcentaje') return `${Math.trunc(valor / 100)}${valor % 100 === 0 ? '' : `.${(valor % 100).toString().padStart(2, '0').replace(/0$/, '')}`}`;
   if (unidad === 'dinero') return pesosDe(valor);
   return String(valor);
+}
+
+// --- Hitos (H04.3): los pasos de un objetivo. Cada uno pesa una parte del 100 %. ---
+
+export const MAXIMO_DE_HITOS = 20;
+export interface HitoDado { nombre: string; fecha: string | null; pesoPb: number }
+
+export const sumaDePesos = (hitos: readonly { pesoPb: number }[]): number => hitos.reduce((s, h) => s + h.pesoPb, 0);
+
+/**
+ * Que le falta a un conjunto de hitos para guardarse. Se guardan todos juntos porque la regla es del conjunto:
+ * los pesos suman exactamente 100 % (16.7, H04.3). Una lista vacia es valida: deja al objetivo sin hitos.
+ */
+export function faltaEnHitos(hitos: readonly HitoDado[]): string[] {
+  const f: string[] = [];
+  if (hitos.length === 0) return f;
+  if (hitos.length > MAXIMO_DE_HITOS) f.push('DEMASIADOS_HITOS');
+  const nombres = hitos.map((h) => nombreNormalizado(h.nombre));
+  if (nombres.some((n) => n === '')) f.push('FALTA_NOMBRE_DE_HITO');
+  const dichos = nombres.filter((n) => n !== '');
+  if (new Set(dichos).size !== dichos.length) f.push('HITO_REPETIDO');
+  if (hitos.some((h) => h.fecha !== null && !esDia(h.fecha))) f.push('FECHA_INVALIDA');
+  if (hitos.some((h) => !Number.isInteger(h.pesoPb) || h.pesoPb < 1 || h.pesoPb > TODO_EN_PUNTOS_BASE)) f.push('PESO_DE_HITO_INVALIDO');
+  else if (sumaDePesos(hitos) !== TODO_EN_PUNTOS_BASE) f.push('PESOS_NO_SUMAN_100');
+  return f;
+}
+
+/** Avance por hitos: la suma de los pesos de los aceptados. Sin hitos no hay con que medir. */
+export function avancePorHitos(hitos: readonly { pesoPb: number; aceptado: boolean }[]): number | null {
+  return hitos.length === 0 ? null : sumaDePesos(hitos.filter((h) => h.aceptado));
+}
+
+/** Reparte el 100 % en n partes enteras. Lo que no cabe parejo se va, de un punto base en uno, a las primeras: la suma siempre da 10000. */
+export function repartirParejo(n: number): number[] {
+  if (!Number.isInteger(n) || n < 1) return [];
+  const parte = Math.floor(TODO_EN_PUNTOS_BASE / n), sobra = TODO_EN_PUNTOS_BASE - parte * n;
+  return Array.from({ length: n }, (_, i) => parte + (i < sobra ? 1 : 0));
 }

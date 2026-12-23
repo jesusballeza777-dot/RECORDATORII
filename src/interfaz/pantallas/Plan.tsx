@@ -8,6 +8,7 @@ import { Anillo, Icono } from '../componentes/Iconos';
 import { cuando, diaCompleto, diaCorto, textosDeFalla } from '../formato';
 import { renglonesDeEvento, tituloDeEvento } from '../ficha/Historial';
 import { textoDeError, textos } from '../textos';
+import { Hitos } from './PlanHitos';
 
 const t = textos.plan, to = t.objetivos;
 const valor = (v: number | null, unidad: UnidadDeObjetivo): string => (v === null ? to.sinDatos : valorDeObjetivoLegible(v, unidad));
@@ -112,6 +113,7 @@ function TarjetaDeObjetivo({ o, alAbrir }: { o: ObjetivoResumen; alAbrir: () => 
           <span className={`marca marca-${TONO[o.situacion]}`} data-prueba="objetivo-situacion">{to.situacion[o.situacion]}</span>
           <span className="marca marca-gris">{to.fuentes[o.fuente]}</span>
           {o.archivadoEn !== null && <span className="marca marca-gris">{to.archivadoMarca}</span>}
+          {o.hitos.total > 0 && <span className="marca marca-gris" data-prueba="objetivo-hitos-cuenta">{t.hitos.enTarjeta(o.hitos.aceptados, o.hitos.total)}</span>}
           <span className="tenue">{to.corte(diaCorto(o.corte))} · {plazo(o)}</span>
         </span>
       </span>
@@ -311,6 +313,8 @@ function Objetivo({ objetivoId, alVolver, alIr }: { objetivoId: string; alVolver
         </section>
       )}
 
+      <Hitos o={o} hitos={datos.hitos} momento={datos} alDecir={setDicho} />
+
       <section className="tarjeta" data-prueba="objetivo-historial">
         <h2>{to.historial}</h2>
         <ol className="linea-de-tiempo">
@@ -320,6 +324,7 @@ function Objetivo({ objetivoId, alVolver, alIr }: { objetivoId: string; alVolver
               <div>
                 <strong>{tituloDeEvento(e)}</strong>
                 {renglonesDeEvento(e, datos).map((r) => <div key={r} className="cambio">{r}</div>)}
+                {e.motivo && <div className="cambio">{textos.historial.motivo}: «{e.motivo}»</div>}
               </div>
             </li>
           ))}

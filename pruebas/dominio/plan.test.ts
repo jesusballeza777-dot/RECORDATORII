@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EventoHistorial, Momento } from '../../src/compartido/tipos';
 import {
-  aValorDeObjetivo, avanceDeObjetivo, faltaEnLectura, faltaEnObjetivo, faltaParaLaMeta, lecturaVigente, objetivoLimpio, situacionDeObjetivo,
+  aValorDeObjetivo, avanceDeObjetivo, avancePorHitos, faltaEnHitos, faltaEnLectura, faltaEnObjetivo, faltaParaLaMeta, lecturaVigente, objetivoLimpio, repartirParejo, situacionDeObjetivo, sumaDePesos,
   valorDeObjetivoEditable, valorDeObjetivoLegible, type DatosDeObjetivo,
 } from '../../src/dominio/plan';
 import { diasDeUnDiaAOtro } from '../../src/dominio/fechas';
@@ -125,3 +125,61 @@ describe('H04.2 reglas del objetivo', () => {
     for (const e of [creado, editado, enPorcentaje, lectura, correccion]) for (const r of [tituloDeEvento(e), ...renglonesDeEvento(e, M)]) expect(r).not.toMatch(/_id|objetivo_|undefined|null/);
   });
 });
+
+// H04.3 · Hitos con peso; la suma debe ser 100 % (16.7).
+describe('H04.3 reglas de los hitos', () => {
+  const EJEMPLO = [{ nombre: 'Diagnóstico', pesoPb: 2000, fecha: null }, { nombre: 'Negociación', pesoPb: 3000, fecha: '2027-03-31' }, { nombre: 'Firma', pesoPb: 3000, fecha: null }, { nombre: 'Implementación', pesoPb: 2000, fecha: null }];
+  const con = (i: number, cambio: object) => EJEMPLO.map((h, j) => (j === i ? { ...h, ...cambio } : h));
+
+  it('T65 los pesos suman exactamente 100 %; el avance es la suma de los aceptados', () => {
+    expect(sumaDePesos(EJEMPLO)).toBe(10000);
+    expect(faltaEnHitos(EJEMPLO)).toEqual([]);
+    expect(faltaEnHitos([])).toEqual([]);                                                // sin hitos también se puede
+    expect(faltaEnHitos(con(3, { pesoPb: 1000 }))).toEqual(['PESOS_NO_SUMAN_100']);
+    expect(faltaEnHitos(con(3, { pesoPb: 2001 }))).toEqual(['PESOS_NO_SUMAN_100']);      // ni un punto base de más
+    expect(faltaEnHitos(con(3, { pesoPb: 1999 }))).toEqual(['PESOS_NO_SUMAN_100']);      // ni de menos
+    expect(faltaEnHitos(con(0, { pesoPb: 0 }))).toEqual(['PESO_DE_HITO_INVALIDO']);
+    expect(faltaEnHitos(con(0, { pesoPb: 20.5 }))).toEqual(['PESO_DE_HITO_INVALIDO']);
+    expect(faltaEnHitos(con(0, { pesoPb: 10001 }))).toEqual(['PESO_DE_HITO_INVALIDO']);
+    expect(faltaEnHitos(con(1, { nombre: '  ' }))).toEqual(['FALTA_NOMBRE_DE_HITO']);
+    expect(faltaEnHitos(con(1, { nombre: 'diagnostico' }))).toEqual(['HITO_REPETIDO']);
+    expect(faltaEnHitos(con(1, { fecha: '2027-02-30' }))).toEqual(['FECHA_INVALIDA']);
+    expect(faltaEnHitos(Array.from({ length: 21 }, (_, i) => ({ nombre: `Paso ${i}`, pesoPb: i === 0 ? 8000 : 100, fecha: null })))).toEqual(['DEMASIADOS_HITOS']);
+    expect(faltaEnHitos(con(1, { nombre: '', pesoPb: 5 }))).toEqual(['FALTA_NOMBRE_DE_HITO', 'PESOS_NO_SUMAN_100']);
+    // El ejemplo del documento: con solo el diagnóstico aceptado, 20 %.
+    const aceptados = (...cuales: number[]) => EJEMPLO.map((h, i) => ({ pesoPb: h.pesoPb, aceptado: cuales.includes(i) }));
+    expect(avancePorHitos(aceptados())).toBe(0);
+    expect(avancePorHitos(aceptados(0))).toBe(2000);
+    expect(avancePorHitos(aceptados(0, 2))).toBe(5000);
+    expect(avancePorHitos(aceptados(0, 1, 2, 3))).toBe(10000);
+    expect(avancePorHitos([])).toBeNull();
+    // Repartir parejo siempre suma 100 %, aunque no quepa exacto.
+    expect(repartirParejo(4)).toEqual([2500, 2500, 2500, 2500]);
+    expect(repartirParejo(3)).toEqual([3334, 3333, 3333]);
+    expect(repartirParejo(1)).toEqual([10000]);
+    expect(repartirParejo(0)).toEqual([]);
+    for (let n = 1; n <= 20; n++) { expect(sumaDePesos(repartirParejo(n).map((pesoPb) => ({ pesoPb })))).toBe(10000); expect(Math.min(...repartirParejo(n))).toBeGreaterThan(0); }
+  });
+
+  it('T66 el historial de los hitos se dice en palabras: cómo quedaron, qué se quitó y cuánto avanza cada aceptación', () => {
+    const M: Momento = { ahora: '2027-01-04T14:00:00Z', hoy: '2027-01-04', zona: 'America/Monterrey' };
+    const evento = (tipo: string, antes: unknown, despues: unknown, motivo: string | null = null): EventoHistorial => ({ id: 1, tipo, actor: 'francisco', antes, despues, motivo, ocurridoEn: M.ahora });
+    const lista = EJEMPLO.map((h) => ({ nombre: h.nombre, peso: h.pesoPb, fecha: h.fecha }));
+    const definidos = evento('hitos', { hitos: [], avance: null }, { accion: 'guardados', objetivo_id: 'x', nombre: 'Contrato marco', hitos: lista, quitados: [], avance: 0 });
+    expect(tituloDeEvento(definidos)).toBe('Definiste los hitos de «Contrato marco»');
+    expect(renglonesDeEvento(definidos, M)).toEqual(['Diagnóstico · 20.0%', 'Negociación · 30.0% · miércoles 31 de marzo de 2027', 'Firma · 30.0%', 'Implementación · 20.0%']);
+    const cambiados = evento('hitos', { hitos: lista, avance: 2000 }, { accion: 'guardados', objetivo_id: 'x', nombre: 'Contrato marco', hitos: [{ nombre: 'Diagnóstico', peso: 5000, fecha: null }, { nombre: 'Firma', peso: 5000, fecha: null }], quitados: ['Negociación', 'Implementación'], avance: 5000 });
+    expect(tituloDeEvento(cambiados)).toBe('Cambiaste los hitos de «Contrato marco»');
+    expect(renglonesDeEvento(cambiados, M)).toEqual(['Diagnóstico · 50.0%', 'Firma · 50.0%', 'Se quitó: Negociación', 'Se quitó: Implementación']);
+    const vacio = evento('hitos', { hitos: lista, avance: 0 }, { accion: 'guardados', objetivo_id: 'x', nombre: 'Contrato marco', hitos: [], quitados: ['Diagnóstico'], avance: null });
+    expect(tituloDeEvento(vacio)).toBe('Dejaste sin hitos a «Contrato marco»');
+    const aceptado = evento('hito', { avance: 0 }, { accion: 'aceptado', objetivo_id: 'x', nombre: 'Contrato marco', hito_id: 'h', hito: 'Diagnóstico', peso: 2000, nota: 'Informe entregado', avance: 2000 });
+    expect(tituloDeEvento(aceptado)).toBe('Aceptaste el hito «Diagnóstico» de «Contrato marco»');
+    expect(renglonesDeEvento(aceptado, M)).toEqual(['Pesa 20.0%', 'Avance por hitos: 0.0% → 20.0%', '«Informe entregado»']);
+    const reabierto = evento('hito', { avance: 2000, aceptado_en: M.ahora, nota: null }, { accion: 'reabierto', objetivo_id: 'x', nombre: 'Contrato marco', hito_id: 'h', hito: 'Diagnóstico', peso: 2000, avance: 0 }, 'Venía incompleto');
+    expect(tituloDeEvento(reabierto)).toBe('Quitaste la aceptación del hito «Diagnóstico» de «Contrato marco»');
+    expect(renglonesDeEvento(reabierto, M)).toEqual(['Pesa 20.0%', 'Avance por hitos: 20.0% → 0.0%']);
+    for (const e of [definidos, cambiados, vacio, aceptado, reabierto]) for (const r of [tituloDeEvento(e), ...renglonesDeEvento(e, M)]) expect(r).not.toMatch(/_id|objetivo_|undefined|null|accion/);
+  });
+});
+

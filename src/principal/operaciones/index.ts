@@ -33,7 +33,7 @@ import { fijarMeta, registrarMedicion } from './credito';
 import { guardarVista, quitarVista } from './vistas';
 import { anotarJornada, empezarPiloto, marcarRequisito } from './piloto';
 import { crearSerie, editarSerie, generarOcurrencias, terminarSerie } from './series';
-import { archivarObjetivo, crearObjetivo, editarObjetivo, registrarLectura } from './plan';
+import { aceptarHito, archivarObjetivo, crearObjetivo, editarObjetivo, guardarHitos, reabrirHito, registrarLectura } from './plan';
 
 /** Catalogo del apartado 14.2: un archivo por operacion. No existe otra forma de modificar datos. */
 export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: Ctx) => unknown } = {
@@ -90,6 +90,9 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   editarObjetivo,
   registrarLectura,
   archivarObjetivo,
+  guardarHitos,
+  aceptarHito,
+  reabrirHito,
   guardarNota,
   archivarNota,
   convertirNota,

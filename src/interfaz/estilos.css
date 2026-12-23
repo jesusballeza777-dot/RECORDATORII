@@ -1133,3 +1133,30 @@ button.nota-texto:disabled { color: inherit; }
 .plan-archivados { display: grid; gap: 12px; justify-items: start; }
 .plan-archivados .plan-objetivos { width: 100%; opacity: 0.8; }
 .plan .fila-campos { align-items: start; }
+
+/* --- F04 · Plan: hitos (H04.3) --- */
+.hitos-cabeza { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.hitos-cabeza h2 { margin: 0 0 2px; }
+.hitos-resumen { margin: 12px 0 0; font-weight: 600; color: var(--marino); }
+.hitos-barra { display: flex; gap: 3px; height: 14px; margin: 8px 0 14px; }
+.hitos-tramo { flex-basis: 0; min-width: 6px; border-radius: 5px; background: var(--azul-suave); transition: background 0.25s ease; }
+.hitos-tramo-hecho { background: var(--verde); }
+.hitos-tramo-atrasado { background: var(--rojo-suave); box-shadow: inset 0 0 0 1px var(--rojo); }
+.hitos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hito { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--papel); }
+.hito-hecho { border-color: var(--verde); background: var(--verde-suave); }
+.hito-marca { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--azul-suave); color: var(--marino); font-weight: 700; }
+.hito-hecho .hito-marca { background: var(--verde); color: var(--papel); }
+.hito-cuerpo { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.hito-pie { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 13px; }
+.hito-accion { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; margin-top: 6px; }
+.hito-accion .campo { flex: 1 1 280px; }
+.hito-accion .franja { flex-basis: 100%; }
+.hitos-editor { display: grid; gap: 8px; margin-top: 12px; }
+.hitos-fila { display: grid; grid-template-columns: minmax(0, 1fr) 110px 170px 84px; gap: 8px; align-items: center; }
+.hitos-fila-cabeza { font-size: 13px; font-weight: 600; color: var(--tenue); }
+.hitos-herramientas { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.hitos-suma { font-weight: 600; margin-left: auto; }
+.hitos-suma-bien { color: var(--verde); }
+.hitos-suma-mal { color: var(--ambar); }
+.hitos-fila .entrada { width: 100%; min-width: 0; }

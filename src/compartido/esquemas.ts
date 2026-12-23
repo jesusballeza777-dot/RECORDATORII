@@ -405,6 +405,14 @@ export const entradaEditarObjetivo = z.strictObject({
 });
 export const entradaRegistrarLectura = z.strictObject({ objetivoId: id, fecha: dia, valor: valorDeObjetivo, nota: opcionalCorto });
 export const entradaArchivarObjetivo = z.strictObject({ objetivoId: id, version, archivar: z.boolean() });
+/** Los hitos se guardan todos juntos: el que trae id se conserva (con su aceptacion); el que no, es nuevo; el que falta, se quita. */
+export const entradaGuardarHitos = z.strictObject({
+  objetivoId: id, version,
+  hitos: z.array(z.strictObject({ id: id.optional(), nombre: z.string().max(200), fecha: dia.nullish(), pesoPb: z.number().int() })).max(60),
+});
+/** version: la del objetivo. */
+export const entradaAceptarHito = z.strictObject({ hitoId: id, version, nota: opcionalCorto });
+export const entradaReabrirHito = z.strictObject({ hitoId: id, version, motivo: z.string().max(500) });
 
 export const esquemasDeOperacion = {
   probarAviso: entradaProbarAviso,
@@ -450,6 +458,9 @@ export const esquemasDeOperacion = {
   editarObjetivo: entradaEditarObjetivo,
   registrarLectura: entradaRegistrarLectura,
   archivarObjetivo: entradaArchivarObjetivo,
+  guardarHitos: entradaGuardarHitos,
+  aceptarHito: entradaAceptarHito,
+  reabrirHito: entradaReabrirHito,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

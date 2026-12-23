@@ -1,11 +1,11 @@
 import type { Entrada } from '../../compartido/esquemas';
-import type { ResultadoLectura, ResultadoObjetivo } from '../../compartido/tipos';
+import type { ResultadoHitos, ResultadoLectura, ResultadoObjetivo } from '../../compartido/tipos';
 import { ANIO_MAXIMO, ANIO_MINIMO } from '../../dominio/credito';
 import { hoyLocal } from '../../dominio/fechas';
-import { faltaEnLectura, faltaEnObjetivo, lecturaVigente, objetivoLimpio, type DatosDeObjetivo } from '../../dominio/plan';
+import { faltaEnHitos, faltaEnLectura, faltaEnObjetivo, lecturaVigente, objetivoLimpio, sumaDePesos, type DatosDeObjetivo } from '../../dominio/plan';
 import { nombreNormalizado } from '../../dominio/texto';
 import { ErrorOperacion, nuevoId, type Tx } from '../datos/ejecutar';
-import { hayPlan, objetivoDelEspacio, type FilaObjetivo } from '../datos/plan';
+import { avanceDeHitos, hayPlan, hitosVivos, objetivoDelEspacio, type FilaHito, type FilaObjetivo } from '../datos/plan';
 import type { Ctx } from './comun';
 
 // Plan maestro (F04, H04.2): objetivos con indicador, punto de partida, meta, corte y fuente.
@@ -108,4 +108,85 @@ export function archivarObjetivo(tx: Tx, e: Entrada<'archivarObjetivo'>): Result
   tx.db.prepare('UPDATE objetivo SET archivado_en = ?, version = ?, actualizado_en = ? WHERE id = ?').run(e.archivar ? tx.o.ahora : null, f.version + 1, tx.o.ahora, f.id);
   tx.evento({ tipo: 'objetivo', despues: { accion: e.archivar ? 'archivado' : 'restaurado', objetivo_id: f.id, nombre: f.nombre } });
   return { objetivoId: f.id, version: f.version + 1, cambio: true };
+}
+
+// --- Hitos (H04.3): los pasos de un objetivo, cada uno con su peso. Los pesos suman 100 %. ---
+
+/** Cada cambio en los hitos sube la version del objetivo: asi dos ventanas no se pisan. */
+const tocarObjetivo = (tx: Tx, f: FilaObjetivo): void => {
+  tx.db.prepare('UPDATE objetivo SET version = ?, actualizado_en = ? WHERE id = ?').run(f.version + 1, tx.o.ahora, f.id);
+};
+
+/**
+ * guardarHitos: el conjunto completo, de una vez. El que trae id se conserva (y sigue aceptado si lo estaba); el que no trae,
+ * nace; el que ya no viene, se quita (queda en la base, marcado). Un hito aceptado no se quita: primero se le retira la aceptacion.
+ */
+export function guardarHitos(tx: Tx, e: Entrada<'guardarHitos'>): ResultadoHitos {
+  const f = objetivoVigente(tx, e.objetivoId, e.version);
+  if (f.archivado_en !== null) throw new ErrorOperacion('OBJETIVO_ARCHIVADO');
+  const dados = e.hitos.map((h) => ({ id: h.id ?? null, nombre: h.nombre.trim().replace(/\s+/g, ' '), fecha: h.fecha ?? null, pesoPb: h.pesoPb }));
+  const faltas = faltaEnHitos(dados);
+  if (faltas.length > 0) throw new ErrorOperacion(faltas[0]!, { faltantes: faltas, suma: sumaDePesos(dados) });
+  const vivos = hitosVivos(tx.db, f.id), porId = new Map(vivos.map((h) => [h.id, h]));
+  const ids = dados.flatMap((d) => (d.id === null ? [] : [d.id]));
+  if (new Set(ids).size !== ids.length || ids.some((i) => !porId.has(i))) throw new ErrorOperacion('HITO_NO_ENCONTRADO');
+  const quitados = vivos.filter((h) => !ids.includes(h.id));
+  const aceptados = quitados.filter((h) => h.aceptado_en !== null);
+  if (aceptados.length > 0) throw new ErrorOperacion('HITO_ACEPTADO_NO_SE_QUITA', { hitos: aceptados.map((h) => h.nombre) });
+  const antes = vivos.map((h) => ({ nombre: h.nombre, peso: h.peso_pb, fecha: h.fecha }));
+  const despues = dados.map((d) => ({ nombre: d.nombre, peso: d.pesoPb, fecha: d.fecha }));
+  const mismos = quitados.length === 0 && dados.every((d, i) => d.id !== null && vivos[i]?.id === d.id);
+  if (mismos && JSON.stringify(antes) === JSON.stringify(despues)) return { objetivoId: f.id, version: f.version, cambio: false, avancePb: avanceDeHitos(vivos) };
+  for (const h of quitados) tx.db.prepare('UPDATE hito SET quitado_en = ? WHERE id = ?').run(tx.o.ahora, h.id);
+  dados.forEach((d, i) => {
+    if (d.id !== null) tx.db.prepare('UPDATE hito SET nombre = ?, fecha = ?, peso_pb = ?, orden = ? WHERE id = ?').run(d.nombre, d.fecha, d.pesoPb, i + 1, d.id);
+    else tx.db.prepare('INSERT INTO hito (id, objetivo_id, nombre, fecha, peso_pb, orden, creado_en) VALUES (?,?,?,?,?,?,?)').run(nuevoId(), f.id, d.nombre, d.fecha, d.pesoPb, i + 1, tx.o.ahora);
+  });
+  tocarObjetivo(tx, f);
+  const avancePb = avanceDeHitos(hitosVivos(tx.db, f.id));
+  tx.evento({
+    tipo: 'hitos', antes: { hitos: antes, avance: avanceDeHitos(vivos) },
+    despues: { accion: 'guardados', objetivo_id: f.id, nombre: f.nombre, hitos: despues, quitados: quitados.map((h) => h.nombre), avance: avancePb },
+  });
+  return { objetivoId: f.id, version: f.version + 1, cambio: true, avancePb };
+}
+
+function hitoVigente(tx: Tx, hitoId: string, version: number): { h: FilaHito; f: FilaObjetivo } {
+  const h = hayPlan(tx.db)
+    ? tx.db.prepare('SELECT h.* FROM hito h JOIN objetivo o ON o.id = h.objetivo_id WHERE h.id = ? AND o.espacio_id = ? AND h.quitado_en IS NULL').get(hitoId, tx.o.espacioId) as FilaHito | undefined
+    : undefined;
+  if (!h) throw new ErrorOperacion('HITO_NO_ENCONTRADO');
+  const f = objetivoVigente(tx, h.objetivo_id, version);
+  if (f.archivado_en !== null) throw new ErrorOperacion('OBJETIVO_ARCHIVADO');
+  return { h, f };
+}
+
+/** aceptarHito: el paso se da por cumplido y el objetivo avanza lo que pesa. Aceptar dos veces no escribe nada. */
+export function aceptarHito(tx: Tx, e: Entrada<'aceptarHito'>): ResultadoHitos {
+  const { h, f } = hitoVigente(tx, e.hitoId, e.version);
+  const antes = avanceDeHitos(hitosVivos(tx.db, f.id));
+  if (h.aceptado_en !== null) return { objetivoId: f.id, version: f.version, cambio: false, avancePb: antes };
+  const nota = texto(e.nota);
+  tx.db.prepare('UPDATE hito SET aceptado_en = ?, aceptado_nota = ? WHERE id = ?').run(tx.o.ahora, nota, h.id);
+  tocarObjetivo(tx, f);
+  const avancePb = avanceDeHitos(hitosVivos(tx.db, f.id));
+  tx.evento({ tipo: 'hito', antes: { avance: antes }, despues: { accion: 'aceptado', objetivo_id: f.id, nombre: f.nombre, hito_id: h.id, hito: h.nombre, peso: h.peso_pb, nota, avance: avancePb } });
+  return { objetivoId: f.id, version: f.version + 1, cambio: true, avancePb };
+}
+
+/** reabrirHito: se retira la aceptacion, con su motivo. La aceptacion anterior queda en el historial. */
+export function reabrirHito(tx: Tx, e: Entrada<'reabrirHito'>): ResultadoHitos {
+  const { h, f } = hitoVigente(tx, e.hitoId, e.version);
+  const motivo = texto(e.motivo);
+  if (motivo === null) throw new ErrorOperacion('FALTA_MOTIVO');
+  const antes = avanceDeHitos(hitosVivos(tx.db, f.id));
+  if (h.aceptado_en === null) return { objetivoId: f.id, version: f.version, cambio: false, avancePb: antes };
+  tx.db.prepare('UPDATE hito SET aceptado_en = NULL, aceptado_nota = NULL WHERE id = ?').run(h.id);
+  tocarObjetivo(tx, f);
+  const avancePb = avanceDeHitos(hitosVivos(tx.db, f.id));
+  tx.evento({
+    tipo: 'hito', motivo, antes: { avance: antes, aceptado_en: h.aceptado_en, nota: h.aceptado_nota },
+    despues: { accion: 'reabierto', objetivo_id: f.id, nombre: f.nombre, hito_id: h.id, hito: h.nombre, peso: h.peso_pb, avance: avancePb },
+  });
+  return { objetivoId: f.id, version: f.version + 1, cambio: true, avancePb };
 }
