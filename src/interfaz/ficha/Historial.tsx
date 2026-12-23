@@ -1,5 +1,7 @@
 import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen, UnidadDeCondicion } from '../../compartido/tipos';
+import { pesosDe } from '../../dominio/condiciones';
 import { atajoLegible } from '../../dominio/configuracion';
+import { conUnDecimal } from '../../dominio/credito';
 import { lecturasDe } from '../../dominio/solicitudes';
 import { ambasHoras, cantidadDeCondicion, cuando, cuandoCompleto, dia, diaCorto } from '../formato';
 import { numeroDeFicha, textos } from '../textos';
@@ -189,6 +191,24 @@ function renglonesDeCierre(despues: Record<string, unknown>, m: Momento): string
   ];
 }
 
+/** Una medicion de compras a credito (H03.8): el mes, los montos y, si se corrigio, lo que decia antes. */
+function renglonesDeMedicion(antes: Record<string, unknown>, despues: Record<string, unknown>): string[] {
+  const te = textos.credito.evento;
+  const n = (v: unknown): number => (typeof v === 'number' ? v : 0);
+  const montos = (x: Record<string, unknown>): string => te.montos(`$${pesosDe(n(x.total_centavos))}`, `$${pesosDe(n(x.credito_centavos))}`);
+  const mes = String(despues.mes ?? ''), nombre = `${textos.credito.meses[Number(mes.slice(5)) - 1] ?? mes} ${mes.slice(0, 4)}`;
+  return 'version' in antes
+    ? [te.correccion(nombre, n(despues.version)), `${te.antes}: ${montos(antes)}`, `${te.ahora}: ${montos(despues)}`, te.fuente(String(despues.fuente ?? ''))]
+    : [te.medicion(nombre), montos(despues), te.fuente(String(despues.fuente ?? ''))];
+}
+
+/** La meta de credito de un año (H03.8). */
+function renglonesDeMeta(antes: Record<string, unknown>, despues: Record<string, unknown>): string[] {
+  const te = textos.credito.evento;
+  const dicha = (x: Record<string, unknown>): string => te.meta(conUnDecimal(typeof x.objetivo_pb === 'number' ? x.objetivo_pb : 0), typeof x.estimado_centavos === 'number' ? `$${pesosDe(x.estimado_centavos)}` : null);
+  return [te.anio(Number(despues.anio)), ...('objetivo_pb' in antes ? [`${te.antes}: ${dicha(antes)}`, `${te.ahora}: ${dicha(despues)}`] : [dicha(despues)])];
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
@@ -197,6 +217,8 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'bloque') return renglonesDeBloque(antes, despues, m);
   if (e.tipo === 'prioridades') return renglonesDePrioridades(antes, despues, m);
   if (e.tipo === 'cierre') return renglonesDeCierre(despues, m);
+  if (e.tipo === 'medicion_credito') return renglonesDeMedicion(antes, despues);
+  if (e.tipo === 'meta_credito') return renglonesDeMeta(antes, despues);
   if (e.tipo === 'capturada') {
     return [
       ...(typeof despues.rutina === 'string' && typeof despues.fecha === 'string' ? [textos.rutinas.evento.toca(valor('plan_fecha', despues.fecha, m))] : []),

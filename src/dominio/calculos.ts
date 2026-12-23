@@ -40,3 +40,18 @@ export const seEnciman = (a: Tramo, b: Tramo): boolean => a.inicio < b.fin && b.
 export const aMinutosDelDia = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 /** 570 → "09:30". 1440 se escribe "24:00" (el final del dia). */
 export const aHora = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+/**
+ * Avance de compras a credito (15.1, 21.8). Dinero en centavos enteros; el objetivo en puntos base (7000 = 70 %).
+ * avance null = «sin datos». ritmo = de lo que falta por comprar, que parte debe ser a credito.
+ */
+export function avanceCredito(p: { total: number; credito: number; estimadoAnual: number | null; objetivoPb: number }) {
+  const avance = p.total > 0 ? p.credito / p.total : null;
+  if (p.estimadoAnual === null) return { avance, ritmo: null, situacion: 'sin_estimado' as const };
+  const porComprar = p.estimadoAnual - p.total;
+  const falta = (p.objetivoPb / 10000) * p.estimadoAnual - p.credito;
+  if (falta <= 0) return { avance, ritmo: 0, situacion: 'meta_asegurada' as const };
+  if (porComprar <= 0) return { avance, ritmo: null, situacion: 'no_alcanzable' as const };
+  const ritmo = falta / porComprar;
+  return { avance, ritmo, situacion: ritmo > 1 ? 'no_alcanzable' as const : 'alcanzable' as const };
+}

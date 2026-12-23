@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda, CierreDelDia, ResultadosDelDia } from '../../src/compartido/tipos';
+import type { Agenda, CierreDelDia, CreditoDelAnio, ResultadosDelDia } from '../../src/compartido/tipos';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
@@ -83,6 +83,7 @@ export interface Resumen {
   bloques: number; bloquesMovidos: number; bloquesQuitados: number; diasConExceso: number;
   cambiosDeResultados: number; diasConResultados: number;
   cierres: number; decisionesDeCierre: number; cierresRechazados: number;
+  mediciones: number; correcciones: number; metasFijadas: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -139,6 +140,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   let diasConExceso = 0;
   const fotos = new Map<string, string>();                      // fecha → la foto de su cierre, que no se reescribe
   let decisionesGuardadas = 0, cierresRechazados = 0;
+  const medicionesVistas = new Map<string, string>();           // mes#version → lo guardado, que no cambia
+  let mediciones = 0, correcciones = 0, metasFijadas = 0;
   const resultadosPasados = new Map<string, string>();          // fecha → sus resultados, tal como quedaron cuando el dia paso
   /** Rutinas que ya se vieron terminadas: no pueden volver a activarse. */
   const rutinaTerminada = new Set<string>();
@@ -390,6 +393,24 @@ export function simular(semilla: number, pasos: number): Resumen {
         if (f.decision && !f.opciones.includes(f.decision.tipo)) falla(paso, 'el cierre muestra una decisión guardada que ya no aplica');
       }
       if (ci.decididas !== ci.fichas.filter((f) => f.decision !== null).length) falla(paso, 'el cierre cuenta mal lo decidido');
+      // Crédito (H03.8): una medición guardada no cambia ni desaparece; las versiones de un mes van de 1 en 1; el crédito nunca
+      // supera al total; la pantalla suma exactamente las versiones vigentes, en centavos enteros.
+      for (const m of db.prepare('SELECT mes, version, total_centavos, credito_centavos, fuente, registrada_en FROM medicion_credito').all() as { mes: string; version: number; total_centavos: number; credito_centavos: number }[]) {
+        const clave = `${m.mes}#${m.version}`, dicho = JSON.stringify(m), previa = medicionesVistas.get(clave);
+        if (previa !== undefined && previa !== dicho) falla(paso, `la medición ${clave} cambió después de guardarse`);
+        medicionesVistas.set(clave, dicho);
+        if (m.credito_centavos > m.total_centavos || !Number.isInteger(m.total_centavos) || !Number.isInteger(m.credito_centavos)) falla(paso, `la medición ${clave} tiene cantidades que no pueden ser`);
+      }
+      if (cuenta('SELECT COUNT(*) FROM medicion_credito') !== medicionesVistas.size) falla(paso, 'desapareció una medición de crédito');
+      if (cuenta('SELECT COUNT(*) FROM (SELECT mes FROM medicion_credito GROUP BY mes HAVING MAX(version) <> COUNT(*) OR MIN(version) <> 1)') > 0) falla(paso, 'las versiones de un mes tienen huecos');
+      const cr = leerPantalla<CreditoDelAnio>('credito', () => datos.consultas.credito(undefined));
+      const sumas = db.prepare(`SELECT COALESCE(SUM(total_centavos), 0) AS t, COALESCE(SUM(credito_centavos), 0) AS c FROM medicion_credito m
+        WHERE mes LIKE ? AND version = (SELECT MAX(version) FROM medicion_credito x WHERE x.mes = m.mes)`).get(`${cr.anio}-%`) as { t: number; c: number };
+      if (cr.resumen.totalCentavos !== sumas.t || cr.resumen.creditoCentavos !== sumas.c) falla(paso, `Crédito muestra ${cr.resumen.creditoCentavos} de ${cr.resumen.totalCentavos} y la base suma ${sumas.c} de ${sumas.t}`);
+      if (cr.resumen.avancePb !== null && (cr.resumen.avancePb < 0 || cr.resumen.avancePb > 10_000)) falla(paso, `el avance de crédito (${cr.resumen.avancePb}) no es un porcentaje`);
+      if ((cr.resumen.avancePb === null) !== (sumas.t === 0)) falla(paso, '«Sin datos» no coincide con que no haya compras');
+      if (cr.resumen.situacion === 'alcanzable' && (cr.resumen.ritmoPb === null || cr.resumen.ritmoPb < 0 || cr.resumen.ritmoPb > 10_000)) falla(paso, `dice «alcanzable» con un ritmo de ${String(cr.resumen.ritmoPb)}`);
+      if (cr.meses.some((m, i) => m.versiones[0]?.version !== m.version || m.versiones.length !== m.version || (i > 0 && cr.meses[i - 1]!.mes >= m.mes))) falla(paso, 'la tabla de crédito no muestra la versión vigente o no está en orden');
     }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
     const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
@@ -745,6 +766,30 @@ export function simular(semilla: number, pasos: number): Resumen {
           if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'cierre' AND json_extract(despues, '$.fecha') = ?", fechaC) !== 1) falla(paso, 'el cierre no dejó su renglón en la bitácora');
         }
       }
+    } else if (u > 51 && u <= 54) {
+      // Crédito 70 % (H03.8): registrar y corregir meses, fijar la meta; a veces con crédito mayor que el total, meses que no existen
+      // o que no han empezado, sin fuente, u objetivos fuera de 0.01 % a 100 %.
+      const hoyK = hoyLocal(datos.ahora(), datos.zona), anioK = Number(hoyK.slice(0, 4)), dos = (n: number): string => String(n).padStart(2, '0');
+      if (r.si(0.25)) {
+        const x = ordenar(paso, 'fijarMeta', {
+          anio: r.si(0.9) ? anioK : r.uno([anioK - 1, anioK + 1, 1999]),
+          objetivoPb: r.si(0.9) ? r.uno([7000, 6500, 5050, 1, 10_000]) : r.uno([0, 10_001, -5]),
+          ...(r.si(0.75) ? { estimadoCentavos: r.si(0.92) ? r.entero(1, 60) * 100_000_00 : r.uno([0, -100]) } : {}),
+        });
+        if (x.ok && (x.resultado as { cambio: boolean }).cambio) metasFijadas += 1;
+      } else {
+        const mes = r.si(0.85) ? `${anioK}-${dos(r.entero(1, Number(hoyK.slice(5, 7))))}` : r.uno([`${anioK}-13`, `${anioK}-00`, `${anioK + 1}-01`, `${anioK - 1}-12`]);
+        const total = r.entero(0, 500_000) * 100 + (r.si(0.3) ? r.entero(0, 99) : 0);
+        const versiones = cuenta('SELECT COUNT(*) FROM medicion_credito WHERE mes = ?', mes);
+        const x = ordenar(paso, 'registrarMedicion', {
+          mes, totalCentavos: total, creditoCentavos: r.si(0.9) ? r.entero(0, total) : total + r.entero(1, 1000), fuente: r.si(0.93) ? `Reporte ${r.uno(PALABRAS)}` : '   ',
+        });
+        if (x.ok) {
+          const res = x.resultado as { version: number; nueva: boolean };
+          if (res.version !== versiones + (res.nueva ? 1 : 0)) falla(paso, `la medición de ${mes} quedó en la versión ${res.version} y había ${versiones}`);
+          if (res.nueva) { mediciones += 1; if (res.version > 1) correcciones += 1; }
+        }
+      }
     } else if (u > 42 && u <= 46) {
       // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
       const hoyP = hoyLocal(datos.ahora(), datos.zona), fechaP = r.si(0.12) ? dia(-2, 3) : hoyP;
@@ -1027,6 +1072,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       bloquesQuitados: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloque' AND json_extract(despues, '$.accion') = 'quitado'"), diasConExceso,
       cambiosDeResultados: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'prioridades'"), diasConResultados: cuenta('SELECT COUNT(DISTINCT fecha) FROM prioridad_dia'),
       cierres: cuenta('SELECT COUNT(*) FROM cierre_diario'), decisionesDeCierre: decisionesGuardadas, cierresRechazados,
+      mediciones, correcciones, metasFijadas,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),
       canceladasPorRutina: cuenta("SELECT COUNT(*) FROM serie_ocurrencia o JOIN ficha f ON f.id = o.ficha_id WHERE f.estado = 'cancelada' AND f.motivo_cierre IN ('La rutina cambió', 'La rutina terminó')"),
       prontosPago: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'pronto_pago'"),

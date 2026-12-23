@@ -11,6 +11,7 @@ import { consultarNotas } from './notas';
 import { consultarProximos } from './proximos';
 import { consultarAgenda } from './agenda';
 import { consultarCierre } from './cierre';
+import { consultarCredito } from './credito';
 import { consultarResultados } from './prioridades';
 import { consultarRutinas } from './rutinas';
 import { consultarSeguimiento } from './seguimiento';
@@ -92,6 +93,7 @@ function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
     agenda: (e) => consultarAgenda(lector, ahora(), esquemasDeConsulta.agenda.parse(e)?.fecha),
     resultados: (e) => consultarResultados(lector, ahora(), esquemasDeConsulta.resultados.parse(e)?.fecha),
     cierre: (e) => consultarCierre(lector, ahora(), esquemasDeConsulta.cierre.parse(e)?.fecha),
+    credito: (e) => consultarCredito(lector, ahora(), esquemasDeConsulta.credito.parse(e)?.anio),
   };
 }
 

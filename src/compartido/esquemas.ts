@@ -123,6 +123,11 @@ export const entradaMoverBloque = z.union([
 ]);
 export const entradaQuitarBloque = z.strictObject({ bloqueId: id });
 /** fijarPrioridades (14.2): la lista completa del dia, en orden. El maximo de tres y lo repetido los dice la operacion, con su texto. */
+/** registrarMedicion (14.2): las compras de un mes en centavos enteros. Las reglas (credito no mayor que el total, mes no futuro) las revisa la operacion. */
+const centavos = z.number().int().min(0).max(100_000_000_000_00);
+export const entradaRegistrarMedicion = z.strictObject({ mes: z.string().regex(/^\d{4}-\d{2}$/), totalCentavos: centavos, creditoCentavos: centavos, fuente: z.string().max(200) });
+/** fijarMeta (14.2): objetivo en puntos base y compras estimadas del año (opcional). Los limites los revisa la operacion para responder con su codigo. */
+export const entradaFijarMeta = z.strictObject({ anio: z.number().int(), objetivoPb: z.number().int(), estimadoCentavos: z.number().int().nullish() });
 export const entradaFijarPrioridades = z.strictObject({ fecha: dia, fichas: z.array(id).max(12) });
 /** fecha: el dia en que se pierde el descuento. null = la ficha ya no tiene pronto pago. */
 export const entradaFijarProntoPago = z.strictObject({ fichaId: id, version, fecha: dia.nullable() });
@@ -359,6 +364,7 @@ export const esquemasDeConsulta = {
   agenda: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
   resultados: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
   cierre: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
+  credito: z.union([z.undefined(), z.null(), z.strictObject({ anio: z.number().int().optional() })]),
 } as const;
 
 export const esquemasDeOperacion = {
@@ -394,6 +400,8 @@ export const esquemasDeOperacion = {
   fijarPrioridades: entradaFijarPrioridades,
   decidirEnCierre: entradaDecidirEnCierre,
   cerrarJornada: entradaCerrarJornada,
+  registrarMedicion: entradaRegistrarMedicion,
+  fijarMeta: entradaFijarMeta,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

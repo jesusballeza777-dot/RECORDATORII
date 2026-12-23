@@ -616,3 +616,30 @@ Así se ve: `docs/imagenes/h03-7-cierre-del-dia.png`. Con el día cerrado: `docs
 | 16 | Otro día, 15 minutos antes de terminar tu jornada, mira la burbuja flotante | Su botón de abajo cambia a «Cerrar día · (cuántos faltan)». Al tocarlo se abre AXIOM en el cierre. No sale aviso de Windows | |
 | 17 | Otro día, liga un pendiente al 360 («Autorizar compra») sin anotar folio, decide «Completar» en el cierre y pulsa «Terminar cierre» | En rojo: «P-…: Anota el folio o la referencia del 360.» y «No se aplicó ninguna decisión. Corrige esa y vuelve a terminar.» Ninguna ficha cambió | |
 | 18 | No cierres un día y abre AXIOM al día siguiente | Lo que quedó abierto sigue a la vista en «De días anteriores» con su fecha y su límite de siempre. No hay copias | |
+
+## H03.8 Crédito 70 % (incluye la prueba T31)
+
+Tiempo: 8 minutos. Usa los datos ficticios del documento. Aquí anotas, mes por mes, cuánto se compró y cuánto fue a crédito. AXIOM calcula el avance y qué tanto de lo que falta debe ser a crédito para llegar a la meta. Corregir un mes no borra nada: guarda otra versión.
+
+Así se ve: `docs/imagenes/h03-8-credito.png`. Al corregir un mes: `docs/imagenes/h03-8-corregir-mes.png`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | En el menú pulsa «Crédito» (o Alt + C) | «Compras a crédito (año) · sin mediciones». Avance: «Sin datos». Meta del año: «70.0%». Una franja pide el estimado de compras del año | |
+| 2 | En «Meta de (año)» escribe objetivo 0 y pulsa «Guardar meta» | En rojo: «El objetivo va de 0.01% a 100%.» | |
+| 3 | Escribe objetivo 70 y compras estimadas 4,000,000. Guarda | «Meta de (año) guardada.» y en «Meta del año»: «Supone compras de $4,000,000» | |
+| 4 | En «Registrar un mes» elige Enero, total 300,000, a crédito 350,000, y escribe de dónde salen los números. Guarda | En rojo: «Lo comprado a crédito no puede ser mayor que el total.» | |
+| 5 | Cambia «A crédito» a 90,000 | Debajo: «De ese mes, el 30.0% fue a crédito.» | |
+| 6 | Guarda | «Enero quedó registrado.» y la forma pasa sola a Febrero | |
+| 7 | Registra Febrero con 300,000 y 100,000 (a propósito mal) y Marzo con 400,000 y 210,000 | El título dice «al cierre de marzo». Aparecen la gráfica «Mes por mes» y la tabla | |
+| 8 | En la fila de Febrero pulsa «Corregir» | La forma dice «Corregir febrero», trae 300,000 y 100,000, y avisa: «Se guardará como versión 2; la anterior se conserva.» | |
+| 9 | Cambia «A crédito» a 120,000 y guarda | «Febrero corregido. Es la versión 2; la anterior se conserva.» En la tabla, Febrero lleva la marca «Versión 2» | |
+| 10 | **T31.** Mira las tres cifras grandes | Avance **42.0%**, Meta del año **70.0%**, Ritmo necesario **79.3%**. Debajo: «De lo que falta por comprar, el 79.3% debe ser a crédito. Supone compras de $4,000,000 en el año.» | |
+| 11 | Revisa la tabla | Enero 30.0% y 30.0%; Febrero 40.0% y 35.0%; Marzo 52.5% y 42.0% (columnas «% del mes» y «Acumulado») | |
+| 12 | En Febrero pulsa «Ver 2 versiones» | Dos renglones: «Versión 2 · vigente» y «Versión 1 · anterior» (con $100,000 tachado), cada uno con su fecha y su fuente | |
+| 13 | Pasa el ratón sobre marzo en la gráfica (o llega con la tecla Tab) | Un recuadro: «Marzo (año)», acumulado 42.0%, del mes 52.5%, total $400,000 y a crédito $210,000. La raya punteada dice «Meta 70.0%» | |
+| 14 | Corrige Marzo sin cambiar nada y guarda | «Marzo ya tenía esos números. No se guardó otra versión.» | |
+| 15 | Cambia las compras estimadas a 900,000 y guarda la meta | Franja: «Las compras reales ($1,000,000) ya superan lo estimado ($900,000). Actualiza el estimado del año.» Regresa el estimado a 4,000,000 | |
+| 16 | Con las flechas de arriba a la derecha ve al año siguiente | «Ese año todavía no empieza: no hay meses que registrar.» Regresa al año actual | |
+| 17 | «Bitácora» › «Cambios» | Renglones «Compras a crédito» por cada mes, la corrección con «Antes: …» y «Ahora: …», y «Meta de crédito» por cada cambio de meta | |
+| 18 | En «Configuración» cambia al tema oscuro y vuelve a «Crédito» | La gráfica se sigue leyendo: columnas naranjas, línea azul y la raya de la meta | |

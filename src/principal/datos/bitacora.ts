@@ -13,7 +13,7 @@ export const PAGINA_DE_BITACORA = 60;
 const TIPOS: Record<Exclude<GrupoDeBitacora, 'todo'>, string[]> = {
   capturas: ['capturada'],
   cierres: ['completada', 'cancelada', 'reabierta', 'archivada'],
-  cambios: ['editada', 'estado', 'limite', 'evidencia', 'configuracion', 'tarea360', 'folio360', 'pronto_pago', 'rutina', 'bloque', 'prioridades', 'cierre'],
+  cambios: ['editada', 'estado', 'limite', 'evidencia', 'configuracion', 'tarea360', 'folio360', 'pronto_pago', 'rutina', 'bloque', 'prioridades', 'cierre', 'medicion_credito', 'meta_credito'],
   avisos: ['revision', 'aviso', 'aviso_pospuesto', 'aviso_atendido'],
   seguimiento: ['solicitud', 'gestion', 'promesa_incumplida', 'entrega', 'entrega_devuelta', 'entrega_aceptada', 'solicitud_descartada',
     'bloqueada', 'dependencia', 'dependencia_quitada', 'dependencia_liberada'],

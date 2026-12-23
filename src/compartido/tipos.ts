@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -27,7 +27,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'guardarNota', 'archivarNota', 'convertirNota',
   // F03 · 360, agenda, cierre del dia y credito
   'ligar360', 'registrarFolio360', 'fijarProntoPago', 'crearSerie', 'editarSerie', 'terminarSerie', 'generarOcurrencias',
-  'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada'] as const;
+  'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada', 'registrarMedicion', 'fijarMeta'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -604,3 +604,22 @@ export interface Notas extends Momento { notas: Nota[]; activas: number; archiva
 export interface ResultadoNota { notaId: string; version: number }
 export interface ResultadoConvertirNota extends ResultadoNota { fichaId: string; numero: number }
 
+
+// --- Compras a credito (H03.8, 11.10). Dinero en centavos enteros; porcentajes en puntos base.
+export type ResumenDeCredito = import('../dominio/credito').ResumenDeCredito;
+export interface VersionDeMedicion { version: number; totalCentavos: number; creditoCentavos: number; fuente: string; registradaEn: string }
+/** Un mes medido: su version vigente, su porcentaje, el acumulado hasta ahi y todas sus versiones (la vigente primero). */
+export type MesDeCredito = import('../dominio/credito').FilaDeCredito & { fuente: string; registradaEn: string; versiones: VersionDeMedicion[] };
+export interface CreditoDelAnio {
+  ahora: string; hoy: string; zona: string; anio: number; mesActual: string;
+  /** false: la base todavia no tiene las tablas de credito. */
+  disponible: boolean;
+  /** fijada false: se usa el objetivo del documento (70 %) y no hay estimado. */
+  meta: { objetivoPb: number; estimadoCentavos: number | null; fijada: boolean };
+  meses: MesDeCredito[];
+  resumen: ResumenDeCredito;
+  /** Meses de ese año que ya empezaron y no tienen medicion. */
+  porRegistrar: string[];
+}
+export interface ResultadoMedicion { mes: string; version: number; nueva: boolean }
+export interface ResultadoFijarMeta { anio: number; objetivoPb: number; estimadoCentavos: number | null; cambio: boolean }
