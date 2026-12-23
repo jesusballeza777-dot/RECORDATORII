@@ -15,6 +15,7 @@ test('H02.1 alta con solo el nombre, nombre repetido detectado y carga pegando u
   const p = await abrirConReloj('2027-01-04T08:00');
   try {
     const v = p.ventana;
+    await expect(v.locator('[data-prueba="nav-proveedores"]')).toBeVisible();   // el atajo vale cuando la pantalla ya esta dibujada
     await v.keyboard.press('Alt+6');
     await expect(v.locator('[data-prueba="titulo-proveedores"]')).toBeVisible();
     await expect(v.locator('[data-prueba="proveedores-vacio"]')).toBeVisible();

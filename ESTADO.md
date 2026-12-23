@@ -152,6 +152,10 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Segunda auditoría A05–A08, A12 y A14 (candados de nota, historial de la ficha de origen, fijada al archivar, búsqueda en Bitácora, respaldo con solo notas, marcas invisibles) | Aprobado 6 de 6 | Linux, 2026-12-23 |
 | Recorridos B27 (doble clic en «Hecho» y «+1 h»), B28 (PC dormida y dos a la vez) y N25 (hora al momento del clic; se comprobó que falla con el código anterior) | Aprobado 3 de 3 | Linux, 2026-12-23 |
 | Total tras la segunda auditoría | Vitest 224 de 224; recorridos 100 de 100, tres corridas completas seguidas | Linux, 2026-12-23 |
+| Simulaciones finales sobre el punto «Segunda auditoria: 14 hallazgos corregidos»: 400 historias de 300 acciones | Aprobado, ningún candado roto: 71 958 guardados, 35 140 rechazos, 15 669 fichas, 90 559 movimientos, 8 325 avisos en la PC, 2 430 reinicios, 23 413 días simulados (1 072 s) | Linux, 2026-12-23 |
+| GitHub Actions del punto «Notas, panel del dia y rediseno visual» | Aprobado: pruebas en Windows, instalador y T43 (corrida 51272002644) | Windows Server de GitHub, 2026-12-23 |
+| GitHub Actions del punto «Segunda auditoria» | Instalador y T43 aprobados. Pruebas en Windows: Vitest 224 de 224; recorridos 99 de 100. FALLÓ el recorrido «H02.1 alta con solo el nombre»: pulsaba Alt + 6 antes de que la pantalla terminara de dibujarse. Se corrigió la prueba (espera al menú); el programa no cambió | Windows Server de GitHub, 2026-12-23 (corrida 51276482728) |
+| Versión 0.1.2 | Vitest 224 de 224; recorridos 100 de 100 (una corrida completa); H02.1 repetido 5 veces: 15 de 15 | Linux, 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
@@ -288,6 +292,7 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L99 | Migración `004_candados_de_nota.sql`: una nota no se puede borrar, su versión sube de uno en uno y no cambia de espacio (igual que la ficha) | La auditoría mostró que la 003 no traía esos candados; la 003 ya estaba publicada y no se edita | La migración de agenda y crédito de la especificación será la 005 (corrige lo dicho en L93) | No se quita: una migración publicada no se edita |
 | L100 | Segunda auditoría, burbuja: «Hecho» y «+1 h» descansan 0.7 s tras cada clic (un doble clic ya no completa también el siguiente pendiente); si la PC estuvo dormida el letrero dice lo que falta de verdad («Viene en 31 min»); si dos cruzan su marca a la vez dice «y 1 más»; al cambiar de tamaño se acomoda dentro de su pantalla en vez de saltar a la esquina; Alt + F4 no la esconde | Hallazgos 1, 4, 11 y 13 | La burbuja solo se apaga con su × o en Configuración | Cada cambio está marcado en Burbuja.tsx y burbuja.ts |
 | L101 | Segunda auditoría, notas: «en 1 hora» y «mañana 9:00» preguntan la hora en el momento del clic y la pantalla se refresca cada minuto; mover o soltar una nota queda en el historial de la ficha de origen; archivar una fijada anota que dejó de estar fijada; la Bitácora ya encuentra notas que empiezan con fecha y no confunde el color con el texto; una nota de puras marcas invisibles se rechaza; con solo notas ya se hace el respaldo automático; la palomita verde queda solo en Hoy y Bandeja vacías; foco y rótulos legibles sobre el papel en tema oscuro | Hallazgos 2, 3, 6, 7, 8, 9, 10, 12 y 14 | El banco de pruebas tiene `pasar(minutos)`: el tiempo corre sin avisar a las pantallas | Cada cambio tiene su prueba A06–A14, B27, B28 o N25 |
+| L102 | Versión 0.1.2 para la entrega del rediseño (burbuja, notas, migraciones 003 y 004) | Distinguirla del instalador 0.1.1 entregado con F01 | Se instala encima de la 0.1.0 o la 0.1.1 y conserva los datos; antes de migrar guarda una copia | No aplica |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -311,4 +316,4 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 ## Siguiente paso exacto
 La petición de Francisco del 2026-12-23 quedó hecha: 1) revisión de módulos (16 hallazgos corregidos), 2) simulaciones (800 historias de 300 acciones en total), 3) rediseño dinámico (burbuja flotante, notas, panel del día, confirmaciones, iconos y movimiento), 4) segunda auditoría (14 hallazgos corregidos) y simulaciones de nuevo. Documento con fotos y 10 preguntas: `docs/REDISENO-DINAMICO.md`.
 
-Lo que sigue: **H02.2 Expediente y tablero** (F02). Antes, lo que solo Francisco puede hacer: instalar `AXIOM Setup 0.1.1.exe` en su PC y seguir `pruebas/manual-windows.md` (sobre todo H01.3, el aviso real, y la sección «Rediseño»). Recordar al llegar a F03: su migración será la 005 (L93, L99).
+Lo que sigue: **H02.2 Expediente y tablero** (F02). Antes, lo que solo Francisco puede hacer: instalar `AXIOM Setup 0.1.2.exe` en su PC y seguir `pruebas/manual-windows.md` (sobre todo H01.3, el aviso real, y la sección «Rediseño»). Recordar al llegar a F03: su migración será la 005 (L93, L99).

@@ -10,9 +10,9 @@ Cómo anotar: en la columna "Resultado real" escribe **Sí**, **No** o lo que pa
 | Paso | Qué hacer | Resultado real |
 |---|---|---|
 | 0.1 | Tecla Windows + R, escribe `winver`, Enter. Anota edición y versión | |
-| 0.2 | Descarga el instalador `AXIOM Setup 0.1.1.exe` que se entregó en el chat y guárdalo en el Escritorio. Pesa unos 120 MB | |
+| 0.2 | Descarga el instalador `AXIOM Setup 0.1.2.exe` que se entregó en el chat y guárdalo en el Escritorio. Pesa unos 120 MB | |
 | 0.3 | Si el navegador avisa que el archivo "no se descarga habitualmente", elige **Conservar**. Es normal en un programa nuevo y sin firma digital | |
-| 0.4 | Doble clic en `AXIOM Setup 0.1.1.exe`. Si Windows muestra "Windows protegió su PC", haz clic en **Más información** y luego en **Ejecutar de todas formas**. Es la advertencia normal de un programa sin firma digital; no desactives nada | |
+| 0.4 | Doble clic en `AXIOM Setup 0.1.2.exe`. Si Windows muestra "Windows protegió su PC", haz clic en **Más información** y luego en **Ejecutar de todas formas**. Es la advertencia normal de un programa sin firma digital; no desactives nada | |
 | 0.5 | Al terminar se abre AXIOM solo. En "Estado del programa" todo debe decir **Bien** y la primera fila debe decir "Programa instalado" | |
 
 ## H01.2 Programa en segundo plano
@@ -170,15 +170,15 @@ Hazla con AXIOM ya instalado y con al menos dos pendientes inventados capturados
 | Paso | Qué hacer | Qué debe pasar | Resultado real |
 |---|---|---|---|
 | 1 | Clic derecho en el icono junto al reloj › **Salir** | El icono desaparece | |
-| 2 | Doble clic otra vez en `AXIOM Setup 0.1.1.exe` (instalar encima) | Se instala y AXIOM se abre solo | |
+| 2 | Doble clic otra vez en `AXIOM Setup 0.1.2.exe` (instalar encima) | Se instala y AXIOM se abre solo | |
 | 3 | Mira **Bandeja** y **Pendientes** | Tus pendientes inventados siguen ahí | |
-| 4 | **Configuración** › Acerca de | Versión 0.1.1 | |
+| 4 | **Configuración** › Acerca de | Versión 0.1.2 | |
 | 5 | Sal de AXIOM (paso 1). Abre Configuración de Windows › Aplicaciones › Aplicaciones instaladas › AXIOM › **Desinstalar** | AXIOM desaparece del menú Inicio y del Escritorio | |
 | 6 | Tecla Windows + R, escribe `%APPDATA%\AXIOM`, Enter | La carpeta sigue ahí, con el archivo `axiom.db` (tus datos) | |
 | 7 | Reinicia la PC | No aparece ningún error de "no se encuentra AXIOM" al iniciar sesión | |
-| 8 | Instala otra vez con `AXIOM Setup 0.1.1.exe` | Se abre con los mismos pendientes | |
+| 8 | Instala otra vez con `AXIOM Setup 0.1.2.exe` | Se abre con los mismos pendientes | |
 
-Si instalaste la versión 0.1.0 que se entregó antes, el paso 2 también prueba "versión anterior con datos".
+Si instalaste la versión 0.1.0 o la 0.1.1 que se entregaron antes, el paso 2 también prueba "versión anterior con datos".
 Para borrar los datos de verdad (por ejemplo, antes de empezar con datos reales): con AXIOM desinstalado o
 cerrado con **Salir**, borra a mano la carpeta `%APPDATA%\AXIOM`. Eso no se puede deshacer.
 
