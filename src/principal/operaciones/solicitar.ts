@@ -29,7 +29,7 @@ export function solicitar(tx: Tx, e: Entrada<'solicitar'>, ctx: Ctx): ResultadoS
   if (new Set(ids).size !== ids.length) throw new ErrorOperacion('PERSONA_REPETIDA');
   const leer = tx.db.prepare(`SELECT c.id, c.nombre, c.zona, c.activo, c.proveedor_id, p.nombre AS proveedor
     FROM contacto c LEFT JOIN proveedor p ON p.id = c.proveedor_id WHERE c.id = ? AND c.espacio_id = ?`);
-  const yaPedido = tx.db.prepare('SELECT 1 FROM solicitud WHERE ficha_id = ? AND contacto_id = ?').pluck();
+  const yaPedido = tx.db.prepare('SELECT id, estado FROM solicitud WHERE ficha_id = ? AND contacto_id = ?');
 
   const revisionEn = aInstante(e.revision!, ctx.zona);
   if (revisionEn <= tx.o.ahora) throw new ErrorOperacion('FECHA_PASADA');
@@ -38,17 +38,23 @@ export function solicitar(tx: Tx, e: Entrada<'solicitar'>, ctx: Ctx): ResultadoS
     const c = leer.get(p.contactoId, tx.o.espacioId) as FilaContacto | undefined;
     if (!c) throw new ErrorOperacion('CONTACTO_NO_ENCONTRADO');
     if (c.activo !== 1) throw new ErrorOperacion('CONTACTO_INACTIVO', { contacto: c.nombre });
-    if (yaPedido.get(f.id, c.id) !== undefined) throw new ErrorOperacion('SOLICITUD_REPETIDA', { contacto: c.nombre });
+    // Una solicitud por persona y ficha. Si la suya ya se cerro (aceptada o descartada), pedirle otra vez la reabre.
+    const anterior = yaPedido.get(f.id, c.id) as { id: string; estado: string } | undefined;
+    if (anterior && (anterior.estado === 'abierta' || anterior.estado === 'recibida')) throw new ErrorOperacion('SOLICITUD_REPETIDA', { contacto: c.nombre });
     let promesa: HoraAcordada | null = null;
     if (p.promesa) {
       // R19: la hora se convierte con la zona de quien la dijo.
       promesa = conCodigo(() => horaAcordada(p.promesa!.cuando, p.promesa!.de, ctx.zona, c.zona));
       if (promesa.instante <= tx.o.ahora) throw new ErrorOperacion('PROMESA_PASADA', { contacto: c.nombre });
     }
-    return { c, promesa };
+    return { c, promesa, anterior: anterior?.id ?? null };
   });
 
-  const abiertas = (tx.db.prepare("SELECT COUNT(*) FROM solicitud WHERE ficha_id = ? AND estado = 'abierta'").pluck().get(f.id) as number) + personas.length;
+  // El minimo se compara con las personas que cuentan: las que siguen en pie mas las que se suman o se reabren.
+  const enPie = tx.db.prepare("SELECT COUNT(*) FROM solicitud WHERE ficha_id = ? AND estado <> 'descartada'").pluck().get(f.id) as number;
+  const reabiertasAceptadas = personas.filter((x) => x.anterior !== null
+    && tx.db.prepare("SELECT 1 FROM solicitud WHERE id = ? AND estado = 'aceptada'").get(x.anterior) !== undefined).length;
+  const abiertas = enPie + personas.length - reabiertasAceptadas;
   const minimo = e.minimo ?? f.minimo_respuestas ?? 1;
   if (!minimoValido(minimo, abiertas)) throw new ErrorOperacion('MINIMO_INVALIDO', { abiertas });
 
@@ -65,16 +71,23 @@ export function solicitar(tx: Tx, e: Entrada<'solicitar'>, ctx: Ctx): ResultadoS
 
   const solicitudes: string[] = [];
   const poner = tx.db.prepare('INSERT INTO solicitud (id, ficha_id, contacto_id, que_se_pide, creada_en) VALUES (?,?,?,?,?)');
-  const prometer = tx.db.prepare('INSERT INTO promesa (id, solicitud_id, version, vence_en, zona_acordada, creada_en) VALUES (?,?,1,?,?,?)');
-  for (const { c, promesa } of personas) {
-    const solicitudId = nuevoId();
-    poner.run(solicitudId, f.id, c.id, queSePide, tx.o.ahora);
-    if (promesa) prometer.run(nuevoId(), solicitudId, promesa.instante, promesa.zonaAcordada, tx.o.ahora);
+  const sinRevisar = tx.db.prepare("UPDATE entrega SET resultado = 'devuelta', motivo = ?, revisada_en = ? WHERE solicitud_id = ? AND resultado = 'por_revisar'");
+  const reabrir = tx.db.prepare("UPDATE solicitud SET estado = 'abierta', que_se_pide = ? WHERE id = ?");
+  const prometer = tx.db.prepare(`INSERT INTO promesa (id, solicitud_id, version, vence_en, zona_acordada, creada_en)
+    VALUES (?, ?, (SELECT COALESCE(MAX(version), 0) + 1 FROM promesa WHERE solicitud_id = ?), ?, ?, ?)`);
+  for (const { c, promesa, anterior } of personas) {
+    const solicitudId = anterior ?? nuevoId();
+    if (anterior) {
+      reabrir.run(queSePide, anterior);
+      // Si se le habia dejado de esperar con una entrega sin revisar, esa entrega queda devuelta: lo que falta es lo que ahora se pide.
+      sinRevisar.run(queSePide, tx.o.ahora, anterior);
+    } else poner.run(solicitudId, f.id, c.id, queSePide, tx.o.ahora);
+    if (promesa) prometer.run(nuevoId(), solicitudId, solicitudId, promesa.instante, promesa.zonaAcordada, tx.o.ahora);
     tx.evento({
       fichaId: f.id, tipo: 'solicitud',
       despues: {
         solicitud_id: solicitudId, contacto_id: c.id, contacto: c.nombre, ...(c.proveedor ? { proveedor: c.proveedor } : {}),
-        que_se_pide: queSePide, zona_contacto: c.zona,
+        que_se_pide: queSePide, zona_contacto: c.zona, ...(anterior ? { otra_vez: true } : {}),
         ...(promesa ? { promesa: promesa.instante, zona_acordada: promesa.zonaAcordada } : {}),
       },
     });

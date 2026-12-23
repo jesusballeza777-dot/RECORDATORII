@@ -3,9 +3,13 @@ import type { DetalleFicha, PromesaDeSolicitud, SolicitudDeFicha } from '../../c
 import { ambasHoras, cuando, cuandoCompleto } from '../formato';
 import { ciudadDe, numeroDeFicha, textos } from '../textos';
 import { FormaDeGestion } from './FormaDeGestion';
+import { FormaDeAceptar, FormaDeDescarte, FormaDeDevolver, FormaDeEntrega } from './FormasDeEntrega';
 
 const t = textos.solicitudes;
 const tg = textos.gestion;
+const te = textos.entrega;
+const COLOR_DE_ENTREGA = { por_revisar: 'marca-azul', aceptada: 'marca-verde', devuelta: 'marca-ambar' } as const;
+type Panel = { solicitud: string; que: 'gestion' | 'entrega' | 'aceptar' | 'devolver' | 'descartar' } | null;
 const COLOR_DE_PROMESA: Record<PromesaDeSolicitud['resultado'], string> = {
   vigente: 'marca-azul', cumplida: 'marca-verde', incumplida: 'marca-rojo', renegociada: '',
 };
@@ -74,15 +78,22 @@ function Escalar({ d, s }: { d: DetalleFicha; s: SolicitudDeFicha }) {
  * sus gestiones y cuándo toca volver a preguntar. Si su zona es otra, la hora se dice en las dos (R19).
  */
 export function Solicitudes({ d }: { d: DetalleFicha }) {
-  const [gestionando, setGestionando] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
   if (d.solicitudes.length === 0) return null;
-  const abiertas = d.solicitudes.filter((s) => s.estado === 'abierta').length;
+  const enPie = d.solicitudes.filter((s) => s.estado !== 'descartada').length;
+  const llegaron = d.solicitudes.filter((s) => s.estado === 'recibida' || s.estado === 'aceptada').length;
+  const cerrar = (): void => setPanel(null);
+  const abierto = (s: SolicitudDeFicha, que: NonNullable<Panel>['que']): boolean => panel?.solicitud === s.id && panel.que === que;
   const cerrada = d.ficha.estado === 'completada' || d.ficha.estado === 'cancelada';
   return (
     <section className="tarjeta" aria-labelledby="titulo-solicitudes" data-prueba="solicitudes">
       <div className="cabeza-tarjeta">
         <h2 id="titulo-solicitudes">{t.titulo}</h2>
-        {abiertas > 0 && <span className="tenue sin-margen" data-prueba="solicitudes-minimo">{t.minimo(d.minimoRespuestas, abiertas)}</span>}
+        {enPie > 0 && !cerrada && (
+          <span className="tenue sin-margen" data-prueba="solicitudes-minimo">
+            {t.minimo(d.minimoRespuestas, enPie)}{llegaron > 0 ? ` · ${te.llegaron(llegaron)}` : ''}
+          </span>
+        )}
       </div>
       <ul className="lista-solicitudes">
         {d.solicitudes.map((s) => (
@@ -99,10 +110,33 @@ export function Solicitudes({ d }: { d: DetalleFicha }) {
             {s.promesas.map((p) => (
               <p key={p.id} className="sin-margen promesa" data-prueba="solicitud-promesa" data-resultado={p.resultado}>
                 <span title={cuandoCompleto(p.venceEn, d)}>{t.promesa(p.version)} · {cuando(p.venceEn, d)}</span>{' '}
-                <span className={`marca ${COLOR_DE_PROMESA[p.resultado]}`}>{t.resultados[p.resultado]}</span>
+                <span className={`marca ${p.retirada ? '' : COLOR_DE_PROMESA[p.resultado]}`}>{p.retirada ? t.retirada : t.resultados[p.resultado]}</span>
                 {p.distintas && <span className="ambas-horas" data-prueba="solicitud-ambas">{ambasHoras(p, d.zona, s.zona)}</span>}
               </p>
             ))}
+            {s.entregas.map((e) => {
+              const sinElegir = e.resultado === 'por_revisar' && s.estado === 'descartada';
+              return (
+                <div key={e.id} className={`entrega${e.resultado === 'por_revisar' && !sinElegir ? ' entrega-por-revisar' : ''}`} data-prueba="entrega" data-resultado={e.resultado}>
+                  <p className="sin-margen">
+                    <strong>{te.numero(e.numero)}</strong>{' '}
+                    <span className="tenue sin-margen" title={cuandoCompleto(e.recibidaEn, d)}>· {cuando(e.recibidaEn, d)}</span>{' '}
+                    <span className={`marca ${sinElegir ? '' : COLOR_DE_ENTREGA[e.resultado]}`}>{sinElegir ? te.sinElegir : te.resultados[e.resultado]}</span>
+                  </p>
+                  <p className="sin-margen entrega-texto">{e.descripcion}</p>
+                  {e.resultado === 'devuelta' && e.motivo && <p className="sin-margen" data-prueba="entrega-motivo"><span className="tenue sin-margen">{te.falto}:</span> {e.motivo}</p>}
+                  {e.resultado === 'por_revisar' && s.estado === 'recibida' && !cerrada && !abierto(s, 'aceptar') && !abierto(s, 'devolver') && (
+                    <div className="botones" role="group" aria-label={te.completa}>
+                      <span className="etiqueta-suave">{te.completa}</span>
+                      <button type="button" className="boton boton-principal" data-prueba="entrega-aceptar" onClick={() => setPanel({ solicitud: s.id, que: 'aceptar' })}>{te.aceptar}</button>
+                      <button type="button" className="boton" data-prueba="entrega-devolver" onClick={() => setPanel({ solicitud: s.id, que: 'devolver' })}>{te.devolver}</button>
+                    </div>
+                  )}
+                  {e.resultado === 'por_revisar' && abierto(s, 'aceptar') && <FormaDeAceptar d={d} s={s} entrega={e} alTerminar={cerrar} />}
+                  {e.resultado === 'por_revisar' && abierto(s, 'devolver') && <FormaDeDevolver d={d} s={s} entrega={e} alTerminar={cerrar} />}
+                </div>
+              );
+            })}
             {s.gestiones.length > 0 && (
               <details className="gestiones" data-prueba="solicitud-gestiones" open={s.gestiones.length <= 3}>
                 <summary>{tg.numero(s.gestiones.length)}</summary>
@@ -128,14 +162,21 @@ export function Solicitudes({ d }: { d: DetalleFicha }) {
               </p>
             )}
             {s.escalar && !cerrada && <Escalar d={d} s={s} />}
-            {s.estado === 'abierta' && !cerrada && (gestionando === s.id
-              ? <FormaDeGestion key={s.id} d={d} s={s} alTerminar={() => setGestionando(null)} />
-              : (
-                <div className="botones">
-                  <button type="button" className={`boton${d.ficha.estado === 'en_espera' ? ' boton-principal' : ''}`}
-                    data-prueba="solicitud-gestion" onClick={() => setGestionando(s.id)}>{tg.registrar}</button>
-                </div>
-              ))}
+            {s.estado === 'abierta' && abierto(s, 'gestion') && <FormaDeGestion key={`g-${s.id}`} d={d} s={s} alTerminar={cerrar} />}
+            {s.estado === 'abierta' && abierto(s, 'entrega') && <FormaDeEntrega key={`e-${s.id}`} d={d} s={s} alTerminar={cerrar} />}
+            {abierto(s, 'descartar') && <FormaDeDescarte key={`d-${s.id}`} d={d} s={s} alTerminar={cerrar} />}
+            {(s.estado === 'abierta' || s.estado === 'recibida') && !cerrada && panel?.solicitud !== s.id && (
+              <div className="botones">
+                {s.estado === 'abierta' && (
+                  <>
+                    <button type="button" className={`boton${d.ficha.estado === 'en_espera' ? ' boton-principal' : ''}`}
+                      data-prueba="solicitud-gestion" onClick={() => setPanel({ solicitud: s.id, que: 'gestion' })}>{tg.registrar}</button>
+                    <button type="button" className="boton" data-prueba="solicitud-entrega" onClick={() => setPanel({ solicitud: s.id, que: 'entrega' })}>{te.registrar}</button>
+                  </>
+                )}
+                <button type="button" className="boton boton-discreto" data-prueba="solicitud-descartar" onClick={() => setPanel({ solicitud: s.id, que: 'descartar' })}>{te.descartar}</button>
+              </div>
+            )}
           </li>
         ))}
       </ul>

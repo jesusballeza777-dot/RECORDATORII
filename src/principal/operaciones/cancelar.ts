@@ -2,6 +2,7 @@ import type { Entrada } from '../../compartido/esquemas';
 import type { ResultadoFicha } from '../../compartido/tipos';
 import { cambiarFicha, fichaVigente, type Tx } from '../datos/ejecutar';
 import { contextoDe, exigir, invalidarPendientes } from './comun';
+import { cerrarSolicitudes } from './entregas';
 
 /** cancelar (14.2): igual que completar, pero exige motivo y no cuenta como resultado. */
 export function cancelar(tx: Tx, e: Entrada<'cancelar'>): ResultadoFicha {
@@ -10,6 +11,7 @@ export function cancelar(tx: Tx, e: Entrada<'cancelar'>): ResultadoFicha {
   exigir(f.estado, 'cancelada', contextoDe(tx, f, { motivo }));
   const nueva = cambiarFicha(tx, f, 'cancelada',
     { estado: 'cancelada', cerrada_en: tx.o.ahora, motivo_cierre: motivo }, motivo ?? undefined);
+  cerrarSolicitudes(tx, nueva);
   invalidarPendientes(tx, f.id);
   return { fichaId: nueva.id, version: nueva.version };
 }

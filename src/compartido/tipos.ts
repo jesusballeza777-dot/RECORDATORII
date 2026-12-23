@@ -22,6 +22,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion',
   // F02 · Proveedores y seguimiento
   'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro', 'resolverEtapa', 'solicitar', 'registrarGestion',
+  'registrarEntrega', 'devolver', 'aceptarEntrega', 'descartarSolicitud',
   // Notas rapidas (decision L93)
   'guardarNota', 'archivarNota', 'convertirNota'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
@@ -160,6 +161,8 @@ export type EstadoDeSolicitud = 'abierta' | 'recibida' | 'aceptada' | 'descartad
 export type ResultadoDePromesa = 'vigente' | 'cumplida' | 'incumplida' | 'renegociada';
 export interface PromesaDeSolicitud {
   id: string; version: number; venceEn: string; zonaAcordada: string; resultado: ResultadoDePromesa;
+  /** Ya no cuenta porque a esa persona se le dejó de esperar antes de la hora (descartada o ficha cerrada). */
+  retirada: boolean;
   /** R19: la misma hora leída aquí y en la zona del contacto. */
   aqui: { dia: string; hora: string }; alla: { dia: string; hora: string }; distintas: boolean;
 }
@@ -171,11 +174,19 @@ export interface SolicitudDeFicha {
   promesas: PromesaDeSolicitud[];
   /** «Volver a preguntar»: la revisión activa de esta solicitud. */
   revision: { id: string; venceEn: string; exigible: boolean } | null;
+  /** Lo que ha entregado, de lo más nuevo a lo más viejo. */
+  entregas: EntregaDeSolicitud[];
   /** Lo que Francisco ha hecho para conseguirlo, de lo más nuevo a lo más viejo (R03, R04). */
   gestiones: GestionDeSolicitud[];
   /** Gestiones sin respuesta seguidas; con dos se propone escalar (R12). */
   sinRespuesta: number; escalar: boolean;
 }
+/** Lo que llegó de esa persona. Una entrega devuelta no se borra: sigue consultable con su motivo (T07). */
+export interface EntregaDeSolicitud {
+  id: string; numero: number; descripcion: string; resultado: 'por_revisar' | 'aceptada' | 'devuelta';
+  motivo: string | null; recibidaEn: string; revisadaEn: string | null;
+}
+export interface ResultadoEntrega { fichaId: string; version: number; estado: EstadoFicha; entregaId: string; numero: number }
 export type RespuestaDeGestion = 'sin_respuesta' | 'acuse' | 'promesa';
 export interface GestionDeSolicitud { id: string; medio: Medio; respuesta: RespuestaDeGestion; resumen: string; ocurridaEn: string }
 export interface ResultadoGestion {

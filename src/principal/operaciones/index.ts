@@ -19,6 +19,7 @@ import { resolverEtapa } from './etapas';
 import { registrarCondicion, registrarRetro } from './expediente';
 import { guardarContacto, guardarProveedor, guardarTaller, vincularTaller } from './proveedores';
 import { reabrir } from './reabrir';
+import { aceptarEntrega, descartarSolicitud, devolver, registrarEntrega } from './entregas';
 import { registrarGestion } from './registrarGestion';
 import { revisarReloj } from './revisarReloj';
 import { solicitar } from './solicitar';
@@ -48,6 +49,10 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   resolverEtapa,
   solicitar,
   registrarGestion,
+  registrarEntrega,
+  devolver,
+  aceptarEntrega,
+  descartarSolicitud,
   guardarNota,
   archivarNota,
   convertirNota,

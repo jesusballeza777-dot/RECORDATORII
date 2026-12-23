@@ -320,4 +320,33 @@ Antes: ten un proveedor de ejemplo con un contacto «Carlos» (misma zona que t�
 | 13 | Registra una gestión «Dijo «recibido»» y después otra «No contestó» | La franja amarilla **desaparece** con el «recibido» y **no vuelve** con una sola «No contestó» (T47) | |
 | 14 | En una ficha «En espera», busca el botón «Completar» | No existe: en espera no se cierra directo. Sí están «Lo hago yo» y «No procede» | |
 
-Nota: registrar que la entrega llegó (y aceptarla o devolverla) es la historia siguiente, H02.6.
+Nota: registrar que la entrega llegó (y aceptarla o devolverla) se prueba en la sección siguiente (H02.6).
+
+## H02.6 Entregas y validación (incluye las pruebas T07 y T26)
+
+Tiempo: 12 minutos. Con personas de ejemplo. No se ha visto en Windows: anota lo que salga distinto.
+
+Antes: ten tres proveedores de ejemplo, cada uno con un contacto («Ana», «Beto» y «Caro», misma zona que tú), y además el contacto «Carlos» de la sección anterior.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Captura «Pedir carta a Carlos», tecla **2**, elige a Carlos, «Prometió para…» hoy dentro de 20 minutos, volver a preguntar dentro de 25. Guarda y abre la ficha | «En espera». Junto a Carlos hay dos botones: «Registrar gestión» y «Registrar entrega» | |
+| 2 | Pulsa «Registrar entrega» y luego «Guardar entrega» sin escribir | No guarda: «Escribe qué entregó.» | |
+| 3 | Escribe «Carta sin flete» y guarda | Mensaje «Entrega guardada». La ficha pasa a **«Por validar»**. Aparece «Entrega 1 · Por revisar» y la promesa 1 dice **«Cumplida»** (llegó a tiempo) | |
+| 4 | En la entrega pulsa «No, devolver». Pon una promesa nueva (hoy dentro de 10 minutos) y pulsa «Devolver y seguir esperando» **sin** escribir qué falta | No guarda: «Escribe el motivo.» La hora que pusiste **sigue ahí** (T07) | |
+| 5 | Escribe «Falta flete» y guarda | La ficha **vuelve a «En espera»**. «Entrega 1» sigue a la vista, ahora **«Devuelta»** con «Faltó: Falta flete» (T07). Hay «Promesa 2 · Vigente» y la promesa 1 sigue «Cumplida» | |
+| 6 | Pulsa «Registrar entrega», escribe «Carta corregida» y guarda | «Entrega 2 · Por revisar» arriba de la entrega 1. Ficha «Por validar» | |
+| 7 | Pulsa «Sí, aceptar». Lee la ayuda sin escribir nada; luego escribe «Obtener autorización de Finanzas» | Vacío dice que quedará «Por validar»; al escribir, que pasará a «Lista» para hoy | |
+| 8 | Pulsa «Aceptar entrega» | La ficha pasa a **«Lista»** con esa siguiente acción. Carlos queda «Aceptada». Ya no hay avisos ni «volver a preguntar» de esa ficha | |
+| 9 | Pulsa «Completar», pon una nota y agrega evidencia | «Completada». En el Historial: «Entrega 1 de Carlos», «Entrega 1 de Carlos devuelta · Faltó: Falta flete», «Entrega 2 de Carlos aceptada» | |
+| 10 | Captura «Cotizar balatas», tecla **2**, elige a Ana, Beto y Caro, cada uno con «Prometió para…» hoy dentro de 5 minutos. En «¿Cuántas respuestas necesitas?» elige **2**. Volver a preguntar dentro de 6 minutos. Guarda y abre la ficha | «Necesitas 2 de 3 respuestas» | |
+| 11 | Registra la entrega de Ana | Sigue **«En espera»**. «Necesitas 2 de 3 respuestas · llegó 1» (T26) | |
+| 12 | Registra la entrega de Beto | Pasa a **«Por validar»**. «… · llegaron 2». Caro sigue «Esperando» con su promesa «Vigente» (T26) | |
+| 13 | Espera a que pase la hora prometida por Caro | **Aviso de Windows** de esa ficha («No llegó lo prometido»), aunque ya esté «Por validar» | |
+| 14 | En Beto pulsa «Sí, aceptar» › «Aceptar entrega» (sin escribir nada) | Beto «Aceptada». La ficha sigue «Por validar» | |
+| 15 | En Caro pulsa «Ya no esperar» | Pregunta «¿Ya no esperas a Caro?» y el porqué dice **«opcional»** (ya aceptaste otra entrega) | |
+| 16 | Pulsa «Dejar de esperar». Haz lo mismo con Ana | Caro y Ana quedan «Descartada». La entrega de Ana sigue a la vista como **«No elegida»**. El aviso de Caro desaparece de la campana y de Windows | |
+| 17 | Pulsa «Completar» y cierra la ficha | «Completada». En Bitácora › Seguimiento están las entregas, la aceptada y los «Ya no se espera a…» | |
+| 18 | En otra ficha «En espera» con una sola persona, pulsa «Ya no esperar», escribe un porqué y confirma | No lo permite: «Es la única persona de la que esperas algo. Usa «Lo hago yo», pídeselo a alguien más o cancela la ficha.» | |
+
+Nota: bloquear una ficha y ligar una con otra es la historia siguiente, H02.7.

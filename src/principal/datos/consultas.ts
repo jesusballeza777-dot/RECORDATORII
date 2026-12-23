@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import type {
   AvisoActivo, Bandeja, CentroDeAvisos, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen,
-  EstadoDeSolicitud, FilaDeIntervenir, GestionDeSolicitud, GrupoDeFichas, Hoy, ListaDeFichas, Momento, PersonaParaPedir, Personas, ResultadoDePromesa,
+  EntregaDeSolicitud, EstadoDeSolicitud, FilaDeIntervenir, GestionDeSolicitud, GrupoDeFichas, Hoy, ListaDeFichas, Momento, PersonaParaPedir, Personas, ResultadoDePromesa,
   RevisionActiva, SolicitudDeFicha,
 } from '../../compartido/tipos';
 import { hechosExigibles } from '../../dominio/avisos';
@@ -85,7 +85,8 @@ interface FilaSolicitud {
   id: string; contacto_id: string; contacto: string; puesto: string | null; zona: string; medio: SolicitudDeFicha['medio'];
   proveedor_id: string | null; proveedor: string | null; que_se_pide: string; estado: EstadoDeSolicitud; creada_en: string;
 }
-interface FilaPromesa { id: string; solicitud_id: string; version: number; vence_en: string; zona_acordada: string; resultado: ResultadoDePromesa }
+interface FilaPromesa { id: string; solicitud_id: string; version: number; vence_en: string; zona_acordada: string; resultado: ResultadoDePromesa; motivo: string | null }
+interface FilaEntrega { id: string; solicitud_id: string; numero: number; descripcion: string; resultado: EntregaDeSolicitud['resultado']; motivo: string | null; recibida_en: string; revisada_en: string | null }
 
 /** A quién se le pidió (R14): cada persona con sus promesas (todas, R05) y su «volver a preguntar». */
 export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): SolicitudDeFicha[] {
@@ -94,13 +95,15 @@ export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): Soli
     FROM solicitud s JOIN contacto c ON c.id = s.contacto_id LEFT JOIN proveedor p ON p.id = c.proveedor_id
     WHERE s.ficha_id = ? ORDER BY s.creada_en, s.rowid`).all(fichaId) as FilaSolicitud[];
   if (filas.length === 0) return [];
-  const promesas = l.db.prepare(`SELECT pr.id, pr.solicitud_id, pr.version, pr.vence_en, pr.zona_acordada, pr.resultado
+  const promesas = l.db.prepare(`SELECT pr.id, pr.solicitud_id, pr.version, pr.vence_en, pr.zona_acordada, pr.resultado, pr.motivo
     FROM promesa pr JOIN solicitud s ON s.id = pr.solicitud_id WHERE s.ficha_id = ? ORDER BY pr.version DESC`).all(fichaId) as FilaPromesa[];
   const revisiones = l.db.prepare(`SELECT id, solicitud_id, vence_en FROM revision
     WHERE ficha_id = ? AND estado = 'activa' AND solicitud_id IS NOT NULL`).all(fichaId) as { id: string; solicitud_id: string; vence_en: string }[];
   const gestiones = l.db.prepare(`SELECT id, solicitud_id, medio, respuesta, resumen, ocurrida_en FROM gestion
     WHERE ficha_id = ? ORDER BY ocurrida_en, rowid`).all(fichaId) as
     { id: string; solicitud_id: string | null; medio: GestionDeSolicitud['medio']; respuesta: GestionDeSolicitud['respuesta']; resumen: string; ocurrida_en: string }[];
+  const entregas = l.db.prepare(`SELECT e.id, e.solicitud_id, e.numero, e.descripcion, e.resultado, e.motivo, e.recibida_en, e.revisada_en
+    FROM entrega e JOIN solicitud s ON s.id = e.solicitud_id WHERE s.ficha_id = ? ORDER BY e.numero DESC`).all(fichaId) as FilaEntrega[];
   return filas.map((s) => {
     const r = revisiones.find((x) => x.solicitud_id === s.id);
     const suyas = gestiones.filter((g) => g.solicitud_id === s.id);
@@ -110,9 +113,13 @@ export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): Soli
       queSePide: s.que_se_pide, estado: s.estado, creadaEn: s.creada_en,
       promesas: promesas.filter((p) => p.solicitud_id === s.id).map((p) => ({
         id: p.id, version: p.version, venceEn: p.vence_en, zonaAcordada: p.zona_acordada, resultado: p.resultado,
+        retirada: p.resultado === 'renegociada' && p.motivo !== null,
         ...lecturasDe(p.vence_en, l.zona, s.zona),
       })),
       revision: r ? { id: r.id, venceEn: r.vence_en, exigible: ahora >= r.vence_en } : null,
+      entregas: entregas.filter((x) => x.solicitud_id === s.id).map((x) => ({
+        id: x.id, numero: x.numero, descripcion: x.descripcion, resultado: x.resultado, motivo: x.motivo, recibidaEn: x.recibida_en, revisadaEn: x.revisada_en,
+      })),
       gestiones: suyas.map((g) => ({ id: g.id, medio: g.medio, respuesta: g.respuesta, resumen: g.resumen, ocurridaEn: g.ocurrida_en })).reverse(),
       sinRespuesta: sinRespuestaSeguidas(suyas.map((g) => g.respuesta)), escalar: s.estado === 'abierta' && sugiereEscalar(suyas.map((g) => g.respuesta)),
     };

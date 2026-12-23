@@ -741,6 +741,13 @@ button.nota-texto:disabled { color: inherit; }
 .escalar > div { display: grid; gap: 6px; width: 100%; }
 .escalar-texto { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 14px; resize: vertical; }
 
+/* ---------- H02.6 · Entregas y validacion ---------- */
+.entrega { margin: 2px 0; padding: 6px 10px; border-left: 3px solid var(--linea); display: grid; gap: 3px; }
+.entrega-por-revisar { border-left-color: var(--azul); background: var(--fondo); border-radius: 0 8px 8px 0; }
+.entrega-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.boton-discreto { background: transparent; border-color: transparent; color: var(--tenue); margin-left: auto; }
+.boton-discreto:hover, .boton-discreto:focus-visible { border-color: var(--linea); color: var(--tinta); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
   .tostada { animation: none !important; }

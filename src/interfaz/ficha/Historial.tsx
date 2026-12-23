@@ -24,7 +24,7 @@ function valor(campo: string, v: unknown, m: Momento): string {
   return `«${String(v)}»`;
 }
 
-const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id', 'solicitud_id', 'contacto_id', 'contacto', 'gestion_id', 'promesa_id']);
+const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id', 'solicitud_id', 'contacto_id', 'contacto', 'gestion_id', 'promesa_id', 'entrega_id', 'por_cierre', 'otra_vez', 'promesa_resultado']);
 /** Lo que se liga a la ficha se dice con su nombre; el identificador nunca se muestra. */
 const LIGAS: [id: string, nombre: string][] = [['proveedor_id', 'proveedor'], ['taller_id', 'taller']];
 /** Se leen en este orden: primero con quien, luego en que etapa y para que taller. */
@@ -146,6 +146,27 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
     }
     return r;
   }
+  // Entregas: lo que llego, si cumplio la promesa, y al devolver, que falto y la promesa nueva.
+  if (e.tipo === 'entrega') {
+    const te = textos.entrega.evento;
+    const r = typeof despues.descripcion === 'string' ? [`«${despues.descripcion}»`] : [];
+    if (despues.promesa_resultado === 'cumplida') r.push(te.aTiempo(Number(despues.promesa_version ?? 1)));
+    if (despues.promesa_resultado === 'incumplida') r.push(te.tarde(Number(despues.promesa_version ?? 1)));
+    return r;
+  }
+  if (e.tipo === 'entrega_devuelta') {
+    const r = typeof despues.motivo === 'string' ? [`${textos.entrega.falto}: ${despues.motivo}`] : [];
+    if (typeof despues.promesa === 'string') {
+      const zona = typeof despues.zona_contacto === 'string' ? despues.zona_contacto : m.zona;
+      const l = lecturasDe(despues.promesa, m.zona, zona);
+      r.push(`${textos.gestion.evento.promesa(Number(despues.promesa_version ?? 1))}: ${cuando(despues.promesa, m)}${l.distintas ? ` (${ambasHoras(l, m.zona, zona)})` : ''}`);
+    }
+    return r;
+  }
+  if (e.tipo === 'entrega_aceptada') return [];
+  if (e.tipo === 'solicitud_descartada') {
+    return despues.por_cierre === true ? [textos.entrega.evento.porCierre] : typeof despues.motivo === 'string' ? [despues.motivo] : [];
+  }
   if (e.tipo === 'promesa_incumplida') return typeof despues.vence_en === 'string' ? [`${textos.gestion.evento.eraPara}: ${cuando(despues.vence_en, m)}`] : [];
   // Una solicitud: que se pidio y, si la hay, la promesa con su hora en las dos zonas (R19).
   if (e.tipo === 'solicitud') {
@@ -184,6 +205,12 @@ export function tituloDeEvento(e: EventoHistorial): string {
     return tg.evento.titulo(Number(d.numero ?? 1), String(d.contacto ?? ''), (textos.medios as Record<string, string>)[String(d.medio)] ?? '',
       (tg.respuestasCortas as Record<string, string>)[String(d.respuesta)] ?? '');
   }
+  if (e.tipo === 'entrega' || e.tipo === 'entrega_devuelta' || e.tipo === 'entrega_aceptada') {
+    const d = mapa(e.despues), te = textos.entrega.evento;
+    const [numero, nombre] = [Number(d.numero ?? 1), String(d.contacto ?? '')];
+    return e.tipo === 'entrega' ? te.entrega(numero, nombre) : e.tipo === 'entrega_devuelta' ? te.devuelta(numero, nombre) : te.aceptada(numero, nombre);
+  }
+  if (e.tipo === 'solicitud_descartada') return textos.entrega.evento.descartada(String(mapa(e.despues).contacto ?? ''));
   if (e.tipo === 'promesa_incumplida') {
     const d = mapa(e.despues);
     return textos.gestion.evento.incumplida(Number(d.version ?? 1), String(d.contacto ?? ''));

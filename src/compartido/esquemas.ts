@@ -223,6 +223,17 @@ export const entradaRegistrarGestion = z.strictObject({
   revision: cuandoLocal.optional(),
   promesa: z.strictObject({ cuando: cuandoLocal, de: z.enum(DE_QUIEN) }).optional(),
 });
+/** H02.6 · Entregas (14.2). La descripcion y el motivo llegan opcionales para que la regla responda con su codigo. */
+export const entradaRegistrarEntrega = z.strictObject({ fichaId: id, version, solicitudId: id, descripcion: z.string().trim().max(2000).optional() });
+export const entradaDevolver = z.strictObject({
+  fichaId: id, version, entregaId: id, motivo: opcionalLargo,
+  promesa: z.strictObject({ cuando: cuandoLocal, de: z.enum(DE_QUIEN) }).optional(),
+  revision: cuandoLocal.optional(),
+});
+export const entradaAceptarEntrega = z.strictObject({
+  fichaId: id, version, entregaId: id, siguienteAccion: z.string().trim().max(500).optional(), planFecha: dia.optional(),
+});
+export const entradaDescartarSolicitud = z.strictObject({ solicitudId: id, motivo: opcionalLargo });
 export const entradaRegistrarRetro = z.strictObject({ proveedorId: id, tema: z.enum(TEMAS_DE_RETRO), nota: z.string().trim().min(1).max(2000) });
 
 export const entradaBitacora = z.strictObject({
@@ -311,6 +322,10 @@ export const esquemasDeOperacion = {
   resolverEtapa: entradaResolverEtapa,
   solicitar: entradaSolicitar,
   registrarGestion: entradaRegistrarGestion,
+  registrarEntrega: entradaRegistrarEntrega,
+  devolver: entradaDevolver,
+  aceptarEntrega: entradaAceptarEntrega,
+  descartarSolicitud: entradaDescartarSolicitud,
 } as const;
 
 export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;

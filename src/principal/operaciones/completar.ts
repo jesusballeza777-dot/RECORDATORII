@@ -5,6 +5,7 @@ import { estaVencido } from '../../dominio/fechas';
 import { cambiarFicha, fichaVigente, nuevoId, type Tx } from '../datos/ejecutar';
 import type { FilaFicha } from '../datos/filas';
 import { contextoDe, exigir, invalidarPendientes, type Ctx } from './comun';
+import { cerrarSolicitudes } from './entregas';
 
 /** true = cerro dentro del limite (hasta ese segundo inclusive, 7.2). null = no tenia limite. */
 export function fuePuntual(f: FilaFicha, ahora: string, zona: string): boolean | null {
@@ -34,6 +35,7 @@ export function completar(tx: Tx, e: Entrada<'completar'>, ctx: Ctx): ResultadoC
   const nueva = cambiarFicha(tx, f, 'completada',
     { estado: 'completada', cerrada_en: tx.o.ahora, resultado_real: e.resultado || null },
     puntual === null ? undefined : puntual ? 'puntual' : 'tarde');
+  cerrarSolicitudes(tx, nueva);
   invalidarPendientes(tx, f.id);
   return { fichaId: nueva.id, version: nueva.version, puntual };
 }

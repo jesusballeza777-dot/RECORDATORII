@@ -51,7 +51,8 @@ export function faltantes(de: Estado, a: Estado, c: Contexto): string[] {
     falta(c.bloqueoResponsable, 'FALTA_RESPONSABLE');
     falta(c.tieneRevisionActiva, 'FALTA_REVISION');
   }
-  if (a === 'por_validar') falta(c.tieneEntregaPorRevisar || c.tieneEvidencia, 'FALTA_ENTREGA');
+  // R06: de En espera solo se sale a Por validar con una entrega; la evidencia propia vale para el trabajo propio.
+  if (a === 'por_validar') falta(c.tieneEntregaPorRevisar || (de !== 'en_espera' && c.tieneEvidencia), 'FALTA_ENTREGA');
   if (a === 'cancelada') falta(c.motivo, 'FALTA_MOTIVO');
   if (a === 'completada') {
     if (c.requiereValidacion && de !== 'por_validar') f.push('DEBE_VALIDARSE');

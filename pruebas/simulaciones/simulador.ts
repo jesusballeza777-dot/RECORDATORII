@@ -69,7 +69,7 @@ interface FilaFicha {
 export interface Resumen {
   semilla: number; pasos: number; guardadas: number; rechazadas: Record<string, number>; fichas: number; eventos: number;
   avisosEnPC: number; reinicios: number; proveedores: number; diasSimulados: number;
-  solicitudes: number; gestiones: number; promesasIncumplidas: number;
+  solicitudes: number; gestiones: number; promesasIncumplidas: number; entregas: number; devueltas: number; aceptadas: number; descartadas: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -185,6 +185,31 @@ export function simular(semilla: number, pasos: number): Resumen {
     if (malCerradas > 0) falla(paso, `${malCerradas} promesas quedaron con un resultado que no corresponde a su hora`);
     const dosVigentes = cuenta("SELECT COUNT(*) FROM (SELECT solicitud_id FROM promesa WHERE resultado = 'vigente' GROUP BY solicitud_id HAVING COUNT(*) > 1)");
     if (dosVigentes > 0) falla(paso, `${dosVigentes} solicitudes tienen dos promesas vigentes`);
+    // Entregas (H02.6): cada solicitud dice lo que sus entregas dicen, y nada queda vivo donde ya no se espera.
+    const recibidaMal = cuenta(`SELECT COUNT(*) FROM solicitud s WHERE
+      (s.estado = 'recibida' AND (SELECT COUNT(*) FROM entrega e WHERE e.solicitud_id = s.id AND e.resultado = 'por_revisar') <> 1)
+      OR (s.estado IN ('abierta', 'aceptada') AND EXISTS (SELECT 1 FROM entrega e WHERE e.solicitud_id = s.id AND e.resultado = 'por_revisar'))
+      OR (s.estado = 'aceptada' AND NOT EXISTS (SELECT 1 FROM entrega e WHERE e.solicitud_id = s.id AND e.resultado = 'aceptada'))`);
+    if (recibidaMal > 0) falla(paso, `${recibidaMal} solicitudes no coinciden con sus entregas`);
+    const huecoDeEntrega = cuenta('SELECT COUNT(*) FROM (SELECT solicitud_id FROM entrega GROUP BY solicitud_id HAVING MAX(numero) <> COUNT(*))');
+    if (huecoDeEntrega > 0) falla(paso, `${huecoDeEntrega} solicitudes tienen huecos en sus entregas: alguna se perdió`);
+    const sinMotivo = cuenta("SELECT COUNT(*) FROM entrega WHERE (resultado = 'devuelta' AND length(trim(coalesce(motivo, ''))) = 0) OR (resultado <> 'por_revisar' AND revisada_en IS NULL)");
+    if (sinMotivo > 0) falla(paso, `${sinMotivo} entregas revisadas quedaron sin motivo o sin hora`);
+    const vigenteDeMas = cuenta("SELECT COUNT(*) FROM promesa p JOIN solicitud s ON s.id = p.solicitud_id WHERE p.resultado = 'vigente' AND s.estado <> 'abierta'");
+    if (vigenteDeMas > 0) falla(paso, `${vigenteDeMas} promesas siguen vigentes en solicitudes que ya no esperan`);
+    const revisionDeMas = cuenta("SELECT COUNT(*) FROM revision r JOIN solicitud s ON s.id = r.solicitud_id WHERE r.estado = 'activa' AND s.estado <> 'abierta'");
+    if (revisionDeMas > 0) falla(paso, `${revisionDeMas} revisiones siguen activas para personas a las que ya no se espera`);
+    const vivaEnCerrada = cuenta("SELECT COUNT(*) FROM solicitud s JOIN ficha f ON f.id = s.ficha_id WHERE s.estado IN ('abierta', 'recibida') AND f.estado IN ('completada', 'cancelada')");
+    if (vivaEnCerrada > 0) falla(paso, `${vivaEnCerrada} solicitudes siguen esperando en fichas cerradas`);
+    const avisoDeMas = cuenta(`SELECT COUNT(*) FROM aviso a JOIN promesa p ON a.clave = 'pro:' || p.id JOIN solicitud s ON s.id = p.solicitud_id
+      WHERE a.estado IN ('pendiente', 'mostrado', 'pospuesto') AND s.estado <> 'abierta'`);
+    if (avisoDeMas > 0) falla(paso, `${avisoDeMas} avisos de promesa siguen vivos para quien ya entregó o ya no se espera`);
+    // R06: nadie esta Por validar sin algo que validar (una entrega en pie o evidencia propia).
+    const validarNada = cuenta(`SELECT COUNT(*) FROM ficha f WHERE f.estado = 'por_validar'
+      AND NOT EXISTS (SELECT 1 FROM solicitud s WHERE s.ficha_id = f.id AND s.estado IN ('recibida', 'aceptada'))
+      AND NOT EXISTS (SELECT 1 FROM evidencia e WHERE e.ficha_id = f.id)`);
+    if (validarNada > 0) falla(paso, `${validarNada} fichas están Por validar sin entrega ni evidencia`);
+
     // Las versiones de promesa de cada solicitud van 1, 2, 3… sin huecos: ninguna se borra.
     const conHueco = cuenta('SELECT COUNT(*) FROM (SELECT solicitud_id FROM promesa GROUP BY solicitud_id HAVING MAX(version) <> COUNT(*))');
     if (conHueco > 0) falla(paso, `${conHueco} solicitudes tienen huecos en sus promesas`);
@@ -338,7 +363,7 @@ export function simular(semilla: number, pasos: number): Resumen {
 
     const pedidas = db.prepare(`SELECT s.id, s.ficha_id, s.estado, f.version, f.estado AS estado_ficha, f.numero FROM solicitud s JOIN ficha f ON f.id = s.ficha_id`).all() as
       { id: string; ficha_id: string; estado: string; version: number; estado_ficha: string; numero: number }[];
-    const vivas = pedidas.filter((x) => x.estado === 'abierta' && !CERRADOS.includes(x.estado_ficha as never));
+    const vivas = pedidas.filter((x) => (x.estado === 'abierta' || x.estado === 'recibida') && !CERRADOS.includes(x.estado_ficha as never));
 
     /** Solicitar y esperar (H02.4): a una o varias personas, con o sin lo que R02 exige. */
     const pedir = (f: FilaFicha, cs: { id: string }[]): void => {
@@ -365,9 +390,11 @@ export function simular(semilla: number, pasos: number): Resumen {
     }
     };
 
-    // F02 tiene su propio dado, para no quitarle lugar a lo demas: 6 de cada 100 acciones son gestiones y 6 son solicitudes.
+    // F02 tiene su propio dado, para no quitarle lugar a lo demas: de cada 100 acciones, 7 son gestiones, 12 son entregas y 6 son solicitudes.
     const u = r.entero(1, 100);
-    if (u <= 6 && pedidas.length > 0) {
+    // Casi siempre sobre lo que sigue vivo; de vez en cuando sobre lo ya cerrado, que debe rechazarse.
+    const hayDonde = pedidas.length > 0 && (vivas.length > 0 || r.si(0.15));
+    if (u <= 7 && hayDonde) {
       // Gestiones y promesas (H02.5): sin respuesta, acuse o promesa, con o sin lo que se exige.
       const s = r.si(0.85) && vivas.length > 0 ? r.uno(vivas) : r.uno(pedidas);
       const respuesta = r.uno(['sin_respuesta', 'sin_respuesta', 'acuse', 'promesa']);
@@ -385,7 +412,36 @@ export function simular(semilla: number, pasos: number): Resumen {
         if (estado !== s.estado_ficha) falla(paso, `P-${s.numero} pasó de ${s.estado_ficha} a ${String(estado)} al registrar una gestión`);
         if (cuenta("SELECT COUNT(*) FROM revision WHERE solicitud_id = ? AND estado = 'activa'", s.id) !== 1) falla(paso, `una solicitud de P-${s.numero} quedó sin su revisión después de una gestión`);
       }
-    } else if (u <= 12 && f) {
+    } else if (u <= 19 && hayDonde) {
+      // Entregas y validacion (H02.6): recibir, devolver, aceptar y dejar de esperar, con y sin lo que se exige.
+      const s = r.si(0.85) && vivas.length > 0 ? r.uno(vivas) : r.uno(pedidas);
+      const version = r.si(0.05) ? s.version + 1 : s.version;
+      const porRevisar = db.prepare(`SELECT e.id, e.solicitud_id, s.ficha_id, f.version, f.numero FROM entrega e JOIN solicitud s ON s.id = e.solicitud_id
+        JOIN ficha f ON f.id = s.ficha_id WHERE e.resultado = 'por_revisar'`).all() as { id: string; solicitud_id: string; ficha_id: string; version: number; numero: number }[];
+      const e = porRevisar.length > 0 ? r.uno(porRevisar) : null;
+      const que = r.entero(1, 10);
+      if (que <= 4 || !e) {
+        const x = ordenar(paso, 'registrarEntrega', { fichaId: s.ficha_id, version, solicitudId: s.id, ...(r.si(0.92) ? { descripcion: r.si(0.03) ? '   ' : `Llegó ${r.uno(PALABRAS)}` } : {}) });
+        if (x.ok && db.prepare('SELECT estado FROM solicitud WHERE id = ?').pluck().get(s.id) !== 'recibida') falla(paso, `una entrega de P-${s.numero} se guardó y su solicitud no quedó recibida`);
+      } else if (que <= 6) {
+        const x = ordenar(paso, 'devolver', { fichaId: e.ficha_id, version: r.si(0.05) ? e.version + 1 : e.version, entregaId: e.id,
+          ...(r.si(0.85) ? { motivo: r.si(0.05) ? '  ' : `Falta ${r.uno(PALABRAS)}` } : {}),
+          ...(r.si(0.5) ? { promesa: { cuando: { dia: dia(0, 9), hora: hora() }, de: r.uno(['mia', 'contacto']) } } : {}),
+          ...(r.si(0.6) ? { revision: { dia: dia(0, 9), hora: hora() } } : {}) });
+        if (x.ok) {
+          // T07 en cada historia: la entrega devuelta se conserva y a esa persona se le vuelve a esperar, con fecha.
+          const fila = db.prepare('SELECT e.resultado, e.motivo, s.estado FROM entrega e JOIN solicitud s ON s.id = e.solicitud_id WHERE e.id = ?').get(e.id) as { resultado: string; motivo: string | null; estado: string };
+          if (fila.resultado !== 'devuelta' || !fila.motivo?.trim() || fila.estado !== 'abierta') falla(paso, `la devolución en P-${e.numero} no conservó la entrega con su motivo`);
+          if (cuenta("SELECT COUNT(*) FROM revision WHERE solicitud_id = ? AND estado = 'activa'", e.solicitud_id) !== 1) falla(paso, `tras devolver en P-${e.numero} no quedó fecha para volver a preguntar`);
+        }
+      } else if (que <= 8) {
+        ordenar(paso, 'aceptarEntrega', { fichaId: e.ficha_id, version: r.si(0.05) ? e.version + 1 : e.version, entregaId: r.si(0.03) ? r.uuid() : e.id,
+          ...(r.si(0.5) ? { siguienteAccion: `Sigue ${r.uno(PALABRAS)}` } : {}), ...(r.si(0.2) ? { planFecha: dia(0, 5) } : {}) });
+      } else {
+        const x = ordenar(paso, 'descartarSolicitud', { solicitudId: r.si(0.03) ? r.uuid() : s.id, ...(r.si(0.6) ? { motivo: `Ya no ${r.uno(PALABRAS)}` } : {}) });
+        if (x.ok && db.prepare('SELECT estado FROM solicitud WHERE id = ?').pluck().get(s.id) !== 'descartada') falla(paso, `se dejó de esperar a alguien en P-${s.numero} y su solicitud no quedó descartada`);
+      }
+    } else if (u <= 25 && f) {
       // Pedirle a alguien es de todos los dias en F02: tramo propio. Sin personas, primero se da de alta una.
       const cs = contactos();
       const pedibles = abiertas.filter((x) => ['bandeja', 'lista', 'en_curso', 'en_espera'].includes(x.estado));
@@ -600,6 +656,8 @@ export function simular(semilla: number, pasos: number): Resumen {
     return {
       semilla, pasos, guardadas, rechazadas, fichas: fichas().length, eventos: eventos(), avisosEnPC: totalEnPC, reinicios,
       gestiones: cuenta('SELECT COUNT(*) FROM gestion'), solicitudes: cuenta('SELECT COUNT(*) FROM solicitud'),
+      entregas: cuenta('SELECT COUNT(*) FROM entrega'), devueltas: cuenta("SELECT COUNT(*) FROM entrega WHERE resultado = 'devuelta'"),
+      aceptadas: cuenta("SELECT COUNT(*) FROM entrega WHERE resultado = 'aceptada'"), descartadas: cuenta("SELECT COUNT(*) FROM solicitud WHERE estado = 'descartada'"),
       promesasIncumplidas: cuenta("SELECT COUNT(*) FROM promesa WHERE resultado = 'incumplida'"),
       proveedores: proveedores().length, diasSimulados: Math.round(reloj.diff(inicio, 'days').days),
     };

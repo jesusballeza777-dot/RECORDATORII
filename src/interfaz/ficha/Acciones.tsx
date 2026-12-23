@@ -96,7 +96,8 @@ export function Acciones({ d, alPedirEvidencia }: { d: DetalleFicha; alPedirEvid
       {panel === 'pedir' && (
         <div className="arriba" data-prueba="panel-pedir">
           <FormaDeSolicitud fichaId={f.id} version={f.version} m={d} proveedorId={f.proveedorId} enfocar
-            yaPedidas={d.solicitudes.map((s) => s.contactoId)} abiertas={d.solicitudes.filter((s) => s.estado === 'abierta').length}
+            yaPedidas={d.solicitudes.filter((s) => s.estado === 'abierta' || s.estado === 'recibida').map((s) => s.contactoId)}
+            abiertas={d.solicitudes.filter((s) => s.estado !== 'descartada').length}
             minimoActual={d.minimoRespuestas} alGuardar={() => abrir(null)} alCancelar={() => abrir(null)} />
         </div>
       )}
