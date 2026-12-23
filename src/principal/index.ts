@@ -6,19 +6,21 @@ import type { Cambio, EstadoBase, OrdenDeEscritorio } from '../compartido/tipos'
 import { abrirBase } from './datos/conexion';
 import { ErrorOperacion } from './datos/ejecutar';
 import { crearDatos, type Datos } from './datos/nucleo';
-import type { CentroDeAvisos, Momento } from '../compartido/tipos';
+import type { CentroDeAvisos, EstadoDeRespaldos, Momento } from '../compartido/tipos';
 import { CONFIGURACION_INICIAL, type Configuracion } from '../dominio/configuracion';
 import { numeroDeFicha, textos } from '../interfaz/textos';
 import { crearBorrador } from './escritorio/borrador';
 import { crearCaptura } from './escritorio/captura';
 import { crearAjustes, leerAcercaDe } from './escritorio/ajustes';
 import { leerDiagnostico } from './escritorio/diagnostico';
+import { crearAlmacenDeFrase, crearAlmacenDePrueba } from './escritorio/frase';
 import { crearBancoDePruebas, type BancoDePruebas } from './escritorio/modoPruebas';
 import { atenderActivaciones, mostrarEnPC, retirarDePC, type Salidas } from './escritorio/notificador';
 import { arrancar, despertar, mostrarVentana, rotularIcono, ventanaPrincipal, type Nucleo } from './escritorio/principal';
 import { crearPruebaDeAviso, FICHA_DE_PRUEBA } from './escritorio/pruebaAviso';
 import { crearRegistro } from './escritorio/registro';
 import { crearProgramador, type Programador } from './programador/programador';
+import { cambiarDeBase, crearRespaldos, type Respaldos } from './respaldos/servicio';
 import { CANAL_CAMBIO, ErrorEsperado, registrarPuente } from './puente';
 
 // Arranque de AXIOM (apartado 12.3). La ventana, el icono junto al reloj, la instancia unica
@@ -100,7 +102,22 @@ function crearNucleo(): Nucleo {
     datos ? datos.consultas.configuracion(undefined) as Configuracion : CONFIGURACION_INICIAL;
   ajustes.aplicar(configuracion());
 
-  /** Ordenes que mueven ventanas o archivos de trabajo. Ninguna escribe en la base. */
+  // H01.11: respaldos cifrados, restauracion y exportacion (17.3).
+  const rutaDeLaBase = join(app.getPath('userData'), 'axiom.db');
+  const respaldos: Respaldos | null = datos && crearRespaldos({
+    db: datos.db,
+    momento: () => datos.consultas.momento(undefined) as Momento,
+    carpeta: () => configuracion().respaldo.carpeta,
+    frase: banco ? crearAlmacenDePrueba(join(app.getPath('userData'), 'frase-de-prueba.txt'))
+      : crearAlmacenDeFrase(join(app.getPath('userData'), 'frase-respaldo.bin')),
+    carpetaDeDatos: app.getPath('userData'),
+    versionConocida: datos.db.pragma('user_version', { simple: true }) as number,
+  });
+  const conRespaldos = (): Respaldos => { conDatos(); return respaldos!; };
+  /** Tras restaurar: el programa instalado se vuelve a abrir solo; en los recorridos lo reabre la prueba. */
+  const reiniciar = (): void => { if (!banco) app.relaunch(); app.exit(0); };
+
+  /** Ordenes que mueven ventanas o archivos de trabajo. Ninguna pasa por ejecutar(); solo los respaldos anotan su propia tabla. */
   const escritorio: { [K in OrdenDeEscritorio]: (operacionId: string, e: Entrada<K>) => unknown } = {
     probarAviso: (operacionId, e) => prueba.probar(operacionId, e.esperaSegundos),
     abrirCaptura: () => { captura.abrir(); return null; },
@@ -112,6 +129,32 @@ function crearNucleo(): Nucleo {
       return null;
     },
     elegirCarpeta: () => ajustes.elegirCarpeta(ventanaPrincipal()),
+    guardarFrase: (_id, e) => {
+      const r = conRespaldos().guardarFrase(e.frase, e.confirmacion);
+      avisarCambio({ fichas: [], vistas: ['*'] });
+      setImmediate(despertar);                                       // con frase y carpeta, toca el primer respaldo
+      return r;
+    },
+    respaldar: async () => {
+      try { return await conRespaldos().respaldar(); } finally { avisarCambio({ fichas: [], vistas: ['*'] }); }
+    },
+    elegirRespaldo: () => ajustes.elegirRespaldo(ventanaPrincipal(), configuracion().respaldo.carpeta),
+    restaurar: (_id, e) => {
+      const d = conDatos();
+      // Si la frase no abre el archivo, esto lanza y la base en uso no se toca (T45).
+      const r = conRespaldos().prepararRestauracion(e.archivo, e.frase);
+      setTimeout(() => {
+        try { d.db.close(); cambiarDeBase(rutaDeLaBase, r); }
+        catch (falla) { console.error('RESTAURAR_FALLO', falla instanceof Error ? falla.name : 'Error'); }
+        reiniciar();
+      }, 600);                                                       // deja llegar la respuesta a la pantalla
+      return { reinicia: true };
+    },
+    exportar: async (_id, e) => {
+      const r = conRespaldos();
+      const { carpeta } = await ajustes.elegirCarpeta(ventanaPrincipal());
+      return carpeta ? r.exportar(e.formato, carpeta) : null;
+    },
   };
   const esDeEscritorio = (n: string): n is OrdenDeEscritorio => n in escritorio;
 
@@ -130,8 +173,10 @@ function crearNucleo(): Nucleo {
           atajoPedido: configuracion().programa.atajo,
           inicioConWindows: ajustes.inicioConWindows(),
           ultimoAvisoEnviado: (d.consultas.avisos(undefined) as CentroDeAvisos).ultimoEnviado,
+          ultimoRespaldo: respaldos?.estado().ultimo?.creadoEn ?? null,
         });
       }
+      if (nombre === 'respaldos') return conRespaldos().estado() satisfies EstadoDeRespaldos;
       if (nombre === 'borrador') return borrador.leer();
       return conDatos().consultas[nombre](entrada as never);
     },
@@ -187,10 +232,12 @@ function crearNucleo(): Nucleo {
   return {
     // Un fallo aqui (base ocupada, disco lleno) no debe tirar el programa: se anota y se reintenta al siguiente ciclo.
     revisar: () => {
+      // Primer uso del dia: respaldo automatico si hay carpeta y frase (17.3). No espera ni detiene los avisos.
+      void respaldos?.siToca().then((r) => { if (r) avisarCambio({ fichas: [], vistas: ['*'] }); });
       try { programador?.revisar(); } catch (e) { console.error('PROGRAMADOR_FALLO', e instanceof ErrorOperacion ? e.codigo : e instanceof Error ? e.name : 'Error'); }
     },
     siguienteHecho: () => { try { return programador?.siguienteHecho() ?? null; } catch { return null; } },
-    cerrar: () => { datos?.db.close(); },
+    cerrar: () => { if (datos?.db.open) datos.db.close(); },
     atajo: () => configuracion().programa.atajo,
   };
 }

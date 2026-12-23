@@ -1,6 +1,6 @@
 import { app, dialog, nativeTheme, type BrowserWindow } from 'electron';
 import { accessSync, constants, statSync } from 'node:fs';
-import type { AcercaDe, ResultadoElegirCarpeta } from '../../compartido/tipos';
+import type { AcercaDe, ResultadoElegirCarpeta, ResultadoElegirRespaldo } from '../../compartido/tipos';
 import type { ConfigPrograma, Configuracion } from '../../dominio/configuracion';
 import { ErrorEsperado } from '../puente';
 import { atajoActual, cambiarAtajo, iniciarConWindows, inicioConWindowsActivo } from './principal';
@@ -17,11 +17,14 @@ export interface Ajustes {
   aplicar(c: Configuracion): void;
   inicioConWindows(): boolean | null;
   elegirCarpeta(ventana: BrowserWindow | null): Promise<ResultadoElegirCarpeta>;
+  /** Dialogo de Windows para elegir un respaldo (.axbk). Empieza en la carpeta de respaldos. */
+  elegirRespaldo(ventana: BrowserWindow | null, carpeta: string | null): Promise<ResultadoElegirRespaldo>;
 }
 
 export interface Simulacion {
   inicioConWindows: boolean | null;
   carpetaElegida: string | null;
+  archivoElegido: string | null;
 }
 
 export function crearAjustes(simulacion: Simulacion | null): Ajustes {
@@ -52,6 +55,15 @@ export function crearAjustes(simulacion: Simulacion | null): Ajustes {
       const r = ventana ? await dialog.showOpenDialog(ventana, opciones) : await dialog.showOpenDialog(opciones);
       return { carpeta: r.canceled ? null : r.filePaths[0] ?? null };
     },
+    async elegirRespaldo(ventana, carpeta) {
+      if (simulacion) return { archivo: simulacion.archivoElegido };
+      const opciones = {
+        properties: ['openFile'] as 'openFile'[], filters: [{ name: 'AXIOM', extensions: ['axbk'] }],
+        ...(carpeta ? { defaultPath: carpeta } : {}),
+      };
+      const r = ventana ? await dialog.showOpenDialog(ventana, opciones) : await dialog.showOpenDialog(opciones);
+      return { archivo: r.canceled ? null : r.filePaths[0] ?? null };
+    },
   };
 }
 
@@ -66,7 +78,7 @@ export function carpetaUtil(carpeta: string): boolean {
 
 export function leerAcercaDe(d: {
   ahora: string; hoy: string; zona: string; rutaDeLaBase: string; atajoPedido: string;
-  inicioConWindows: boolean | null; ultimoAvisoEnviado: string | null;
+  inicioConWindows: boolean | null; ultimoAvisoEnviado: string | null; ultimoRespaldo: string | null;
 }): AcercaDe {
   return { ...d, version: app.getVersion(), atajoEnUso: atajoActual() };
 }

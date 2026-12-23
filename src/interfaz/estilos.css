@@ -316,3 +316,5 @@ section:focus { outline: none; }
 .etiqueta-fuerte { font-weight: 600; color: var(--marino); }
 .ruta { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 13px; overflow-wrap: anywhere; }
 .tarjeta > .tarjeta { margin-top: 16px; }
+.panel { border-top: 1px solid var(--linea); padding-top: 14px; }
+.nota-larga { border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; justify-self: start; }

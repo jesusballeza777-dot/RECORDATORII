@@ -2,7 +2,7 @@
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
-  'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe'] as const;
+  'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -11,7 +11,7 @@ export type Consulta = (typeof CONSULTAS)[number];
  */
 /** Ordenes que mueven ventanas o archivos de trabajo. No escriben en la base. */
 export const ORDENES_DE_ESCRITORIO = ['probarAviso', 'abrirCaptura', 'cerrarCaptura', 'guardarBorrador',
-  'abrirFicha', 'elegirCarpeta'] as const;
+  'abrirFicha', 'elegirCarpeta', 'guardarFrase', 'respaldar', 'elegirRespaldo', 'restaurar', 'exportar'] as const;
 export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
@@ -178,6 +178,8 @@ export interface Hoy extends Momento {
   anteriores: FichaResumen[];             // plan de dias pasados que sigue abierto
   bandeja: number; avisos: number; avisosFallidos: number;
   siguienteRevision: { fichaId: string; numero: number; venceEn: string } | null;
+  /** Hay fichas y el ultimo respaldo verificado tiene 48 horas o mas, o no existe (17.3). */
+  respaldo: { atrasado: boolean; ultimo: string | null };
 }
 
 /** Configuracion › Acerca de y estado real de lo que depende de Windows (11.11). */
@@ -188,5 +190,22 @@ export interface AcercaDe extends Momento {
   atajoEnUso: string | null;              // null: otro programa lo usa (T44)
   inicioConWindows: boolean | null;       // null: no aplica (abierto desde el codigo)
   ultimoAvisoEnviado: string | null;
+  ultimoRespaldo: string | null;
 }
 export interface ResultadoElegirCarpeta { carpeta: string | null }
+
+// --- Respaldos, restauracion y exportacion (17.3) ---
+
+export const FORMATOS_DE_EXPORTACION = ['csv', 'json'] as const;
+export type FormatoDeExportacion = (typeof FORMATOS_DE_EXPORTACION)[number];
+export interface EstadoDeRespaldos extends Momento {
+  carpeta: string | null;
+  hayFrase: boolean;
+  puedeGuardarFrase: boolean;
+  ultimo: { archivo: string; carpeta: string; creadoEn: string; bytes: number } | null;
+  atrasado: boolean;                      // sin respaldo verificado en las ultimas 48 horas
+  ultimaFalla: { codigo: string; en: string } | null;
+}
+export interface ResultadoRespaldar { archivo: string; carpeta: string; creadoEn: string; borrados: number }
+export interface ResultadoElegirRespaldo { archivo: string | null }
+export interface ResultadoExportar { carpeta: string; archivos: number; tablas: number }

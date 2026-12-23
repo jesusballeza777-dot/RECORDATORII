@@ -4,6 +4,8 @@ import type {
   FilaDeIntervenir, GrupoDeFichas, Hoy, ListaDeFichas, Momento, RevisionActiva,
 } from '../../compartido/tipos';
 import { hechosExigibles } from '../../dominio/avisos';
+import { horasEntre } from '../../dominio/fechas';
+import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
 import { aFicha, aResumen, type FilaFicha } from './filas';
@@ -177,8 +179,12 @@ export function consultarHoy(l: Lector, ahora: string): Hoy {
   const conPlan = abiertas.filter((f) => f.plan_fecha !== null && !urgentes.has(f.id)).sort((a, b) => a.numero - b.numero);
   const proxima = revisiones.find((r) => r.vence_en > ahora && !urgentes.has(r.ficha_id));
   const avisos = leerAvisos(l);
+  const ultimoRespaldo = l.db.prepare("SELECT MAX(creado_en) FROM respaldo WHERE resultado = 'verificado'").pluck().get() as string | null;
+  const hayFichas = abiertas.length + enBandeja.length > 0
+    || (l.db.prepare('SELECT COUNT(*) FROM ficha WHERE espacio_id = ?').pluck().get(l.espacioId) as number) > 0;
   return {
     ...m,
+    respaldo: { ultimo: ultimoRespaldo, atrasado: hayFichas && (!ultimoRespaldo || horasEntre(ultimoRespaldo, ahora) >= HORAS_SIN_RESPALDO) },
     intervenir: intervenir.map(({ ficha, motivos, limite }) => ({ ficha, motivos, limite })),
     planeadas: conPlan.filter((f) => f.plan_fecha === m.hoy).map(aResumen),
     anteriores: conPlan.filter((f) => f.plan_fecha! < m.hoy).sort((a, b) => a.plan_fecha!.localeCompare(b.plan_fecha!) || a.numero - b.numero).map(aResumen),

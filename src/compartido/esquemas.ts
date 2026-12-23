@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { CONSULTAS, DESTINOS_DE_MOVER, GRUPOS_DE_FICHAS, OPERACIONES, ORIGENES, TIPOS_DE_EVIDENCIA } from './tipos';
+import {
+  CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_FICHAS, OPERACIONES, ORIGENES, TIPOS_DE_EVIDENCIA,
+} from './tipos';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
 
@@ -131,6 +133,12 @@ export const entradaGuardarBorrador = z.strictObject({
   texto: z.string().max(10_000), origen: z.enum(ORIGENES), operacionId: id,
 });
 export const entradaAbrirFicha = z.strictObject({ fichaId: id });
+/** La frase viaja solo del formulario al proceso principal: nunca se guarda en la base ni en el registro. */
+const frase = z.string().min(1).max(200);
+export const entradaGuardarFrase = z.strictObject({ frase, confirmacion: z.string().max(200) });
+export const entradaRestaurar = z.strictObject({ archivo: z.string().min(1).max(1000).regex(/\.axbk$/i), frase });
+/** sinCifrar: Francisco confirmo en pantalla que la exportacion sale sin cifrar (14.2). */
+export const entradaExportar = z.strictObject({ formato: z.enum(FORMATOS_DE_EXPORTACION), sinCifrar: z.literal(true) });
 
 // --- Consultas ---
 
@@ -152,6 +160,7 @@ export const esquemasDeConsulta = {
   momento: entradaVacia,
   hoy: entradaVacia,
   acercaDe: entradaVacia,
+  respaldos: entradaVacia,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -161,6 +170,11 @@ export const esquemasDeOperacion = {
   guardarBorrador: entradaGuardarBorrador,
   abrirFicha: entradaAbrirFicha,
   elegirCarpeta: entradaVacia,
+  guardarFrase: entradaGuardarFrase,
+  respaldar: entradaVacia,
+  elegirRespaldo: entradaVacia,
+  restaurar: entradaRestaurar,
+  exportar: entradaExportar,
   capturar: entradaCapturar,
   editarFicha: entradaEditarFicha,
   moverEstado: entradaMoverEstado,

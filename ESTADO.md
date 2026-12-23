@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F01            Última historia cerrada: H01.10 Inicio con Windows y configuración (parte de Linux)
+Fase actual: F01            Última historia cerrada: H01.11 Respaldo, restauración y exportación
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -20,6 +20,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | H01.8 Recordatorios y programador | 2026-12-23 (falta la parte W) | "H01.8 Recordatorios y programador" |
 | H01.9 Hoy básico | 2026-12-23 | "H01.9 Hoy basico" |
 | H01.10 Inicio con Windows y configuración | 2026-12-23 (falta la parte W) | "H01.10 Inicio con Windows y configuracion" |
+| H01.11 Respaldo, restauración y exportación | 2026-12-23 | "H01.11 Respaldo, restauracion y exportacion" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -47,7 +48,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T15 ficha cerrada sin aviso | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T30 aviso atrasado con hora original | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T42 cinco fichas, un resumen | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
-| npm run revisar | Pasa en limpio: tipos, 125 pruebas y compilación | Linux, 2026-12-23 |
+| npm run revisar | Pasa en limpio: tipos, 146 pruebas y compilación | Linux, 2026-12-23 |
 | Los 18 recorridos juntos, 15 veces seguidas | Aprobado 15 de 15. Antes fallaban a veces T35 y "Capturar" por un error de las propias pruebas (pedían cosas antes de que la ventana apareciera o después de apagar el programa); corregido | Linux, Playwright, 2026-12-23 |
 | Conexiones de red al abrir el programa | 0 intentos (registro de red de Chromium) | Linux, 2026-12-23 |
 | T01 guardar una sola vez | Aprobado en reglas (Vitest) y en el programa (Playwright, por el puente) | Linux, 2026-12-23 |
@@ -90,6 +91,15 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Configuración: valores del documento, guardar por grupo y persistencia al reabrir | Aprobado en reglas (10 pruebas) y en el programa | Linux, 2026-12-23 |
 | Tema claro, oscuro y el de Windows | Aprobado en el programa; contraste del tema oscuro calculado: mínimo 5.7 a 1 | Linux, 2026-12-23 |
 | Recorrido H01.10 (7 pasos) y todos los anteriores (61) | Aprobado 61 de 61, tres repeticiones seguidas | Linux, Playwright, 2026-12-23 |
+| T21 respaldar y restaurar en otra ruta | Aprobado: 50 fichas con historial, tablas idénticas fila por fila e integridad correcta | Linux, Vitest, 2026-12-23 |
+| T45 restaurar con frase equivocada | Aprobado en reglas (la base queda igual byte por byte, sin restos) y en el programa | Linux, 2026-12-23 |
+| Restaurar con la frase correcta | Aprobado en reglas y en el programa: copia verificada de la base actual, cambio de base y reapertura | Linux, 2026-12-23 |
+| Conservar 14 diarios y 8 semanales | Aprobado en reglas (6 pruebas) y con archivos reales en carpeta | Linux, Vitest, 2026-12-23 |
+| Respaldo automático del primer uso del día y aviso de 48 horas en Hoy | Aprobado en reglas y en el programa | Linux, 2026-12-23 |
+| Exportar CSV y JSON | Aprobado: todas las tablas e historial; CSV sin fórmulas ejecutables; pide confirmar | Linux, 2026-12-23 |
+| Nada sin cifrar en la carpeta de respaldos, ni si falla a medio camino | Aprobado | Linux, Vitest, 2026-12-23 |
+| Frase protegida por Windows (safeStorage) | Sin ejecutar: en Linux se usa un almacén de prueba. Falta comprobarlo en la PC | Falta Windows (W) |
+| Recorrido H01.11 (4 pasos) y todos los anteriores (65) | Aprobado 65 de 65, tres repeticiones seguidas | Linux, Playwright, 2026-12-23 |
 
 Sin escribir todavía (son de historias posteriores): T01, T04, T08, T09, T14, T16, T21, T25, T34,
 T36, T37, T41, T43, T44, T45, T46.
@@ -106,6 +116,7 @@ T36, T37, T41, T43, T44, T45, T46.
 | T44 (W) atajo ocupado | Se añade a `pruebas/manual-windows.md` en H01.10 | Francisco |
 | Recordatorio a 3 minutos, T38 con avisos guardados, T37 (W) y T41 (W) | Pasos en `pruebas/manual-windows.md`, sección H01.8 | Francisco |
 | T36 y T44 | Pasos en `pruebas/manual-windows.md`, sección H01.10 | Francisco |
+| Ensayo de respaldo y restauración con la frase (17.1) | Pasos en `pruebas/manual-windows.md`, sección H01.11 | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -167,6 +178,15 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L45 | El grupo "Reglas" de Configuración (pronto pago, escalar) no aparece todavía | Son reglas de F02 y F03 | Aparece cuando existan esas funciones | No aplica |
 | L46 | Código nuevo CARPETA_NO_DISPONIBLE y consulta `acercaDe`; orden de escritorio `elegirCarpeta`; el puente acepta respuestas que tardan (promesas) | El diálogo de carpetas de Windows no responde al instante | Ninguno | No aplica |
 | L47 | "Probar aviso" está en Configuración › Avisos (como pide 11.11) y sigue también en Diagnóstico | Diagnóstico muestra junto lo que respondió Windows | Dos lugares, mismo botón | Quitar de Diagnóstico.tsx |
+| L48 | La copia temporal sin cifrar del respaldo no sale de la carpeta de datos | La carpeta de respaldos puede ser USB, OneDrive o red | Cambio pequeño al código de referencia 21.10, anotado en el archivo | Quitar el cuarto parámetro de respaldar() |
+| L49 | Respaldar, restaurar, exportar y guardar la frase son órdenes de escritorio, no pasan por ejecutar() | ejecutar() guarda cada orden y la frase nunca debe quedar en la base. CLAUDE.md permite a los respaldos escribir su tabla | La tabla respaldo la escribe solo el servicio de respaldos | No aplica |
+| L50 | La frase se guarda en un archivo aparte protegido por Windows, no en la base | Al restaurar una base de otra PC no debe viajar la frase | Tras restaurar, la frase de esta PC sigue ahí | No aplica |
+| L51 | Antes de restaurar se guarda una copia local verificada (sin cifrar, en la carpeta de datos) de la base actual | 17.3: "Respaldar la base actual" antes de cambiar | Carpeta copias-antes-de-restaurar; no se borra sola | Borrarla a mano |
+| L52 | "14 diarios y 8 semanales": el más reciente de cada uno de los últimos 14 días con respaldo y, de lo anterior, el más reciente de cada una de las 8 semanas más recientes | El documento no detalla la regla | Solo se borran archivos con nombre axiom-AAAA-MM-DD-HHmm.axbk de esa carpeta | Cambiar `respaldosQueSobran` |
+| L53 | El CSV pone un apóstrofo delante de textos que empiezan con = + - @ | Excel los ejecutaría como fórmula. El JSON sale tal cual | Para copia fiel usar JSON | Cambiar `celdaCSV` |
+| L54 | Hoy avisa de respaldo solo si ya hay fichas | Un programa recién instalado no debe empezar regañando | Ninguno | No aplica |
+| L55 | Códigos nuevos: FALTA_CARPETA_DE_RESPALDO, FALTA_FRASE, FRASE_CORTA, FRASES_DISTINTAS, FRASE_SIN_PROTECCION | 14.3 no los trae | Textos en textos.ts | No aplica |
+| L56 | Si el respaldo automático falla, se anota y se reintenta una hora después | No debe insistir cada minuto ni detener los avisos | La falla se ve en Configuración y, a las 48 horas, en Hoy | No aplica |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -178,6 +198,7 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | C5 | R07 está marcada F01, pero su prueba T03 y su historia H03.5 son de F03 | En F01 solo aplica "posponer aviso" |
 | C6 | El comentario de `aviso.clave` en 21.1 dice "+ version"; 10.2 y `avisos.ts` no usan versión | 10.2. Se revisa en H01.4 |
 | C7 | El orden de prioridad del 1.2 no menciona los apartados 10, 12, 20 ni 21 | Supuesto: el texto manda sobre el código de referencia |
+| El código 21.10 hace la copia sin cifrar junto al respaldo; 13.3 (regla 6) dice que en OneDrive o red solo van respaldos cifrados | La copia temporal sin cifrar se hace en la carpeta de datos de la PC; en la carpeta de respaldos solo se escribe lo cifrado. También se borran los archivos -wal y -shm que dejaba | L48 |
 
 ## Riesgos abiertos
 - El aviso real de Windows sigue sin probarse en una PC. Es el mayor riesgo de F01 (H01.3).
@@ -187,4 +208,4 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-H01.11 Respaldo, restauración y exportación: respaldo diario cifrado con frase, conservar 14 diarios y 8 semanales, restaurar con copia previa (T21, T45) y exportar CSV y JSON.
+H01.12 Cierre de fase: recorrido completo automático, guía de 5 minutos, instalador nuevo y prueba de actualización y desinstalación (T43 W). Después, auditoría de F01.

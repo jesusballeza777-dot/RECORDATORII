@@ -60,6 +60,13 @@ export function Hoy({ alAbrir, alIr }: { alAbrir: (fichaId: string) => void; alI
         </div>
       )}
 
+      {datos.respaldo.atrasado && (
+        <div className="franja franja-ambar" role="alert" data-prueba="franja-respaldo">
+          <span>{datos.respaldo.ultimo ? t.respaldoViejo(cuando(datos.respaldo.ultimo, datos)) : t.sinRespaldo}</span>
+          <button type="button" className="boton" onClick={() => alIr('configuracion')} data-prueba="franja-respaldo-boton">{t.irARespaldos}</button>
+        </div>
+      )}
+
       {diagnostico.datos && !diagnostico.datos.atajoListo && (
         <div className="franja franja-ambar" role="alert" data-prueba="franja-atajo">
           <span>{t.atajoOcupado(atajoLegible(diagnostico.datos.atajo))}</span>

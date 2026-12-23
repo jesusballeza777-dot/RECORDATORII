@@ -1,15 +1,21 @@
-// Codigo de referencia del apartado 21.10.
+// Codigo de referencia del apartado 21.10. Cambios respecto al PDF, los dos en respaldar():
+//  - la copia temporal sin cifrar se hace en la carpeta de datos, no en la carpeta de respaldos;
+//  - se borran tambien los archivos -wal y -shm de esa copia.
 import Database from 'better-sqlite3';
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 
 const FIRMA = Buffer.from('AXIOMBK1');
 const llave = (frase: string, sal: Buffer) =>
   scryptSync(frase.normalize('NFC'), sal, 32, { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 });
 
 /** Copia consistente, revisada y cifrada con la frase de Francisco (AES-256-GCM). */
-export async function respaldar(db: Database.Database, destino: string, frase: string): Promise<number> {
-  const claro = `${destino}.tmp.db`, parcial = `${destino}.parcial`;
+export async function respaldar(db: Database.Database, destino: string, frase: string, carpetaTemporal?: string): Promise<number> {
+  // Cambio respecto al PDF: la copia sin cifrar se hace en carpetaTemporal (la carpeta de datos de la PC),
+  // no junto al destino. La carpeta de respaldos puede ser una USB, OneDrive o red: ahi solo va lo cifrado (13.3).
+  const claro = carpetaTemporal ? join(carpetaTemporal, `respaldo-en-curso-${randomBytes(4).toString('hex')}.db`) : `${destino}.tmp.db`;
+  const parcial = `${destino}.parcial`;
   try {
     await db.backup(claro);
     revisarBase(claro);
@@ -20,7 +26,13 @@ export async function respaldar(db: Database.Database, destino: string, frase: s
     descifrar(parcial, frase);                                      // comprueba que abre
     renameSync(parcial, destino);
     return cuerpo.length;
-  } finally { rmSync(claro, { force: true }); rmSync(parcial, { force: true }); }
+  } finally {
+    // Cambio respecto al PDF: al revisar la copia, SQLite deja a su lado dos archivos de trabajo; tambien se quitan.
+    // Cada borrado va por separado: si uno falla, los demas se intentan igual.
+    for (const resto of [claro, `${claro}-wal`, `${claro}-shm`, parcial]) {
+      try { rmSync(resto, { force: true }); } catch { /* se intenta el siguiente */ }
+    }
+  }
 }
 
 export function descifrar(ruta: string, frase: string): Buffer {

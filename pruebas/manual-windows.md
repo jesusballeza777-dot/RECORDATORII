@@ -143,5 +143,24 @@ Si no tienes ningún programa que ocupe el atajo, haz solo los pasos 3 y 4 y ano
 ### Tema
 En Configuración › Programa › Tema elige **Oscuro** y pulsa Guardar: toda la ventana cambia a fondo oscuro. Elige **El de Windows** para que siga a Windows.
 
+## H01.11 Respaldo y restauración (ensayo que pide el apartado 17.1)
+
+Usa datos inventados. Necesitas una carpeta para los respaldos (una USB sirve).
+
+| Paso | Qué hacer | Qué debe pasar | Resultado real |
+|---|---|---|---|
+| 1 | Captura dos pendientes inventados | | |
+| 2 | **Configuración** › Datos › **Elegir carpeta…**, elige la carpeta y pulsa **Guardar** | Dice "Guardado" | |
+| 3 | En "Respaldo y restauración" pulsa **Crear frase…**, escribe una frase de 12 caracteres o más dos veces y **Guardar frase**. Anótala en papel | Dice "Guardada y protegida por Windows en esta computadora." | |
+| 4 | Pulsa **Respaldar ahora** | "Respaldo guardado y comprobado: axiom-AAAA-MM-DD-HHmm.axbk". El archivo aparece en la carpeta | |
+| 5 | Captura un tercer pendiente | | |
+| 6 | **Restaurar…** › **Elegir archivo…** (el del paso 4) › escribe una frase **equivocada** › **Restaurar y reiniciar** | "La frase no abre este respaldo o el archivo está dañado." Tus tres pendientes siguen ahí | |
+| 7 | Ahora escribe la frase correcta › **Restaurar y reiniciar** | AXIOM se cierra y se vuelve a abrir solo. Quedan los dos pendientes del paso 1 | |
+| 8 | Abre la carpeta `%APPDATA%\AXIOM\copias-antes-de-restaurar` (pégalo en la barra del Explorador) | Hay un archivo "axiom-antes-de-restaurar-…": es la copia con los tres pendientes | |
+| 9 | **Exportar CSV…** › lee el aviso › **Entiendo, elegir carpeta y exportar CSV** › elige una carpeta | Aparece una carpeta "axiom-exportacion-…" con un archivo por tabla; `ficha.csv` abre en Excel | |
+| 10 | Cierra AXIOM con **Salir** y ábrelo al día siguiente | En la carpeta de respaldos aparece solo un archivo nuevo de ese día | |
+
+Si en el paso 3 dice que la computadora no puede proteger la frase, copia ese mensaje en el chat.
+
 ## Todavía no tocan (historias posteriores)
 T43 actualizar y desinstalar (H01.12).

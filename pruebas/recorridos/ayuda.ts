@@ -114,7 +114,7 @@ export interface AvisoAnotado { avisoIds: string[]; fichaId: string | null; nume
 /** Abre AXIOM con reloj controlado. Empieza el lunes 4 de enero de 2027 a las 08:00 de Monterrey. */
 export async function abrirConReloj(
   inicio = '2027-01-04T08:00', extra: string[] = [], datosExistentes?: string, entorno: Record<string, string> = {}): Promise<Programa> {
-  const p = await abrirAxiom(extra, datosExistentes, { AXIOM_PRUEBAS: '1', ...entorno });
+  const p = await abrirAxiom(extra, datosExistentes, { AXIOM_PRUEBAS: '1', AXIOM_RELOJ: inicio, ...entorno });
   await ponerReloj(p, inicio);
   return p;
 }
@@ -167,3 +167,13 @@ export const elegirEnDialogo = (p: Programa, carpeta: string | null): Promise<vo
   p.app.evaluate((_e, c) => {
     (globalThis as unknown as { axiomPruebas: { estado: { simulacion: { carpetaElegida: string | null } } } }).axiomPruebas.estado.simulacion.carpetaElegida = c;
   }, carpeta);
+/** El archivo .axbk que Francisco elegiria en el dialogo de Windows al restaurar. */
+export const elegirArchivoEnDialogo = (p: Programa, archivo: string | null): Promise<void> =>
+  p.app.evaluate((_e, a) => {
+    (globalThis as unknown as { axiomPruebas: { estado: { simulacion: { archivoElegido: string | null } } } }).axiomPruebas.estado.simulacion.archivoElegido = a;
+  }, archivo);
+/** Espera a que el programa termine por su cuenta (tras restaurar se cierra para reiniciar). */
+export function esperarSalida(p: Programa): Promise<void> {
+  const proceso = p.app.process();
+  return new Promise((listo) => { if (proceso.exitCode !== null) listo(); else proceso.once('exit', () => listo()); });
+}

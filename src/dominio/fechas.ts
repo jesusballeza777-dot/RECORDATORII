@@ -147,3 +147,17 @@ export function proximaHoraLocal(ahoraUTC: string, zona: string, hhmm: string): 
   if (x <= local) x = x.plus({ days: 1 });
   return aTextoUTC(x);
 }
+
+/** Marca para nombres de archivo en hora local: "2027-01-08-1755". */
+export const marcaDeArchivo = (utc: string, zona: string): string =>
+  DateTime.fromISO(utc, { zone: 'utc' }).setZone(zona).toFormat('yyyy-MM-dd-HHmm');
+
+/** Semana ISO de un dia AAAA-MM-DD: "2027-W01". */
+export const semanaDe = (d: string): string => {
+  const x = DateTime.fromISO(d, { zone: 'utc' });
+  return `${x.weekYear}-W${String(x.weekNumber).padStart(2, '0')}`;
+};
+
+/** Horas completas entre dos instantes. */
+export const horasEntre = (desdeUTC: string, hastaUTC: string): number =>
+  Math.floor(segundosEntre(desdeUTC, hastaUTC) / 3600);

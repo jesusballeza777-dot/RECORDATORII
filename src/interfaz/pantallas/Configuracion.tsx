@@ -3,6 +3,7 @@ import type { AcercaDe, ResultadoElegirCarpeta } from '../../compartido/tipos';
 import { atajoLegible, minutosUtiles, type ConfigPrograma, type Configuracion as Datos } from '../../dominio/configuracion';
 import { ordenar, nuevoId, useConsulta } from '../api';
 import { Casilla, PieDeGrupo, useGrupo } from '../configuracion/Grupo';
+import { Respaldos } from '../configuracion/Respaldos';
 import { cuando, diaCompleto } from '../formato';
 import { textoDeError, textos } from '../textos';
 import { PruebaDeAviso } from './PruebaDeAviso';
@@ -213,6 +214,7 @@ function Acerca({ a }: { a: AcercaDe }) {
       <dl className="datos-acerca" data-prueba="cfg-acerca-datos">
         <dt>{x.version}</dt><dd>{a.version}</dd>
         <dt>{x.base}</dt><dd className="ruta">{a.rutaDeLaBase}</dd>
+        <dt>{x.ultimoRespaldo}</dt><dd data-prueba="cfg-ultimo-respaldo">{a.ultimoRespaldo ? cuando(a.ultimoRespaldo, a) : x.nunca}</dd>
         <dt>{x.ultimoAviso}</dt><dd data-prueba="cfg-ultimo-aviso">{a.ultimoAvisoEnviado ? cuando(a.ultimoAvisoEnviado, a) : x.nunca}</dd>
       </dl>
     </section>
@@ -234,6 +236,7 @@ export function Configuracion() {
       <Programa c={c.datos} acerca={acerca.datos} />
       <Jornada c={c.datos} hoy={acerca.datos.hoy} />
       <DatosDelPrograma c={c.datos} />
+      <Respaldos />
       <Acerca a={acerca.datos} />
     </>
   );

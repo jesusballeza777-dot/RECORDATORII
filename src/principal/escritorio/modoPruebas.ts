@@ -12,14 +12,16 @@ export interface BancoDePruebas {
   retirar(fichaId: string): void;
   conectar(despertar: () => void): void;
   /** Lo que en el programa instalado contesta Windows: inicio de sesion y el dialogo de carpetas. */
-  simulacion: { inicioConWindows: boolean | null; carpetaElegida: string | null };
+  simulacion: { inicioConWindows: boolean | null; carpetaElegida: string | null; archivoElegido: string | null };
 }
 
 export function crearBancoDePruebas(zona: string): BancoDePruebas {
-  let desfase = 0;                                              // ms sumados al reloj real
+  // ms sumados al reloj real. AXIOM_RELOJ ("2027-01-04T08:00") fija la hora desde el primer instante del arranque.
+  const inicio = process.env.AXIOM_RELOJ ? DateTime.fromISO(process.env.AXIOM_RELOJ, { zone: zona }) : null;
+  let desfase = inicio?.isValid ? inicio.toMillis() - Date.now() : 0;
   let salidas: Salidas | null = null;
   let despertar: () => void = () => undefined;
-  const simulacion = { inicioConWindows: null as boolean | null, carpetaElegida: null as string | null };
+  const simulacion = { inicioConWindows: null as boolean | null, carpetaElegida: null as string | null, archivoElegido: null as string | null };
   const estado = { avisos: [] as AvisoPC[], retirados: [] as string[], fallar: false, simulacion };
   const reloj = (): Date => new Date(Date.now() + desfase);
 
