@@ -105,7 +105,8 @@ test('PR12 (programa) «Después» muestra los bloques que faltan hoy y lleva a 
   try {
     const v = p.ventana;
     const a = await ficha(p, 'Lista de precios de Frenos Prueba', LUNES, 60);
-    await expect(x(v, 'despues')).toHaveCount(0);
+    await expect(x(v, 'despues-bloque')).toHaveCount(0);
+    await expect(x(v, 'despues-cierre')).toHaveText('18:00Cierre del día');          // H03.7: la hora del cierre siempre está al final
     await ordenar(p, 'moverBloque', { tipo: 'reunion', titulo: 'Junta con Finanzas', fecha: LUNES, inicio: '08:00', fin: '08:45' });      // ya terminó: no sale
     await ordenar(p, 'moverBloque', { tipo: 'trabajo', fichaId: a, fecha: LUNES, inicio: '08:30', fin: '09:30' });                       // está en curso
     await ordenar(p, 'moverBloque', { tipo: 'trabajo', titulo: 'Clasificar Bandeja', fecha: LUNES, inicio: '17:30', fin: '18:00' });

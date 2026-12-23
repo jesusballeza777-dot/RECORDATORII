@@ -3,7 +3,10 @@ import type { CandidataAResultado, DespuesDeHoy, ResultadoDelDia, ResultadosDelD
 import { aHora, aMinutosDelDia } from '../../dominio/calculos';
 import { estaCerrada, type Estado } from '../../dominio/estados';
 import { diaValido, horaLocal, hoyLocal } from '../../dominio/fechas';
+import { calendarioDe, esLaboral } from '../../dominio/calendario';
 import { hayAgenda } from './agenda';
+import { estadoDelCierre } from './cierre';
+import { leerConfiguracion } from './configuracion';
 import type { Lector } from './consultas';
 import { ErrorOperacion } from './ejecutar';
 
@@ -29,7 +32,7 @@ export function consultarResultados(l: Lector, ahora: string, pedida?: string): 
   let fecha = hoy;
   if (pedida !== undefined) { try { fecha = diaValido(pedida); } catch { throw new ErrorOperacion('FECHA_INVALIDA'); } }
   const base = { ahora, hoy, zona: l.zona, fecha };
-  if (!hayPrioridades(l.db)) return { ...base, resultados: [], candidatas: [], despues: [] };
+  if (!hayPrioridades(l.db)) return { ...base, resultados: [], candidatas: [], despues: [], cierre: null };
   const filas = l.db.prepare(`SELECT p.orden, f.id, f.numero, f.version, f.titulo, f.texto_original, f.estado, f.duracion_min, f.plan_fecha, f.siguiente_accion
     FROM prioridad_dia p JOIN ficha f ON f.id = p.ficha_id WHERE p.espacio_id = ? AND p.fecha = ? ORDER BY p.orden`).all(l.espacioId, fecha) as FilaResultado[];
   const resultados = filas.map((f): ResultadoDelDia => ({
@@ -47,7 +50,10 @@ export function consultarResultados(l: Lector, ahora: string, pedida?: string): 
       fichaId: f.id, numero: f.numero, titulo: tituloDe(f.titulo, f.texto_original), estado: f.estado, duracionMin: f.duracion_min, planFecha: f.plan_fecha,
       grupo: f.plan_fecha === fecha ? 'del_dia' : f.plan_fecha !== null && f.plan_fecha < fecha ? 'atrasada' : 'otra',
     }));
-  return { ...base, resultados, candidatas, despues: despuesDe(l, ahora, fecha, hoy) };
+  const j = leerConfiguracion(l.db, l.espacioId).jornada;
+  const laboral = esLaboral(fecha, calendarioDe(j));
+  const cierre = fecha === hoy ? { hora: laboral ? j.fin : null, ...estadoDelCierre(l, hoy) } : null;
+  return { ...base, resultados, candidatas, despues: despuesDe(l, ahora, fecha, hoy), cierre };
 }
 
 /** «Despues» (11.1): los bloques del dia que todavia no terminan, en orden. Si el dia es hoy, de ahora en adelante. */

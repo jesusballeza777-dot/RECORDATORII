@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -27,7 +27,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'guardarNota', 'archivarNota', 'convertirNota',
   // F03 · 360, agenda, cierre del dia y credito
   'ligar360', 'registrarFolio360', 'fijarProntoPago', 'crearSerie', 'editarSerie', 'terminarSerie', 'generarOcurrencias',
-  'moverBloque', 'quitarBloque', 'fijarPrioridades'] as const;
+  'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -352,8 +352,39 @@ export interface ResultadosDelDia extends Momento {
   resultados: ResultadoDelDia[];            // de 0 a 3, en orden
   candidatas: CandidataAResultado[];
   despues: DespuesDeHoy[];
+  /** H03.7: a que hora termina la jornada, si el dia ya se cerro y cuanto falta por decidir. Solo cuando la fecha es hoy. */
+  cierre: { hora: string | null; cerradoEn: string | null; porDecidir: number; decididas: number } | null;
 }
 export interface ResultadoPrioridades { fecha: string; fichas: string[] }
+
+// --- F03 (H03.7): cierre del dia. Una decision por ficha; se aplican todas juntas al terminar (R09). ---
+export type DecisionDeCierre = import('../dominio/cierre').DecisionDeCierre;
+export type FotoDelDia = import('../dominio/cierre').FotoDelDia;
+/** La decision guardada mientras el dia no se cierra. `contacto` (el nombre) solo viene al consultar. */
+export type DecisionGuardada =
+  | { tipo: 'completar'; resultado: string | null }
+  | { tipo: 'reprogramar'; planFecha: string }
+  | { tipo: 'delegar'; contactoId: string; queSePide: string; revision: { dia: string; hora: string }; contacto?: string | null }
+  | { tipo: 'cancelar'; motivo: string }
+  | { tipo: 'dejar' };
+export interface FichaEnCierre {
+  fichaId: string; numero: number; version: number; titulo: string; estado: EstadoFicha;
+  motivo: import('../dominio/cierre').MotivoEnCierre; planFecha: string | null; siguienteAccion: string | null; es360: boolean;
+  opciones: DecisionDeCierre[];
+  decision: DecisionGuardada | null;
+}
+export interface CierreDelDia extends Momento {
+  fecha: string;
+  /** false en una base anterior a F03: no hay donde guardar el cierre. */
+  disponible: boolean;
+  cerrado: { cerradoEn: string; foto: FotoDelDia } | null;
+  fichas: FichaEnCierre[];                  // lo que pide decision, en orden; vacio si el dia ya se cerro
+  decididas: number;
+  hechas: { fichaId: string; numero: number; titulo: string }[];   // completadas ese dia
+}
+export interface ResultadoDecidir { fecha: string; fichaId: string; decididas: number; total: number }
+export interface ResumenDeCierre { hecho: number; movido: number; delegado: number; cancelado: number; abierto: number; resultados: number; logrados: number }
+export interface ResultadoCierreDelDia { fecha: string; foto: FotoDelDia; resumen: ResumenDeCierre }
 /** planFecha: el dia planeado de la ficha si este cambio lo movio (null = no cambio). rebasaLimite: R07, se advierte y no se impide. */
 export interface ResultadoBloque { bloqueId: string; fichaId: string | null; planFecha: string | null; rebasaLimite: boolean }
 
@@ -553,6 +584,8 @@ export interface Proximos extends Momento {
   burbuja: { activa: boolean; mostrarTexto: boolean };
   /** Notas fijadas (hasta 3): lo que se quiere tener a la vista. */
   notas: { id: string; texto: string; color: ColorDeNota }[];
+  /** H03.7: desde cuando conviene cerrar el dia (15 min antes de terminar la jornada) y cuanto falta por decidir. null: hoy no se trabaja, ya se cerro o no hay cierre. */
+  cierre: { desde: string; porDecidir: number } | null;
 }
 export const MODOS_DE_BURBUJA = ['mini', 'normal', 'lista'] as const;
 export type ModoDeBurbuja = (typeof MODOS_DE_BURBUJA)[number];

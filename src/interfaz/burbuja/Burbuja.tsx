@@ -189,9 +189,16 @@ export function Burbuja() {
         {datos.vencidos > 0 && (
           <button type="button" className="burbuja-chip chip-rojo" data-prueba="burbuja-vencidos" onClick={() => void ordenar('abrirPrincipal', nuevoId(), { ir: 'avisos' })}>{t.vencidos(datos.vencidos)}</button>
         )}
-        <button type="button" className="burbuja-chip" data-prueba="burbuja-hoy" onClick={() => void ordenar('abrirPrincipal', nuevoId(), { ir: 'hoy' })}>
-          {datos.paraHoy > 0 ? t.paraHoy(datos.paraHoy) : datos.hechasHoy > 0 ? t.hechasHoy(datos.hechasHoy) : t.abrirAxiom}
-        </button>
+        {/* Cerca del fin de la jornada, el boton de «hoy» invita a cerrar el dia (H03.7). */}
+        {datos.cierre && datos.ahora >= datos.cierre.desde ? (
+          <button type="button" className="burbuja-chip chip-cierre" data-prueba="burbuja-cierre" onClick={() => void ordenar('abrirPrincipal', nuevoId(), { ir: 'cierre' })}>
+            {textos.cierre.burbuja(datos.cierre.porDecidir)}
+          </button>
+        ) : (
+          <button type="button" className="burbuja-chip" data-prueba="burbuja-hoy" onClick={() => void ordenar('abrirPrincipal', nuevoId(), { ir: 'hoy' })}>
+            {datos.paraHoy > 0 ? t.paraHoy(datos.paraHoy) : datos.hechasHoy > 0 ? t.hechasHoy(datos.hechasHoy) : t.abrirAxiom}
+          </button>
+        )}
         <button type="button" className="burbuja-chip chip-accion" data-prueba="burbuja-capturar" title={t.capturar} aria-label={t.capturar} onClick={() => void ordenar('abrirCaptura', nuevoId())}>
           <Icono nombre="mas" tamano={14} />{t.capturar}
         </button>

@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda, ResultadosDelDia } from '../../src/compartido/tipos';
+import type { Agenda, CierreDelDia, ResultadosDelDia } from '../../src/compartido/tipos';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
@@ -82,6 +82,7 @@ export interface Resumen {
   rutinas: number; ocurrencias: number; canceladasPorRutina: number;
   bloques: number; bloquesMovidos: number; bloquesQuitados: number; diasConExceso: number;
   cambiosDeResultados: number; diasConResultados: number;
+  cierres: number; decisionesDeCierre: number; cierresRechazados: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -136,6 +137,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const huellaTotal = (): string => huellaDe(tablas());
   const cuenta = (sql: string, ...p: unknown[]): number => db.prepare(sql).pluck().get(...p) as number;
   let diasConExceso = 0;
+  const fotos = new Map<string, string>();                      // fecha → la foto de su cierre, que no se reescribe
+  let decisionesGuardadas = 0, cierresRechazados = 0;
   const resultadosPasados = new Map<string, string>();          // fecha → sus resultados, tal como quedaron cuando el dia paso
   /** Rutinas que ya se vieron terminadas: no pueden volver a activarse. */
   const rutinaTerminada = new Set<string>();
@@ -368,6 +371,25 @@ export function simular(semilla: number, pasos: number): Resumen {
       if (res.candidatas.some((cnd) => enBase.includes(cnd.fichaId) || ['bandeja', 'completada', 'cancelada'].includes(cnd.estado))) falla(paso, 'se ofrece como resultado algo cerrado, sin clasificar o ya elegido');
       if (res.despues.some((b, i) => i > 0 && b.inicio < res.despues[i - 1]!.inicio)) falla(paso, '«Después» no va en orden');
       if (a.sugerencia && fechaA === hoyA && enBase.includes(a.sugerencia.fichaId)) falla(paso, 'la agenda propone mover un resultado del día');
+      // Cierre del día (H03.7): la foto no se reescribe; el avance solo existe para días sin cerrar; la pantalla pide lo que debe.
+      for (const d of db.prepare('SELECT fecha, foto FROM cierre_diario').all() as { fecha: string; foto: string }[]) {
+        const previa = fotos.get(d.fecha);
+        if (previa !== undefined && previa !== d.foto) falla(paso, `la foto del cierre del ${d.fecha} cambió`);
+        fotos.set(d.fecha, d.foto);
+        if (d.fecha > hoyA) falla(paso, `hay un cierre de un día que no ha llegado (${d.fecha})`);
+      }
+      if (cuenta('SELECT COUNT(*) FROM cierre_diario') !== fotos.size) falla(paso, 'desapareció la foto de un cierre');
+      if (cuenta('SELECT COUNT(*) FROM cierre_avance a WHERE EXISTS (SELECT 1 FROM cierre_diario c WHERE c.fecha = a.fecha)') > 0) falla(paso, 'quedó avance de cierre de un día ya cerrado');
+      const ci = leerPantalla<CierreDelDia>('cierre', () => datos.consultas.cierre(undefined));
+      if (ci.cerrado ? ci.fichas.length > 0 : res.cierre !== null && res.cierre.porDecidir + res.cierre.decididas !== ci.fichas.length) falla(paso, 'el cierre y «Hoy» no cuentan lo mismo por decidir');
+      if (new Set(ci.fichas.map((f) => f.fichaId)).size !== ci.fichas.length) falla(paso, 'una ficha sale dos veces en el cierre');
+      for (const f of ci.fichas) {
+        const enBaseF = lista.find((x) => x.id === f.fichaId);
+        if (!enBaseF || ['completada', 'cancelada'].includes(enBaseF.estado)) falla(paso, 'el cierre pide decisión de una ficha cerrada');
+        if (f.motivo === 'bandeja' && enBaseF?.estado !== 'bandeja') falla(paso, 'el cierre dice «sin clasificar» de algo que ya lo está');
+        if (f.decision && !f.opciones.includes(f.decision.tipo)) falla(paso, 'el cierre muestra una decisión guardada que ya no aplica');
+      }
+      if (ci.decididas !== ci.fichas.filter((f) => f.decision !== null).length) falla(paso, 'el cierre cuenta mal lo decidido');
     }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
     const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
@@ -496,7 +518,8 @@ export function simular(semilla: number, pasos: number): Resumen {
       hechas.push({ nombre, id, entrada, resultado }); if (hechas.length > 40) hechas.shift();
       anotar(`${nombre} ✓ ${JSON.stringify(entrada).slice(0, 160)}`);
       // "Que siempre haya historial": si cambio algun dato de trabajo, quedo al menos un movimiento escrito.
-      if (huellaDeDatos() !== datosAntes && eventos() === eventosAntes) falla(paso, `«${nombre}» cambió datos sin dejar nada en el historial`);
+      // La unica excepcion es el borrador del cierre (H03.7): guardar una decision todavia no cambia nada; el historial se escribe al terminar.
+      if (huellaDeDatos() !== datosAntes && eventos() === eventosAntes && nombre !== 'decidirEnCierre') falla(paso, `«${nombre}» cambió datos sin dejar nada en el historial`);
       return { ok: true, resultado };
     } catch (e) {
       if (!(e instanceof ErrorOperacion)) return falla(paso, `«${nombre}» tronó sin código: ${e instanceof Error ? e.message : String(e)} · ${JSON.stringify(entrada).slice(0, 300)}`);
@@ -664,6 +687,63 @@ export function simular(semilla: number, pasos: number): Resumen {
         const cambio = planAntes.get(id) !== plan;
         if (cambio && !(res && res.fichaId === id && res.planFecha === plan)) falla(paso, 'la agenda cambió el día planeado de una ficha sin decirlo');
         if (!cambio && res && res.fichaId === id && res.planFecha !== null) falla(paso, 'la agenda dijo que cambió un día planeado y no lo cambió');
+      }
+    } else if (u > 46 && u <= 51) {
+      // Cierre del día (H03.7): decidir ficha por ficha (el avance no toca nada) y terminar (todo o nada). A veces faltan decisiones,
+      // sobran, llevan datos que no sirven, o el día ya está cerrado o todavía no llega.
+      const hoyC = hoyLocal(datos.ahora(), datos.zona), fechaC = r.si(0.12) ? dia(-2, 2) : hoyC;
+      const valida = /^\d{4}-\d{2}-\d{2}$/.test(fechaC) && fechaC !== '2027-02-30';
+      const c = valida ? datos.consultas.cierre({ fecha: fechaC }) as CierreDelDia : null;
+      const cs = contactos();
+      const decisionAlAzar = (opciones: readonly string[]): Record<string, unknown> => {
+        const tipo = r.si(0.9) && opciones.length > 0 ? r.uno([...opciones]) : r.uno(['completar', 'reprogramar', 'delegar', 'cancelar', 'dejar']);
+        return tipo === 'completar' ? { tipo, ...(r.si(0.5) ? { resultado: `Hecho ${r.uno(PALABRAS)}` } : {}) }
+          : tipo === 'reprogramar' ? { tipo, ...(r.si(0.92) ? { planFecha: dia(-1, 9) } : {}) }
+          : tipo === 'delegar' ? { tipo, ...(cs.length > 0 && r.si(0.9) ? { contactoId: r.si(0.05) ? r.uuid() : r.uno(cs).id } : {}), ...(r.si(0.9) ? { queSePide: `Pedir ${r.uno(PALABRAS)}` } : {}), ...(r.si(0.9) ? { revision: { dia: dia(0, 6), hora: hora() } } : {}) }
+          : tipo === 'cancelar' ? { tipo, ...(r.si(0.9) ? { motivo: r.si(0.05) ? '  ' : 'Ya no hace falta' } : {}) }
+          : { tipo: 'dejar' };
+      };
+      const loDemas = (): string => huellaDe(['ficha', 'evento', 'revision', 'solicitud', 'promesa', 'aviso', 'gestion', 'entrega', 'bloque', 'prioridad_dia', 'cierre_diario']);
+      const antes = loDemas(), avanceAntes = huellaDe(['cierre_avance']);
+      if (!c || c.cerrado || c.fichas.length === 0 || r.si(0.5)) {
+        // Decidir (o quitar la decisión de) una ficha: nunca toca la ficha ni deja historial.
+        const una = c && c.fichas.length > 0 && r.si(0.92) ? r.uno(c.fichas) : null;
+        const cualquiera = una ? null : (lista.length > 0 ? r.uno(lista) : null);
+        const x = ordenar(paso, 'decidirEnCierre', {
+          fecha: fechaC, fichaId: una?.fichaId ?? cualquiera?.id ?? r.uuid(), version: una ? (r.si(0.05) ? una.version + 1 : una.version) : (cualquiera?.version ?? 1),
+          decision: r.si(0.1) ? null : decisionAlAzar(una?.opciones ?? []),
+        });
+        if (loDemas() !== antes) falla(paso, 'guardar el avance del cierre cambió una ficha, su historial u otra tabla');
+        if (!x.ok && huellaDe(['cierre_avance']) !== avanceAntes) falla(paso, 'una decisión de cierre rechazada dejó avance guardado');
+        if (x.ok) decisionesGuardadas += 1;
+      } else {
+        // Terminar el cierre con lo guardado; lo que falta, casi siempre «dejar visible».
+        const planes = new Map(db.prepare('SELECT id, plan_fecha FROM ficha').raw().all() as [string, string | null][]);
+        const decisiones: { fichaId: string; version: number; decision: Record<string, unknown> }[] = c.fichas.flatMap((f) => {
+          if (f.decision) { const { contacto: _n, ...d } = f.decision as unknown as Record<string, unknown>; return [{ fichaId: f.fichaId, version: f.version, decision: d as Record<string, unknown> }]; }
+          return r.si(0.85) ? [{ fichaId: f.fichaId, version: f.version, decision: r.si(0.8) ? { tipo: 'dejar' } : decisionAlAzar(f.opciones) }] : [];
+        });
+        if (r.si(0.05) && lista.length > 0) { const extra = r.uno(lista); decisiones.push({ fichaId: extra.id, version: extra.version, decision: { tipo: 'dejar' } }); }
+        const x = ordenar(paso, 'cerrarJornada', { fecha: fechaC, decisiones });
+        if (!x.ok) {
+          if (loDemas() !== antes || huellaDe(['cierre_avance']) !== avanceAntes) falla(paso, `un cierre rechazado (${x.codigo}) dejó algo aplicado: debe ser todo o nada`);
+          cierresRechazados += 1;
+        } else {
+          const tipoDe = new Map(decisiones.map((d) => [d.fichaId, String((d.decision as { tipo: string }).tipo)]));
+          for (const [id, plan] of db.prepare('SELECT id, plan_fecha FROM ficha').raw().all() as [string, string | null][]) {
+            if (planes.has(id) && planes.get(id) !== plan && tipoDe.get(id) !== 'reprogramar') falla(paso, 'al cerrar el día cambió de fecha una ficha sin esa decisión (R09)');
+          }
+          for (const d of decisiones) {
+            const f = db.prepare('SELECT estado, version, plan_fecha FROM ficha WHERE id = ?').get(d.fichaId) as { estado: string; version: number; plan_fecha: string | null };
+            const tipo = tipoDe.get(d.fichaId)!;
+            if (tipo === 'cancelar' && f.estado !== 'cancelada') falla(paso, 'una ficha cancelada en el cierre no quedó cancelada');
+            if (tipo === 'completar' && f.estado !== 'completada') falla(paso, 'una ficha completada en el cierre no quedó completada');
+            if (tipo === 'delegar' && f.estado !== 'en_espera') falla(paso, 'una ficha delegada en el cierre no quedó En espera');
+            if (tipo === 'reprogramar' && (f.plan_fecha === null || f.plan_fecha <= fechaC)) falla(paso, 'una ficha reprogramada en el cierre no pasó a un día posterior');
+          }
+          if (cuenta('SELECT COUNT(*) FROM cierre_diario WHERE fecha = ?', fechaC) !== 1 || cuenta('SELECT COUNT(*) FROM cierre_avance WHERE fecha = ?', fechaC) !== 0) falla(paso, 'el cierre no guardó su foto o dejó avance sin borrar');
+          if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'cierre' AND json_extract(despues, '$.fecha') = ?", fechaC) !== 1) falla(paso, 'el cierre no dejó su renglón en la bitácora');
+        }
       }
     } else if (u > 42 && u <= 46) {
       // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
@@ -946,6 +1026,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       bloquesMovidos: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloque' AND json_extract(despues, '$.accion') = 'movido'"),
       bloquesQuitados: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloque' AND json_extract(despues, '$.accion') = 'quitado'"), diasConExceso,
       cambiosDeResultados: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'prioridades'"), diasConResultados: cuenta('SELECT COUNT(DISTINCT fecha) FROM prioridad_dia'),
+      cierres: cuenta('SELECT COUNT(*) FROM cierre_diario'), decisionesDeCierre: decisionesGuardadas, cierresRechazados,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),
       canceladasPorRutina: cuenta("SELECT COUNT(*) FROM serie_ocurrencia o JOIN ficha f ON f.id = o.ficha_id WHERE f.estado = 'cancelada' AND f.motivo_cierre IN ('La rutina cambió', 'La rutina terminó')"),
       prontosPago: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'pronto_pago'"),

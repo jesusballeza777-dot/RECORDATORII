@@ -14,6 +14,7 @@ import { AyudaDeAtajos, type Atajo } from './componentes/AyudaDeAtajos';
 import { Buscador, type Accion } from './componentes/Buscador';
 import { escribiendo } from './formato';
 import { Bitacora } from './pantallas/Bitacora';
+import { CierreDelDia } from './pantallas/CierreDelDia';
 import { useTema } from './tema';
 import { Avisos } from './pantallas/Avisos';
 import { Bandeja } from './pantallas/Bandeja';
@@ -32,7 +33,7 @@ import { textos } from './textos';
 // El orden fija Alt + 1 … Alt + 9. Notas llego despues: va con Alt + N para no mover los numeros ya aprendidos.
 // Seguimiento (H02.8) tambien llego despues: Alt + S. Agenda (H03.4): Alt + A.
 const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas', 'seguimiento', 'agenda'] as const;
-type Seccion = (typeof MENU)[number] | 'rescate';
+type Seccion = (typeof MENU)[number] | 'rescate' | 'cierre';
 const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : MENU[i] === 'agenda' ? 'Alt + A' : `Alt + ${i + 1}`);
 export type Vista =
   | { nombre: Seccion; seguimiento?: VistaDeSeguimiento }
@@ -63,6 +64,7 @@ function Principal() {
     if (c.vistas.includes('ir:bandeja')) setVista({ nombre: 'bandeja' });
     if (c.vistas.includes('ir:notas')) setVista({ nombre: 'notas' });
     if (c.vistas.includes('ir:agenda')) setVista({ nombre: 'agenda' });
+    if (c.vistas.includes('ir:cierre')) setVista({ nombre: 'cierre' });
   }), []);
 
   const seccion: Seccion = vista.nombre === 'ficha' ? seccionDe(vista.desde) : seccionDe(vista);
@@ -119,7 +121,7 @@ function Principal() {
   const abrirProveedor = (proveedorId: string, etapa?: ClaveDeEtapa): void => setVista({ nombre: 'proveedor', proveedorId, ...(etapa ? { etapa } : {}) });
   const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
     <button type="button" className="lateral-boton" data-prueba={`nav-${nombre}`}
-      aria-current={seccion === nombre ? 'page' : undefined} onClick={() => setVista({ nombre })}>
+      aria-current={(seccion === 'cierre' ? 'hoy' : seccion) === nombre ? 'page' : undefined} onClick={() => setVista({ nombre })}>
       <Icono nombre={nombre === 'rescate' ? 'diagnostico' : nombre} />
       <span className="lateral-texto">{texto}</span>
       {cuenta !== undefined && cuenta > 0 && <span className="lateral-cuenta" data-prueba={`cuenta-${nombre}`}>{cuenta}</span>}
@@ -182,6 +184,7 @@ function Principal() {
           {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} etapa={vista.etapa ?? null} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} alAbrirFicha={abrirFicha} />}
           {vista.nombre === 'notas' && <Notas alAbrir={abrirFicha} />}
           {vista.nombre === 'agenda' && <Agenda alAbrir={abrirFicha} />}
+          {vista.nombre === 'cierre' && <CierreDelDia alAbrir={abrirFicha} alVolver={() => setVista({ nombre: 'hoy' })} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}

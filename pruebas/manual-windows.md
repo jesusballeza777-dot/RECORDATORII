@@ -589,3 +589,30 @@ Así se ve: `docs/imagenes/h03-6-tres-resultados.png`. Al elegir: `docs/imagenes
 | 15 | En «Hoy», en «Después», pulsa «Ver agenda» | Abre «Agenda» en el día de hoy | |
 | 16 | «Bitácora» › «Cambios» | Un renglón «Resultados del día» por cada cambio, con «Antes: …» y «Ahora: …» | |
 | 17 | Al día siguiente abre «Hoy» | Los tres lugares vuelven a empezar vacíos. Los pendientes de ayer que sigan abiertos se ofrecen en «De días anteriores» | |
+
+## H03.7 Cierre del día
+
+Tiempo: 8 minutos. Usa datos ficticios. Al final de la jornada decides qué hacer con cada pendiente que quedó abierto. Nada cambia de fecha si tú no lo decides, y nada se aplica hasta que pulsas «Terminar cierre».
+
+Así se ve: `docs/imagenes/h03-7-cierre-del-dia.png`. Con el día cerrado: `docs/imagenes/h03-7-dia-cerrado.png`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Ten 4 pendientes en «Lista» planeados para hoy, 1 planeado para un día anterior, 1 sin clasificar en la Bandeja y una persona guardada (por ejemplo «Carlos»). Completa uno de los de hoy | — | |
+| 2 | Abre «Hoy» y baja a «Tus tres resultados» | En «Después», al final, la hora en que termina tu jornada y «Cierre del día». Debajo, el botón «Cerrar día» y «5 pendientes por decidir» | |
+| 3 | Pulsa «Cerrar día» | «Cerrar (día de hoy) · 0 de 5 decididas», «Hoy completaste 1 pendiente.» y una fila por pendiente abierto. «Terminar cierre» está apagado y dice «Faltan 5 decisiones.» | |
+| 4 | Mira el orden y los botones de cada fila | Primero lo de hoy, luego lo de días anteriores («De días anteriores · plan: …») y al final lo de la Bandeja («En Bandeja, sin clasificar», sin el botón «Reprogramar») | |
+| 5 | En una fila pulsa «Completar» | A un lado del nombre: «Completada» y «Cambiar». Arriba: «1 de 5 decididas». Si abres esa ficha, todavía está en «Lista»: aún no se aplicó nada | |
+| 6 | En otra pulsa «Reprogramar», deja la fecha de hoy y pulsa «Guardar decisión» | En rojo: «Elige un día posterior al que estás cerrando.» | |
+| 7 | Elige mañana y guarda | «Reprogramada: (día de mañana)» | |
+| 8 | En otra pulsa «Delegar» y guarda sin elegir persona | En rojo: «Elige a quién se lo pides.» | |
+| 9 | Elige a Carlos, escribe qué le pides y guarda | «Delegada a Carlos» | |
+| 10 | Cierra AXIOM por completo (menú del icono junto al reloj › «Salir») y vuelve a abrirlo | En «Hoy»: «Llevas 3 de 5 decisiones del cierre.» Al pulsar «Cerrar día» siguen ahí las tres decisiones | |
+| 11 | En otra fila pulsa «Cancelar», escribe el motivo y guarda. Luego pulsa «Dejar visible lo que falta (1)» | «5 de 5 decididas» y «Todo tiene decisión. Al terminar se aplican todas juntas.» «Terminar cierre» se enciende | |
+| 12 | Pulsa «Terminar cierre» | «Día cerrado · (día de hoy)» con el resumen: «Hecho», «Movido», «Delegado», «Cancelado» y «Queda abierto», cada uno con sus pendientes | |
+| 13 | Abre las fichas | La completada está en «Archivo»; la reprogramada tiene el día nuevo; la delegada está «En espera» con su fecha para volver a preguntar; la cancelada está cancelada; la que dejaste visible sigue igual, con su misma fecha | |
+| 14 | Vuelve a «Hoy» | «Día cerrado hoy (hora).» y «Ver resumen». Ya no hay botón «Cerrar día» | |
+| 15 | «Bitácora» › «Cambios» | Un renglón «Cierre del día» con «Hecho … · Movido … · Delegado … · Cancelado … · Queda abierto …» | |
+| 16 | Otro día, 15 minutos antes de terminar tu jornada, mira la burbuja flotante | Su botón de abajo cambia a «Cerrar día · (cuántos faltan)». Al tocarlo se abre AXIOM en el cierre. No sale aviso de Windows | |
+| 17 | Otro día, liga un pendiente al 360 («Autorizar compra») sin anotar folio, decide «Completar» en el cierre y pulsa «Terminar cierre» | En rojo: «P-…: Anota el folio o la referencia del 360.» y «No se aplicó ninguna decisión. Corrige esa y vuelve a terminar.» Ninguna ficha cambió | |
+| 18 | No cierres un día y abre AXIOM al día siguiente | Lo que quedó abierto sigue a la vista en «De días anteriores» con su fecha y su límite de siempre. No hay copias | |

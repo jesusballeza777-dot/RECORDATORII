@@ -268,6 +268,25 @@ export const entradaSolicitar = z.strictObject({
   minimo: z.number().int().min(1).max(12).optional(),
 });
 /**
+ * Cierre del dia (H03.7, R09). Lo que cada decision necesita llega opcional para que la regla responda con su
+ * propio codigo (FALTA_FECHA, FALTA_MOTIVO, FALTA_PERSONA...) y la pantalla conserve lo escrito.
+ */
+export const decisionDeCierre = z.discriminatedUnion('tipo', [
+  z.strictObject({ tipo: z.literal('completar'), resultado: opcionalLargo }),
+  z.strictObject({ tipo: z.literal('reprogramar'), planFecha: dia.nullish() }),
+  z.strictObject({ tipo: z.literal('delegar'), contactoId: id.nullish(), queSePide: z.string().trim().max(500).nullish(), revision: cuandoLocal.nullish() }),
+  z.strictObject({ tipo: z.literal('cancelar'), motivo: opcionalLargo }),
+  z.strictObject({ tipo: z.literal('dejar') }),
+]);
+/** Guarda (o quita, con null) la decision de una ficha mientras el dia no se cierra. */
+export const entradaDecidirEnCierre = z.strictObject({ fecha: dia, fichaId: id, version, decision: decisionDeCierre.nullable() });
+/** cerrarJornada (14.2): fecha y decisiones, una por ficha. */
+export const entradaCerrarJornada = z.strictObject({
+  fecha: dia,
+  decisiones: z.array(z.strictObject({ fichaId: id, version, decision: decisionDeCierre })).max(5000),
+});
+
+/**
  * 11.4: medio, que respondio y proxima revision. Llegan opcionales para que la regla responda con su
  * codigo (FALTA_MEDIO, FALTA_REVISION) y la pantalla conserve lo escrito.
  */
@@ -310,7 +329,7 @@ export const entradaConvertirNota = z.strictObject({ notaId: id, version, record
 export const entradaNotas = z.union([z.undefined(), z.null(), z.strictObject({ archivadas: z.boolean().optional() })]);
 
 /** Trae la ventana principal al frente; con "ir" la deja en esa pantalla. Lo usa la burbuja flotante. */
-export const entradaAbrirPrincipal = z.strictObject({ ir: z.enum(['hoy', 'avisos', 'bandeja', 'notas', 'agenda']).optional() });
+export const entradaAbrirPrincipal = z.strictObject({ ir: z.enum(['hoy', 'avisos', 'bandeja', 'notas', 'agenda', 'cierre']).optional() });
 /** Tamaño de la burbuja flotante. */
 export const entradaBurbuja = z.strictObject({ modo: z.enum(MODOS_DE_BURBUJA) });
 
@@ -339,6 +358,7 @@ export const esquemasDeConsulta = {
   rutinas: entradaVacia,
   agenda: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
   resultados: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
+  cierre: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
 } as const;
 
 export const esquemasDeOperacion = {
@@ -372,6 +392,8 @@ export const esquemasDeOperacion = {
   moverBloque: entradaMoverBloque,
   quitarBloque: entradaQuitarBloque,
   fijarPrioridades: entradaFijarPrioridades,
+  decidirEnCierre: entradaDecidirEnCierre,
+  cerrarJornada: entradaCerrarJornada,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

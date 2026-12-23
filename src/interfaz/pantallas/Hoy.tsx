@@ -10,7 +10,7 @@ import { TresResultados } from '../hoy/TresResultados';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const t = textos.hoy;
-type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion' | 'bitacora' | 'notas' | 'agenda';
+type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion' | 'bitacora' | 'notas' | 'agenda' | 'cierre';
 const mayuscula = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Hoy (11.1): primero lo que pide intervenir, despues lo planeado. Cada contador abre su lista exacta. */
@@ -131,7 +131,7 @@ export function Hoy({ alAbrir, alIr, alVerSeguimiento }: {
       )}
 
       {/* 11.1: despues de lo que pide intervenir van los tres resultados y lo que sigue en la agenda. */}
-      <TresResultados alAbrir={alAbrir} alIrAAgenda={() => alIr('agenda')} />
+      <TresResultados alAbrir={alAbrir} alIrAAgenda={() => alIr('agenda')} alCerrarDia={() => alIr('cierre')} />
 
       {datos.planeadas.length > 0 && (
         <section ref={secciones.planeadas} tabIndex={-1} aria-labelledby="titulo-planeadas">

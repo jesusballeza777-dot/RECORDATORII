@@ -3,7 +3,7 @@ import type { CandidataAResultado, ResultadoPrioridades, ResultadosDelDia } from
 import { MAXIMO_DE_RESULTADOS, moverResultado, ponerResultado } from '../../dominio/prioridades';
 import { ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
 import { Icono } from '../componentes/Iconos';
-import { dia, textosDeFalla } from '../formato';
+import { cuando, dia, textosDeFalla } from '../formato';
 import { numeroDeFicha, textos } from '../textos';
 
 const t = textos.resultados;
@@ -14,7 +14,7 @@ const sinAcentos = (x: string): string => x.normalize('NFD').replace(/[\u0300-\u
  * «Tus tres resultados» y «Despues» (11.1, H03.6). Hasta tres fichas abiertas, en orden.
  * Elegir, subir, bajar, cambiar o quitar guarda la lista completa con fijarPrioridades: la ficha no cambia.
  */
-export function TresResultados({ alAbrir, alIrAAgenda }: { alAbrir: (fichaId: string) => void; alIrAAgenda: () => void }) {
+export function TresResultados({ alAbrir, alIrAAgenda, alCerrarDia }: { alAbrir: (fichaId: string) => void; alIrAAgenda: () => void; alCerrarDia: () => void }) {
   const { datos, recargar } = useConsulta<ResultadosDelDia>('resultados');
   const [lugar, setLugar] = useState<number | null>(null);          // el lugar (1 a 3) para el que se esta eligiendo
   const [busca, setBusca] = useState('');
@@ -134,7 +134,7 @@ export function TresResultados({ alAbrir, alIrAAgenda }: { alAbrir: (fichaId: st
         </div>
       )}
 
-      {datos.despues.length > 0 && (
+      {(datos.despues.length > 0 || (datos.cierre?.hora && !datos.cierre.cerradoEn)) && (
         <div className="despues" data-prueba="despues">
           <div className="metas-cabeza">
             <h3 className="titulo-menor">{t.despues}</h3>
@@ -149,7 +149,32 @@ export function TresResultados({ alAbrir, alIrAAgenda }: { alAbrir: (fichaId: st
                   : <span>{textos.agenda.tipos[b.tipo]}: {b.titulo}</span>}
               </li>
             ))}
+            {datos.cierre?.hora && !datos.cierre.cerradoEn && (
+              <li className="despues-bloque despues-cierre" data-prueba="despues-cierre">
+                <strong>{datos.cierre.hora}</strong>
+                <button type="button" className="boton-enlace" onClick={alCerrarDia}>{textos.cierre.enHoy.hora}</button>
+              </li>
+            )}
           </ul>
+        </div>
+      )}
+
+      {datos.cierre && (
+        <div className="cierre-en-hoy" data-prueba="cierre-en-hoy">
+          {datos.cierre.cerradoEn ? (
+            <>
+              <span className="texto-verde" data-prueba="dia-cerrado"><Icono nombre="listo" tamano={15} /> {textos.cierre.enHoy.cerrado(cuando(datos.cierre.cerradoEn, datos))}</span>
+              <button type="button" className="boton-enlace" data-prueba="ver-cierre" onClick={alCerrarDia}>{textos.cierre.enHoy.verResumen}</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="boton" data-prueba="cerrar-dia" onClick={alCerrarDia}>{textos.cierre.enHoy.boton}</button>
+              <span className="tenue" data-prueba="cerrar-dia-cuenta">
+                {datos.cierre.decididas > 0 ? textos.cierre.enHoy.avance(datos.cierre.decididas, datos.cierre.decididas + datos.cierre.porDecidir)
+                  : datos.cierre.porDecidir > 0 ? textos.cierre.enHoy.porDecidir(datos.cierre.porDecidir) : ''}
+              </span>
+            </>
+          )}
         </div>
       )}
     </section>
