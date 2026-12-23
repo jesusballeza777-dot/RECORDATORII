@@ -9,12 +9,13 @@ import type {
 } from '../../src/compartido/tipos';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
-import { hoyLocal } from '../../src/dominio/fechas';
+import { hoyLocal, sumarDias } from '../../src/dominio/fechas';
 import { instanteDeRevision } from '../../src/dominio/prontoPago';
 import { nombreNormalizado } from '../../src/dominio/texto';
 import { textoDeError, textos } from '../../src/interfaz/textos';
 import { abrirBase } from '../../src/principal/datos/conexion';
 import { leerConfiguracion } from '../../src/principal/datos/configuracion';
+import { faltanOcurrencias } from '../../src/principal/datos/rutinas';
 import { ErrorOperacion } from '../../src/principal/datos/ejecutar';
 import { crearDatos, type Datos } from '../../src/principal/datos/nucleo';
 import { hechosSinAviso } from '../../src/principal/datos/vigilancia';
@@ -74,6 +75,7 @@ export interface Resumen {
   solicitudes: number; gestiones: number; promesasIncumplidas: number; entregas: number; devueltas: number; aceptadas: number; descartadas: number; bloqueos: number; vinculos: number; liberadas: number;
   tareas360: number; folios360: number; cerradasCon360: number;
   prontosPago: number; recalculadas: number;
+  rutinas: number; ocurrencias: number; canceladasPorRutina: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -127,6 +129,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const huellaDeDatos = (): string => huellaDe(tablas().filter((t) => !NO_SON_DATOS.has(t)));
   const huellaTotal = (): string => huellaDe(tablas());
   const cuenta = (sql: string, ...p: unknown[]): number => db.prepare(sql).pluck().get(...p) as number;
+  /** Rutinas que ya se vieron terminadas: no pueden volver a activarse. */
+  const rutinaTerminada = new Set<string>();
   const eventos = (): number => cuenta('SELECT COUNT(*) FROM evento');
 
   const falla = (paso: number, que: string): never => {
@@ -220,6 +224,24 @@ export function simular(semilla: number, pasos: number): Resumen {
     if (folioSuelto > 0) falla(paso, `${folioSuelto} fichas guardan folio o fecha del 360 sin estar ligadas`);
     const hechaEnElFuturo = cuenta('SELECT COUNT(*) FROM ficha WHERE tarea360_fecha IS NOT NULL AND (date(tarea360_fecha) IS NOT tarea360_fecha OR tarea360_fecha > ?)', hoyLocal(datos.ahora(), datos.zona));
     if (hechaEnElFuturo > 0) falla(paso, `${hechaEnElFuturo} fichas del 360 dicen haberse hecho en un día que no ha llegado`);
+    // R10 (H03.4): una ficha por rutina y fecha (lo impide la llave); ninguna ficha sirve a dos fechas; nada nace más allá de 7 días;
+    // cada ocurrencia dejó escrito de qué rutina viene, y una rutina terminada no vuelve a activarse.
+    const fichaRepetida = cuenta('SELECT COUNT(*) FROM (SELECT ficha_id FROM serie_ocurrencia GROUP BY ficha_id HAVING COUNT(*) > 1)');
+    if (fichaRepetida > 0) falla(paso, `${fichaRepetida} fichas quedaron ligadas a dos fechas de rutina`);
+    const adelantadas = cuenta('SELECT COUNT(*) FROM serie_ocurrencia WHERE fecha > ? OR date(fecha) IS NOT fecha', sumarDias(hoyLocal(datos.ahora(), datos.zona), 7));
+    if (adelantadas > 0) falla(paso, `${adelantadas} fichas de rutina nacieron para más allá de 7 días o con una fecha que no existe`);
+    const antesDeEmpezar = cuenta('SELECT COUNT(*) FROM serie_ocurrencia o JOIN serie s ON s.id = o.serie_id WHERE o.fecha < s.inicia');
+    if (antesDeEmpezar > 0) falla(paso, `${antesDeEmpezar} fichas de rutina son de antes de que la rutina empezara`);
+    const ocurrencias = cuenta('SELECT COUNT(*) FROM serie_ocurrencia');
+    const anotadasDeRutina = cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'capturada' AND json_extract(despues, '$.serie_id') IS NOT NULL");
+    if (ocurrencias !== anotadasDeRutina) falla(paso, `hay ${ocurrencias} fichas de rutina y ${anotadasDeRutina} anotadas en el historial`);
+    const rutinasRaras = cuenta(`SELECT COUNT(*) FROM serie WHERE trim(titulo) = '' OR date(inicia) IS NOT inicia OR (termina IS NOT NULL AND date(termina) IS NOT termina)
+      OR (frecuencia = 'semanal' AND json_array_length(dias_semana) = 0) OR (frecuencia = 'diaria' AND (dias_semana IS NOT NULL OR dia_mes IS NOT NULL OR inhabil <> 'respetar'))`);
+    if (rutinasRaras > 0) falla(paso, `${rutinasRaras} rutinas quedaron mal guardadas`);
+    for (const [id, activa] of db.prepare('SELECT id, activa FROM serie').raw().all() as [string, number][]) {
+      if (rutinaTerminada.has(id) && activa === 1) falla(paso, 'una rutina terminada volvió a quedar activa');
+      if (activa === 0) rutinaTerminada.add(id);
+    }
     // R17 (H03.3): la revisión de pronto pago solo vive en fichas abiertas que tienen fecha de descuento; la fecha existe.
     const revisionSuelta = cuenta(`SELECT COUNT(*) FROM revision r JOIN ficha f ON f.id = r.ficha_id
       WHERE r.motivo = 'pronto_pago' AND r.estado = 'activa' AND (f.pronto_pago_vence IS NULL OR f.estado IN ('completada', 'cancelada'))`);
@@ -563,6 +585,27 @@ export function simular(semilla: number, pasos: number): Resumen {
       const pedibles = abiertas.filter((x) => ['bandeja', 'lista', 'en_curso', 'en_espera'].includes(x.estado));
       if (cs.length === 0) ordenar(paso, 'guardarContacto', { proveedorId: null, nombre: r.uno(['Carlos', 'Laura', 'Raúl', 'Finanzas']), zona: r.uno(ZONAS) });
       else pedir(r.si(0.85) && pedibles.length > 0 ? r.uno(pedibles) : f, cs);
+    } else if (u > 32 && u <= 36) {
+      // Rutinas (H03.4): crear, editar las futuras, terminar y generar (a veces fuera de los 7 dias, o sin lo que la frecuencia exige).
+      const series = db.prepare('SELECT id, activa FROM serie ORDER BY rowid').all() as { id: string; activa: number }[];
+      const regla = (): Record<string, unknown> => ({
+        titulo: r.si(0.04) ? '   ' : `Rutina ${r.uno(PALABRAS)}`,
+        frecuencia: r.uno(['diaria', 'semanal', 'mensual', ...(r.si(0.05) ? ['anual'] : [])]),
+        ...(r.si(0.85) ? { diasSemana: Array.from({ length: r.entero(0, 4) }, () => r.entero(1, 7)) } : {}),
+        ...(r.si(0.85) ? { diaMes: r.si(0.4) ? r.entero(28, 31) : r.entero(1, 31) } : {}),
+        ...(r.si(0.3) ? { termina: dia(-1, 40) } : {}),
+        ...(r.si(0.5) ? { inhabil: r.uno(['respetar', 'anterior', 'siguiente']) } : {}),
+      });
+      const una = (): string => (series.length > 0 && r.si(0.92) ? r.uno(series).id : r.uuid());
+      if (series.length === 0 || (series.length < 8 && r.si(0.45))) {
+        const antes = cuenta('SELECT COUNT(*) FROM ficha');
+        const x = ordenar(paso, 'crearSerie', { ...regla(), inicia: dia(-3, 12) });
+        const creadas = cuenta('SELECT COUNT(*) FROM ficha') - antes;
+        if (x.ok && creadas !== (x.resultado as { creadas: number }).creadas) falla(paso, `crear una rutina dijo ${(x.resultado as { creadas: number }).creadas} fichas y nacieron ${creadas}`);
+        if (!x.ok && creadas !== 0) falla(paso, 'una rutina rechazada dejó fichas');
+      } else if (r.si(0.5)) ordenar(paso, 'editarSerie', { serieId: una(), ...regla(), motivo: 'La rutina cambió' });
+      else if (r.si(0.4)) ordenar(paso, 'terminarSerie', { serieId: una(), motivo: 'La rutina terminó' });
+      else ordenar(paso, 'generarOcurrencias', r.si(0.5) ? {} : { hasta: dia(-2, 10) });
     } else if (t <= 14 || !f) {
       ordenar(paso, 'capturar', { texto: r.si(0.03) ? '   ' : texto(), origen: r.uno(['whatsapp', 'correo', 'llamada', 'junta', 'sistema360', 'manual']), ...(r.si(0.3) ? { recordar: cuando() } : {}) });
     } else if (t <= 22 && r.si(0.3)) {
@@ -760,6 +803,13 @@ export function simular(semilla: number, pasos: number): Resumen {
 
   function revisar(paso: number): void {
     try { prog.revisar(); prog.siguienteHecho(); } catch (e) { falla(paso, `la revisión del reloj tronó: ${e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e)}`); }
+    // R10: después de revisar no falta ninguna ficha de rutina de hoy a 7 días, y volver a generar no crea nada (abrir varias veces no duplica).
+    if (faltanOcurrencias(datos, datos.ahora())) falla(paso, 'después de revisar quedaron fichas de rutina sin crear');
+    if (r.si(0.25)) {
+      const antes = cuenta('SELECT COUNT(*) FROM ficha');
+      try { datos.ordenar('generarOcurrencias' as never, r.uuid(), {} as never); prog.revisar(); } catch (e) { falla(paso, `generar de nuevo tronó: ${e instanceof Error ? e.message : String(e)}`); }
+      if (cuenta('SELECT COUNT(*) FROM ficha') !== antes) falla(paso, 'generar las rutinas por segunda vez creó fichas repetidas');
+    }
     const ahora = datos.ahora();
     // Ningun vencimiento se queda sin su aviso guardado.
     const sinAviso = hechosSinAviso(datos, ahora).length;
@@ -795,6 +845,8 @@ export function simular(semilla: number, pasos: number): Resumen {
       liberadas: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'dependencia_liberada'"),
       tareas360: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'tarea360'"), folios360: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'folio360'"),
       cerradasCon360: cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'completada' AND tarea360_tipo IS NOT NULL"),
+      rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),
+      canceladasPorRutina: cuenta("SELECT COUNT(*) FROM serie_ocurrencia o JOIN ficha f ON f.id = o.ficha_id WHERE f.estado = 'cancelada' AND f.motivo_cierre IN ('La rutina cambió', 'La rutina terminó')"),
       prontosPago: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'pronto_pago'"),
       recalculadas: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'revision' AND json_extract(despues, '$.por') = 'calendario'"),
       entregas: cuenta('SELECT COUNT(*) FROM entrega'), devueltas: cuenta("SELECT COUNT(*) FROM entrega WHERE resultado = 'devuelta'"),

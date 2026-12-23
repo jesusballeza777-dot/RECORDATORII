@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -26,7 +26,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   // Notas rapidas (decision L93)
   'guardarNota', 'archivarNota', 'convertirNota',
   // F03 · 360, agenda, cierre del dia y credito
-  'ligar360', 'registrarFolio360', 'fijarProntoPago'] as const;
+  'ligar360', 'registrarFolio360', 'fijarProntoPago', 'crearSerie', 'editarSerie', 'terminarSerie', 'generarOcurrencias'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -183,6 +183,8 @@ export interface DetalleFicha {
   /** F02 (R02): que la detiene, de que fichas depende y cuales dependen de ella. */
   bloqueo: BloqueoDeFicha | null;
   dependencias: { previas: VinculoDeFicha[]; siguientes: VinculoDeFicha[] };
+  /** F03 (R10): la rutina que creo esta ficha y la fecha que le toca. */
+  rutina: { serieId: string; titulo: string; fecha: string; activa: boolean } | null;
   /** F03 (R17): cuando avisara AXIOM del pronto pago (su revision activa) y con cuantos dias habiles de anticipacion. */
   prontoPago: { vence: string; revisionEn: string | null; diasHabiles: number } | null;
 }
@@ -264,6 +266,24 @@ export interface ResultadoBloqueo extends ResultadoFicha { revisionId: string; v
 
 /** Toda lista trae la hora y la zona con que se calculo: la interfaz no usa su propio reloj. */
 export interface Momento { ahora: string; hoy: string; zona: string }
+
+/** F03 (R10): una rutina, lo que se repite. La ficha de cada fecha se crea sola, una por fecha. */
+export interface Rutina {
+  id: string; titulo: string; frecuencia: 'diaria' | 'semanal' | 'mensual';
+  diasSemana: number[] | null; diaMes: number | null;
+  inicia: string; termina: string | null; inhabil: 'respetar' | 'anterior' | 'siguiente'; activa: boolean;
+  /** Las proximas fechas (hasta 3): la de la rutina y el dia para el que se planea. */
+  proximas: { fecha: string; plan: string }[];
+  /** Cuantas fichas ha creado, y las que siguen abiertas (las mas cercanas primero). */
+  creadas: number;
+  abiertas: { fichaId: string; numero: number; plan: string | null; estado: string }[];
+}
+export interface Rutinas extends Momento {
+  activas: Rutina[]; terminadas: Rutina[];
+  /** El calendario laboral, para que la pantalla muestre las proximas fechas antes de guardar. */
+  calendario: { dias: number[]; inhabiles: string[] };
+}
+export interface ResultadoSerie { serieId: string; creadas: number; fichas: string[]; canceladas: number }
 
 export interface FichaDeBandeja extends FichaResumen { antigua: boolean }       // mas de dos dias sin clasificar
 export interface Bandeja extends Momento { fichas: FichaDeBandeja[] }

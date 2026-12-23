@@ -41,4 +41,26 @@ describe('El historial dicho en palabras', () => {
       .toEqual(['Qué vende: Llantas', 'Activo: no']);
     expect(tituloDeEvento(evento('proveedor', undefined, { proveedor: 'Llantas Muestra' }))).toBe('Proveedor nuevo · Llantas Muestra');
   });
+  it('RU15 una rutina se cuenta con su nombre y su regla en una frase; el pronto pago y las reglas, con sus palabras', () => {
+    const creada = evento('rutina', null, { accion: 'creada', serie_id: 'x', titulo: 'Enviar reporte', frecuencia: 'mensual', dias_semana: null, dia_mes: 31, inicia: '2027-01-04', termina: null, inhabil: 'anterior' });
+    expect(tituloDeEvento(creada)).toBe('Rutina nueva');
+    expect(renglonesDeEvento(creada, M)).toEqual(['«Enviar reporte»', 'Se repite: Cada mes, el día 31 (o el último del mes) · si es inhábil, el día hábil anterior', 'Empieza: hoy']);
+    const editada = evento('rutina', { titulo: 'Revisar pagos', frecuencia: 'diaria', dias_semana: null }, { accion: 'editada', serie_id: 'x', titulo: 'Pagos', frecuencia: 'semanal', dias_semana: [2, 5] });
+    expect(tituloDeEvento(editada)).toBe('Rutina editada');
+    expect(renglonesDeEvento(editada, M)).toEqual(['Nombre: «Revisar pagos» → «Pagos»', 'Se repite: Cada semana: martes y viernes']);
+    const fin = evento('rutina', { termina: null }, { accion: 'editada', serie_id: 'x', titulo: 'Pagos', termina: '2027-01-29' });
+    expect(renglonesDeEvento(fin, M)).toEqual(['«Pagos»', 'Termina: sin fecha de fin → vie 29 ene']);
+    const terminada = evento('rutina', { termina: null }, { accion: 'terminada', serie_id: 'x', titulo: 'Pagos', termina: '2027-01-04' });
+    expect(tituloDeEvento(terminada)).toBe('Rutina terminada');
+    expect(renglonesDeEvento(terminada, M)).toEqual(['«Pagos»']);
+    // La ficha que nace de una rutina lo dice en su primer renglón.
+    const nacida = evento('capturada', null, { origen: 'manual', numero: 7, serie_id: 'x', rutina: 'Pagos', fecha: '2027-01-08', plan_fecha: '2027-01-08' });
+    expect(tituloDeEvento(nacida)).toBe('Creada por la rutina «Pagos»');
+    expect(renglonesDeEvento(nacida, M)).toEqual(['Fecha de la rutina: vie 8 ene']);
+    // H03.3: el aviso de pronto pago y su recálculo; las reglas con sus unidades.
+    expect(tituloDeEvento(evento('revision', null, { vence_en: '2027-01-12T15:00:00Z', por: 'pronto_pago', descuento: '2027-01-15', revision_id: 'r' }))).toBe('Aviso de pronto pago');
+    expect(tituloDeEvento(evento('revision', { vence_en: '2027-01-12T15:00:00Z' }, { vence_en: '2027-01-11T15:00:00Z', por: 'calendario', descuento: '2027-01-15', revision_id: 'r' }))).toBe('Aviso de pronto pago recalculado');
+    expect(renglonesDeEvento(evento('configuracion', { reglas: { diasProntoPago: 3, gestionesParaEscalar: 2 } }, { reglas: { diasProntoPago: 5, gestionesParaEscalar: 2 } }), M))
+      .toEqual(['Reglas', 'Anticipación de pronto pago: 3 días hábiles → 5 días hábiles']);
+  });
 });

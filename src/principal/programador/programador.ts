@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { MotivoDeAviso } from '../../compartido/tipos';
 import { agruparParaPC, enSilencio, finDelSilencio, tocaRepaso } from '../../dominio/avisos';
 import { aMilisegundos, horaLocal, hoyLocal, inicioDelDia, proximaHoraLocal } from '../../dominio/fechas';
+import { faltanOcurrencias } from '../datos/rutinas';
 import { leerConfiguracion, leerDato } from '../datos/configuracion';
 import type { Datos } from '../datos/nucleo';
 import { hechosSinAviso, promesasVigiladas, proximoInstante } from '../datos/vigilancia';
@@ -171,6 +172,14 @@ export function crearProgramador(p: PiezasDelProgramador) {
     if (hechosSinAviso(datos, ahora).length > 0) {
       const r = datos.ordenar('revisarReloj', randomUUID(), {}) as { creados: number; fichas: string[] };
       if (r.creados > 0) cambiadas = r.fichas;
+    }
+    // Rutinas (R10): las fichas de hoy y de los 7 dias siguientes. Primero se pregunta (solo lee); se ordena solo si falta alguna.
+    // Abrir el programa varias veces no duplica: la pareja rutina + fecha es unica en la base.
+    if (faltanOcurrencias(datos, ahora)) {
+      try {
+        const r = datos.ordenar('generarOcurrencias', randomUUID(), {}) as { creadas: number; fichas: string[] };
+        if (r.creadas > 0) cambiadas = [...(cambiadas ?? []), ...r.fichas];
+      } catch (e) { console.error('RUTINAS_FALLO', e instanceof Error ? e.message : 'Error'); }
     }
     const cfg = leerConfiguracion(db, espacioId);
     if (!enSilencio(ahora, zona, cfg.avisos.silencioDesde, cfg.avisos.silencioHasta)) {

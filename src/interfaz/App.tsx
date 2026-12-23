@@ -7,6 +7,7 @@ import { Burbuja } from './burbuja/Burbuja';
 import { Icono } from './componentes/Iconos';
 import { Tostadas } from './componentes/Tostadas';
 import { Notas } from './pantallas/Notas';
+import { Agenda } from './pantallas/Agenda';
 import { CapturaRapida } from './captura/CapturaRapida';
 import { atajoLegible } from '../dominio/configuracion';
 import { AyudaDeAtajos, type Atajo } from './componentes/AyudaDeAtajos';
@@ -29,10 +30,10 @@ import { textos } from './textos';
 
 /** Las pantallas del menu, en su orden. Alt + 1 abre la primera, Alt + 2 la segunda... */
 // El orden fija Alt + 1 … Alt + 9. Notas llego despues: va con Alt + N para no mover los numeros ya aprendidos.
-// Seguimiento (H02.8) tambien llego despues: Alt + S.
-const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas', 'seguimiento'] as const;
+// Seguimiento (H02.8) tambien llego despues: Alt + S. Agenda (H03.4): Alt + A.
+const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas', 'seguimiento', 'agenda'] as const;
 type Seccion = (typeof MENU)[number] | 'rescate';
-const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : `Alt + ${i + 1}`);
+const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : MENU[i] === 'agenda' ? 'Alt + A' : `Alt + ${i + 1}`);
 export type Vista =
   | { nombre: Seccion; seguimiento?: VistaDeSeguimiento }
   | { nombre: 'ficha'; fichaId: string; desde: Vista; mensajeDe?: string }
@@ -84,6 +85,7 @@ function Principal() {
         if (e.code.startsWith('Numpad')) return;
         if (e.key.toLowerCase() === 'n' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'notas' }); return; }
         if (e.key.toLowerCase() === 's' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'seguimiento' }); return; }
+        if (e.key.toLowerCase() === 'a' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'agenda' }); return; }
         const destino = MENU[Number(e.key) - 1];
         if (destino && /^[1-9]$/.test(e.key) && !sinLectura) { e.preventDefault(); setVista({ nombre: destino }); }
         return;
@@ -135,6 +137,7 @@ function Principal() {
           {/* El numero es lo vencido: lo que abre la pantalla al entrar (cada contador abre exactamente sus fichas). */}
           {boton('seguimiento', textos.nav.seguimiento, seguimiento.datos?.cuentas.vencido)}
           {boton('abiertas', textos.nav.abiertas)}
+          {boton('agenda', textos.nav.agenda)}
           {boton('cerradas', textos.nav.cerradas)}
           {boton('notas', textos.nav.notas)}
           {boton('proveedores', textos.nav.proveedores)}
@@ -177,6 +180,7 @@ function Principal() {
           {vista.nombre === 'proveedores' && <Proveedores alAbrir={abrirProveedor} />}
           {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} etapa={vista.etapa ?? null} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} alAbrirFicha={abrirFicha} />}
           {vista.nombre === 'notas' && <Notas alAbrir={abrirFicha} />}
+          {vista.nombre === 'agenda' && <Agenda alAbrir={abrirFicha} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}

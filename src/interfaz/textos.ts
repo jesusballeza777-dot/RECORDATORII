@@ -115,6 +115,7 @@ export const textos = {
     capturar: '+ Capturar',
     notas: 'Notas',
     seguimiento: 'Seguimiento',
+    agenda: 'Agenda',
     hoy: 'Hoy',
     configuracion: 'Configuración',
     avisos: 'Avisos',
@@ -1211,7 +1212,7 @@ export const textos = {
     tipos: {
       capturada: 'Capturada', editada: 'Editada', estado: 'Cambio de estado', completada: 'Completada',
       cancelada: 'Cancelada', reabierta: 'Reabierta', limite: 'Límite', evidencia: 'Evidencia', archivada: 'Archivada',
-      tarea360: 'Tarea del 360', folio360: 'Folio del 360', pronto_pago: 'Pronto pago',
+      tarea360: 'Tarea del 360', folio360: 'Folio del 360', pronto_pago: 'Pronto pago', rutina: 'Rutina',
       revision: 'Recordatorio', aviso: 'Aviso creado', aviso_pospuesto: 'Aviso pospuesto', aviso_atendido: 'Aviso atendido',
       configuracion: 'Cambio en la configuración',
       proveedor: 'Proveedor', contacto: 'Contacto', taller: 'Taller', cobertura: 'Cobertura',
@@ -1261,6 +1262,71 @@ export const textos = {
     filtro: (n: number) => `360 sin folio · ${n}`,
     filtroTodas: 'Todas',
     filtroVacio: 'Ninguna tarea del 360 espera folio.',
+  },
+
+  // H03.4 · Rutinas (R10): lo que se repite. AXIOM crea el pendiente de cada fecha, uno por fecha.
+  rutinas: {
+    titulo: 'Rutinas',
+    cuenta: (n: number) => (n === 0 ? 'Ninguna activa' : n === 1 ? '1 activa' : `${n} activas`),
+    ayuda: 'Lo que se repite se anota una sola vez. AXIOM crea el pendiente de cada fecha con 7 días de anticipación, y nunca lo duplica.',
+    nueva: '+ Nueva rutina',
+    tituloNueva: 'Nueva rutina',
+    vacio: 'Todavía no tienes rutinas. Anota aquí lo que haces cada día, cada semana o cada mes.',
+    campoTitulo: '¿Qué se repite?',
+    ejemplo: 'Por ejemplo: Revisar pagos de la semana',
+    cada: '¿Cada cuándo?',
+    frecuencias: { diaria: 'Cada día de trabajo', semanal: 'Cada semana', mensual: 'Cada mes' },
+    queDias: '¿Qué días?',
+    dias: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+    diasLargos: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+    queDiaDelMes: '¿Qué día del mes?',
+    ultimoDia: (n: number) => `En los meses que no tienen día ${n} toca el último día del mes.`,
+    empieza: 'Empieza',
+    termina: 'Termina (opcional)',
+    siInhabil: 'Si cae en un día sin trabajo',
+    inhabiles: { respetar: 'Se queda en su fecha', anterior: 'Pasa al día hábil anterior', siguiente: 'Pasa al día hábil siguiente' },
+    proximas: 'Próximas:',
+    sinProximas: 'No le toca ninguna fecha próxima.',
+    movida: (plan: string, fecha: string) => `${plan} (toca ${fecha})`,
+    guardar: 'Crear rutina',
+    guardarCambios: 'Guardar para las futuras',
+    faltaTitulo: 'Escribe qué se repite.',
+    faltaInicio: 'Elige el día en que empieza.',
+    editarFuturas: 'Editar las futuras',
+    ayudaEditar: 'El cambio vale de hoy en adelante. Los pendientes futuros que no has tocado siguen a la rutina; los que ya no toquen se cancelan. Para cambiar solo uno, abre ese pendiente y edítalo.',
+    terminar: 'Terminar rutina',
+    confirmarTermino: 'La rutina dejará de crear pendientes. Los futuros que no has tocado se cancelan; los de hoy, los hechos y los que ya moviste se quedan.',
+    terminarSi: 'Sí, terminar',
+    motivoCambio: 'La rutina cambió',
+    motivoTermino: 'La rutina terminó',
+    guardada: (edicion: boolean, creadas: number, canceladas: number) => [
+      edicion ? 'Rutina actualizada.' : 'Rutina creada.',
+      ...(creadas > 0 ? [creadas === 1 ? 'Se creó 1 pendiente.' : `Se crearon ${creadas} pendientes.`] : []),
+      ...(canceladas > 0 ? [canceladas === 1 ? 'Se canceló 1 pendiente futuro que ya no toca.' : `Se cancelaron ${canceladas} pendientes futuros que ya no tocan.`] : []),
+    ].join(' '),
+    terminada: (canceladas: number) => (canceladas === 0 ? 'Rutina terminada.' : canceladas === 1 ? 'Rutina terminada. Se canceló 1 pendiente futuro.' : `Rutina terminada. Se cancelaron ${canceladas} pendientes futuros.`),
+    abiertas: (n: number) => (n === 1 ? '1 pendiente abierto:' : `${n} pendientes abiertos:`),
+    creadas: (n: number) => (n === 0 ? 'Aún no crea pendientes' : n === 1 ? 'Ha creado 1 pendiente' : `Ha creado ${n} pendientes`),
+    hasta: (dia: string) => `hasta ${dia}`,
+    terminadas: (n: number) => (n === 1 ? '1 rutina terminada' : `${n} rutinas terminadas`),
+    terminoEl: (dia: string | null, creadas: number) => `${dia ? `Terminó ${dia}` : 'Terminada'} · ${creadas === 1 ? 'creó 1 pendiente' : `creó ${creadas} pendientes`}`,
+    /** La regla en una frase: «Cada semana: lunes y viernes». */
+    describir: (r: { frecuencia: 'diaria' | 'semanal' | 'mensual'; diasSemana: readonly number[] | null; diaMes: number | null; inhabil?: string }): string => {
+      const largos = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+      const lista = (xs: string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+      const cola = r.inhabil === 'anterior' ? ' · si es inhábil, el día hábil anterior' : r.inhabil === 'siguiente' ? ' · si es inhábil, el día hábil siguiente' : '';
+      if (r.frecuencia === 'diaria') return 'Cada día de trabajo';
+      if (r.frecuencia === 'semanal') return `Cada semana: ${lista((r.diasSemana ?? []).map((d) => largos[d - 1] ?? ''))}${cola}`;
+      return `Cada mes, el día ${r.diaMes ?? ''}${(r.diaMes ?? 0) > 28 ? ' (o el último del mes)' : ''}${cola}`;
+    },
+    enFicha: (titulo: string, fecha: string) => `De la rutina «${titulo}» · toca ${fecha}`,
+    enFichaTerminada: 'La rutina ya terminó.',
+    evento: {
+      creadaPor: (titulo: string) => `Creada por la rutina «${titulo}»`,
+      toca: (fecha: string) => `Fecha de la rutina: ${fecha}`,
+      creada: 'Rutina nueva', editada: 'Rutina editada', terminada: 'Rutina terminada',
+      regla: 'Se repite', termina: 'Termina', empieza: 'Empieza', nombre: 'Nombre', sinFin: 'sin fecha de fin',
+    },
   },
 
   // H03.3 · Pronto pago (5.6, R17). AXIOM avisa antes de que se pierda el descuento; el pago se hace en el 360.
@@ -1358,6 +1424,11 @@ const TEXTO_POR_CODIGO: Record<string, string> = {
   FALTA_FECHA_360: 'Anota cuándo se hizo en el 360.',
   NO_LIGADA_360: 'Esta ficha no es una tarea del 360.',
   PRONTO_PAGO_PASADO: 'Ese día ya pasó: el descuento ya se perdió.',
+  FALTAN_DIAS_DE_RUTINA: 'Elige al menos un día de la semana.',
+  FALTA_DIA_DEL_MES: 'Escribe qué día del mes toca (del 1 al 31).',
+  FIN_ANTES_DE_INICIO: 'El último día no puede ser antes del primero.',
+  RUTINA_TERMINADA: 'Esta rutina ya terminó. Crea una nueva si la necesitas otra vez.',
+  FUERA_DE_VENTANA: 'Solo se preparan los pendientes de hoy y de los 7 días siguientes.',
   FECHA_FUTURA: 'Ese día todavía no llega. Anota el día en que se hizo.',
   FALTA_MOTIVO: 'Escribe el motivo.',
   FECHA_INVALIDA: 'Esa fecha u hora no existe.',

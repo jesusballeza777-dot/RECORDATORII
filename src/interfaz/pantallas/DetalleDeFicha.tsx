@@ -14,7 +14,8 @@ import { Recordatorio } from '../ficha/Recordatorio';
 import { Solicitudes } from '../ficha/Solicitudes';
 import { Tarea360 } from '../ficha/Tarea360';
 import { Vinculo } from '../ficha/Vinculo';
-import { cuando } from '../formato';
+import { Icono } from '../componentes/Iconos';
+import { cuando, dia } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const COLOR: Record<string, string> = {
@@ -43,6 +44,12 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
             <h1>{numeroDeFicha(datos.ficha.numero)}{datos.ficha.titulo ? ` · ${datos.ficha.titulo}` : ''}</h1>
             <span className={`marca ${COLOR[datos.ficha.estado] ?? ''}`} data-prueba="estado-ficha">{textos.estados[datos.ficha.estado]}</span>
           </div>
+          {datos.rutina && (
+            <p className="tenue sin-margen de-rutina" data-prueba="de-rutina">
+              <Icono nombre="repetir" tamano={14} /> {textos.rutinas.enFicha(datos.rutina.titulo, dia(datos.rutina.fecha, datos))}
+              {!datos.rutina.activa && ` · ${textos.rutinas.enFichaTerminada}`}
+            </p>
+          )}
           {datos.ficha.cerradaEn && (
             <p className="tenue sin-margen" data-prueba="cierre">
               {t.cerrada(cuando(datos.ficha.cerradaEn, datos))}
@@ -82,7 +89,7 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
               <Historial d={datos} />
               <section className="tarjeta" aria-labelledby="titulo-texto-original">
                 <h2 id="titulo-texto-original">{t.textoOriginal}</h2>
-                <p className="tenue">{t.capturadaDesde(textos.origenes[datos.ficha.origen])} · {cuando(datos.ficha.creadaEn, datos)}</p>
+                <p className="tenue">{datos.rutina ? textos.rutinas.evento.creadaPor(datos.rutina.titulo) : t.capturadaDesde(textos.origenes[datos.ficha.origen])} · {cuando(datos.ficha.creadaEn, datos)}</p>
                 <p className="texto-original" data-prueba="texto-original">{datos.ficha.textoOriginal}</p>
               </section>
             </div>

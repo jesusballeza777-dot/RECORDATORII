@@ -6,6 +6,7 @@ import {
 import { TIPOS_DE_CONDICION } from '../dominio/condiciones';
 import { SITUACIONES_ELEGIBLES } from '../dominio/etapas';
 import { RESPUESTAS } from '../dominio/gestiones';
+import { FRECUENCIAS, REGLAS_DE_INHABIL } from '../dominio/rutinas';
 import { DE_QUIEN } from '../dominio/solicitudes';
 import { ETAPAS } from '../dominio/expediente';
 
@@ -88,6 +89,23 @@ export const entradaCancelar = z.strictObject({ fichaId: id, version, motivo: op
 // --- F03 · Tareas del 360 (5.5, 14.2). El 360 no esta conectado: solo se anota el folio. ---
 /** tipo null = la ficha deja de ser una tarea del 360. */
 export const entradaLigar360 = z.strictObject({ fichaId: id, version, tipo: z.enum(TAREAS_360).nullable() });
+// Rutinas (R10, H03.4). La regla viaja completa; lo que no aplica a la frecuencia se ignora.
+const reglaDeSerie = {
+  titulo: z.string().trim().min(1).max(200),
+  frecuencia: z.enum(FRECUENCIAS),
+  diasSemana: z.array(z.number().int().min(1).max(7)).max(7).nullish(),
+  diaMes: z.number().int().min(1).max(31).nullish(),
+  termina: dia.nullish(),
+  inhabil: z.enum(REGLAS_DE_INHABIL).optional(),
+};
+/** Lo que se anota en las fichas futuras que la rutina ya no pide (cancelar exige motivo). */
+const motivoDeRutina = z.string().trim().min(1).max(200);
+export const entradaCrearSerie = z.strictObject({ ...reglaDeSerie, inicia: dia });
+/** «Editar las futuras»: cambia la regla de hoy en adelante. El inicio no se toca. */
+export const entradaEditarSerie = z.strictObject({ serieId: id, ...reglaDeSerie, motivo: motivoDeRutina });
+export const entradaTerminarSerie = z.strictObject({ serieId: id, motivo: motivoDeRutina });
+/** hasta: solo hoy y los 7 dias siguientes (14.2). Sin fecha, los 7 dias. */
+export const entradaGenerarOcurrencias = z.strictObject({ hasta: dia.optional() });
 /** fecha: el dia en que se pierde el descuento. null = la ficha ya no tiene pronto pago. */
 export const entradaFijarProntoPago = z.strictObject({ fichaId: id, version, fecha: dia.nullable() });
 /** fecha: el dia en que se hizo en el 360. Sin folio = «la hice, me falta el folio»: la ficha sigue abierta (R16). */
@@ -299,6 +317,7 @@ export const esquemasDeConsulta = {
   burbuja: entradaVacia,
   notas: entradaNotas,
   personas: entradaVacia,
+  rutinas: entradaVacia,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -325,6 +344,10 @@ export const esquemasDeOperacion = {
   ligar360: entradaLigar360,
   registrarFolio360: entradaRegistrarFolio360,
   fijarProntoPago: entradaFijarProntoPago,
+  crearSerie: entradaCrearSerie,
+  editarSerie: entradaEditarSerie,
+  terminarSerie: entradaTerminarSerie,
+  generarOcurrencias: entradaGenerarOcurrencias,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

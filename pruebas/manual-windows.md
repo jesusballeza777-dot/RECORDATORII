@@ -512,3 +512,27 @@ Así se ve la tarjeta: `docs/imagenes/h03-3-pronto-pago.png`. La vista previa an
 | 11 | Escribe un folio inventado y pulsa «Guardar folio y completar» | La ficha queda «Completada». La tarjeta «Pronto pago» queda solo de lectura y el aviso desaparece de «Avisos» y de «Hoy» | |
 | 12 | En la primera ficha pulsa «Quitar» en la tarjeta «Pronto pago» | Vuelve a «Sin descuento por pronto pago.» y ya no queda aviso programado | |
 | 13 | Intenta anotar un pronto pago con una fecha de ayer (escríbela con el teclado) | «Ese día ya pasó: el descuento ya se perdió.» | |
+
+## H03.4 Rutinas (incluye la prueba T12)
+
+Tiempo: 10 minutos. Usa datos ficticios. Una rutina es algo que se repite: la anotas una vez y AXIOM crea el pendiente de cada fecha, con 7 días de anticipación y sin duplicar.
+
+Así se ve la pantalla: `docs/imagenes/h03-4-rutinas.png`. El formulario: `docs/imagenes/h03-4-nueva-rutina.png`. Un pendiente creado por una rutina: `docs/imagenes/h03-4-ficha-de-rutina.png`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | En el menú pulsa «Agenda» (o Alt + A) | Pantalla «Agenda» con la sección «Rutinas» y el texto «Todavía no tienes rutinas…» | |
+| 2 | Pulsa «+ Nueva rutina» y luego «Crear rutina» sin escribir nada | «Escribe qué se repite.» | |
+| 3 | Escribe «Revisar pagos de la semana», deja «Cada semana» y marca «Lun» y «Vie» | Abajo aparece «Próximas:» con las cuatro fechas que siguen (lunes y viernes) | |
+| 4 | Pulsa «Crear rutina» | «Rutina creada. Se crearon … pendientes.» La tarjeta dice «Cada semana: lunes y viernes» y lista los pendientes abiertos (los de hoy a 7 días) | |
+| 5 | Ve a «Pendientes» | Están esos pendientes, en «Lista», cada uno con su día | |
+| 6 | Abre uno de ellos | Debajo del título: «De la rutina «Revisar pagos de la semana» · toca …». En el historial: «Creada por la rutina …» | |
+| 7 | **Abrir varias veces no duplica.** Cierra AXIOM por completo (clic derecho en el icono junto al reloj, «Salir») y ábrelo de nuevo. Repítelo dos veces | En «Pendientes» sigue habiendo los mismos, ni uno más | |
+| 8 | **Editar una.** Abre el pendiente del viernes y cámbiale el día planeado al jueves. Vuelve a «Agenda» | Ese pendiente ahora dice jueves. La rutina sigue diciendo «lunes y viernes» | |
+| 9 | **Editar las futuras.** En la tarjeta pulsa «Editar las futuras», cambia el nombre a «Revisar pagos y anticipos», desmarca «Lun» y pulsa «Guardar para las futuras» | «Rutina actualizada. Se canceló 1 pendiente futuro que ya no toca.» El de hoy y el que moviste al jueves siguen ahí | |
+| 10 | Ve a «Archivo» y abre el pendiente cancelado | Dice «La rutina cambió» | |
+| 11 | Ve a «Bitácora» | Aparecen «Rutina nueva» y «Rutina editada» con el nombre anterior y el nuevo | |
+| 12 | **T12.** Crea otra rutina: «Enviar reporte mensual», «Cada mes», día «31» | Dice «En los meses que no tienen día 31 toca el último día del mes.» y en «Próximas:» se ve el último día de cada mes (28 de febrero, 31 de marzo, 30 de abril…) | |
+| 13 | En esa misma rutina elige «Pasa al día hábil anterior» | Las fechas que caen en domingo cambian al viernes, con la nota «(toca dom …)» | |
+| 14 | **Terminar.** En la primera rutina pulsa «Terminar rutina» y luego «Sí, terminar» | «Rutina terminada.» Pasa a «1 rutina terminada» (abajo). Ya no se crean pendientes nuevos; lo de hoy y lo que tocaste se queda | |
+| 15 | Deja AXIOM abierto hasta el día siguiente (o revísalo mañana) | Nació solo el pendiente del día nuevo que entró en los 7 días; no hay repetidos | |

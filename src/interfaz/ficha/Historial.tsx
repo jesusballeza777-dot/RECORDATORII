@@ -134,12 +134,34 @@ function renglonesDeConfiguracion(antes: Mapa, despues: Mapa): string[] {
   return [nombre, ...cambios];
 }
 
+/** Una rutina creada, editada o terminada: su nombre y su regla en una frase (y lo que cambio). */
+function renglonesDeRutina(antes: Record<string, unknown>, despues: Record<string, unknown>, m: Momento): string[] {
+  const te = textos.rutinas.evento;
+  const fecha = (v: unknown): string => (typeof v === 'string' ? valor('plan_fecha', v, m) : te.sinFin);
+  const regla = (x: Record<string, unknown>): string => textos.rutinas.describir({
+    frecuencia: (x.frecuencia ?? 'diaria') as 'diaria' | 'semanal' | 'mensual', diasSemana: Array.isArray(x.dias_semana) ? x.dias_semana as number[] : null,
+    diaMes: typeof x.dia_mes === 'number' ? x.dia_mes : null, ...(typeof x.inhabil === 'string' ? { inhabil: x.inhabil } : {}),
+  });
+  const titulo = `«${String(despues.titulo ?? '')}»`;
+  if (despues.accion === 'creada') return [titulo, `${te.regla}: ${regla(despues)}`, `${te.empieza}: ${fecha(despues.inicia)}`, ...(despues.termina ? [`${te.termina}: ${fecha(despues.termina)}`] : [])];
+  if (despues.accion === 'terminada') return [titulo];
+  const cambioDeRegla = ['frecuencia', 'dias_semana', 'dia_mes', 'inhabil'].some((k) => k in despues);
+  return [
+    'titulo' in antes ? `${te.nombre}: «${String(antes.titulo)}» → ${titulo}` : titulo,
+    // La regla nueva completa no viene en el evento (solo lo que cambio): se dice lo que cambio con lo que hay.
+    ...(cambioDeRegla ? [`${te.regla}: ${regla({ ...antes, ...despues })}`] : []),
+    ...('termina' in despues ? [`${te.termina}: ${fecha(antes.termina)} → ${fecha(despues.termina)}`] : []),
+  ];
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
   // Un pendiente sugerido nace ligado: se dice con quien y en que etapa.
+  if (e.tipo === 'rutina') return renglonesDeRutina(antes, despues, m);
   if (e.tipo === 'capturada') {
     return [
+      ...(typeof despues.rutina === 'string' && typeof despues.fecha === 'string' ? [textos.rutinas.evento.toca(valor('plan_fecha', despues.fecha, m))] : []),
       ...(typeof despues.proveedor === 'string' ? [`${t.campos.proveedor}: «${despues.proveedor}»`] : []),
       ...(typeof despues.etapa_clave === 'string' ? [`${t.campos.etapa_clave}: ${valor('etapa_clave', despues.etapa_clave, m)}`] : []),
     ];
@@ -229,7 +251,9 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
 }
 
 export function tituloDeEvento(e: EventoHistorial): string {
+  if (e.tipo === 'capturada' && typeof mapa(e.despues).rutina === 'string') return textos.rutinas.evento.creadaPor(String(mapa(e.despues).rutina));
   if (e.tipo === 'capturada') return textos.ficha.capturadaDesde(textos.origenes[mapa(e.despues).origen as Origen] ?? '');
+  if (e.tipo === 'rutina') return (textos.rutinas.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.rutina;
   if (e.tipo === 'nota') return tituloDeNota(e.antes, mapa(e.despues));
   // El recordatorio de una solicitud dice a quien hay que volver a preguntarle.
   if (e.tipo === 'revision' && typeof mapa(e.despues).contacto === 'string') return textos.solicitudes.evento.volver(String(mapa(e.despues).contacto));

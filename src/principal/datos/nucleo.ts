@@ -9,6 +9,7 @@ import { leerConfiguracion } from './configuracion';
 import { consultarProveedor, consultarProveedores, consultarTablero } from './proveedores';
 import { consultarNotas } from './notas';
 import { consultarProximos } from './proximos';
+import { consultarRutinas } from './rutinas';
 import { consultarSeguimiento } from './seguimiento';
 import {
   buscarFichas, consultarAvisos, consultarBandeja, consultarFicha, consultarFichas, consultarHoy, consultarPersonas, momento, type Lector,
@@ -84,6 +85,7 @@ function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
     personas: () => consultarPersonas(lector),
     proveedor: (e) => consultarProveedor(lector, esquemasDeConsulta.proveedor.parse(e).proveedorId, ahora()),
     tablero: () => consultarTablero(lector, ahora()),
+    rutinas: () => consultarRutinas(lector, ahora()),
   };
 }
 

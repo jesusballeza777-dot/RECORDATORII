@@ -14,6 +14,8 @@ const TRAZOS: Record<string, ReactNode> = {
   bitacora: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   configuracion: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>,
   diagnostico: <><path d="M3 12h4l2-6 4 12 2-6h6" /></>,
+  agenda: <><path d="M4 6h16v14H4z" /><path d="M4 10h16M8 3v5M16 3v5" /></>,
+  repetir: <><path d="M4 11a8 8 0 0 1 14-5l2 2" /><path d="M20 4v4h-4" /><path d="M20 13a8 8 0 0 1-14 5l-2-2" /><path d="M4 20v-4h4" /></>,
   mas: <path d="M12 5v14M5 12h14" />,
   listo: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   reloj: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
