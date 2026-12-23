@@ -266,7 +266,7 @@ export function consultarFichas(l: Lector, grupo: GrupoDeFichas, ahora: string):
   return { ...momento(l, ahora), fichas: (l.db.prepare(sql).all(l.espacioId) as FilaFicha[]).map(aResumen) };
 }
 
-const ORDEN_DE_MOTIVO = { limite_vencido: 0, promesa_incumplida: 1, revision_exigible: 2 } as const;
+const ORDEN_DE_MOTIVO = { limite_vencido: 0, promesa_incumplida: 1, revision_exigible: 2, sin_folio_360: 3 } as const;
 
 /**
  * Hoy (11.1). "Interven ahora": una fila por ficha con todos sus motivos, calculados con la hora
@@ -290,9 +290,11 @@ export function consultarHoy(l: Lector, ahora: string): Hoy {
       id: f.id, abierta: true, limite, promesas: promesas.get(f.id) ?? [],
       revisiones: revisiones.filter((r) => r.ficha_id === f.id).map((r) => ({ id: r.id, venceEn: r.vence_en })),
     }, ahora, l.zona);
-    if (hechos.length === 0) continue;
-    const motivos = hechos.map((h) => ({ motivo: h.motivo, desde: h.programadoEn }))
-      .sort((a, b) => ORDEN_DE_MOTIVO[a.motivo] - ORDEN_DE_MOTIVO[b.motivo]);
+    const motivos: FilaDeIntervenir['motivos'] = hechos.map((h) => ({ motivo: h.motivo, desde: h.programadoEn }));
+    // 11.1 «Hecha sin folio desde ayer»: ya se hizo en el 360 y falta anotar el folio. No es un aviso de Windows.
+    if (f.tarea360_tipo && f.tarea360_fecha && !f.tarea360_folio) motivos.push({ motivo: 'sin_folio_360', desde: f.tarea360_fecha });
+    if (motivos.length === 0) continue;
+    motivos.sort((a, b) => ORDEN_DE_MOTIVO[a.motivo] - ORDEN_DE_MOTIVO[b.motivo]);
     const estado = estadoDelLimite(f, ahora, l.zona);
     intervenir.push({
       ficha: aResumen(f), motivos, limite: estado,

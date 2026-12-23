@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   ABASTOS, COLORES_DE_NOTA, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, MODOS_DE_BURBUJA, OPERACIONES, ORIGENES,
-  TEMAS_DE_RETRO, TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
+  TAREAS_360, TEMAS_DE_RETRO, TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
 } from './tipos';
 import { TIPOS_DE_CONDICION } from '../dominio/condiciones';
 import { SITUACIONES_ELEGIBLES } from '../dominio/etapas';
@@ -84,6 +84,14 @@ export const entradaCompletar = z.strictObject({
   fichaId: id, version, resultado: opcionalLargo, evidencia: evidencia.optional(),
 });
 export const entradaCancelar = z.strictObject({ fichaId: id, version, motivo: opcionalLargo });
+
+// --- F03 · Tareas del 360 (5.5, 14.2). El 360 no esta conectado: solo se anota el folio. ---
+/** tipo null = la ficha deja de ser una tarea del 360. */
+export const entradaLigar360 = z.strictObject({ fichaId: id, version, tipo: z.enum(TAREAS_360).nullable() });
+/** fecha: el dia en que se hizo en el 360. Sin folio = «la hice, me falta el folio»: la ficha sigue abierta (R16). */
+export const entradaRegistrarFolio360 = z.strictObject({
+  fichaId: id, version, folio: z.string().trim().max(120).nullish(), fecha: dia,
+});
 
 export const entradaReabrir = z.strictObject({
   fichaId: id, version, motivo: opcionalLargo, siguienteAccion: opcionalCorto, planFecha: dia.nullish(),
@@ -310,6 +318,8 @@ export const esquemasDeOperacion = {
   editarFicha: entradaEditarFicha,
   moverEstado: entradaMoverEstado,
   completar: entradaCompletar,
+  ligar360: entradaLigar360,
+  registrarFolio360: entradaRegistrarFolio360,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

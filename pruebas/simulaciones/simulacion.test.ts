@@ -7,7 +7,7 @@ const PASOS = Number(process.env.AXIOM_PASOS ?? 150);
 const PRIMERA = Number(process.env.AXIOM_SEMILLA ?? 1);
 const POR_TANDA = 20;
 
-const total = { guardadas: 0, rechazos: 0, fichas: 0, eventos: 0, avisos: 0, reinicios: 0, dias: 0, solicitudes: 0, gestiones: 0, incumplidas: 0, entregas: 0, devueltas: 0, aceptadas: 0, descartadas: 0, bloqueos: 0, vinculos: 0, liberadas: 0 };
+const total = { guardadas: 0, rechazos: 0, fichas: 0, eventos: 0, avisos: 0, reinicios: 0, dias: 0, solicitudes: 0, gestiones: 0, incumplidas: 0, entregas: 0, devueltas: 0, aceptadas: 0, descartadas: 0, bloqueos: 0, vinculos: 0, liberadas: 0, tareas360: 0, folios360: 0, cerradasCon360: 0 };
 const codigos: Record<string, number> = {};
 const tandas = Array.from({ length: Math.ceil(HISTORIAS / POR_TANDA) }, (_, i) => ({
   desde: PRIMERA + i * POR_TANDA, hasta: Math.min(PRIMERA + HISTORIAS, PRIMERA + (i + 1) * POR_TANDA) - 1,
@@ -21,6 +21,7 @@ describe('Simulaciones de uso al azar', () => {
       total.reinicios += r.reinicios; total.dias += r.diasSimulados;
       total.solicitudes += r.solicitudes; total.gestiones += r.gestiones; total.incumplidas += r.promesasIncumplidas;
       total.bloqueos += r.bloqueos; total.vinculos += r.vinculos; total.liberadas += r.liberadas;
+      total.tareas360 += r.tareas360; total.folios360 += r.folios360; total.cerradasCon360 += r.cerradasCon360;
       total.entregas += r.entregas; total.devueltas += r.devueltas; total.aceptadas += r.aceptadas; total.descartadas += r.descartadas;
       for (const [c, n] of Object.entries(r.rechazadas)) { codigos[c] = (codigos[c] ?? 0) + n; total.rechazos += n; }
     }
@@ -36,6 +37,8 @@ describe('Simulaciones de uso al azar', () => {
       expect(total.solicitudes).toBeGreaterThan(0); expect(total.gestiones).toBeGreaterThan(0); expect(total.incumplidas).toBeGreaterThan(0);
       expect(total.entregas).toBeGreaterThan(0); expect(total.devueltas).toBeGreaterThan(0); expect(total.aceptadas).toBeGreaterThan(0); expect(total.descartadas).toBeGreaterThan(0);
       expect(total.bloqueos).toBeGreaterThan(0); expect(total.vinculos).toBeGreaterThan(0); expect(total.liberadas).toBeGreaterThan(0);
+      // F03: ligaron fichas al 360 y anotaron folios.
+      expect(total.tareas360).toBeGreaterThan(0); expect(total.folios360).toBeGreaterThan(0);
     }
   });
 
@@ -44,7 +47,8 @@ describe('Simulaciones de uso al azar', () => {
       `${total.eventos} movimientos en el historial · ${total.avisos} avisos en la PC · ${total.reinicios} reinicios · ${total.dias} días simulados · ` +
       `${total.solicitudes} solicitudes · ${total.gestiones} gestiones · ${total.incumplidas} promesas incumplidas · ` +
       `${total.entregas} entregas (${total.devueltas} devueltas, ${total.aceptadas} aceptadas) · ${total.descartadas} solicitudes descartadas · ` +
-      `${total.bloqueos} bloqueos · ${total.vinculos} vínculos entre fichas (${total.liberadas} liberados al cerrar la previa)`);
+      `${total.bloqueos} bloqueos · ${total.vinculos} vínculos entre fichas (${total.liberadas} liberados al cerrar la previa) · ` +
+      `${total.tareas360} ligas al 360 · ${total.folios360} folios anotados (${total.cerradasCon360} tareas del 360 completadas)`);
     console.log(`Rechazos por motivo: ${Object.entries(codigos).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(', ')}`);
   });
 });

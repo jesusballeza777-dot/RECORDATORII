@@ -1,5 +1,5 @@
 import type { Estado } from '../../dominio/estados';
-import type { ClaveDeEtapa, Ficha, FichaResumen, Origen } from '../../compartido/tipos';
+import type { ClaveDeEtapa, Ficha, FichaResumen, LigaAl360, Origen, Tarea360 } from '../../compartido/tipos';
 
 /** Renglon de la tabla ficha tal como lo guarda SQLite (apartado 21.1). */
 export interface FilaFicha {
@@ -15,7 +15,14 @@ export interface FilaFicha {
   proveedor_id: string | null; etapa_clave: ClaveDeEtapa | null; taller_id: string | null;
   minimo_respuestas?: number;
   bloqueo_causa?: string | null; bloqueo_responsable?: string | null;
+  // F03 (migracion 005)
+  tarea360_tipo?: Tarea360 | null; tarea360_folio?: string | null; tarea360_fecha?: string | null;
+  pronto_pago_vence?: string | null;
 }
+
+/** La tarea del 360 de una ficha, o null. Una base anterior a la 005 no tiene esas columnas. */
+export const ligaAl360 = (f: FilaFicha): LigaAl360 | null =>
+  (f.tarea360_tipo ? { tipo: f.tarea360_tipo, folio: f.tarea360_folio ?? null, fecha: f.tarea360_fecha ?? null } : null);
 
 /** Lo que viaja a la interfaz: mismos datos, con nombres de TypeScript y sin la huella. */
 export const aFicha = (f: FilaFicha): Ficha => ({
@@ -27,6 +34,7 @@ export const aFicha = (f: FilaFicha): Ficha => ({
   resultadoReal: f.resultado_real, cerradaEn: f.cerrada_en, motivoCierre: f.motivo_cierre,
   archivadaEn: f.archivada_en, creadaEn: f.creada_en, actualizadaEn: f.actualizada_en,
   proveedorId: f.proveedor_id ?? null, etapaClave: f.etapa_clave ?? null, tallerId: f.taller_id ?? null,
+  tarea360: ligaAl360(f),
 });
 
 const RECORTE_DE_NOMBRE = 80;
@@ -43,4 +51,5 @@ export const aResumen = (f: FilaFicha): FichaResumen => ({
   origen: f.origen, estado: f.estado, siguienteAccion: f.siguiente_accion, planFecha: f.plan_fecha,
   limiteTipo: f.limite_tipo, limiteVigente: f.limite_vigente,
   creadaEn: f.creada_en, cerradaEn: f.cerrada_en, archivadaEn: f.archivada_en,
+  tarea360: ligaAl360(f),
 });

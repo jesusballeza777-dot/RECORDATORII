@@ -24,6 +24,7 @@ import { aceptarEntrega, descartarSolicitud, devolver, registrarEntrega } from '
 import { registrarGestion } from './registrarGestion';
 import { revisarReloj } from './revisarReloj';
 import { solicitar } from './solicitar';
+import { ligar360, registrarFolio360 } from './tarea360';
 
 /** Catalogo del apartado 14.2: un archivo por operacion. No existe otra forma de modificar datos. */
 export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: Ctx) => unknown } = {
@@ -57,6 +58,8 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   bloquear,
   agregarDependencia,
   quitarDependencia,
+  ligar360,
+  registrarFolio360,
   guardarNota,
   archivarNota,
   convertirNota,

@@ -18,6 +18,7 @@ function valor(campo: string, v: unknown, m: Momento): string {
   if (campo === 'resolucion') return t.resoluciones[v as 'reprogramar'] ?? String(v);
   if (campo === 'duracion_min') return textos.minutos(String(v));
   if (campo === 'tipo') return textos.evidencia.tipos[v as 'nota'] ?? String(v);
+  if (campo === 'tarea360_tipo') return textos.tarea360.tipos[String(v)] ?? String(v);
   if (campo === 'etapa_clave') return (textos.proveedores.etapas.claves as Record<string, string>)[String(v)] ?? String(v);
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(v)) return cuando(v, m);
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return dia(v, m);

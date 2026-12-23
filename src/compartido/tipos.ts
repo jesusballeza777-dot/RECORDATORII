@@ -24,7 +24,9 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro', 'resolverEtapa', 'solicitar', 'registrarGestion',
   'registrarEntrega', 'devolver', 'aceptarEntrega', 'descartarSolicitud', 'bloquear', 'agregarDependencia', 'quitarDependencia',
   // Notas rapidas (decision L93)
-  'guardarNota', 'archivarNota', 'convertirNota'] as const;
+  'guardarNota', 'archivarNota', 'convertirNota',
+  // F03 · 360, agenda, cierre del dia y credito
+  'ligar360', 'registrarFolio360'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -89,6 +91,12 @@ export type Origen = (typeof ORIGENES)[number];
 export type EstadoFicha = 'bandeja' | 'lista' | 'en_curso' | 'en_espera' | 'bloqueada'
   | 'por_validar' | 'completada' | 'cancelada';
 
+/** Las tres tareas que Francisco hace en el sistema 360 (1.3, 21.3). AXIOM no se conecta: solo recuerda y anota el folio. */
+export const TAREAS_360 = ['alta_proveedor', 'autorizar_compra', 'programar_pago'] as const;
+export type Tarea360 = (typeof TAREAS_360)[number];
+/** fecha: el dia en que se hizo en el 360. folio: el folio o la referencia escrita (D18). Sin ambos la ficha no se completa (R16). */
+export interface LigaAl360 { tipo: Tarea360; folio: string | null; fecha: string | null }
+
 /** Una ficha tal como la ve la interfaz. Los instantes van en UTC; los dias como AAAA-MM-DD. */
 export interface Ficha {
   id: string; numero: number; version: number;
@@ -101,6 +109,8 @@ export interface Ficha {
   archivadaEn: string | null; creadaEn: string; actualizadaEn: string;
   /** F02: a que proveedor, etapa y taller pertenece. null = a ninguno. */
   proveedorId: string | null; etapaClave: ClaveDeEtapa | null; tallerId: string | null;
+  /** F03: la tarea del 360 a la que esta ligada. null = no es del 360. */
+  tarea360: LigaAl360 | null;
 }
 
 /** Otra ficha ligada a esta (R02): de la que depende, o que depende de ella. liberadaEn: ya no la detiene. */
@@ -227,6 +237,7 @@ export interface FichaResumen {
   estado: EstadoFicha; siguienteAccion: string | null; planFecha: string | null;
   limiteTipo: 'instante' | 'dia' | null; limiteVigente: string | null;
   creadaEn: string; cerradaEn: string | null; archivadaEn: string | null;
+  tarea360: LigaAl360 | null;
 }
 
 /** Texto a medio escribir en la captura rapida. Sobrevive a un cierre inesperado (H01.5). */
@@ -256,8 +267,10 @@ export interface ListaDeFichas extends Momento { fichas: FichaResumen[] }
 
 /** Una ficha que pide atencion ahora, con todos sus motivos (11.1). desde: instante o dia del hecho. */
 export interface FilaDeIntervenir {
-  ficha: FichaResumen; motivos: { motivo: MotivoDeAviso; desde: string }[]; limite: EstadoDelLimite | null;
+  ficha: FichaResumen; motivos: { motivo: MotivoDeIntervenir; desde: string }[]; limite: EstadoDelLimite | null;
 }
+/** Lo que pone una ficha en «Intervén ahora». El 360 sin folio no es un aviso de Windows: solo se ve en Hoy (11.1). */
+export type MotivoDeIntervenir = MotivoDeAviso | 'sin_folio_360';
 /** Seguimiento (11.5): lo que se espera de alguien, o una ficha bloqueada. Una fila por persona y ficha. */
 export type PestanaDeSeguimiento = 'vencido' | 'hoy' | 'proximo' | 'por_validar';
 export interface FilaDeSeguimiento {

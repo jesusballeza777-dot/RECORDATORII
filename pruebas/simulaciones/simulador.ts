@@ -9,6 +9,7 @@ import type {
 } from '../../src/compartido/tipos';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
+import { hoyLocal } from '../../src/dominio/fechas';
 import { nombreNormalizado } from '../../src/dominio/texto';
 import { textoDeError, textos } from '../../src/interfaz/textos';
 import { abrirBase } from '../../src/principal/datos/conexion';
@@ -70,6 +71,7 @@ export interface Resumen {
   semilla: number; pasos: number; guardadas: number; rechazadas: Record<string, number>; fichas: number; eventos: number;
   avisosEnPC: number; reinicios: number; proveedores: number; diasSimulados: number;
   solicitudes: number; gestiones: number; promesasIncumplidas: number; entregas: number; devueltas: number; aceptadas: number; descartadas: number; bloqueos: number; vinculos: number; liberadas: number;
+  tareas360: number; folios360: number; cerradasCon360: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -209,6 +211,13 @@ export function simular(semilla: number, pasos: number): Resumen {
     const vivasEnCerradas = cuenta(`SELECT COUNT(*) FROM solicitud s JOIN ficha f ON f.id = s.ficha_id
       WHERE f.estado IN ('completada', 'cancelada') AND s.estado IN ('abierta', 'recibida')`);
     if (vivasEnCerradas > 0) falla(paso, `${vivasEnCerradas} solicitudes siguen vivas en fichas cerradas`);
+    // R16 (H03.2): ninguna ficha ligada al 360 queda completada sin folio y fecha; sin liga no hay folio ni fecha; «cuándo se hizo» nunca es un día futuro.
+    const cerradasSinFolio = cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'completada' AND tarea360_tipo IS NOT NULL AND (tarea360_folio IS NULL OR tarea360_fecha IS NULL OR trim(tarea360_folio) = '')");
+    if (cerradasSinFolio > 0) falla(paso, `${cerradasSinFolio} fichas del 360 se completaron sin folio o sin fecha`);
+    const folioSuelto = cuenta('SELECT COUNT(*) FROM ficha WHERE tarea360_tipo IS NULL AND (tarea360_folio IS NOT NULL OR tarea360_fecha IS NOT NULL)');
+    if (folioSuelto > 0) falla(paso, `${folioSuelto} fichas guardan folio o fecha del 360 sin estar ligadas`);
+    const hechaEnElFuturo = cuenta('SELECT COUNT(*) FROM ficha WHERE tarea360_fecha IS NOT NULL AND (date(tarea360_fecha) IS NOT tarea360_fecha OR tarea360_fecha > ?)', hoyLocal(datos.ahora(), datos.zona));
+    if (hechaEnElFuturo > 0) falla(paso, `${hechaEnElFuturo} fichas del 360 dicen haberse hecho en un día que no ha llegado`);
     // H03.1: los días inhábiles viven en su tabla, una fila por fecha válida; la jornada guardada no trae copia.
     const inhabilesFuera = cuenta(`SELECT COUNT(*) FROM configuracion WHERE clave = 'jornada' AND json_array_length(valor, '$.inhabiles') > 0`);
     if (inhabilesFuera > 0) falla(paso, 'la jornada guardó días inhábiles fuera de su tabla');
@@ -535,6 +544,17 @@ export function simular(semilla: number, pasos: number): Resumen {
       else pedir(r.si(0.85) && pedibles.length > 0 ? r.uno(pedibles) : f, cs);
     } else if (t <= 14 || !f) {
       ordenar(paso, 'capturar', { texto: r.si(0.03) ? '   ' : texto(), origen: r.uno(['whatsapp', 'correo', 'llamada', 'junta', 'sistema360', 'manual']), ...(r.si(0.3) ? { recordar: cuando() } : {}) });
+    } else if (t <= 22 && r.si(0.3)) {
+      // Tareas del 360 (H03.2): ligar, cambiar de tipo, desligar, anotar folio (a veces sin folio, o con un dia que no ha llegado).
+      if (r.si(0.45)) ordenar(paso, 'ligar360', { fichaId: f.id, version: versionDe(f), tipo: r.si(0.15) ? null : r.uno(['alta_proveedor', 'autorizar_compra', 'programar_pago', ...(r.si(0.05) ? ['otra_cosa'] : [])]) });
+      else {
+        // Casi siempre sobre una ficha que sí es del 360 y sigue abierta; a veces sobre cualquiera (se rechaza).
+        const del360 = db.prepare("SELECT id FROM ficha WHERE tarea360_tipo IS NOT NULL AND estado NOT IN ('completada', 'cancelada')").pluck().all() as string[];
+        const g = (r.si(0.85) && del360.length > 0 ? lista.find((x) => x.id === r.uno(del360)) : null) ?? f;
+        ordenar(paso, 'registrarFolio360', { fichaId: g.id, version: versionDe(g), folio: r.si(0.3) ? null : r.si(0.05) ? '   ' : `F360-${r.entero(1, 999_999)}`, fecha: dia(-3, 1) });
+        // Con folio, la mitad de las veces intenta cerrarla en seguida («Guardar folio y completar»).
+        if (r.si(0.5)) { const h = fichas().find((x) => x.id === g.id)!; ordenar(paso, 'completar', { fichaId: h.id, version: h.version, resultado: 'Hecha en el 360' }); }
+      }
     } else if (t <= 22) {
       const campos: Record<string, unknown> = {};
       if (r.si(0.5)) campos.titulo = r.si(0.9) ? texto().slice(0, 80) : null;
@@ -749,6 +769,8 @@ export function simular(semilla: number, pasos: number): Resumen {
       gestiones: cuenta('SELECT COUNT(*) FROM gestion'), solicitudes: cuenta('SELECT COUNT(*) FROM solicitud'),
       bloqueos: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloqueada'"), vinculos: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'dependencia'"),
       liberadas: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'dependencia_liberada'"),
+      tareas360: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'tarea360'"), folios360: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'folio360'"),
+      cerradasCon360: cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'completada' AND tarea360_tipo IS NOT NULL"),
       entregas: cuenta('SELECT COUNT(*) FROM entrega'), devueltas: cuenta("SELECT COUNT(*) FROM entrega WHERE resultado = 'devuelta'"),
       aceptadas: cuenta("SELECT COUNT(*) FROM entrega WHERE resultado = 'aceptada'"), descartadas: cuenta("SELECT COUNT(*) FROM solicitud WHERE estado = 'descartada'"),
       promesasIncumplidas: cuenta("SELECT COUNT(*) FROM promesa WHERE resultado = 'incumplida'"),

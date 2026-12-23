@@ -35,6 +35,8 @@ export function contextoDe(tx: Pick<Tx, 'db'>, f: FilaFicha, extra: Partial<Cont
     tieneSolicitud: 'minimo_respuestas' in f && cuenta("SELECT COUNT(*) n FROM solicitud WHERE ficha_id = ? AND estado = 'abierta'"),
     // Lo que ya llego de otros y sigue en pie: por revisar o aceptado (una entrega devuelta o sin elegir no cuenta).
     tieneEntregaPorRevisar: 'minimo_respuestas' in f && cuenta("SELECT COUNT(*) n FROM solicitud WHERE ficha_id = ? AND estado IN ('recibida', 'aceptada')"),
+    // R16: una ficha ligada al 360 no se completa sin folio y fecha.
+    tarea360Tipo: f.tarea360_tipo ?? null, tarea360Folio: f.tarea360_folio ?? null, tarea360Fecha: f.tarea360_fecha ?? null,
     ...extra,
   };
 }

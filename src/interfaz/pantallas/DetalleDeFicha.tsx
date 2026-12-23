@@ -11,6 +11,7 @@ import { Historial } from '../ficha/Historial';
 import { Limite } from '../ficha/Limite';
 import { Recordatorio } from '../ficha/Recordatorio';
 import { Solicitudes } from '../ficha/Solicitudes';
+import { Tarea360 } from '../ficha/Tarea360';
 import { Vinculo } from '../ficha/Vinculo';
 import { cuando } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
@@ -26,6 +27,7 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
 }) {
   const { datos, codigo, recargar } = useConsulta<DetalleFicha>('ficha', { fichaId });
   const [focoEvidencia, setFocoEvidencia] = useState(0);
+  const [foco360, setFoco360] = useState(0);
   const t = textos.ficha;
   // "Faltan 19 h 50 min" se vuelve a pedir al programa cada minuto: la pantalla no lleva su propio reloj.
   useEffect(() => { const r = setInterval(recargar, 60_000); return () => clearInterval(r); }, [recargar]);
@@ -62,9 +64,10 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
           )}
           <div className="dos-columnas">
             <div className="columna">
-              <Acciones d={datos} alPedirEvidencia={() => setFocoEvidencia((n) => n + 1)} />
+              <Acciones d={datos} alPedirEvidencia={() => setFocoEvidencia((n) => n + 1)} alPedirFolio={() => setFoco360((n) => n + 1)} />
               <Bloqueo d={datos} />
               <Solicitudes d={datos} {...(mensajeDe ? { mensajeDe } : {})} />
+              <Tarea360 d={datos} pedirFoco={foco360} />
               <Recordatorio d={datos} />
               <Definicion ficha={datos.ficha} />
               <Vinculo d={datos} alAbrirProveedor={alAbrirProveedor} />

@@ -472,3 +472,21 @@ Tiempo: 5 minutos. Usa datos ficticios. Al instalar esta versión el programa ac
 | 6 | Ve a «Bitácora» | Arriba hay un renglón «Cambio en la configuración · Jornada» que dice «Días inhábiles: … (Inventario)» | |
 | 7 | Regresa a «Configuración», pulsa la × del día inhábil y «Guardar» | La línea de próximos días vuelve a mostrar ese día. En «Bitácora» queda «Días inhábiles: … (Inventario) → ninguno» | |
 | 8 | (Opcional) Deja un día inhábil para mañana, con algún aviso sin atender, y enciende la PC mañana | Mañana **no** sale el aviso «AXIOM: buenos días», porque es día inhábil | |
+
+## H03.2 Tareas del 360 (incluye la prueba T29)
+
+Tiempo: 8 minutos. Usa datos ficticios. Recuerda: AXIOM **no** está conectado al 360. Tú haces la tarea en el 360 y aquí solo anotas el folio.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Captura «Alta en el 360 · Llantas Muestra». Ábrela desde «Bandeja», pulsa «Lo hago yo», escribe qué sigue, elige «Hoy» y guarda | La ficha queda en «Lista» | |
+| 2 | En la tarjeta «Sistema 360» pulsa «Es una tarea del 360», elige «Alta de proveedor» y «Guardar» | La tarjeta dice «Alta de proveedor» y «Falta hacerla en el 360 y anotar el folio.» En el historial: «Tarea del 360: vacío → Alta de proveedor» | |
+| 3 | **T29.** Pulsa «Completar» y luego «Completar» otra vez | No se cierra. Dice «Anota el folio o la referencia del 360.» y «Anota cuándo se hizo en el 360.» La ficha sigue en «Lista» | |
+| 4 | Pulsa «Anotar folio» | El cursor salta al campo «Folio o referencia». La fecha ya trae el día de hoy | |
+| 5 | Sin escribir folio, pulsa «La hice, me falta el folio» | La tarjeta dice «Hecha hoy. Falta el folio.» | |
+| 6 | Ve a «Hoy» | En «Intervén ahora» está la ficha con «Hecha sin folio desde hoy · Anotar folio». **No** llegó ningún aviso de Windows por esto | |
+| 7 | Ve a «Pendientes» | Arriba hay dos pastillas: «Todas» y «360 sin folio · 1». La ficha trae la marca «360 sin folio». Al pulsar «360 sin folio» solo queda esa ficha y la pastilla se ve activa | |
+| 8 | Abre la ficha, escribe un folio inventado (por ejemplo «F360-000123») y pulsa «Guardar folio y completar» | La ficha queda «Completada». La tarjeta dice «Folio F360-000123 · hecha hoy» y ya no deja editar. En el historial: «Folio del 360» | |
+| 9 | Vuelve a «Hoy» y a «Pendientes» | Ya no aparece en «Intervén ahora» y las pastillas del filtro ya no están | |
+| 10 | Con otra ficha ligada al 360: elige una fecha de mañana y pulsa «La hice, me falta el folio» | «Ese día todavía no llega. Anota el día en que se hizo.» | |
+| 11 | En esa misma ficha pulsa «Ya no es del 360» y luego «Completar» | La tarjeta vuelve a «Esta ficha no es una tarea del 360.» y la ficha se completa sin pedir folio | |

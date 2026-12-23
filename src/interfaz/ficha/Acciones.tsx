@@ -27,7 +27,7 @@ const DIRECTOS: Partial<Record<EstadoFicha, { destino: DestinoDeMover; texto: st
  * Acciones de la ficha (11.4): la principal cambia con el estado.
  * Si un cierre se rechaza, dice que falta y ofrece el boton para resolverlo (T08).
  */
-export function Acciones({ d, alPedirEvidencia }: { d: DetalleFicha; alPedirEvidencia: () => void }) {
+export function Acciones({ d, alPedirEvidencia, alPedirFolio }: { d: DetalleFicha; alPedirEvidencia: () => void; alPedirFolio: () => void }) {
   const f = d.ficha;
   const [panel, setPanel] = useState<Panel>(null);
   const [nota, setNota] = useState('');                       // resultado, motivo
@@ -53,6 +53,8 @@ export function Acciones({ d, alPedirEvidencia }: { d: DetalleFicha; alPedirEvid
   const abrir = (p: Panel): void => { setPanel(p); setFallas([]); setCodigos([]); };
   const faltaEvidencia = codigos.includes('FALTA_EVIDENCIA') || codigos.includes('FALTA_ENTREGA');
   const debeValidarse = codigos.includes('DEBE_VALIDARSE');
+  // R16: una tarea del 360 no se cierra sin folio y fecha. El boton lleva al campo (14.3).
+  const faltaFolio = codigos.includes('FALTA_FOLIO_360') || codigos.includes('FALTA_FECHA_360');
 
   return (
     <section className="tarjeta" aria-labelledby="titulo-acciones" data-prueba="acciones">
@@ -167,6 +169,11 @@ export function Acciones({ d, alPedirEvidencia }: { d: DetalleFicha; alPedirEvid
               )}
             </div>
           )}
+          {panel === 'completar' && faltaFolio && (
+            <div className="botones">
+              <button type="button" className="boton" onClick={alPedirFolio} data-prueba="anotar-folio">{textos.tarea360.anotar}</button>
+            </div>
+          )}
           {panel === 'completar' && debeValidarse && f.estado === 'bandeja' && <p className="ayuda" data-prueba="primero-lista">{t.primeroLista}</p>}
           <div className="botones">
             <button type="submit" className="boton boton-principal" data-prueba="accion-confirmar">
@@ -177,6 +184,11 @@ export function Acciones({ d, alPedirEvidencia }: { d: DetalleFicha; alPedirEvid
         </form>
       )}
       {!panel && <Fallas textos={fallas} prueba="acciones-fallas" />}
+      {!panel && faltaFolio && (
+        <div className="botones arriba">
+          <button type="button" className="boton" onClick={alPedirFolio} data-prueba="anotar-folio">{textos.tarea360.anotar}</button>
+        </div>
+      )}
       {!panel && faltaEvidencia && (
         <div className="botones arriba">
           <button type="button" className="boton" onClick={alPedirEvidencia} data-prueba="agregar-evidencia">{t.agregarEvidencia}</button>

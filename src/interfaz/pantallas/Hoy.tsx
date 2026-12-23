@@ -116,7 +116,9 @@ export function Hoy({ alAbrir, alIr, alVerSeguimiento }: {
               <span className="motivos">
                 {x.motivos.map((m) => (
                   <span key={m.motivo + m.desde}>
-                    {textos.avisosPC.motivos[m.motivo]} ({esInstante(m.desde) ? cuando(m.desde, datos) : dia(m.desde, datos)})
+                    {m.motivo === 'sin_folio_360'
+                      ? textos.tarea360.hechaSinFolioDesde(dia(m.desde, datos))
+                      : `${textos.avisosPC.motivos[m.motivo]} (${esInstante(m.desde) ? cuando(m.desde, datos) : dia(m.desde, datos)})`}
                   </span>
                 ))}
                 {x.limite && !x.limite.vencido && <span>{t.limiteEn(duracion(datos.ahora, x.limite.venceEn))}</span>}
