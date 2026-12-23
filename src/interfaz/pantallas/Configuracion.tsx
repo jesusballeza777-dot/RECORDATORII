@@ -2,7 +2,7 @@ import { calendarioDe, proximosLaborales } from '../../dominio/calendario';
 import { primerDiaDelAnio } from '../../dominio/fechas';
 import { useState } from 'react';
 import type { AcercaDe, ResultadoElegirCarpeta } from '../../compartido/tipos';
-import { atajoLegible, minutosUtiles, type ConfigPrograma, type Configuracion as Datos } from '../../dominio/configuracion';
+import { atajoLegible, minutosDeComida, minutosParaPlanear, minutosUtiles, type ConfigPrograma, type Configuracion as Datos } from '../../dominio/configuracion';
 import { ordenar, nuevoId, useConsulta } from '../api';
 import { Casilla, PieDeGrupo, useGrupo } from '../configuracion/Grupo';
 import { Respaldos } from '../configuracion/Respaldos';
@@ -206,12 +206,18 @@ function Jornada({ c, hoy }: { c: Datos; hoy: string }) {
               data-prueba="cfg-jornada-fin" onChange={(e) => g.cambiar({ fin: e.target.value })} />
           </div>
           <div className="campo">
+            <label htmlFor="cfg-comida">{j.comida}</label>
+            <input id="cfg-comida" type="number" min={0} max={600} step={5} className="entrada entrada-corta" required value={minutosDeComida(g.valor)}
+              data-prueba="cfg-jornada-comida" onChange={(e) => g.cambiar({ comidaMin: Math.round(Number(e.target.value)) })} />
+          </div>
+          <div className="campo">
             <label htmlFor="cfg-reserva">{j.reserva}</label>
             <input id="cfg-reserva" type="number" min={0} max={600} step={5} className="entrada entrada-corta" required value={g.valor.reservaMin}
               data-prueba="cfg-jornada-reserva" onChange={(e) => g.cambiar({ reservaMin: Math.round(Number(e.target.value)) })} />
           </div>
         </div>
         <p className="ayuda" data-prueba="cfg-jornada-util">{j.util(minutosUtiles(g.valor))}</p>
+        <p className="ayuda" data-prueba="cfg-jornada-planear">{j.paraPlanear(minutosParaPlanear(g.valor), g.valor.reservaMin)}</p>
         <div className="opcion">
           <span className="etiqueta-fuerte">{j.inhabiles}</span>
           {g.valor.inhabiles.length === 0 && <p className="ayuda">{j.sinInhabiles}</p>}

@@ -63,4 +63,21 @@ describe('El historial dicho en palabras', () => {
     expect(renglonesDeEvento(evento('configuracion', { reglas: { diasProntoPago: 3, gestionesParaEscalar: 2 } }, { reglas: { diasProntoPago: 5, gestionesParaEscalar: 2 } }), M))
       .toEqual(['Reglas', 'Anticipación de pronto pago: 3 días hábiles → 5 días hábiles']);
   });
+  it('AG17 un bloque de la agenda se cuenta con su tipo, su nombre y su horario; al moverlo, de dónde a dónde', () => {
+    const creado = evento('bloque', null, { accion: 'creado', bloque_id: 'b', tipo: 'reunion', titulo: 'Junta con Finanzas', fecha: '2027-01-04', inicio: '15:00', fin: '16:00' });
+    expect(tituloDeEvento(creado)).toBe('Bloque en la agenda');
+    expect(renglonesDeEvento(creado, M)).toEqual(['Reunión: «Junta con Finanzas»', 'hoy, 15:00 – 16:00']);
+    const movido = evento('bloque', { fecha: '2027-01-04', inicio: '10:00', fin: '11:30' }, { accion: 'movido', bloque_id: 'b', tipo: 'trabajo', titulo: null, fecha: '2027-01-06', inicio: '10:00', fin: '11:30' });
+    expect(tituloDeEvento(movido)).toBe('Bloque movido');
+    expect(renglonesDeEvento(movido, M)).toEqual(['Trabajo', 'hoy, 10:00 – 11:30 → mié 6 ene, 10:00 – 11:30']);
+    const renombrado = evento('bloque', { fecha: '2027-01-05', inicio: '17:00', fin: '18:00', titulo: 'Dentista' }, { accion: 'renombrado', bloque_id: 'b', tipo: 'ocupado', titulo: 'Dentista (revisión)', fecha: '2027-01-05', inicio: '17:00', fin: '18:00' });
+    expect(tituloDeEvento(renombrado)).toBe('Bloque con otro nombre');
+    expect(renglonesDeEvento(renombrado, M)).toEqual(['Nombre: «Dentista» → «Dentista (revisión)»']);
+    const quitado = evento('bloque', { fecha: '2027-01-05', inicio: '16:30', fin: '18:00', titulo: 'Dentista' }, { accion: 'quitado', bloque_id: 'b', tipo: 'ocupado', titulo: 'Dentista' });
+    expect(tituloDeEvento(quitado)).toBe('Bloque quitado de la agenda');
+    expect(renglonesDeEvento(quitado, M)).toEqual(['Ocupado: «Dentista»', 'mañana, 16:30 – 18:00']);
+    // La comida de la jornada (H03.5) se dice en minutos.
+    const j = { dias: [1, 2, 3, 4, 5], inicio: '09:00', fin: '18:00', reservaMin: 60, inhabiles: [] as string[] };
+    expect(renglonesDeEvento(evento('configuracion', { jornada: { ...j, comidaMin: 60 } }, { jornada: { ...j, comidaMin: 30 } }), M)).toEqual(['Jornada', 'Comida: 60 min → 30 min']);
+  });
 });

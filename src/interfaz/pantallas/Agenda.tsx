@@ -7,6 +7,7 @@ import { Fallas } from '../componentes/Fallas';
 import { Icono } from '../componentes/Iconos';
 import { dia, diaCompleto, textosDeFalla } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
+import { AgendaDelDia } from './AgendaDelDia';
 
 const t = textos.rutinas;
 const DIAS = [1, 2, 3, 4, 5, 6, 7];
@@ -17,8 +18,8 @@ const ocurrencia = (o: { fecha: string; plan: string }, m: Rutinas): string =>
   (o.plan === o.fecha ? dia(o.fecha, m) : t.movida(dia(o.plan, m), dia(o.fecha, m)));
 
 /**
- * Agenda (11.8). En H03.4 trae las rutinas: lo que se repite se anota una vez y AXIOM crea el pendiente de cada fecha,
- * uno por fecha (R10). Los bloques del dia y la capacidad llegan en H03.5.
+ * Agenda (11.8). Arriba, el dia con sus bloques y su capacidad (H03.5). Abajo, las rutinas (H03.4): lo que se repite se anota
+ * una vez y AXIOM crea el pendiente de cada fecha, uno por fecha (R10).
  */
 export function Agenda({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
   const { datos, codigo } = useConsulta<Rutinas>('rutinas');
@@ -33,7 +34,8 @@ export function Agenda({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
       <div className="cabeza-ficha">
         <h1 className="titulo-pantalla" data-prueba="titulo-agenda">{textos.nav.agenda}</h1>
       </div>
-      <section aria-labelledby="titulo-rutinas" data-prueba="rutinas">
+      <AgendaDelDia alAbrir={alAbrir} />
+      <section aria-labelledby="titulo-rutinas" className="arriba-grande" data-prueba="rutinas">
         <div className="barra-catalogo">
           <h2 id="titulo-rutinas" className="titulo-seccion sin-margen">{t.titulo}</h2>
           <span className="tenue sin-margen" data-prueba="rutinas-cuenta">{t.cuenta(datos.activas.length)}</span>

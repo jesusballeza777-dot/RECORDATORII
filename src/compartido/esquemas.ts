@@ -6,6 +6,7 @@ import {
 import { TIPOS_DE_CONDICION } from '../dominio/condiciones';
 import { SITUACIONES_ELEGIBLES } from '../dominio/etapas';
 import { RESPUESTAS } from '../dominio/gestiones';
+import { TIPOS_DE_BLOQUE } from '../dominio/agenda';
 import { FRECUENCIAS, REGLAS_DE_INHABIL } from '../dominio/rutinas';
 import { DE_QUIEN } from '../dominio/solicitudes';
 import { ETAPAS } from '../dominio/expediente';
@@ -106,6 +107,21 @@ export const entradaEditarSerie = z.strictObject({ serieId: id, ...reglaDeSerie,
 export const entradaTerminarSerie = z.strictObject({ serieId: id, motivo: motivoDeRutina });
 /** hasta: solo hoy y los 7 dias siguientes (14.2). Sin fecha, los 7 dias. */
 export const entradaGenerarOcurrencias = z.strictObject({ hasta: dia.optional() });
+
+// --- H03.5 · Agenda ---
+/** La hora de fin de un bloque llega hasta las 24:00. */
+const horaFin = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/);
+const tituloDeBloque = z.string().trim().max(120);
+/**
+ * moverBloque (14.2): un bloque existente (con su id) o uno nuevo (con su tipo). Solo un bloque de trabajo se liga a una ficha.
+ * Nunca toca promesa ni limite (R07).
+ */
+export const entradaMoverBloque = z.union([
+  z.strictObject({ bloqueId: id, fecha: dia, inicio: hora, fin: horaFin, titulo: tituloDeBloque.optional() }),
+  z.strictObject({ tipo: z.enum(TIPOS_DE_BLOQUE), fichaId: id.nullish(), titulo: tituloDeBloque.optional(), fecha: dia, inicio: hora, fin: horaFin })
+    .refine((e) => !e.fichaId || e.tipo === 'trabajo'),
+]);
+export const entradaQuitarBloque = z.strictObject({ bloqueId: id });
 /** fecha: el dia en que se pierde el descuento. null = la ficha ya no tiene pronto pago. */
 export const entradaFijarProntoPago = z.strictObject({ fichaId: id, version, fecha: dia.nullable() });
 /** fecha: el dia en que se hizo en el 360. Sin folio = «la hice, me falta el folio»: la ficha sigue abierta (R16). */
@@ -162,6 +178,7 @@ export const esquemasDeConfiguracion = {
   jornada: z.strictObject({
     dias: z.array(diaLaboral).max(7).refine((d) => new Set(d).size === d.length),
     inicio: hora, fin: hora, reservaMin: z.number().int().min(0).max(600),
+    comidaMin: z.number().int().min(0).max(600).optional(),
     inhabiles: z.array(dia).max(400),
     nombres: z.record(dia, z.string().max(80)).optional(),
   }).refine((j) => j.inicio < j.fin),
@@ -318,6 +335,7 @@ export const esquemasDeConsulta = {
   notas: entradaNotas,
   personas: entradaVacia,
   rutinas: entradaVacia,
+  agenda: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
 } as const;
 
 export const esquemasDeOperacion = {
@@ -348,6 +366,8 @@ export const esquemasDeOperacion = {
   editarSerie: entradaEditarSerie,
   terminarSerie: entradaTerminarSerie,
   generarOcurrencias: entradaGenerarOcurrencias,
+  moverBloque: entradaMoverBloque,
+  quitarBloque: entradaQuitarBloque,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

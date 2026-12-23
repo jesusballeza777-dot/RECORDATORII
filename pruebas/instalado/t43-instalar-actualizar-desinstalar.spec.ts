@@ -129,6 +129,10 @@ test('T43 (Windows de GitHub) la version anterior con datos se actualiza y se de
   console.log('Desinstalando');
   spawnSync(DESINSTALADOR, ['/S'], { stdio: 'inherit' });
   await hasta(() => !existsSync(EXE), 'desaparece AXIOM.exe');
+  // El desinstalador sigue trabajando despues de borrar el programa: quita el acceso directo y el arranque con Windows.
+  // Se espera a que termine (hasta un minuto) en vez de un tiempo fijo: en una maquina lenta 3 segundos no alcanzaron.
+  await hasta(() => !existsSync(ACCESO), 'el acceso directo se quita', 60_000);
+  await hasta(() => inicioConWindows() === '', 'se quita el arranque con Windows', 60_000);
   await esperar(3000);
   expect(existsSync(BASE), 'los datos siguen tras desinstalar').toBe(true);
   expect(existsSync(ACCESO), 'el acceso directo se quita').toBe(false);

@@ -117,7 +117,7 @@ function valorDeConfiguracion(campo: string, v: unknown, lado: Mapa = {}): strin
     const dia = (d: unknown): string => (typeof nombres[String(d)] === 'string' && nombres[String(d)] !== '' ? tc.diaConNombre(diaCorto(String(d)), String(nombres[String(d)])) : diaCorto(String(d)));
     return v.length === 0 ? tc.ningunDia : v.length <= 3 ? v.map(dia).join(', ') : tc.variosDias(v.length);
   }
-  if (campo === 'reservaMin') return textos.minutos(String(v));
+  if (campo === 'reservaMin' || campo === 'comidaMin') return textos.minutos(String(v));
   if (campo === 'diasProntoPago') return tc.diasHabiles(Number(v));
   if (campo === 'gestionesParaEscalar') return tc.gestiones(Number(v));
   return `«${String(v)}»`;
@@ -154,11 +154,27 @@ function renglonesDeRutina(antes: Record<string, unknown>, despues: Record<strin
   ];
 }
 
+/** Un bloque de la agenda: que es, y de cuando a cuando (H03.5). Al moverlo, de donde a donde. */
+function renglonesDeBloque(antes: Record<string, unknown>, despues: Record<string, unknown>, m: Momento): string[] {
+  const te = textos.agenda.evento;
+  const rato = (x: Record<string, unknown>): string => `${valor('plan_fecha', x.fecha, m)}, ${String(x.inicio)} – ${String(x.fin)}`;
+  const nombre = (v: unknown): string => (typeof v === 'string' && v !== '' ? `«${v}»` : te.sinNombre);
+  const tipo = textos.agenda.tipos[String(despues.tipo)] ?? '';
+  const cabeza = typeof despues.titulo === 'string' && despues.titulo !== '' ? `${tipo}: «${despues.titulo}»` : tipo;
+  if (despues.accion === 'creado') return [cabeza, rato(despues)];
+  if (despues.accion === 'quitado') return [cabeza, rato(antes)];
+  return [
+    'titulo' in antes ? `${te.nombre}: ${nombre(antes.titulo)} → ${nombre(despues.titulo)}` : cabeza,
+    ...(despues.accion === 'movido' ? [`${rato(antes)} → ${rato(despues)}`] : []),
+  ];
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
   // Un pendiente sugerido nace ligado: se dice con quien y en que etapa.
   if (e.tipo === 'rutina') return renglonesDeRutina(antes, despues, m);
+  if (e.tipo === 'bloque') return renglonesDeBloque(antes, despues, m);
   if (e.tipo === 'capturada') {
     return [
       ...(typeof despues.rutina === 'string' && typeof despues.fecha === 'string' ? [textos.rutinas.evento.toca(valor('plan_fecha', despues.fecha, m))] : []),
@@ -254,6 +270,7 @@ export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'capturada' && typeof mapa(e.despues).rutina === 'string') return textos.rutinas.evento.creadaPor(String(mapa(e.despues).rutina));
   if (e.tipo === 'capturada') return textos.ficha.capturadaDesde(textos.origenes[mapa(e.despues).origen as Origen] ?? '');
   if (e.tipo === 'rutina') return (textos.rutinas.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.rutina;
+  if (e.tipo === 'bloque') return (textos.agenda.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.bloque;
   if (e.tipo === 'nota') return tituloDeNota(e.antes, mapa(e.despues));
   // El recordatorio de una solicitud dice a quien hay que volver a preguntarle.
   if (e.tipo === 'revision' && typeof mapa(e.despues).contacto === 'string') return textos.solicitudes.evento.volver(String(mapa(e.despues).contacto));

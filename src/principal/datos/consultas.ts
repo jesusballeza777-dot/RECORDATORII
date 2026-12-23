@@ -9,6 +9,7 @@ import { horasEntre } from '../../dominio/fechas';
 import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
 import { respuestasDesde, sinRespuestaSeguidas, sugiereEscalar } from '../../dominio/gestiones';
 import { leerConfiguracion } from './configuracion';
+import { bloquesDeFicha } from './agenda';
 import { rutinaDeFicha } from './rutinas';
 import { lecturasDe } from '../../dominio/solicitudes';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
@@ -88,6 +89,7 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
     minimoRespuestas: f.minimo_respuestas ?? 1,
     ...leerBloqueo(l, f, ahora),
     rutina: rutinaDeFicha(l, fichaId),
+    bloques: bloquesDeFicha(l, fichaId, hoyLocal(ahora, l.zona)),
     prontoPago: f.pronto_pago_vence ? {
       vence: f.pronto_pago_vence,
       revisionEn: (l.db.prepare("SELECT vence_en FROM revision WHERE ficha_id = ? AND motivo = 'pronto_pago' AND estado = 'activa'").pluck().get(f.id) as string | undefined) ?? null,

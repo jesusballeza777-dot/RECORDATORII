@@ -5,7 +5,9 @@ import { atajoLegible, CONFIGURACION_INICIAL, minutosUtiles } from '../../src/do
 describe('H01.10 configuracion', () => {
   it('jornada util: de 09:00 a 18:00 con una hora de comida son 480 minutos (11.11)', () => {
     expect(minutosUtiles(CONFIGURACION_INICIAL.jornada)).toBe(480);
-    expect(minutosUtiles({ ...CONFIGURACION_INICIAL.jornada, reservaMin: 0 })).toBe(540);
+    // Desde H03.5 la comida y la reserva son dos cosas (15.2): la jornada útil descuenta la comida; la reserva se resta al planear.
+    expect(minutosUtiles({ ...CONFIGURACION_INICIAL.jornada, reservaMin: 0 })).toBe(480);
+    expect(minutosUtiles({ ...CONFIGURACION_INICIAL.jornada, comidaMin: 0 })).toBe(540);
     expect(minutosUtiles({ ...CONFIGURACION_INICIAL.jornada, inicio: '09:00', fin: '09:30', reservaMin: 60 })).toBe(0);
   });
 

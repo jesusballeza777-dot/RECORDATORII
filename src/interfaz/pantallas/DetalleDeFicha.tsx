@@ -50,6 +50,11 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
               {!datos.rutina.activa && ` · ${textos.rutinas.enFichaTerminada}`}
             </p>
           )}
+          {datos.bloques.length > 0 && (
+            <p className="tenue sin-margen de-rutina" data-prueba="en-agenda">
+              <Icono nombre="agenda" tamano={14} /> {textos.agenda.enFicha(datos.bloques.map((b) => `${dia(b.fecha, datos)}, ${b.inicio} – ${b.fin}`).join(' · '))}
+            </p>
+          )}
           {datos.ficha.cerradaEn && (
             <p className="tenue sin-margen" data-prueba="cierre">
               {t.cerrada(cuando(datos.ficha.cerradaEn, datos))}

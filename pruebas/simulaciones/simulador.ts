@@ -7,8 +7,11 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
+import type { Agenda } from '../../src/compartido/tipos';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
+import { aMinutosDelDia } from '../../src/dominio/calculos';
+import { minutosUtiles } from '../../src/dominio/configuracion';
 import { hoyLocal, sumarDias } from '../../src/dominio/fechas';
 import { instanteDeRevision } from '../../src/dominio/prontoPago';
 import { nombreNormalizado } from '../../src/dominio/texto';
@@ -76,6 +79,7 @@ export interface Resumen {
   tareas360: number; folios360: number; cerradasCon360: number;
   prontosPago: number; recalculadas: number;
   rutinas: number; ocurrencias: number; canceladasPorRutina: number;
+  bloques: number; bloquesMovidos: number; bloquesQuitados: number; diasConExceso: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -129,6 +133,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   const huellaDeDatos = (): string => huellaDe(tablas().filter((t) => !NO_SON_DATOS.has(t)));
   const huellaTotal = (): string => huellaDe(tablas());
   const cuenta = (sql: string, ...p: unknown[]): number => db.prepare(sql).pluck().get(...p) as number;
+  let diasConExceso = 0;
   /** Rutinas que ya se vieron terminadas: no pueden volver a activarse. */
   const rutinaTerminada = new Set<string>();
   const eventos = (): number => cuenta('SELECT COUNT(*) FROM evento');
@@ -242,6 +247,10 @@ export function simular(semilla: number, pasos: number): Resumen {
       if (rutinaTerminada.has(id) && activa === 1) falla(paso, 'una rutina terminada volvió a quedar activa');
       if (activa === 0) rutinaTerminada.add(id);
     }
+    // H03.5: los bloques bien formados, y la capacidad de un día cualquiera cuadra con lo que hay en la base (15.2).
+    const bloquesRaros = cuenta(`SELECT COUNT(*) FROM bloque b WHERE b.fin_min <= b.inicio_min OR date(b.fecha) IS NOT b.fecha OR (b.ficha_id IS NOT NULL AND b.tipo <> 'trabajo')
+      OR (b.ficha_id IS NULL AND (b.titulo IS NULL OR trim(b.titulo) = '')) OR (b.ficha_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ficha f WHERE f.id = b.ficha_id AND f.estado <> 'bandeja'))`);
+    if (bloquesRaros > 0) falla(paso, `${bloquesRaros} bloques de la agenda quedaron mal guardados`);
     // R17 (H03.3): la revisión de pronto pago solo vive en fichas abiertas que tienen fecha de descuento; la fecha existe.
     const revisionSuelta = cuenta(`SELECT COUNT(*) FROM revision r JOIN ficha f ON f.id = r.ficha_id
       WHERE r.motivo = 'pronto_pago' AND r.estado = 'activa' AND (f.pronto_pago_vence IS NULL OR f.estado IN ('completada', 'cancelada'))`);
@@ -319,6 +328,29 @@ export function simular(semilla: number, pasos: number): Resumen {
     const leerPantalla = <T,>(nombre: string, fn: () => unknown): T => {
       try { return fn() as T; } catch (e) { return falla(paso, `la pantalla «${nombre}» no se pudo consultar: ${e instanceof Error ? e.message : String(e)}`); }
     };
+    if (completo || paso % 4 === 0) {
+      const hoyA = hoyLocal(datos.ahora(), datos.zona), fechaA = sumarDias(hoyA, r.entero(-1, 6));
+      const a = leerPantalla<Agenda>('agenda', () => datos.consultas.agenda({ fecha: fechaA }));
+      const c = a.capacidad, j = leerConfiguracion(db, datos.espacioId).jornada;
+      const utiles = a.laboral ? minutosUtiles(j) : 0;
+      if (c.utiles !== utiles || c.reserva !== (a.laboral ? j.reservaMin : 0)) falla(paso, `la agenda dice ${c.utiles} útiles y ${c.reserva} de reserva; la jornada da ${utiles} y ${j.reservaMin}`);
+      if (c.disponibles !== Math.max(0, c.utiles - c.ocupado - c.reserva)) falla(paso, `la capacidad no cuadra: ${c.utiles} − ${c.ocupado} − ${c.reserva} no da ${c.disponibles}`);
+      if (c.planeados !== c.conHorario + c.sinLugar || c.exceso !== Math.max(0, c.planeados - c.disponibles)) falla(paso, 'lo planeado o el exceso de la agenda no cuadran');
+      const deTrabajo = (db.prepare(`SELECT COALESCE(SUM(b.fin_min - b.inicio_min), 0) FROM bloque b LEFT JOIN ficha f ON f.id = b.ficha_id
+        WHERE b.fecha = ? AND b.tipo = 'trabajo' AND NOT (f.id IS NOT NULL AND f.estado IN ('completada', 'cancelada') AND b.fecha > ?)`).pluck().get(fechaA, hoyA) as number);
+      if (c.conHorario !== deTrabajo) falla(paso, `la agenda cuenta ${c.conHorario} min con horario y los bloques de trabajo suman ${deTrabajo}`);
+      const ventanaA = aMinutosDelDia(j.fin) - aMinutosDelDia(j.inicio);
+      if (c.ocupado < 0 || c.ocupado > ventanaA) falla(paso, `lo ocupado (${c.ocupado}) no cabe en la jornada (${ventanaA})`);
+      if (a.bloques.length !== cuenta('SELECT COUNT(*) FROM bloque WHERE fecha = ?', fechaA)) falla(paso, 'la agenda no muestra todos los bloques del día');
+      if (a.bloques.some((b, i) => i > 0 && b.inicioMin < a.bloques[i - 1]!.inicioMin)) falla(paso, 'los bloques de la agenda no van en orden');
+      if (a.bloques.some((b) => b.carril >= b.carriles || (b.encimado && b.carriles < 2))) falla(paso, 'los bloques encimados no se acomodaron lado a lado');
+      const sinLugarEnBase = cuenta("SELECT COUNT(*) FROM ficha WHERE plan_fecha = ? AND estado IN ('lista', 'en_curso')", fechaA);
+      if (a.sinHorario.length > sinLugarEnBase || a.sinHorario.filter((x) => x.faltaMin === null).length !== c.sinDuracion) falla(paso, 'lo planeado sin horario no cuadra con las fichas del día');
+      const deLaSemana = a.semana.find((d) => d.fecha === fechaA);
+      if (!deLaSemana || deLaSemana.planeados !== c.planeados || deLaSemana.exceso !== c.exceso || a.semana.length !== 7) falla(paso, 'la semana de la agenda no coincide con el día');
+      if (c.exceso > 0) diasConExceso += 1;
+      if (a.sugerencia && (c.exceso === 0 || (a.sugerencia.limiteDia !== null && a.sugerencia.limiteDia <= fechaA))) falla(paso, 'la agenda propone mover algo que no debe');
+    }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
     const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
     if (bandeja.fichas.length !== enBandeja) falla(paso, `la Bandeja muestra ${bandeja.fichas.length} y hay ${enBandeja}`);
@@ -585,6 +617,34 @@ export function simular(semilla: number, pasos: number): Resumen {
       const pedibles = abiertas.filter((x) => ['bandeja', 'lista', 'en_curso', 'en_espera'].includes(x.estado));
       if (cs.length === 0) ordenar(paso, 'guardarContacto', { proveedorId: null, nombre: r.uno(['Carlos', 'Laura', 'Raúl', 'Finanzas']), zona: r.uno(ZONAS) });
       else pedir(r.si(0.85) && pedibles.length > 0 ? r.uno(pedibles) : f, cs);
+    } else if (u > 36 && u <= 42) {
+      // Agenda (H03.5): bloques nuevos, movidos y quitados, con y sin lo que se exige. Mover un bloque nunca toca promesa ni limite (R07, T03).
+      const bloques = db.prepare('SELECT id, ficha_id, tipo, fecha FROM bloque ORDER BY rowid').all() as { id: string; ficha_id: string | null; tipo: string; fecha: string }[];
+      const horario = (): { fecha: string; inicio: string; fin: string } => {
+        const a = r.entero(0, 23) * 60 + r.uno([0, 15, 30, 45]), largo = r.si(0.08) ? r.uno([0, -30]) : r.uno([15, 30, 60, 90, 120, 240]);
+        const hhmm = (m: number): string => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+        return { fecha: dia(-2, 9), inicio: hhmm(a), fin: hhmm(Math.max(0, Math.min(1440, a + largo))) };
+      };
+      // Lo que un bloque no puede tocar: promesas, revisiones, solicitudes, avisos y, de la ficha, todo menos su dia planeado.
+      const intocable = (): string => `${huellaDe(['promesa', 'revision', 'solicitud', 'aviso', 'gestion', 'entrega'])}:${JSON.stringify(db.prepare(
+        'SELECT id, estado, limite_tipo, limite_original, limite_vigente, siguiente_accion, duracion_min, cerrada_en, titulo FROM ficha ORDER BY numero').raw().all())}`;
+      const planes = (): Map<string, string | null> => new Map(db.prepare('SELECT id, plan_fecha FROM ficha').raw().all() as [string, string | null][]);
+      const antes = intocable(), planAntes = planes();
+      let x: { ok: boolean; codigo?: string; resultado?: unknown };
+      if (bloques.length === 0 || r.si(0.5)) {
+        const tipo = r.uno(['trabajo', 'trabajo', 'reunion', 'ocupado']);
+        const conFicha = f && (tipo === 'trabajo' ? r.si(0.7) : r.si(0.04));
+        x = ordenar(paso, 'moverBloque', { tipo, ...(conFicha ? { fichaId: r.si(0.03) ? r.uuid() : f.id } : {}), ...(r.si(conFicha ? 0.2 : 0.92) ? { titulo: r.si(0.05) ? '  ' : `Bloque ${r.uno(PALABRAS)}` } : {}), ...horario() });
+      } else if (r.si(0.7)) {
+        x = ordenar(paso, 'moverBloque', { bloqueId: r.si(0.05) ? r.uuid() : r.uno(bloques).id, ...horario(), ...(r.si(0.15) ? { titulo: r.si(0.2) ? '' : `Bloque ${r.uno(PALABRAS)}` } : {}) });
+      } else x = ordenar(paso, 'quitarBloque', { bloqueId: r.si(0.05) ? r.uuid() : r.uno(bloques).id });
+      if (intocable() !== antes) falla(paso, 'un cambio en la agenda tocó promesas, revisiones, avisos, límites u otro dato de una ficha que no es su día planeado');
+      const planDespues = planes(), res = x.ok ? x.resultado as { fichaId: string | null; planFecha: string | null } : null;
+      for (const [id, plan] of planDespues) {
+        const cambio = planAntes.get(id) !== plan;
+        if (cambio && !(res && res.fichaId === id && res.planFecha === plan)) falla(paso, 'la agenda cambió el día planeado de una ficha sin decirlo');
+        if (!cambio && res && res.fichaId === id && res.planFecha !== null) falla(paso, 'la agenda dijo que cambió un día planeado y no lo cambió');
+      }
     } else if (u > 32 && u <= 36) {
       // Rutinas (H03.4): crear, editar las futuras, terminar y generar (a veces fuera de los 7 dias, o sin lo que la frecuencia exige).
       const series = db.prepare('SELECT id, activa FROM serie ORDER BY rowid').all() as { id: string; activa: number }[];
@@ -680,7 +740,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       const [a, b] = [hora(), hora()].sort() as [string, string];
       if (r.si(0.2)) ordenar(paso, 'guardarConfiguracion', { clave: 'burbuja', valor: { activa: r.si(0.7), mostrarTexto: r.si(0.7) } });
       else if (r.si(0.2)) ordenar(paso, 'guardarConfiguracion', { clave: 'reglas', valor: { diasProntoPago: r.entero(0, 7), gestionesParaEscalar: r.entero(1, 4) } });
-      else if (r.si(0.5)) ordenar(paso, 'guardarConfiguracion', { clave: 'jornada', valor: { dias, inicio: a, fin: b, reservaMin: r.entero(0, 120), ...diasInhabiles() } });
+      else if (r.si(0.5)) ordenar(paso, 'guardarConfiguracion', { clave: 'jornada', valor: { dias, inicio: a, fin: b, reservaMin: r.entero(0, 120), ...(r.si(0.5) ? { comidaMin: r.uno([0, 30, 45, 60, 90]) } : {}), ...diasInhabiles() } });
       else ordenar(paso, 'guardarConfiguracion', { clave: 'avisos', valor: { mostrarTitulo: r.si(0.5), silencioDesde: hora(), silencioHasta: hora(), repasoManana: r.si(0.7) } });
     } else if (t <= 89) {
       // Catalogos de F02.
@@ -845,6 +905,9 @@ export function simular(semilla: number, pasos: number): Resumen {
       liberadas: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'dependencia_liberada'"),
       tareas360: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'tarea360'"), folios360: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'folio360'"),
       cerradasCon360: cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'completada' AND tarea360_tipo IS NOT NULL"),
+      bloques: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloque' AND json_extract(despues, '$.accion') = 'creado'"),
+      bloquesMovidos: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloque' AND json_extract(despues, '$.accion') = 'movido'"),
+      bloquesQuitados: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloque' AND json_extract(despues, '$.accion') = 'quitado'"), diasConExceso,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),
       canceladasPorRutina: cuenta("SELECT COUNT(*) FROM serie_ocurrencia o JOIN ficha f ON f.id = o.ficha_id WHERE f.estado = 'cancelada' AND f.motivo_cierre IN ('La rutina cambió', 'La rutina terminó')"),
       prontosPago: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'pronto_pago'"),

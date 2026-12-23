@@ -15,7 +15,9 @@ export interface ConfigJornada {
   dias: number[];                // 1 = lunes ... 7 = domingo
   inicio: string;                // HH:mm local
   fin: string;
-  reservaMin: number;
+  reservaMin: number;            // minutos que se apartan para imprevistos (15.2)
+  /** Minutos de comida. Si falta (una jornada guardada antes de F03) vale una hora. */
+  comidaMin?: number;
   inhabiles: string[];           // AAAA-MM-DD
   /** Como se llama cada dia inhabil («Día de Reyes»). El que no esta aqui no tiene nombre. */
   nombres?: Record<string, string>;
@@ -50,8 +52,14 @@ export const CONFIGURACION_INICIAL: Configuracion = {
 };
 
 const aMinutos = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-/** Jornada util: duracion menos la reserva. De 09:00 a 18:00 con 60 de comida son 480 minutos (11.11). */
-export const minutosUtiles = (j: ConfigJornada): number => Math.max(0, aMinutos(j.fin) - aMinutos(j.inicio) - j.reservaMin);
+/** La comida, si no se ha dicho otra cosa: una hora (11.11). */
+export const COMIDA_INICIAL_MIN = 60;
+type Horario = Pick<ConfigJornada, 'inicio' | 'fin' | 'reservaMin' | 'comidaMin'>;
+export const minutosDeComida = (j: Pick<ConfigJornada, 'comidaMin'>): number => j.comidaMin ?? COMIDA_INICIAL_MIN;
+/** Jornada util: la duracion menos la comida. De 09:00 a 18:00 con una hora de comida son 480 minutos (11.11). */
+export const minutosUtiles = (j: Horario): number => Math.max(0, aMinutos(j.fin) - aMinutos(j.inicio) - minutosDeComida(j));
+/** Lo que queda para planear en un dia sin juntas: la jornada util menos la reserva (15.2). */
+export const minutosParaPlanear = (j: Horario): number => Math.max(0, minutosUtiles(j) - j.reservaMin);
 
 /** "Control+Alt+A" como se lee en el teclado: "Ctrl + Alt + A". */
 export const atajoLegible = (atajo: string): string =>

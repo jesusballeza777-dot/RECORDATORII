@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -26,7 +26,8 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   // Notas rapidas (decision L93)
   'guardarNota', 'archivarNota', 'convertirNota',
   // F03 · 360, agenda, cierre del dia y credito
-  'ligar360', 'registrarFolio360', 'fijarProntoPago', 'crearSerie', 'editarSerie', 'terminarSerie', 'generarOcurrencias'] as const;
+  'ligar360', 'registrarFolio360', 'fijarProntoPago', 'crearSerie', 'editarSerie', 'terminarSerie', 'generarOcurrencias',
+  'moverBloque', 'quitarBloque'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -185,6 +186,8 @@ export interface DetalleFicha {
   dependencias: { previas: VinculoDeFicha[]; siguientes: VinculoDeFicha[] };
   /** F03 (R10): la rutina que creo esta ficha y la fecha que le toca. */
   rutina: { serieId: string; titulo: string; fecha: string; activa: boolean } | null;
+  /** H03.5: sus bloques de hoy en adelante en la agenda. */
+  bloques: { id: string; fecha: string; inicio: string; fin: string }[];
   /** F03 (R17): cuando avisara AXIOM del pronto pago (su revision activa) y con cuantos dias habiles de anticipacion. */
   prontoPago: { vence: string; revisionEn: string | null; diasHabiles: number } | null;
 }
@@ -284,6 +287,55 @@ export interface Rutinas extends Momento {
   calendario: { dias: number[]; inhabiles: string[] };
 }
 export interface ResultadoSerie { serieId: string; creadas: number; fichas: string[]; canceladas: number }
+
+/** F03 (H03.5): un bloque de la agenda. Trabajo (con o sin ficha), reunion u ocupado. */
+export type TipoDeBloque = 'trabajo' | 'reunion' | 'ocupado';
+export interface BloqueDeAgenda {
+  id: string; fecha: string;
+  inicio: string; fin: string;              // HH:mm local; fin puede ser 24:00
+  inicioMin: number; finMin: number;
+  tipo: TipoDeBloque;
+  /** El titulo propio o, si no tiene, el de su ficha. */
+  titulo: string;
+  ficha: { id: string; numero: number; estado: EstadoFicha; cerrada: boolean } | null;
+  encimado: boolean;
+  /** false: su ficha ya se cerro y el dia no ha llegado: ya no aparta tiempo. */
+  cuenta: boolean;
+  carril: number; carriles: number;         // para dibujarlos lado a lado cuando se enciman
+}
+/** Una ficha planeada para el dia con minutos que todavia no tienen horario (o sin duracion). */
+export interface PlaneadaSinHorario {
+  fichaId: string; numero: number; version: number; titulo: string; estado: EstadoFicha;
+  duracionMin: number | null; enBloquesMin: number;
+  /** Minutos sin lugar; null = sin duracion. */
+  faltaMin: number | null;
+  limiteDia: string | null;
+}
+export interface CapacidadDeAgenda {
+  utiles: number; ocupado: number; reserva: number; disponibles: number;
+  planeados: number; conHorario: number; sinLugar: number; exceso: number; sinDuracion: number;
+}
+export interface DiaDeSemana { fecha: string; laboral: boolean; disponibles: number; planeados: number; exceso: number; bloques: number }
+export interface Agenda extends Momento {
+  fecha: string;
+  laboral: boolean;
+  /** Nombre del dia inhabil, si lo es y tiene nombre. */
+  inhabil: string | null;
+  jornada: { inicio: string; fin: string; comidaMin: number };
+  bloques: BloqueDeAgenda[];
+  sinHorario: PlaneadaSinHorario[];
+  capacidad: CapacidadDeAgenda;
+  /** Si el dia se pasa: la ficha que podria moverse (la de limite mas lejano). Nadie la mueve sola. */
+  sugerencia: { fichaId: string; numero: number; limiteDia: string | null } | null;
+  /** Solo al ver hoy: pendientes de dias anteriores que siguen abiertos en Lista o En curso. */
+  atrasadas: { cuantas: number; minutos: number };
+  /** La semana (lunes a domingo) del dia que se ve. */
+  semana: DiaDeSemana[];
+  /** Pendientes abiertos y ya clasificados, para darles horario. */
+  abiertas: { id: string; numero: number; titulo: string; duracionMin: number | null; planFecha: string | null }[];
+}
+/** planFecha: el dia planeado de la ficha si este cambio lo movio (null = no cambio). rebasaLimite: R07, se advierte y no se impide. */
+export interface ResultadoBloque { bloqueId: string; fichaId: string | null; planFecha: string | null; rebasaLimite: boolean }
 
 export interface FichaDeBandeja extends FichaResumen { antigua: boolean }       // mas de dos dias sin clasificar
 export interface Bandeja extends Momento { fichas: FichaDeBandeja[] }

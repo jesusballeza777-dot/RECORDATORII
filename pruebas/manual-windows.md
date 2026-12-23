@@ -536,3 +536,30 @@ Así se ve la pantalla: `docs/imagenes/h03-4-rutinas.png`. El formulario: `docs/
 | 13 | En esa misma rutina elige «Pasa al día hábil anterior» | Las fechas que caen en domingo cambian al viernes, con la nota «(toca dom …)» | |
 | 14 | **Terminar.** En la primera rutina pulsa «Terminar rutina» y luego «Sí, terminar» | «Rutina terminada.» Pasa a «1 rutina terminada» (abajo). Ya no se crean pendientes nuevos; lo de hoy y lo que tocaste se queda | |
 | 15 | Deja AXIOM abierto hasta el día siguiente (o revísalo mañana) | Nació solo el pendiente del día nuevo que entró en los 7 días; no hay repetidos | |
+
+## H03.5 Agenda y capacidad (incluye las pruebas T03 y T17)
+
+Tiempo: 12 minutos. Usa datos ficticios. La Agenda muestra el día con sus bloques (juntas, ratos de trabajo, tiempo ocupado) y te dice cuánto cabe. AXIOM nunca mueve nada solo: avisa y tú decides.
+
+Así se ve: `docs/imagenes/h03-5-agenda.png`. Con dos juntas encimadas: `docs/imagenes/h03-5-juntas-encimadas.png`. Dar horario a un pendiente: `docs/imagenes/h03-5-dar-horario.png`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Crea 3 pendientes para hoy (captura, pásalos a «Lista» con día de hoy) y en cada ficha escribe «120» en «Duración (min)» | Los tres en «Pendientes», planeados hoy | |
+| 2 | Abre «Agenda» (Alt + A) | Arriba: «Agenda · (el día de hoy)» y la semana en siete botones. A la derecha, «Capacidad»: «Jornada útil 480 min», «Ocupado 0 · Reserva 60», «Disponible 420 min», «Planeado 360 min, todavía sin horario.» y «Te quedan 60 min libres.» | |
+| 3 | Pulsa «+ Bloque», deja «Reunión», y pulsa «Guardar bloque» sin título | «Escribe de qué es el bloque.» | |
+| 4 | Título «Junta de Compras», de 10:00 a 11:30, «Guardar bloque» | «Bloque guardado.» La junta aparece dibujada en su hora. «Ocupado 90 · Reserva 60» | |
+| 5 | **T17.** Otro bloque: «Junta con Finanzas», de 11:00 a 12:00 | Las dos juntas quedan lado a lado con la marca «Se encima». «Ocupado 120 · Reserva 60», «Disponible 300 min», en rojo «Te pasas por 60 min. AXIOM no mueve nada: tú decides.» y una sugerencia: «P-… puede moverse: no tiene fecha límite.» | |
+| 6 | Ve a «Pendientes» | Los tres pendientes siguen planeados hoy: nada se movió solo | |
+| 7 | En «Agenda», abajo, en «Planeado sin horario», pulsa «Dar horario» en el primero | El formulario ya trae el pendiente, «Trabajo» y el primer hueco donde cabe (después de las juntas), con «Dura 120 min.» | |
+| 8 | Pulsa «Guardar bloque» | El pendiente aparece como bloque azul con su número. «Planeado 360 min: 120 con horario y 240 sin lugar.» | |
+| 9 | En otro de los pendientes sin horario pulsa «Otro día», deja mañana y pulsa «Pasar» | «P-… pasó a (mañana). Su promesa y su límite no cambiaron.» Ya no dice que te pasas | |
+| 10 | Pulsa «›» (día siguiente) y luego «Hoy» | Mañana muestra ese pendiente sin horario; «Hoy» regresa | |
+| 11 | **T03.** Abre un pendiente con horario de hoy, ponle fecha límite (por ejemplo el viernes a las 13:00) y un recordatorio para el miércoles | La ficha muestra su límite, su recordatorio y «En la agenda: hoy, …» | |
+| 12 | En «Agenda», en ese bloque pulsa «Mover», cambia el día al miércoles y «Guardar cambio» | «Bloque movido. P-… ahora está planeada para miércoles …» | |
+| 13 | Abre la ficha | Solo cambió el día planeado. El límite y el recordatorio están igual. En el historial: «Bloque movido» con el día de antes y el de ahora | |
+| 14 | Mueve ese bloque a un día posterior al límite (por ejemplo el sábado) | Se guarda y avisa en ámbar: «Ojo: ese horario ya pasa del límite de la ficha. El límite no cambió.» | |
+| 15 | Ve a ese día con el botón de la semana; en el bloque pulsa «Quitar» y luego «Sí, quitar» | En sábado dice «Este día no trabajas: no hay jornada.» Después: «Bloque quitado. Lo demás quedó igual.» | |
+| 16 | Toca con el ratón una hora libre de la línea del día | Se abre «Nuevo bloque» con esa hora | |
+| 17 | «Configuración» › «Jornada»: cambia «Comida (minutos)» a 30 y guarda | «Jornada útil: 510 minutos» y, debajo, cuánto te queda para planear. En «Agenda»: «Jornada útil 510 min» | |
+| 18 | «Bitácora» | Aparecen «Bloque en la agenda», «Bloque movido» y «Bloque quitado de la agenda» | |
