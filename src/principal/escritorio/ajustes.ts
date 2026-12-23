@@ -13,6 +13,8 @@ import { atajoActual, cambiarAtajo, iniciarConWindows, inicioConWindowsActivo } 
 export interface Ajustes {
   /** Antes de guardar: prueba lo que puede fallar. Lanza ATAJO_OCUPADO o CARPETA_NO_DISPONIBLE sin cambiar nada. */
   comprobar(clave: string, valor: unknown): void;
+  /** Si al final no se guardo, el atajo vuelve a ser el que estaba. */
+  restablecerAtajo(atajo: string): void;
   /** Despues de guardar y al arrancar. */
   aplicar(c: Configuracion): void;
   inicioConWindows(): boolean | null;
@@ -40,6 +42,7 @@ export function crearAjustes(simulacion: Simulacion | null): Ajustes {
         if (carpeta !== null && !carpetaUtil(carpeta)) throw new ErrorEsperado('CARPETA_NO_DISPONIBLE');
       }
     },
+    restablecerAtajo(atajo) { cambiarAtajo(atajo); },
     aplicar(c) {
       nativeTheme.themeSource = TEMAS[c.programa.tema];
       if (simulacion) simulacion.inicioConWindows = c.programa.iniciarConWindows;

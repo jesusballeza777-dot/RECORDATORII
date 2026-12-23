@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_FICHAS, OPERACIONES, ORIGENES, TIPOS_DE_EVIDENCIA,
+  CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, OPERACIONES, ORIGENES, TIPOS_DE_EVIDENCIA,
 } from './tipos';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
@@ -148,6 +148,12 @@ export const entradaBuscar = z.strictObject({ texto: z.string().max(10_000), exa
 
 export const entradaFicha = z.strictObject({ fichaId: id });
 
+export const entradaBitacora = z.strictObject({
+  antesDe: z.number().int().positive().optional(),
+  grupo: z.enum(GRUPOS_DE_BITACORA).optional(),
+  texto: z.string().max(200).optional(),
+}).optional();
+
 export const esquemasDeConsulta = {
   diagnostico: entradaVacia,
   ficha: entradaFicha,
@@ -161,6 +167,7 @@ export const esquemasDeConsulta = {
   hoy: entradaVacia,
   acercaDe: entradaVacia,
   respaldos: entradaVacia,
+  bitacora: entradaBitacora,
 } as const;
 
 export const esquemasDeOperacion = {

@@ -9,7 +9,10 @@ export const ATAJO_CAPTURA = 'Control+Alt+A';
 export const ZONA_DEL_ESPACIO = 'America/Monterrey';
 
 /** Consulta "diagnostico": versiones, soporte de avisos y lo que respondio Windows. Sin datos del negocio. */
-export function leerDiagnostico(registro: Registro, base: EstadoBase, atajoPedido: string = ATAJO_CAPTURA): Diagnostico {
+export function leerDiagnostico(
+  registro: Registro, base: EstadoBase, atajoPedido: string = ATAJO_CAPTURA,
+  extra: Pick<Diagnostico, 'restauracion' | 'soloLectura'> = { restauracion: null, soloLectura: false },
+): Diagnostico {
   let sqlite: string | null = null;
   let errorSqlite: string | null = null;
   try {
@@ -34,5 +37,6 @@ export function leerDiagnostico(registro: Registro, base: EstadoBase, atajoPedid
     atajo: atajoActual() ?? atajoPedido,
     zona: ZONA_DEL_ESPACIO,
     registro: registro.leer(),
+    ...extra,
   };
 }

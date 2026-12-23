@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Bandeja as DatosBandeja, CentroDeAvisos } from '../compartido/tipos';
+import type { Bandeja as DatosBandeja, CentroDeAvisos, Diagnostico as DatosDeDiagnostico } from '../compartido/tipos';
 import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { CapturaRapida } from './captura/CapturaRapida';
 import { useTema } from './tema';
@@ -11,9 +11,10 @@ import { DetalleDeFicha } from './pantallas/DetalleDeFicha';
 import { Diagnostico } from './pantallas/Diagnostico';
 import { Fichas } from './pantallas/Fichas';
 import { Hoy } from './pantallas/Hoy';
+import { Rescate } from './pantallas/Rescate';
 import { textos } from './textos';
 
-type Seccion = 'hoy' | 'avisos' | 'bandeja' | 'abiertas' | 'cerradas' | 'configuracion' | 'diagnostico';
+type Seccion = 'hoy' | 'avisos' | 'bandeja' | 'abiertas' | 'cerradas' | 'configuracion' | 'diagnostico' | 'rescate';
 export type Vista =
   | { nombre: Seccion }
   | { nombre: 'ficha'; fichaId: string; desde: Vista };
@@ -40,6 +41,11 @@ function Principal() {
   const seccion = vista.nombre === 'ficha' ? vista.desde.nombre : vista.nombre;
   const bandeja = useConsulta<DatosBandeja>('bandeja');
   const avisos = useConsulta<CentroDeAvisos>('avisos');
+  // Estado de la base y de la ultima restauracion (14.3, 17.4): se dice arriba de todas las pantallas.
+  const diag = useConsulta<DatosDeDiagnostico>('diagnostico').datos;
+  const [avisoVisto, setAvisoVisto] = useState(false);
+  const sinLectura = diag?.base === 'danada' && !diag.soloLectura;
+  useEffect(() => { if (sinLectura) setVista({ nombre: 'rescate' }); }, [sinLectura]);
   const abrirFicha = (fichaId: string): void =>
     setVista((actual) => ({ nombre: 'ficha', fichaId, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
   const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
@@ -71,7 +77,21 @@ function Principal() {
       </aside>
       <main className="principal">
         <div className="contenido">
-          <Buscador alAbrir={abrirFicha} />
+          {diag?.base === 'danada' && vista.nombre !== 'rescate' && (
+            <div className="franja franja-roja" role="alert" data-prueba="franja-base">
+              <span><strong>{textos.rescate.franja}</strong> {diag.soloLectura ? textos.rescate.franjaLectura : textos.rescate.franjaSinLectura}</span>
+              <button type="button" className="boton" data-prueba="franja-base-boton" onClick={() => setVista({ nombre: 'rescate' })}>{textos.rescate.boton}</button>
+            </div>
+          )}
+          {diag?.base === 'mas_nueva' && <div className="franja franja-roja" role="alert" data-prueba="franja-base"><span>{textos.rescate.masNueva}</span></div>}
+          {diag?.restauracion && !avisoVisto && (
+            <div className={`franja ${diag.restauracion === 'aplicada' ? 'franja-verde' : 'franja-roja'}`} role="status" data-prueba="franja-restauracion">
+              <span>{diag.restauracion === 'aplicada' ? textos.rescate.restaurado : textos.rescate.noRestaurado}</span>
+              <button type="button" className="boton" data-prueba="franja-restauracion-cerrar" onClick={() => setAvisoVisto(true)}>{textos.rescate.entendido}</button>
+            </div>
+          )}
+          {vista.nombre !== 'rescate' && <Buscador alAbrir={abrirFicha} />}
+          {vista.nombre === 'rescate' && <Rescate soloLectura={diag?.soloLectura ?? false} />}
           {vista.nombre === 'hoy' && <Hoy alAbrir={abrirFicha} alIr={(nombre) => setVista({ nombre })} />}
           {vista.nombre === 'avisos' && <Avisos alAbrir={abrirFicha} />}
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}

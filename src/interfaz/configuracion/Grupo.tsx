@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ClaveDeConfiguracion, Configuracion } from '../../dominio/configuracion';
-import { ordenar, useOperacionId } from '../api';
+import { ordenar, seGuardoOSeGasto, useOperacionId } from '../api';
 import { Fallas } from '../componentes/Fallas';
 import { textosDeFalla } from '../formato';
 import { textos } from '../textos';
@@ -23,7 +23,7 @@ export function useGrupo<K extends ClaveDeConfiguracion>(clave: K, guardado: Con
     const falta = validar?.() ?? null;
     if (falta) { setFallas([falta]); setListo(false); return; }
     const r = await ordenar('guardarConfiguracion', operacionId, { clave, valor });
-    renovar();
+    if (seGuardoOSeGasto(r)) renovar();
     if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); setListo(false); return; }
     setFallas([]); setListo(true);
   }

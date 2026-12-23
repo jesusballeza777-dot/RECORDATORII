@@ -1,3 +1,4 @@
+import { primerDiaDelAnio } from '../../dominio/fechas';
 import { useState } from 'react';
 import type { AcercaDe, ResultadoElegirCarpeta } from '../../compartido/tipos';
 import { atajoLegible, minutosUtiles, type ConfigPrograma, type Configuracion as Datos } from '../../dominio/configuracion';
@@ -167,7 +168,7 @@ function Jornada({ c, hoy }: { c: Datos; hoy: string }) {
             ))}
           </ul>
           <div className="botones">
-            <input type="date" className="entrada entrada-fecha" value={nuevo} min={hoy.slice(0, 4) + '-01-01'} max="2100-12-31" aria-label={j.inhabiles}
+            <input type="date" className="entrada entrada-fecha" value={nuevo} min={primerDiaDelAnio(hoy)} max="2100-12-31" aria-label={j.inhabiles}
               data-prueba="cfg-inhabil-dia" onChange={(e) => setNuevo(e.target.value)} />
             <button type="button" className="boton" disabled={!nuevo || g.valor.inhabiles.includes(nuevo)} data-prueba="cfg-inhabil-agregar"
               onClick={() => { g.cambiar({ inhabiles: [...g.valor.inhabiles, nuevo].sort() }); setNuevo(''); }}>{j.agregar}</button>

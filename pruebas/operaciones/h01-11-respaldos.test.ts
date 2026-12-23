@@ -9,7 +9,9 @@ import { sumarDias } from '../../src/dominio/fechas';
 import { abrirBase } from '../../src/principal/datos/conexion';
 import { ErrorOperacion } from '../../src/principal/datos/ejecutar';
 import { crearDatos } from '../../src/principal/datos/nucleo';
-import { cambiarDeBase, crearRespaldos, type AlmacenDeFrase, type Respaldos } from '../../src/principal/respaldos/servicio';
+import {
+  aplicarRestauracionPendiente, crearRespaldos, dejarRestauracionPendiente, prepararRescate, type AlmacenDeFrase, type Respaldos,
+} from '../../src/principal/respaldos/servicio';
 import { crearBaseDePrueba, DIR_SQL, uuid, type BaseDePrueba } from './ayuda';
 
 const FRASE = 'caballo-verde-7-lunas';
@@ -125,7 +127,11 @@ describe('H01.11 respaldar', () => {
 
   it('conserva 14 diarios y 8 semanales en la carpeta y no toca archivos ajenos', async () => {
     const dias = Array.from({ length: 30 }, (_, i) => sumarDias('2026-12-05', i));       // 5 de dic al 3 de ene
-    for (const d of dias) writeFileSync(join(carpeta, `axiom-${d}-0900.axbk`), 'viejo');
+    const anotar = b.db.prepare("INSERT INTO respaldo (id, ruta, huella, bytes, resultado, creado_en) VALUES (?,?,?,5,'verificado',?)");
+    for (const d of dias) {                                                              // respaldos que esta base hizo esos dias
+      writeFileSync(join(carpeta, `axiom-${d}-0900.axbk`), 'viejo');
+      anotar.run(uuid(), join(carpeta, `axiom-${d}-0900.axbk`), 'x', `${d}T15:00:00Z`);
+    }
     writeFileSync(join(carpeta, 'mis-notas.txt'), 'no es de AXIOM');
     const r = await respaldos.respaldar();                                               // el del 4 de enero
     const quedan = readdirSync(carpeta).sort();
@@ -136,6 +142,22 @@ describe('H01.11 respaldar', () => {
     expect(propios.slice(-14)[0]).toBe('axiom-2026-12-22-0900.axbk');
     expect(propios.slice(0, -14)).toEqual(['axiom-2026-12-06-0900.axbk', 'axiom-2026-12-13-0900.axbk', 'axiom-2026-12-20-0900.axbk', 'axiom-2026-12-21-0900.axbk']);
     expect(r.borrados).toBe(31 - 18);
+  }, 30_000);
+});
+
+describe('H01.11 un respaldo que esta base no hizo nunca se borra', () => {
+  it('programa recien instalado en la misma carpeta: el respaldo bueno de hoy y los viejos siguen ahi', async () => {
+    // En la carpeta hay respaldos de otra instalacion (la PC anterior): uno de hoy y muchos viejos.
+    writeFileSync(join(carpeta, 'axiom-2027-01-04-0730.axbk'), 'el bueno de esta mañana');
+    for (let i = 1; i <= 40; i += 1) writeFileSync(join(carpeta, `axiom-${sumarDias('2026-11-01', i)}-0900.axbk`), 'viejo');
+    // La base nueva esta vacia: el respaldo automatico no hace nada.
+    expect(await respaldos.siToca()).toBeNull();
+    // Aunque Francisco capture algo y respalde a mano, lo ajeno no se toca.
+    ord('capturar', { texto: 'Primera ficha de la instalacion nueva', origen: 'manual' });
+    const r = await respaldos.respaldar();
+    expect(r.borrados).toBe(0);
+    expect(readFileSync(join(carpeta, 'axiom-2027-01-04-0730.axbk'), 'utf8')).toBe('el bueno de esta mañana');
+    expect(readdirSync(carpeta).filter((n) => n.endsWith('.axbk'))).toHaveLength(42);
   }, 30_000);
 });
 
@@ -164,6 +186,7 @@ describe('H01.11 respaldo automatico y aviso de 48 horas', () => {
   }, 30_000);
 
   it('sin carpeta o sin frase no intenta nada; si falla, lo anota y espera una hora para reintentar', async () => {
+    ord('capturar', { texto: 'Una ficha', origen: 'manual' });
     guardada = null;
     expect(await respaldos.siToca()).toBeNull();
     expect(respaldos.estado().ultimaFalla).toBeNull();
@@ -229,13 +252,15 @@ describe('H01.11 restaurar', () => {
     ord('capturar', { texto: 'Despues del respaldo', origen: 'manual' });
 
     const x = respaldos.prepararRestauracion(join(carpeta, r.archivo), FRASE);
-    expect(existsSync(x.nueva) && existsSync(x.copiaDeLaActual)).toBe(true);
-    const copia = new Database(x.copiaDeLaActual, { readonly: true });
+    expect(existsSync(x.nueva) && existsSync(x.copiaDeLaActual!)).toBe(true);
+    const copia = new Database(x.copiaDeLaActual!, { readonly: true });
     try { expect(copia.prepare('SELECT texto_original FROM ficha ORDER BY numero').pluck().all()).toEqual(['Antes del respaldo', 'Despues del respaldo']); }
     finally { copia.close(); }
 
-    b.db.close();                                                           // el programa cierra su base...
-    cambiarDeBase(b.ruta, x);                                               // ...cambia de base...
+    dejarRestauracionPendiente(b.carpeta, x);                               // queda anotado...
+    b.db.close();                                                           // ...el programa se cierra...
+    expect(aplicarRestauracionPendiente(b.carpeta, b.ruta)).toBe('aplicada'); // ...y al volver a abrir cambia de base
+    expect(aplicarRestauracionPendiente(b.carpeta, b.ruta)).toBeNull();     // una sola vez
     const { db } = abrirBase({ ruta: b.ruta, dirSql: DIR_SQL, dirCopias: join(b.carpeta, 'copias'), marca: 'tras-restaurar' });   // ...y reinicia
     try {
       const datos = crearDatos(db, b.reloj.leer);
@@ -255,6 +280,48 @@ describe('H01.11 restaurar', () => {
     const antes = readdirSync(b.carpeta).sort();
     expect(await codigoAsinc(() => viejo.prepararRestauracion(join(carpeta, r.archivo), FRASE))).toBe('BASE_MAS_NUEVA');
     expect(readdirSync(b.carpeta).sort()).toEqual(antes);
+  }, 30_000);
+});
+
+describe('H01.11 restaurar cuando algo sale mal', () => {
+  it('si el cambio de base no se puede hacer, la base sigue como estaba y queda dicho', async () => {
+    ord('capturar', { texto: 'Antes del respaldo', origen: 'manual' });
+    const r = await respaldos.respaldar();
+    ord('capturar', { texto: 'Despues del respaldo', origen: 'manual' });
+    const x = respaldos.prepararRestauracion(join(carpeta, r.archivo), FRASE);
+    dejarRestauracionPendiente(b.carpeta, x);
+    rmSync(x.nueva);                                                        // algo se llevo el archivo restaurado
+    expect(aplicarRestauracionPendiente(b.carpeta, b.ruta)).toBe('fallida');
+    expect(aplicarRestauracionPendiente(b.carpeta, b.ruta)).toBeNull();     // no se reintenta sola
+    expect(b.db.prepare('SELECT texto_original FROM ficha ORDER BY numero').pluck().all()).toEqual(['Antes del respaldo', 'Despues del respaldo']);
+  }, 30_000);
+
+  it('un marcador con nombres raros no mueve ningun archivo', () => {
+    ord('capturar', { texto: 'Mi ficha', origen: 'manual' });
+    writeFileSync(join(b.carpeta, 'restauracion-pendiente.json'), JSON.stringify({ nueva: '../otra/axiom.db', apartar: null }));
+    expect(aplicarRestauracionPendiente(b.carpeta, b.ruta)).toBe('fallida');
+    expect(b.db.prepare('SELECT COUNT(*) FROM ficha').pluck().get()).toBe(1);
+  });
+
+  it('base dañada: el respaldo ocupa su lugar y el archivo dañado se aparta, no se borra', async () => {
+    ord('capturar', { texto: 'Lo que estaba en el respaldo', origen: 'manual' });
+    const r = await respaldos.respaldar();
+    b.db.close();
+    writeFileSync(b.ruta, 'esto ya no es una base de datos');               // la base se daño
+    rmSync(`${b.ruta}-wal`, { force: true }); rmSync(`${b.ruta}-shm`, { force: true });
+
+    const datosDe = { carpetaDeDatos: b.carpeta, marca: '2027-01-04-100000', versionConocida: 1 };
+    expect(await codigoAsinc(() => prepararRescate({ ...datosDe, archivo: join(carpeta, r.archivo), frase: 'otra-frase-distinta' })))
+      .toBe('FRASE_INCORRECTA_O_ARCHIVO_DANADO');
+    expect(readFileSync(b.ruta, 'utf8')).toBe('esto ya no es una base de datos');   // sin la frase no se toca nada
+    const x = prepararRescate({ ...datosDe, archivo: join(carpeta, r.archivo), frase: FRASE });
+    expect(x.copiaDeLaActual).toBeNull();
+    dejarRestauracionPendiente(b.carpeta, x);
+    expect(aplicarRestauracionPendiente(b.carpeta, b.ruta)).toBe('aplicada');
+    expect(readFileSync(x.apartar!, 'utf8')).toBe('esto ya no es una base de datos');
+    const { db } = abrirBase({ ruta: b.ruta, dirSql: DIR_SQL, dirCopias: join(b.carpeta, 'copias'), marca: 'tras-rescate' });
+    try { expect(db.prepare('SELECT texto_original FROM ficha').pluck().all()).toEqual(['Lo que estaba en el respaldo']); }
+    finally { db.close(); }
   }, 30_000);
 });
 

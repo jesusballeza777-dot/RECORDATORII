@@ -1,6 +1,7 @@
 // Codigo de referencia del apartado 21.12. Cambios respecto al PDF: la salida opcional "activacion",
 // que entrega el texto crudo de Windows para poder anotarlo (10.5), y el titulo opcional del aviso
 // resumen, para el repaso de la mañana ("AXIOM: buenos días", 10.3).
+import { textos } from '../../interfaz/textos';
 import { Notification } from 'electron';
 
 export interface AvisoPC {
@@ -15,6 +16,7 @@ export interface Salidas {
   /** Extension de AXIOM: lo que Windows entrego al activar un aviso, sin interpretar. */
   activacion?(d: { tipo: string; indice: number | null; argumentos: string }): void;
 }
+const t = textos.escritorio;
 const vivos = new Map<string, Notification>();                       // evita que el recolector los pierda
 
 export function mostrarEnPC(a: AvisoPC, s: Salidas): void {
@@ -22,9 +24,9 @@ export function mostrarEnPC(a: AvisoPC, s: Salidas): void {
   const clave = a.fichaId ? `ficha-${a.fichaId}` : 'resumen';
   const n = new Notification({
     id: clave, groupId: 'axiom',                                     // id repetido: reemplaza al anterior
-    title: a.fichaId ? `${a.numero}${a.atrasado ? ' · atrasado' : ''}` : (a.titulo ?? 'AXIOM: varios pendientes'),
+    title: a.fichaId ? (a.atrasado ? t.avisoAtrasado(a.numero) : a.numero) : (a.titulo ?? t.avisoVarios),
     body: a.motivos.join('\n'),                                      // sin montos ni condiciones
-    actions: a.fichaId ? [{ type: 'button', text: 'Abrir' }, { type: 'button', text: 'Posponer 15 min' }] : [],
+    actions: a.fichaId ? [{ type: 'button', text: t.avisoAbrir }, { type: 'button', text: t.avisoPosponer }] : [],
   });
   n.on('click', () => s.abrir(clave));
   n.on('action', (e) => (e.actionIndex === 0 ? s.abrir(clave) : s.posponer(clave, 15)));

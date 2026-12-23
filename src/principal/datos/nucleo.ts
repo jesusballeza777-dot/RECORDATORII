@@ -4,6 +4,7 @@ import type { Consulta, OperacionDeDatos } from '../../compartido/tipos';
 import { instanteDe } from '../../dominio/fechas';
 import { catalogo } from '../operaciones';
 import { iniciarEspacio } from '../operaciones/iniciarEspacio';
+import { consultarBitacora } from './bitacora';
 import { leerConfiguracion } from './configuracion';
 import {
   buscarFichas, consultarAvisos, consultarBandeja, consultarFicha, consultarFichas, consultarHoy, momento, type Lector,
@@ -57,15 +58,32 @@ export function crearDatos(db: Database.Database, reloj: () => Date, espacio?: s
           (tx) => aplicar(tx, e.data, { zona }));
       } catch (error) { return traducir(error); }
     },
-    consultas: {
-      ficha: (e) => consultarFicha(lector, esquemasDeConsulta.ficha.parse(e).fichaId, ahora()),
-      fichas: (e) => consultarFichas(lector, e.grupo, ahora()),
-      buscar: (e) => buscarFichas(lector, e.texto, e.exacto),
-      bandeja: () => consultarBandeja(lector, ahora()),
-      avisos: () => consultarAvisos(lector, ahora()),
-      configuracion: () => leerConfiguracion(db, espacioId),
-      momento: () => momento(lector, ahora()),
-      hoy: () => consultarHoy(lector, ahora()),
-    },
+    consultas: consultasDe(lector, ahora),
   };
+}
+
+function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
+  return {
+    ficha: (e) => consultarFicha(lector, esquemasDeConsulta.ficha.parse(e).fichaId, ahora()),
+    fichas: (e) => consultarFichas(lector, e.grupo, ahora()),
+    buscar: (e) => buscarFichas(lector, e.texto, e.exacto),
+    bandeja: () => consultarBandeja(lector, ahora()),
+    avisos: () => consultarAvisos(lector, ahora()),
+    configuracion: () => leerConfiguracion(lector.db, lector.espacioId),
+    momento: () => momento(lector, ahora()),
+    hoy: () => consultarHoy(lector, ahora()),
+    bitacora: (e) => consultarBitacora(lector, e ?? {}, ahora()),
+  };
+}
+
+/**
+ * Base dañada (14.3, 17.4): se abre solo para leer. Las pantallas muestran lo que se pueda leer,
+ * ninguna orden guarda nada (BASE_DANADA) y el programa ofrece restaurar un respaldo.
+ */
+export function crearDatosDeSoloLectura(db: Database.Database, reloj: () => Date): Datos {
+  const ahora = (): string => instanteDe(reloj());
+  const e = db.prepare('SELECT id, zona FROM espacio ORDER BY rowid LIMIT 1').get() as { id: string; zona: string } | undefined;
+  if (!e) throw new ErrorOperacion('BASE_DANADA');
+  const lector: Lector = { db, espacioId: e.id, zona: e.zona };
+  return { ...lector, ahora, ordenar() { throw new ErrorOperacion('BASE_DANADA'); }, consultas: consultasDe(lector, ahora) };
 }

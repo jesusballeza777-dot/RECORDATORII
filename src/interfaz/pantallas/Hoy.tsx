@@ -3,7 +3,7 @@ import type { Diagnostico, FichaResumen, Hoy as Datos } from '../../compartido/t
 import { useConsulta } from '../api';
 import { cuando, dia, diaCompleto, duracion } from '../formato';
 import { atajoLegible } from '../../dominio/configuracion';
-import { horaLocal } from '../../dominio/fechas';
+import { esInstante, horaLocal } from '../../dominio/fechas';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const t = textos.hoy;
@@ -98,7 +98,7 @@ export function Hoy({ alAbrir, alIr }: { alAbrir: (fichaId: string) => void; alI
               <span className="motivos">
                 {x.motivos.map((m) => (
                   <span key={m.motivo + m.desde}>
-                    {textos.avisosPC.motivos[m.motivo]} ({/T/.test(m.desde) ? cuando(m.desde, datos) : dia(m.desde, datos)})
+                    {textos.avisosPC.motivos[m.motivo]} ({esInstante(m.desde) ? cuando(m.desde, datos) : dia(m.desde, datos)})
                   </span>
                 ))}
                 {x.limite && !x.limite.vencido && <span>{t.limiteEn(duracion(datos.ahora, x.limite.venceEn))}</span>}

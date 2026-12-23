@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DetalleFicha } from '../../compartido/tipos';
-import { ordenar, useOperacionId } from '../api';
+import { ordenar, seGuardoOSeGasto, useOperacionId } from '../api';
 import { Fallas } from '../componentes/Fallas';
 import { cuando, textosDeFalla } from '../formato';
 import { textos } from '../textos';
@@ -20,7 +20,7 @@ export function Evidencias({ d, pedirFoco }: { d: DetalleFicha; pedirFoco: numbe
   async function agregar(): Promise<void> {
     if (contenido.trim() === '') { setFallas([t.vacia]); return; }
     const r = await ordenar('agregarEvidencia', operacionId, { fichaId: d.ficha.id, tipo, contenido });
-    renovar();
+    if (seGuardoOSeGasto(r)) renovar();
     if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
     setContenido(''); setFallas([]);
   }

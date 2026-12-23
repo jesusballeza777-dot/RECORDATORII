@@ -1,4 +1,4 @@
-import { DateTime } from 'luxon';
+import { aMilisegundos, localAUTC } from '../../dominio/fechas';
 import type { AvisoPC, Salidas } from './notificador';
 
 /**
@@ -17,8 +17,8 @@ export interface BancoDePruebas {
 
 export function crearBancoDePruebas(zona: string): BancoDePruebas {
   // ms sumados al reloj real. AXIOM_RELOJ ("2027-01-04T08:00") fija la hora desde el primer instante del arranque.
-  const inicio = process.env.AXIOM_RELOJ ? DateTime.fromISO(process.env.AXIOM_RELOJ, { zone: zona }) : null;
-  let desfase = inicio?.isValid ? inicio.toMillis() - Date.now() : 0;
+  const desfaseDe = (local: string): number => aMilisegundos(localAUTC(local, zona)) - Date.now();
+  let desfase = process.env.AXIOM_RELOJ ? desfaseDe(process.env.AXIOM_RELOJ) : 0;
   let salidas: Salidas | null = null;
   let despertar: () => void = () => undefined;
   const simulacion = { inicioConWindows: null as boolean | null, carpetaElegida: null as string | null, archivoElegido: null as string | null };
@@ -33,7 +33,7 @@ export function crearBancoDePruebas(zona: string): BancoDePruebas {
   const banco = {
     estado,
     /** Pone el reloj en una hora local ("2027-01-04T08:00") y revisa, como al reanudar la PC. */
-    poner: (local: string) => enCalma(() => { desfase = DateTime.fromISO(local, { zone: zona }).toMillis() - Date.now(); despertar(); }),
+    poner: (local: string) => enCalma(() => { desfase = desfaseDe(local); despertar(); }),
     avanzar: (minutos: number) => enCalma(() => { desfase += minutos * 60_000; despertar(); }),
     revisar: () => enCalma(() => despertar()),
     /** Lo que haria Francisco sobre el aviso de Windows. */

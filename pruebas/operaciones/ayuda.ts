@@ -47,7 +47,8 @@ export const uuid = (): string => randomUUID();
 export function codigoDe(fn: () => unknown): string {
   try { fn(); return ''; } catch (e) {
     if (e instanceof ErrorOperacion) return e.codigo;
-    return e instanceof Error ? e.message : String(e);
+    // Un error sin codigo llegaria a la pantalla como ERROR_INTERNO: aqui no se disfraza de codigo.
+    return `SIN_CODIGO:${e instanceof Error ? e.message : String(e)}`;
   }
 }
 

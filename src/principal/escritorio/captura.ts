@@ -1,3 +1,4 @@
+import { textos } from '../../interfaz/textos';
 import { app, BrowserWindow, screen } from 'electron';
 import { join } from 'node:path';
 
@@ -12,7 +13,7 @@ export function crearCaptura(alMostrar: () => void) {
 
   function crear(): BrowserWindow {
     const v = new BrowserWindow({
-      width: 580, height: 470, show: false, title: 'AXIOM · Capturar',
+      width: 580, height: 470, show: false, title: textos.escritorio.ventanaCaptura,
       alwaysOnTop: true, resizable: false, minimizable: false, maximizable: false,
       fullscreenable: false, skipTaskbar: true,
       webPreferences: {

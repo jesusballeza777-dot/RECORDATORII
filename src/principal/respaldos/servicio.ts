@@ -30,7 +30,11 @@ export interface OpcionesDeRespaldos {
   versionConocida: number;                 // ultima migracion que este programa entiende
 }
 
-export interface Restauracion { nueva: string; copiaDeLaActual: string }
+/** nueva: la base ya abierta y revisada. apartar: a donde se mueve la base actual cuando esta dañada y no se pudo copiar. */
+export interface Restauracion { nueva: string; copiaDeLaActual: string | null; apartar: string | null }
+
+const MARCADOR = 'restauracion-pendiente.json';
+const CARPETA_DE_COPIAS = 'copias-antes-de-restaurar';
 
 const esCodigo = (e: unknown): string | null => (e instanceof Error && /^[A-Z_]+$/.test(e.message) ? e.message : null);
 /** Los errores del apartado 21.10 traen el codigo como mensaje: aqui se vuelven errores esperados. */
@@ -84,8 +88,11 @@ export function crearRespaldos(o: OpcionesDeRespaldos) {
     const huella = createHash('sha256').update(readFileSync(destino)).digest('hex');
     o.db.prepare("INSERT INTO respaldo (id, ruta, huella, bytes, resultado, creado_en) VALUES (?,?,?,?,'verificado',?)")
       .run(randomUUID(), destino, huella, bytes, m.ahora);
-    // Conservar 14 diarios y 8 semanales. Solo se borran respaldos de AXIOM de esa carpeta.
-    const borrados = respaldosQueSobran(readdirSync(carpeta));
+    // Conservar 14 diarios y 8 semanales. Solo se borran respaldos que ESTA base hizo y anoto: uno que viene de
+    // otra instalacion o de antes de restaurar puede ser el unico bueno, y no se toca.
+    const propios = new Set((o.db.prepare("SELECT ruta FROM respaldo WHERE resultado = 'verificado'").pluck().all() as string[])
+      .filter((r) => r.slice(0, -basename(r).length - 1) === carpeta).map((r) => basename(r)));
+    const borrados = respaldosQueSobran(readdirSync(carpeta).filter((n) => propios.has(n)));
     for (const n of borrados) rmSync(join(carpeta, n), { force: true });
     ultimaFalla = null;
     return { archivo: basename(destino), carpeta, creadoEn: m.ahora, borrados: borrados.length };
@@ -125,13 +132,19 @@ export function crearRespaldos(o: OpcionesDeRespaldos) {
      * uno de hoy o si el ultimo intento fallo hace menos de una hora. Nunca lanza: anota la falla.
      */
     async siToca(): Promise<ResultadoRespaldar | null> {
-      if (enCurso || !o.carpeta() || o.frase.leer() === null) return null;
-      const m = o.momento();
-      const u = ultimo();
-      if (u && hoyLocal(u.creado_en, m.zona) === m.hoy) return null;
-      if (ultimaFalla && horasEntre(ultimaFalla.en, m.ahora) < 1) return null;
-      try { return await this.respaldar(); } catch (e) {
-        ultimaFalla = { codigo: e instanceof ErrorOperacion ? e.codigo : 'ERROR_INTERNO', en: m.ahora };
+      let ahora = '';
+      try {
+        if (enCurso || !o.carpeta() || o.frase.leer() === null) return null;
+        const m = o.momento();
+        ahora = m.ahora;
+        // Una base sin fichas no tiene nada que cuidar: asi un programa recien instalado no respalda "nada".
+        if (o.db.prepare('SELECT 1 FROM ficha LIMIT 1').get() === undefined) return null;
+        const u = ultimo();
+        if (u && hoyLocal(u.creado_en, m.zona) === m.hoy) return null;
+        if (ultimaFalla && horasEntre(ultimaFalla.en, m.ahora) < 1) return null;
+        return await this.respaldar();
+      } catch (e) {
+        if (ahora) ultimaFalla = { codigo: e instanceof ErrorOperacion ? e.codigo : 'ERROR_INTERNO', en: ahora };
         return null;
       }
     },
@@ -139,26 +152,19 @@ export function crearRespaldos(o: OpcionesDeRespaldos) {
     /**
      * Restaurar, primera mitad (17.3): abre el respaldo con la frase en un archivo NUEVO, lo revisa y
      * saca una copia verificada de la base actual. Si algo falla, la base actual no se toca (T45).
-     * El cambio de base lo hace cambiarDeBase() cuando el programa ya cerro la suya.
+     * El cambio de base se hace al volver a abrir el programa, antes de abrir la base (aplicarRestauracionPendiente).
      */
     prepararRestauracion(archivo: string, frase: string): Restauracion {
       const m = o.momento();
       const marca = `${marcaDeArchivo(m.ahora, m.zona)}-${randomUUID().slice(0, 8)}`;
-      const nueva = join(o.carpetaDeDatos, `axiom-restaurada-${marca}.db`);
-      if (!existsSync(archivo)) throw new ErrorOperacion('RESPALDO_INVALIDO');
-      try { conCodigo(() => restaurarEn(archivo, frase, nueva)); } catch (e) { limpiar(nueva); throw e; }
+      const nueva = abrirRespaldoEn(archivo, frase, o.carpetaDeDatos, marca, o.versionConocida);
       try {
-        const x = new Database(nueva, { readonly: true });
-        let version: number;
-        try { version = x.pragma('user_version', { simple: true }) as number; } finally { x.close(); }
-        if (version > o.versionConocida) throw new ErrorOperacion('BASE_MAS_NUEVA');
-        if (version < 1) throw new ErrorOperacion('RESPALDO_INVALIDO');
-        const carpetaCopias = join(o.carpetaDeDatos, 'copias-antes-de-restaurar');
+        const carpetaCopias = join(o.carpetaDeDatos, CARPETA_DE_COPIAS);
         mkdirSync(carpetaCopias, { recursive: true });
         const copiaDeLaActual = join(carpetaCopias, `axiom-antes-de-restaurar-${marca}.db`);
         conCodigo(() => { o.db.prepare('VACUUM INTO ?').run(copiaDeLaActual); revisarBase(copiaDeLaActual); });
-        colas(nueva); colas(copiaDeLaActual);
-        return { nueva, copiaDeLaActual };
+        colas(copiaDeLaActual);
+        return { nueva, copiaDeLaActual, apartar: null };
       } catch (e) {
         limpiar(nueva);
         throw e;
@@ -190,11 +196,64 @@ export function crearRespaldos(o: OpcionesDeRespaldos) {
 }
 export type Respaldos = ReturnType<typeof crearRespaldos>;
 
+/** Abre el respaldo con la frase en un archivo NUEVO dentro de la carpeta de datos y revisa que este programa lo entienda. */
+function abrirRespaldoEn(archivo: string, frase: string, carpetaDeDatos: string, marca: string, versionConocida: number): string {
+  const nueva = join(carpetaDeDatos, `axiom-restaurada-${marca}.db`);
+  if (!existsSync(archivo)) throw new ErrorOperacion('RESPALDO_INVALIDO');
+  try {
+    conCodigo(() => restaurarEn(archivo, frase, nueva));
+    const x = new Database(nueva, { readonly: true });
+    let version: number;
+    try { version = x.pragma('user_version', { simple: true }) as number; } finally { x.close(); }
+    if (version > versionConocida) throw new ErrorOperacion('BASE_MAS_NUEVA');
+    if (version < 1) throw new ErrorOperacion('RESPALDO_INVALIDO');
+    colas(nueva);
+    return nueva;
+  } catch (e) { limpiar(nueva); throw e; }
+}
+
 /**
- * Restaurar, segunda mitad: con la base YA CERRADA, pone la restaurada en su lugar.
- * La anterior ya tiene copia verificada (prepararRestauracion). Despues el programa se reinicia.
+ * Restaurar cuando la base actual esta dañada (14.3, 17.4): no se puede sacar copia verificada de ella,
+ * asi que el archivo dañado se APARTA entero (no se borra) y el respaldo ocupa su lugar.
  */
-export function cambiarDeBase(rutaDeLaBase: string, r: Restauracion): void {
-  colas(rutaDeLaBase); colas(r.nueva);
-  renameSync(r.nueva, rutaDeLaBase);
+export function prepararRescate(p: { archivo: string; frase: string; carpetaDeDatos: string; marca: string; versionConocida: number }): Restauracion {
+  const marca = `${p.marca}-${randomUUID().slice(0, 8)}`;
+  const nueva = abrirRespaldoEn(p.archivo, p.frase, p.carpetaDeDatos, marca, p.versionConocida);
+  return { nueva, copiaDeLaActual: null, apartar: join(p.carpetaDeDatos, CARPETA_DE_COPIAS, `axiom-danada-${marca}.db`) };
+}
+
+/** Deja anotado que al volver a abrir hay que cambiar de base. Solo guarda nombres de archivo de la carpeta de datos. */
+export function dejarRestauracionPendiente(carpetaDeDatos: string, r: Restauracion): void {
+  writeFileSync(join(carpetaDeDatos, MARCADOR),
+    JSON.stringify({ nueva: basename(r.nueva), apartar: r.apartar ? basename(r.apartar) : null }), 'utf8');
+}
+
+/**
+ * Restaurar, segunda mitad: se llama al arrancar, ANTES de abrir la base (nadie la tiene tomada).
+ * Devuelve 'aplicada', 'fallida' (la base sigue como estaba; se dice en pantalla) o null si no habia nada pendiente.
+ */
+export function aplicarRestauracionPendiente(carpetaDeDatos: string, rutaDeLaBase: string): 'aplicada' | 'fallida' | null {
+  const marcador = join(carpetaDeDatos, MARCADOR);
+  if (!existsSync(marcador)) return null;
+  try {
+    const m = JSON.parse(readFileSync(marcador, 'utf8')) as { nueva?: unknown; apartar?: unknown };
+    const valido = (n: unknown, patron: RegExp): n is string => typeof n === 'string' && patron.test(n);
+    if (!valido(m.nueva, /^axiom-restaurada-[\w-]+\.db$/)) throw new Error('MARCADOR_INVALIDO');
+    const nueva = join(carpetaDeDatos, m.nueva);
+    revisarBase(nueva);                                             // sigue entera desde que se preparo
+    colas(nueva);
+    if (m.apartar !== null && m.apartar !== undefined) {
+      if (!valido(m.apartar, /^axiom-danada-[\w-]+\.db$/)) throw new Error('MARCADOR_INVALIDO');
+      mkdirSync(join(carpetaDeDatos, CARPETA_DE_COPIAS), { recursive: true });
+      if (existsSync(rutaDeLaBase)) renameSync(rutaDeLaBase, join(carpetaDeDatos, CARPETA_DE_COPIAS, m.apartar));
+    }
+    colas(rutaDeLaBase);
+    renameSync(nueva, rutaDeLaBase);
+    rmSync(marcador, { force: true });
+    return 'aplicada';
+  } catch (e) {
+    console.error('RESTAURAR_FALLO', e instanceof Error ? e.name : 'Error');
+    rmSync(marcador, { force: true });                              // no se reintenta sola: se avisa y Francisco decide
+    return 'fallida';
+  }
 }

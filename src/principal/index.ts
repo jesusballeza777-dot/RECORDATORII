@@ -1,13 +1,13 @@
 import { app, BrowserWindow, ipcMain, Menu, session } from 'electron';
-import { DateTime } from 'luxon';
 import { join } from 'node:path';
 import type { Entrada } from '../compartido/esquemas';
 import type { Cambio, EstadoBase, OrdenDeEscritorio } from '../compartido/tipos';
-import { abrirBase } from './datos/conexion';
+import { abrirBase, abrirSoloLectura, leerMigraciones } from './datos/conexion';
 import { ErrorOperacion } from './datos/ejecutar';
-import { crearDatos, type Datos } from './datos/nucleo';
+import { crearDatos, crearDatosDeSoloLectura, type Datos } from './datos/nucleo';
 import type { CentroDeAvisos, EstadoDeRespaldos, Momento } from '../compartido/tipos';
 import { CONFIGURACION_INICIAL, type Configuracion } from '../dominio/configuracion';
+import { marcaConSegundos } from '../dominio/fechas';
 import { numeroDeFicha, textos } from '../interfaz/textos';
 import { crearBorrador } from './escritorio/borrador';
 import { crearCaptura } from './escritorio/captura';
@@ -20,7 +20,9 @@ import { arrancar, despertar, mostrarVentana, rotularIcono, ventanaPrincipal, ty
 import { crearPruebaDeAviso, FICHA_DE_PRUEBA } from './escritorio/pruebaAviso';
 import { crearRegistro } from './escritorio/registro';
 import { crearProgramador, type Programador } from './programador/programador';
-import { cambiarDeBase, crearRespaldos, type Respaldos } from './respaldos/servicio';
+import {
+  aplicarRestauracionPendiente, crearRespaldos, dejarRestauracionPendiente, prepararRescate, type Respaldos,
+} from './respaldos/servicio';
 import { CANAL_CAMBIO, ErrorEsperado, registrarPuente } from './puente';
 
 // Arranque de AXIOM (apartado 12.3). La ventana, el icono junto al reloj, la instancia unica
@@ -58,22 +60,26 @@ const prueba = crearPruebaDeAviso({
 
 /**
  * Abre axiom.db en la carpeta de datos del usuario (nunca en OneDrive ni en red, 13.3).
- * Si la base esta danada o es de un programa mas nuevo, AXIOM abre sin datos y lo explica.
+ * Si la base es de un programa mas nuevo, AXIOM abre sin datos y lo explica.
+ * Si esta dañada, intenta abrirla solo para leer (14.3) y ofrece restaurar un respaldo.
  */
+const DIR_SQL = join(__dirname, '../../sql');
 function abrirDatos(reloj: () => Date): { datos: Datos | null; estado: EstadoBase } {
   const carpeta = app.getPath('userData');
+  const ruta = join(carpeta, 'axiom.db');
   try {
     const { db } = abrirBase({
-      ruta: join(carpeta, 'axiom.db'),
-      dirSql: join(__dirname, '../../sql'),
+      ruta, dirSql: DIR_SQL,
       dirCopias: join(carpeta, 'copias-antes-de-migrar'),
-      marca: DateTime.now().toFormat('yyyy-MM-dd-HHmmss'),
+      marca: marcaConSegundos(new Date()),
     });
     return { datos: crearDatos(db, reloj), estado: 'lista' };
   } catch (e) {
     const codigo = e instanceof ErrorOperacion ? e.codigo : 'BASE_DANADA';
     console.error('BASE_NO_ABRE', codigo, e instanceof Error ? e.name : 'Error');
-    return { datos: null, estado: codigo === 'BASE_MAS_NUEVA' ? 'mas_nueva' : 'danada' };
+    if (codigo === 'BASE_MAS_NUEVA') return { datos: null, estado: 'mas_nueva' };
+    try { return { datos: crearDatosDeSoloLectura(abrirSoloLectura(ruta), reloj), estado: 'danada' }; }
+    catch { return { datos: null, estado: 'danada' }; }
   }
 }
 
@@ -90,21 +96,34 @@ function crearNucleo(): Nucleo {
   const banco: BancoDePruebas | null = !app.isPackaged && process.env.AXIOM_PRUEBAS === '1'
     ? crearBancoDePruebas(process.env.AXIOM_ZONA ?? 'America/Monterrey') : null;
 
+  // Restaurar, segunda mitad: si el programa se cerro para cambiar de base, se cambia ahora, antes de abrirla.
+  const rutaDeLaBase = join(app.getPath('userData'), 'axiom.db');
+  const restauracion = aplicarRestauracionPendiente(app.getPath('userData'), rutaDeLaBase);
+
   const { datos, estado } = abrirDatos(banco?.reloj ?? (() => new Date()));
+  /** Para leer: sirve tambien la base dañada abierta en solo lectura. */
   const conDatos = (): Datos => {
     if (!datos) throw new ErrorEsperado(estado === 'mas_nueva' ? 'BASE_MAS_NUEVA' : 'BASE_DANADA');
     return datos;
   };
+  /** Para guardar: solo una base sana. */
+  const paraGuardar = (): Datos => {
+    if (estado !== 'lista') throw new ErrorEsperado(estado === 'mas_nueva' ? 'BASE_MAS_NUEVA' : 'BASE_DANADA');
+    return conDatos();
+  };
 
   // H01.10: lo que la configuracion cambia fuera de la base (atajo, tema, inicio con Windows).
   const ajustes = crearAjustes(banco?.simulacion ?? null);
-  const configuracion = (): Configuracion =>
-    datos ? datos.consultas.configuracion(undefined) as Configuracion : CONFIGURACION_INICIAL;
+  const configuracion = (): Configuracion => {
+    if (!datos) return CONFIGURACION_INICIAL;
+    // Una base dañada puede fallar al leerse: el programa sigue con los valores de fabrica para poder rescatarla.
+    try { return datos.consultas.configuracion(undefined) as Configuracion; }
+    catch (e) { if (estado === 'lista') throw e; return CONFIGURACION_INICIAL; }
+  };
   ajustes.aplicar(configuracion());
 
   // H01.11: respaldos cifrados, restauracion y exportacion (17.3).
-  const rutaDeLaBase = join(app.getPath('userData'), 'axiom.db');
-  const respaldos: Respaldos | null = datos && crearRespaldos({
+  const respaldos: Respaldos | null = datos && estado === 'lista' ? crearRespaldos({
     db: datos.db,
     momento: () => datos.consultas.momento(undefined) as Momento,
     carpeta: () => configuracion().respaldo.carpeta,
@@ -112,10 +131,16 @@ function crearNucleo(): Nucleo {
       : crearAlmacenDeFrase(join(app.getPath('userData'), 'frase-respaldo.bin')),
     carpetaDeDatos: app.getPath('userData'),
     versionConocida: datos.db.pragma('user_version', { simple: true }) as number,
-  });
-  const conRespaldos = (): Respaldos => { conDatos(); return respaldos!; };
-  /** Tras restaurar: el programa instalado se vuelve a abrir solo; en los recorridos lo reabre la prueba. */
-  const reiniciar = (): void => { if (!banco) app.relaunch(); app.exit(0); };
+  }) : null;
+  const conRespaldos = (): Respaldos => { paraGuardar(); return respaldos!; };
+  /**
+   * Tras restaurar: el programa instalado se vuelve a abrir solo, y con la ventana a la vista aunque
+   * hubiera arrancado oculto con Windows. En los recorridos lo reabre la prueba.
+   */
+  const reiniciar = (): void => {
+    if (!banco) app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--oculto') });
+    app.exit(0);
+  };
 
   /** Ordenes que mueven ventanas o archivos de trabajo. Ninguna pasa por ejecutar(); solo los respaldos anotan su propia tabla. */
   const escritorio: { [K in OrdenDeEscritorio]: (operacionId: string, e: Entrada<K>) => unknown } = {
@@ -140,12 +165,18 @@ function crearNucleo(): Nucleo {
     },
     elegirRespaldo: () => ajustes.elegirRespaldo(ventanaPrincipal(), configuracion().respaldo.carpeta),
     restaurar: (_id, e) => {
-      const d = conDatos();
+      if (estado === 'mas_nueva') throw new ErrorEsperado('BASE_MAS_NUEVA');
       // Si la frase no abre el archivo, esto lanza y la base en uso no se toca (T45).
-      const r = conRespaldos().prepararRestauracion(e.archivo, e.frase);
+      // Con la base dañada no hay copia que sacar: el archivo dañado se aparta entero y no se borra.
+      const r = respaldos
+        ? respaldos.prepararRestauracion(e.archivo, e.frase)
+        : prepararRescate({
+          archivo: e.archivo, frase: e.frase, carpetaDeDatos: app.getPath('userData'),
+          marca: marcaConSegundos(banco?.reloj() ?? new Date()), versionConocida: leerMigraciones(DIR_SQL).at(-1)?.numero ?? 0,
+        });
+      dejarRestauracionPendiente(app.getPath('userData'), r);
       setTimeout(() => {
-        try { d.db.close(); cambiarDeBase(rutaDeLaBase, r); }
-        catch (falla) { console.error('RESTAURAR_FALLO', falla instanceof Error ? falla.name : 'Error'); }
+        try { if (datos?.db.open) datos.db.close(); } catch { /* el cambio se hace al volver a abrir */ }
         reiniciar();
       }, 600);                                                       // deja llegar la respuesta a la pantalla
       return { reinicia: true };
@@ -162,7 +193,7 @@ function crearNucleo(): Nucleo {
     consultar: (nombre, entrada) => {
       // Con el banco de pruebas, "Windows" es simulado y siempre acepta avisos.
       if (nombre === 'diagnostico') {
-        const d = leerDiagnostico(registro, estado, configuracion().programa.atajo);
+        const d = leerDiagnostico(registro, estado, configuracion().programa.atajo, { restauracion, soloLectura: estado === 'danada' && datos !== null });
         return banco ? { ...d, avisosSoportados: true } : d;
       }
       if (nombre === 'acercaDe') {
@@ -187,7 +218,13 @@ function crearNucleo(): Nucleo {
         const e = entrada as { clave: string; valor: unknown };
         ajustes.comprobar(e.clave, e.valor);
       }
-      const resultado = conDatos().ordenar(nombre, operacionId, entrada as never);
+      const atajoAnterior = configuracion().programa.atajo;
+      let resultado: unknown;
+      try { resultado = paraGuardar().ordenar(nombre, operacionId, entrada as never); } catch (falla) {
+        // Si no se guardo, el atajo que ya se habia probado vuelve a ser el de antes.
+        if (nombre === 'guardarConfiguracion') ajustes.restablecerAtajo(atajoAnterior);
+        throw falla;
+      }
       if (nombre === 'guardarConfiguracion') ajustes.aplicar(configuracion());
       // Despues de confirmar la transaccion: las pantallas vuelven a consultar (12.5)
       // y el programador revisa: lo guardado pudo crear, mover o resolver un aviso.
@@ -202,7 +239,7 @@ function crearNucleo(): Nucleo {
   });
 
   // H01.8: programador de avisos reales. Primero guarda el aviso, despues llama a Windows.
-  const programador: Programador | null = datos && crearProgramador({
+  const programador: Programador | null = datos && estado === 'lista' ? crearProgramador({
     datos,
     mostrar: banco?.mostrar ?? mostrarEnPC,
     retirar: banco?.retirar ?? retirarDePC,
@@ -214,7 +251,7 @@ function crearNucleo(): Nucleo {
       rotularIcono(fallidos > 0 ? textos.icono.conFalla : textos.icono.normal);
     },
     textos: { ...textos.avisosPC, numero: numeroDeFicha },
-  });
+  }) : null;
   // Al mover el reloj de prueba, el programador revisa y las pantallas vuelven a preguntar la hora.
   banco?.conectar(() => { despertar(); avisarCambio({ fichas: [], vistas: ['*'] }); });
 
@@ -233,7 +270,8 @@ function crearNucleo(): Nucleo {
     // Un fallo aqui (base ocupada, disco lleno) no debe tirar el programa: se anota y se reintenta al siguiente ciclo.
     revisar: () => {
       // Primer uso del dia: respaldo automatico si hay carpeta y frase (17.3). No espera ni detiene los avisos.
-      void respaldos?.siToca().then((r) => { if (r) avisarCambio({ fichas: [], vistas: ['*'] }); });
+      void respaldos?.siToca().then((r) => { if (r) avisarCambio({ fichas: [], vistas: ['*'] }); })
+        .catch((e: unknown) => console.error('RESPALDO_FALLO', e instanceof Error ? e.name : 'Error'));
       try { programador?.revisar(); } catch (e) { console.error('PROGRAMADOR_FALLO', e instanceof ErrorOperacion ? e.codigo : e instanceof Error ? e.name : 'Error'); }
     },
     siguienteHecho: () => { try { return programador?.siguienteHecho() ?? null; } catch { return null; } },

@@ -1,6 +1,7 @@
+import { esInstante } from '../../dominio/fechas';
 import { useState } from 'react';
 import type { DetalleFicha } from '../../compartido/tipos';
-import { ordenar, useOperacionId } from '../api';
+import { ordenar, seGuardoOSeGasto, useOperacionId } from '../api';
 import { Fallas } from '../componentes/Fallas';
 import { cuando, cuandoCompleto, dia, diaCompleto, duracion, textosDeFalla } from '../formato';
 import { textos } from '../textos';
@@ -27,7 +28,7 @@ export function Limite({ d }: { d: DetalleFicha }) {
       fichaId: f.id, version: f.version, motivo,
       limite: tipo === 'dia' ? { tipo, dia: fecha } : { tipo, dia: fecha, hora },
     });
-    renovar();
+    if (seGuardoOSeGasto(r)) renovar();
     if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
     setAbierto(false); setFecha(''); setHora(''); setMotivo(''); setFallas([]);
   }
@@ -45,7 +46,7 @@ export function Limite({ d }: { d: DetalleFicha }) {
       ) : <p className="tenue sin-margen" data-prueba="sin-limite">{t.sinLimite}</p>}
       {d.limite?.cambiado && f.limiteOriginal && (
         <p className="tenue sin-margen" data-prueba="limite-original">
-          {t.original(/T/.test(f.limiteOriginal) ? cuando(f.limiteOriginal, d) : dia(f.limiteOriginal, d))}
+          {t.original(esInstante(f.limiteOriginal) ? cuando(f.limiteOriginal, d) : dia(f.limiteOriginal, d))}
         </p>
       )}
       {!cerrada && !abierto && (

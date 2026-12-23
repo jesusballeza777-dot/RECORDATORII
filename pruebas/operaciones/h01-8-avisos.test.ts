@@ -396,3 +396,97 @@ describe('H01.8 silencio y repaso de la mañana (10.6)', () => {
     expect(enPC).toEqual([expect.objectContaining({ numero: 'P-001 · Carta de crédito' })]);
   });
 });
+
+describe('Auditoria de F01: avisos que no se pierden', () => {
+  const otroProgramador = (mostrar: (a: AvisoPC, s: Salidas) => void) => crearProgramador({
+    datos: b.datos, textos: TEXTOS, mostrar, retirar: (id) => { retirados.push(id); },
+    abrirFicha: () => undefined, abrirAvisos: () => undefined, alCambiar: () => undefined,
+  });
+  const entregaNormal = (a: AvisoPC, s: Salidas): void => { enPC.push(a); s.resultado(a.avisoIds, 'enviado'); };
+
+  it('si Windows lanza al mostrar, ese aviso queda como fallido y los de las otras fichas si salen', () => {
+    conRecordatorio('2027-01-04', '09:00', 'Uno');
+    conRecordatorio('2027-01-04', '09:00', 'Dos');
+    let llamadas = 0;
+    const p = otroProgramador((a, s) => { llamadas += 1; if (llamadas === 1) throw new Error('Windows no pudo'); entregaNormal(a, s); });
+    b.reloj.poner('2027-01-04T09:00');
+    expect(() => p.revisar()).not.toThrow();
+    expect(enPC).toHaveLength(1);
+    expect(avisos().map((a) => a.canal_pc).sort()).toEqual(['enviado', 'fallido']);
+    expect(centro().fallidos).toBe(1);
+  });
+
+  it('si el programa se cerro entre guardar el aviso y entregarlo a Windows, al volver queda como fallido', () => {
+    conRecordatorio('2027-01-04', '09:00');
+    b.reloj.poner('2027-01-04T09:00');
+    otroProgramador(() => undefined).revisar();                 // se guardo, pero Windows nunca contesto: corte de luz
+    expect(avisos()).toMatchObject([{ estado: 'mostrado', canal_pc: 'sin_intentar' }]);
+    expect(centro().fallidos).toBe(0);
+    otroProgramador(entregaNormal);                             // AXIOM vuelve a abrir
+    expect(avisos()).toMatchObject([{ estado: 'mostrado', canal_pc: 'fallido' }]);
+    expect(centro().fallidos).toBe(1);
+  });
+
+  it('tras reiniciar AXIOM, cerrar la ficha si retira su aviso de Windows', () => {
+    const id = conRecordatorio('2027-01-04', '09:00');
+    b.reloj.poner('2027-01-04T09:00'); prog.revisar();
+    expect(enPC).toHaveLength(1);
+    const reiniciado = otroProgramador(entregaNormal);          // se cerro AXIOM y se volvio a abrir: el aviso sigue en Windows
+    ord('completar', { fichaId: id, version: ficha(id).ficha.version });
+    reiniciado.revisar();
+    expect(retirados).toEqual([id]);
+    reiniciado.revisar();
+    expect(retirados).toEqual([id]);                            // una sola vez
+  });
+
+  it('reabrir una ficha con el limite ya vencido vuelve a avisar de ese limite', () => {
+    const c = ord<ResultadoCapturar>('capturar', { texto: 'Con limite', origen: 'manual' });
+    ord('fijarLimite', { fichaId: c.fichaId, version: 1, limite: { tipo: 'dia', dia: '2027-01-05' } });
+    b.reloj.poner('2027-01-06T08:00'); prog.revisar();
+    expect(enPC).toHaveLength(1);
+    ord('completar', { fichaId: c.fichaId, version: ficha(c.fichaId).ficha.version });
+    b.reloj.poner('2027-01-07T08:00'); prog.revisar();
+    expect(enPC).toHaveLength(1);                               // cerrada: nada
+    ord('reabrir', { fichaId: c.fichaId, version: ficha(c.fichaId).ficha.version, motivo: 'Falto un dato', siguienteAccion: 'Pedirlo', planFecha: '2027-01-07' });
+    prog.revisar();
+    expect(enPC).toHaveLength(2);
+    expect(enPC[1]).toMatchObject({ fichaId: c.fichaId, motivos: ['Venció el límite'] });
+    b.reloj.avanzar({ minutes: 5 }); prog.revisar();
+    expect(enPC).toHaveLength(2);                               // y una sola vez
+    expect(avisos().map((a) => a.estado)).toEqual(['invalidado', 'mostrado']);
+  });
+
+  it('el segundo aviso de una ficha conserva el motivo del primero, que sigue sin atender (10.3)', () => {
+    const id = conRecordatorio('2027-01-04', '09:00');
+    ord('fijarLimite', { fichaId: id, version: ficha(id).ficha.version, limite: { tipo: 'instante', dia: '2027-01-04', hora: '13:00' } });
+    b.reloj.poner('2027-01-04T09:00'); prog.revisar();
+    expect(enPC[0]).toMatchObject({ motivos: ['Toca dar seguimiento'] });
+    b.reloj.poner('2027-01-04T13:00:01'); prog.revisar();
+    expect(enPC).toHaveLength(2);
+    expect(enPC[1]).toMatchObject({ fichaId: id, motivos: ['Toca dar seguimiento', 'Venció el límite'] });
+    expect(enPC[1]!.avisoIds).toHaveLength(1);                  // solo el nuevo espera respuesta de Windows
+  });
+
+  it('un repaso de la mañana que Windows rechaza se reintenta, a lo mucho tres veces ese dia', () => {
+    conRecordatorio('2027-01-04', '10:00');
+    b.reloj.poner('2027-01-04T10:00'); prog.revisar();
+    expect(enPC).toHaveLength(1);
+    windowsFalla = true;
+    b.reloj.poner('2027-01-05T09:00'); prog.revisar();
+    b.reloj.avanzar({ minutes: 1 }); prog.revisar();
+    b.reloj.avanzar({ minutes: 1 }); prog.revisar();
+    b.reloj.avanzar({ minutes: 1 }); prog.revisar();
+    b.reloj.avanzar({ minutes: 1 }); prog.revisar();
+    expect(enPC.filter((a) => a.titulo === 'AXIOM: buenos días')).toHaveLength(3);
+    windowsFalla = false;
+    b.reloj.poner('2027-01-06T09:00'); prog.revisar();          // al dia siguiente, con Windows ya bien, sale normal
+    b.reloj.avanzar({ minutes: 1 }); prog.revisar();
+    expect(enPC.filter((a) => a.titulo === 'AXIOM: buenos días')).toHaveLength(4);
+  });
+
+  it('una ficha cerrada no acepta cambio de limite', () => {
+    const c = ord<ResultadoCapturar>('capturar', { texto: 'Ya quedo', origen: 'manual' });
+    ord('completar', { fichaId: c.fichaId, version: 1 });
+    expect(codigoDe(() => ord('fijarLimite', { fichaId: c.fichaId, version: 2, limite: { tipo: 'dia', dia: '2027-01-08' } }))).toBe('FICHA_CERRADA');
+  });
+});

@@ -4,11 +4,12 @@ import type { Lector } from './consultas';
 
 // Lecturas del programador (10.1): que fichas se vigilan y que hechos ya son exigibles.
 
-interface FilaVigilada { id: string; limite_tipo: Limite['tipo'] | null; limite_vigente: string | null }
+interface FilaVigilada { id: string; limite_tipo: Limite['tipo'] | null; limite_vigente: string | null; reaperturas: number }
 
 /** Fichas abiertas con revision activa o con limite. Las cerradas no se vigilan (T15). */
 export function fichasVigiladas(l: Lector): FichaVigilada[] {
-  const fichas = l.db.prepare(`SELECT id, limite_tipo, limite_vigente FROM ficha f
+  const fichas = l.db.prepare(`SELECT id, limite_tipo, limite_vigente,
+      (SELECT COUNT(*) FROM evento e WHERE e.ficha_id = f.id AND e.tipo = 'reabierta') AS reaperturas FROM ficha f
     WHERE espacio_id = ? AND estado NOT IN ('completada', 'cancelada')
       AND (limite_vigente IS NOT NULL OR EXISTS (SELECT 1 FROM revision r WHERE r.ficha_id = f.id AND r.estado = 'activa'))`)
     .all(l.espacioId) as FilaVigilada[];
@@ -20,6 +21,7 @@ export function fichasVigiladas(l: Lector): FichaVigilada[] {
     id: f.id, abierta: true,
     limite: f.limite_tipo && f.limite_vigente ? { tipo: f.limite_tipo, valor: f.limite_vigente } : null,
     revisiones: porFicha.get(f.id) ?? [],
+    reaperturas: f.reaperturas,
     promesas: [],                                             // llegan con los proveedores, en F02
   }));
 }

@@ -152,6 +152,21 @@ export function proximaHoraLocal(ahoraUTC: string, zona: string, hhmm: string): 
 export const marcaDeArchivo = (utc: string, zona: string): string =>
   DateTime.fromISO(utc, { zone: 'utc' }).setZone(zona).toFormat('yyyy-MM-dd-HHmm');
 
+/** Primer instante (UTC) de un dia local AAAA-MM-DD. */
+export const inicioDelDia = (d: string, zona: string): string => localAUTC(`${d}T00:00`, zona);
+
+/** true si el valor guardado es un instante ("...T...Z") y no un dia completo. */
+export const esInstante = (valor: string): boolean => valor.includes('T');
+
+/** Primer dia del año de un dia AAAA-MM-DD: "2027-01-01". */
+export const primerDiaDelAnio = (d: string): string => `${d.slice(0, 4)}-01-01`;
+
+/** Dia de la semana de un dia AAAA-MM-DD: 1 = lunes ... 7 = domingo. */
+export const diaDeSemanaDe = (d: string): number => DateTime.fromISO(d, { zone: 'utc' }).weekday;
+
+/** Marca con segundos, en la hora de la PC, para copias internas: "2027-01-08-175501". */
+export const marcaConSegundos = (reloj: Date): string => DateTime.fromJSDate(reloj).toFormat('yyyy-MM-dd-HHmmss');
+
 /** Semana ISO de un dia AAAA-MM-DD: "2027-W01". */
 export const semanaDe = (d: string): string => {
   const x = DateTime.fromISO(d, { zone: 'utc' });

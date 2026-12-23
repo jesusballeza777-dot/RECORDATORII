@@ -51,6 +51,18 @@ export const textos = {
     ].filter(Boolean).join(', '),
   },
   icono: { normal: 'AXIOM', conFalla: 'AXIOM · Windows no mostró un aviso. Ábrelo para verlo.' },
+  /** Lo que se lee fuera de la ventana: el aviso de Windows, el icono junto al reloj y los titulos de ventana. */
+  escritorio: {
+    avisoAtrasado: (numero: string) => `${numero} · atrasado`,
+    avisoVarios: 'AXIOM: varios pendientes',
+    avisoAbrir: 'Abrir',
+    avisoPosponer: 'Posponer 15 min',
+    ventanaCaptura: 'AXIOM · Capturar',
+    menuAbrir: 'Abrir AXIOM',
+    menuCapturar: 'Capturar',
+    menuSalir: 'Salir (sin avisos hasta volver a abrir)',
+  },
+  minutos: (n: string | number) => `${n} min`,
 
   /** Lo que dice el aviso de prueba. Sin montos, nombres ni condiciones (10.3). */
   avisoDePrueba: {
@@ -223,6 +235,27 @@ export const textos = {
     avisoExportar: 'La exportación sale SIN cifrar: quien tenga esa carpeta podrá leer todo. Sirve para llevarte los datos, no para recuperar el programa.',
     exportarYa: (formato: string) => `Entiendo, elegir carpeta y exportar ${formato}`,
     exportado: (carpeta: string) => `Exportado en ${carpeta}`,
+  },
+
+  rescate: {
+    titulo: 'Recuperar tus datos',
+    franja: 'La base de datos tiene un problema.',
+    franjaLectura: 'Puedes consultar tus datos, pero nada se guarda hasta restaurar un respaldo.',
+    franjaSinLectura: 'No se puede leer. Restaura un respaldo para seguir.',
+    boton: 'Restaurar un respaldo…',
+    sePuedeLeer: 'La base de datos de AXIOM está dañada. Todavía se puede leer, pero ya no es seguro guardar en ella.',
+    noSePuedeLeer: 'La base de datos de AXIOM está dañada y no se puede leer.',
+    pasos: [
+      'Elige tu respaldo más reciente (archivo .axbk) y escribe la frase con la que se hizo.',
+      'AXIOM lo comprueba. Si la frase no lo abre, no cambia nada.',
+      'El archivo dañado no se borra: se guarda aparte, en la carpeta «copias-antes-de-restaurar».',
+      'AXIOM se cierra y se vuelve a abrir con los datos del respaldo.',
+    ],
+    sinRespaldo: 'Si no tienes ningún respaldo, no borres nada: copia el mensaje de Diagnóstico y pide ayuda.',
+    masNueva: 'Estos datos son de una versión más nueva de AXIOM. Instala la versión más reciente; no se modificó nada.',
+    restaurado: 'Listo: AXIOM abrió con los datos del respaldo.',
+    noRestaurado: 'La restauración no se pudo completar. Tus datos siguen como estaban; puedes intentarlo otra vez.',
+    entendido: 'Entendido',
   },
 
   buscador: {

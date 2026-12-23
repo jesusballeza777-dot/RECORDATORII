@@ -2,7 +2,7 @@
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
-  'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos'] as const;
+  'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -66,6 +66,10 @@ export interface Diagnostico {
   atajo: string;                 // el que esta en uso o el que se pidio, formato de Electron
   zona: string;
   registro: EntradaRegistro[];
+  /** Resultado de la restauracion pedida antes de este arranque; null si no hubo. */
+  restauracion: 'aplicada' | 'fallida' | null;
+  /** La base esta dañada pero se pudo abrir para leer (14.3). */
+  soloLectura: boolean;
 }
 
 export interface ResultadoProbarAviso { esperaSegundos: number }
@@ -171,6 +175,21 @@ export interface ListaDeFichas extends Momento { fichas: FichaResumen[] }
 export interface FilaDeIntervenir {
   ficha: FichaResumen; motivos: { motivo: MotivoDeAviso; desde: string }[]; limite: EstadoDelLimite | null;
 }
+/** Bitacora: el historial de todas las fichas en una sola linea de tiempo. */
+export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos'] as const;
+export type GrupoDeBitacora = (typeof GRUPOS_DE_BITACORA)[number];
+export interface EventoDeBitacora extends EventoHistorial {
+  /** null: el evento es del programa (por ejemplo, un cambio de configuracion). */
+  ficha: { id: string; numero: number; texto: string } | null;
+}
+export interface Bitacora extends Momento {
+  eventos: EventoDeBitacora[];            // lo mas reciente primero
+  total: number;                          // cuantos hay con ese filtro, en todas las paginas
+  hayMas: boolean;
+}
+/** Lo hecho hoy por Francisco. movimientos: todo lo que anoto en fichas (capturas, cambios, cierres). */
+export interface HechoHoy { completadas: FichaResumen[]; capturadas: number; movimientos: number }
+
 /** Pantalla Hoy. Cada contador es el largo exacto de la lista que abre. */
 export interface Hoy extends Momento {
   intervenir: FilaDeIntervenir[];
@@ -180,6 +199,7 @@ export interface Hoy extends Momento {
   siguienteRevision: { fichaId: string; numero: number; venceEn: string } | null;
   /** Hay fichas y el ultimo respaldo verificado tiene 48 horas o mas, o no existe (17.3). */
   respaldo: { atrasado: boolean; ultimo: string | null };
+  hecho: HechoHoy;
 }
 
 /** Configuracion › Acerca de y estado real de lo que depende de Windows (11.11). */

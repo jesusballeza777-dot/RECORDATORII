@@ -42,6 +42,12 @@ export function useConsulta<T>(nombre: Consulta, entrada?: unknown): {
 }
 
 /** Identificador de operacion que nace al abrir el formulario y se renueva tras cada guardado (R01). */
+/**
+ * El identificador de operacion solo se cambia cuando ya cumplio (se guardo) o ya no sirve (se uso con otros datos).
+ * Ante cualquier otra falla se reintenta con el mismo: asi un reintento nunca guarda dos veces (12.4, 14.3).
+ */
+export const seGuardoOSeGasto = (r: { ok: boolean; codigo?: string }): boolean => r.ok || r.codigo === 'OPERACION_REUTILIZADA';
+
 export function useOperacionId(): [string, () => void] {
   const [id, setId] = useState(nuevoId);
   return [id, useCallback(() => setId(nuevoId()), [])];

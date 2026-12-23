@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { DetalleFicha } from '../../compartido/tipos';
-import { ordenar, useOperacionId } from '../api';
+import { ordenar, seGuardoOSeGasto, useOperacionId } from '../api';
 import { ElegirCuando, type Cuando } from '../componentes/ElegirCuando';
 import { Fallas } from '../componentes/Fallas';
 import { FilaDeAviso } from '../componentes/FilaDeAviso';
@@ -22,7 +22,7 @@ export function Recordatorio({ d }: { d: DetalleFicha }) {
   async function guardar(confirmarPasada: boolean): Promise<void> {
     if (!c.dia || !c.hora) { setFallas([t.falta]); return; }
     const r = await ordenar('programarRevision', operacionId, { fichaId: d.ficha.id, motivo: 'manual', cuando: c, confirmarPasada });
-    renovar();
+    if (seGuardoOSeGasto(r)) renovar();
     if (!r.ok) {
       setYaPaso(r.codigo === 'FECHA_PASADA');
       setFallas(r.codigo === 'FECHA_PASADA' ? [t.yaPaso] : textosDeFalla(r.codigo, r.detalle));

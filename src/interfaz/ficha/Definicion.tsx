@@ -32,7 +32,7 @@ function aValor(c: Campo, b: Borrador): string | number | boolean | null | undef
   return limpio;
 }
 const mostrar = (c: Campo, v: string | boolean): string =>
-  (typeof v === 'boolean' ? (v ? textos.historial.si : textos.historial.no) : v.trim() === '' ? textos.historial.vacio : c === 'duracionMin' ? `${v} min` : v);
+  (typeof v === 'boolean' ? (v ? textos.historial.si : textos.historial.no) : v.trim() === '' ? textos.historial.vacio : c === 'duracionMin' ? textos.minutos(v) : v);
 
 interface Conflicto { vigente: Ficha; campos: Campo[]; mios: Set<Campo> }
 

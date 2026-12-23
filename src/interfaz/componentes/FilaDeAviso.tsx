@@ -1,6 +1,7 @@
+import { esInstante } from '../../dominio/fechas';
 import { useState } from 'react';
 import type { AvisoActivo, Momento, ResultadoPosponer } from '../../compartido/tipos';
-import { ordenar, useOperacionId } from '../api';
+import { ordenar, seGuardoOSeGasto, useOperacionId } from '../api';
 import { cuando, dia, textosDeFalla } from '../formato';
 import { numeroDeFicha, textos } from '../textos';
 import { ElegirCuando, type Cuando } from './ElegirCuando';
@@ -17,19 +18,19 @@ export function FilaDeAviso({ a, m, alAbrir }: { a: AvisoActivo; m: Momento; alA
   const [fallas, setFallas] = useState<string[]>([]);
   const [rebasa, setRebasa] = useState(false);
   const [operacionId, renovar] = useOperacionId();
-  const original = /T/.test(a.programadoEn) ? cuando(a.programadoEn, m) : dia(a.programadoEn, m);
+  const original = esInstante(a.programadoEn) ? cuando(a.programadoEn, m) : dia(a.programadoEn, m);
 
   async function posponer(h: { minutos: number } | Cuando): Promise<void> {
     if (!('minutos' in h) && (!h.dia || !h.hora)) { setFallas([textos.recordatorio.falta]); return; }
     const r = await ordenar<ResultadoPosponer>('posponerAviso', operacionId, { avisoId: a.id, hasta: h });
-    renovar();
+    if (seGuardoOSeGasto(r)) renovar();
     if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
     setPanel(null); setFallas([]); setRebasa(r.datos.rebasaLimite);
   }
   async function reprogramar(): Promise<void> {
     if (!hasta.dia || !hasta.hora) { setFallas([textos.recordatorio.falta]); return; }
     const r = await ordenar('atenderAviso', operacionId, { avisoId: a.id, resolucion: { tipo: 'reprogramar', cuando: hasta, motivo } });
-    renovar();
+    if (seGuardoOSeGasto(r)) renovar();
     if (!r.ok) setFallas(textosDeFalla(r.codigo, r.detalle));
   }
   const abrir = (p: Panel): void => { setPanel(p); setFallas([]); };

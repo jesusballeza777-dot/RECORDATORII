@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { DestinoDeMover, DetalleFicha, EstadoFicha } from '../../compartido/tipos';
-import { ordenar, useOperacionId } from '../api';
+import { ordenar, seGuardoOSeGasto, useOperacionId } from '../api';
 import { ElegirDia } from '../componentes/ElegirDia';
 import { Fallas } from '../componentes/Fallas';
 import { textosDeFalla } from '../formato';
@@ -37,7 +37,7 @@ export function Acciones({ d, alPedirEvidencia }: { d: DetalleFicha; alPedirEvid
 
   async function enviar(nombre: 'moverEstado' | 'completar' | 'cancelar' | 'reabrir' | 'archivar', entrada: object): Promise<void> {
     const r = await ordenar(nombre, operacionId, { fichaId: f.id, version: f.version, ...entrada });
-    renovar();
+    if (seGuardoOSeGasto(r)) renovar();
     if (r.ok) { setFallas([]); setCodigos([]); return; }
     const lista = (r.detalle as { faltantes?: string[] } | undefined)?.faltantes ?? [r.codigo];
     setCodigos(lista);

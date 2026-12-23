@@ -7,6 +7,7 @@ import { hechosExigibles } from '../../dominio/avisos';
 import { horasEntre } from '../../dominio/fechas';
 import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
+import { hechoHoy } from './bitacora';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
 import { aFicha, aResumen, type FilaFicha } from './filas';
 
@@ -190,5 +191,6 @@ export function consultarHoy(l: Lector, ahora: string): Hoy {
     anteriores: conPlan.filter((f) => f.plan_fecha! < m.hoy).sort((a, b) => a.plan_fecha!.localeCompare(b.plan_fecha!) || a.numero - b.numero).map(aResumen),
     bandeja: enBandeja.length, avisos: avisos.length, avisosFallidos: avisos.filter((a) => a.canalPc === 'fallido').length,
     siguienteRevision: proxima ? { fichaId: proxima.ficha_id, numero: proxima.numero, venceEn: proxima.vence_en } : null,
+    hecho: hechoHoy(l, m.hoy),
   };
 }

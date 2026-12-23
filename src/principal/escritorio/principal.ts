@@ -5,6 +5,7 @@
 import { app, BrowserWindow, Menu, Tray, globalShortcut, nativeImage, powerMonitor } from 'electron';
 import { join } from 'node:path';
 import { proximaEspera } from '../../dominio/avisos';
+import { textos } from '../../interfaz/textos';
 
 export const APP_ID = 'mx.axiom.escritorio';                         // igual a appId del instalador
 let ventana: BrowserWindow | null = null;
@@ -24,7 +25,7 @@ export interface Nucleo {
 
 function crearVentana(oculta: boolean): BrowserWindow {
   const v = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 960, minHeight: 640, show: false, title: 'AXIOM',
+    width: 1280, height: 800, minWidth: 960, minHeight: 640, show: false, title: textos.programa,
     webPreferences: {
       preload: join(__dirname, '../puente/index.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true,
@@ -55,12 +56,12 @@ export function arrancar(crearNucleo: () => Nucleo, abrirCaptura: () => void): v
     const nucleo = crearNucleo();
     ventana = crearVentana(process.argv.includes('--oculto'));
     icono = new Tray(nativeImage.createFromPath(join(__dirname, '../../recursos/icono.png')));
-    icono.setToolTip('AXIOM');
+    icono.setToolTip(textos.icono.normal);
     icono.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Abrir AXIOM', click: mostrarVentana },
-      { label: 'Capturar', click: abrirCaptura },
+      { label: textos.escritorio.menuAbrir, click: mostrarVentana },
+      { label: textos.escritorio.menuCapturar, click: abrirCaptura },
       { type: 'separator' },
-      { label: 'Salir (sin avisos hasta volver a abrir)', click: () => { saliendo = true; app.quit(); } },
+      { label: textos.escritorio.menuSalir, click: () => { saliendo = true; app.quit(); } },
     ]));
     icono.on('click', mostrarVentana);
 

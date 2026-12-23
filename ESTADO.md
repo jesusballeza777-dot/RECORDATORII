@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F01            Última historia cerrada: H01.11 Respaldo, restauración y exportación
+Fase actual: F01 (auditada)   Última historia cerrada: H01.12 Cierre de fase, más la auditoría de F01
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -21,6 +21,8 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | H01.9 Hoy básico | 2026-12-23 | "H01.9 Hoy basico" |
 | H01.10 Inicio con Windows y configuración | 2026-12-23 (falta la parte W) | "H01.10 Inicio con Windows y configuracion" |
 | H01.11 Respaldo, restauración y exportación | 2026-12-23 | "H01.11 Respaldo, restauracion y exportacion" |
+|  | H01.12 Cierre de fase: recorrido completo y prueba del programa instalado | 2026-12-23 (falta la parte W) | "H01.12 Recorrido completo y prueba del programa instalado (T43)" |  |
+|  | Auditoría de F01: 17 hallazgos de un revisor independiente, todos atendidos | 2026-12-23 | "Auditoria de F01" |  |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -43,11 +45,6 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Los 18 recorridos en Windows (incluye T35 y T40 automáticos) | Aprobado 18 de 18. Es un Windows de servidor sin persona delante: NO cuenta como T35 (W), T40 (W) ni como prueba del aviso | Windows Server 2025 de GitHub, Playwright, 2026-12-23 |
 | `npm run instalador` en Windows | Generó el instalador (123.6 MB). No se instaló ni se abrió | Windows Server 2025 de GitHub, 2026-12-23 |
 | Puente 12.4 (8 pruebas) | Aprobado 8 de 8 | Linux, Vitest |
-| T10 límite exacto | Aprobado solo en dominio. Falta en el programa (H01.7) | Linux, Vitest |
-| T11 límite de día completo | Aprobado solo en dominio. Falta en el programa (H01.7) | Linux, Vitest |
-| T15 ficha cerrada sin aviso | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
-| T30 aviso atrasado con hora original | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
-| T42 cinco fichas, un resumen | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | npm run revisar | Pasa en limpio: tipos, 146 pruebas y compilación | Linux, 2026-12-23 |
 | Los 18 recorridos juntos, 15 veces seguidas | Aprobado 15 de 15. Antes fallaban a veces T35 y "Capturar" por un error de las propias pruebas (pedían cosas antes de que la ventana apareciera o después de apagar el programa); corregido | Linux, Playwright, 2026-12-23 |
 | Conexiones de red al abrir el programa | 0 intentos (registro de red de Chromium) | Linux, 2026-12-23 |
@@ -61,7 +58,6 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | El borrador sobrevive a un cierre inesperado | Aprobado: se mata el proceso sin aviso y al volver a abrir el texto sigue | Linux, Playwright, 2026-12-23 |
 | Un fallo de escritura no pierde el texto | Aprobado: con la base ocupada por otro proceso muestra "Sin guardar. Tu texto sigue aquí."; Reintentar guarda una sola vez | Linux, Playwright, 2026-12-23 |
 | Recorrido H01.5 (6 pasos) | Aprobado 6 de 6, cuatro repeticiones seguidas | Linux, Playwright, 2026-12-23 |
-| T44 atajo ocupado | Sin ejecutar. El diagnóstico ya informa si el atajo está ocupado; elegir otro llega en H01.10 | Falta Windows (W) |
 | Tiempo de captura (10 s o menos con texto copiado) | Sin medir: se mide a mano en la PC | Falta Windows (W) |
 | T25 completar desde Bandeja | Aprobado en reglas y en el programa: se cierra en una acción; si exige validación responde "Este resultado se revisa antes de cerrar." | Linux, Vitest y Playwright, 2026-12-23 |
 | Recorrido H01.6 (4 pasos, clasificar solo con teclado) | Aprobado 4 de 4, cuatro repeticiones seguidas | Linux, Playwright, 2026-12-23 |
@@ -100,9 +96,25 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Nada sin cifrar en la carpeta de respaldos, ni si falla a medio camino | Aprobado | Linux, Vitest, 2026-12-23 |
 | Frase protegida por Windows (safeStorage) | Sin ejecutar: en Linux se usa un almacén de prueba. Falta comprobarlo en la PC | Falta Windows (W) |
 | Recorrido H01.11 (4 pasos) y todos los anteriores (65) | Aprobado 65 de 65, tres repeticiones seguidas | Linux, Playwright, 2026-12-23 |
+| T43 actualizar y desinstalar (programa instalado con el instalador de verdad) | Aprobado: 0.0.9 con datos, se instala 0.1.1 encima, se desinstala y se reinstala; los datos se conservan siempre. El desinstalador quita el arranque con Windows. En la PC de Francisco, sin ejecutar | Windows Server 2025 (10.0.26100) de GitHub, 2026-12-23; falta Windows (W) |
+| Aviso de prueba desde el programa INSTALADO | Windows respondió "enviado" (aceptó el aviso). Sin persona delante: NO cuenta como T38 | Windows Server 2025 de GitHub, 2026-12-23 |
+| T35 y T40 con el programa instalado | Aprobado: cerrar la ventana no lo apaga; abrirlo otra vez no crea un segundo AXIOM | Windows Server 2025 de GitHub, 2026-12-23; falta Windows (W) |
+| Inicio con Windows del programa instalado | Queda registrado `AXIOM.exe --oculto` y se quita al desinstalar. Reiniciar la PC, sin ejecutar | Windows Server 2025 de GitHub, 2026-12-23; falta Windows (W) |
+| Recorrido completo de F01 (capturar, aviso con ventana cerrada, reiniciar, localizar, cerrar, respaldar, restaurar) | Aprobado | Linux y Windows Server 2025 de GitHub, Playwright, 2026-12-23 |
+| H01.5 reabrir la captura durante el segundo de "Guardado" | Antes FALLABA (la ventana se cerraba sola con lo recién escrito); corregido y aprobado | Linux, Playwright, 2026-12-23 |
+| Auditoría: base dañada que no se puede leer → pantalla Rescate, frase equivocada no cambia nada, restaura y aparta el archivo dañado | Antes FALLABA (el programa quedaba sin salida); corregido y aprobado | Linux, Vitest y Playwright, 2026-12-23 |
+| Auditoría: base dañada que aún se puede leer → se consulta, guardar responde BASE_DANADA y el archivo no cambia ni un byte | Aprobado | Linux, Playwright, 2026-12-23 |
+| Auditoría: un programa recién instalado no borra respaldos que no hizo (ni el de hoy ni los viejos) y no respalda una base vacía | Antes FALLABA; corregido y aprobado | Linux, Vitest, 2026-12-23 |
+| Auditoría: restauración que no se puede completar → la base sigue como estaba y la pantalla lo dice; un marcador con nombres raros no mueve archivos | Antes fallaba en silencio; corregido y aprobado | Linux, Vitest, 2026-12-23 |
+| Auditoría: Windows lanza un error al mostrar → ese aviso queda fallido y los demás salen; aviso guardado sin entregar por un corte queda fallido al reabrir | Antes FALLABA; corregido y aprobado | Linux, Vitest, 2026-12-23 |
+| Auditoría: tras reiniciar AXIOM, cerrar la ficha retira su aviso de Windows (reglas; falta verlo en Windows) | Antes FALLABA; corregido y aprobado | Linux, Vitest, 2026-12-23 |
+| Auditoría: reabrir una ficha con el límite vencido vuelve a avisar, una vez | Antes FALLABA; corregido y aprobado | Linux, Vitest, 2026-12-23 |
+| Auditoría: el segundo aviso de una ficha conserva el motivo del primero (10.3) | Antes FALLABA; corregido y aprobado | Linux, Vitest, 2026-12-23 |
+| Auditoría: repaso de la mañana rechazado por Windows se reintenta, máximo 3 veces ese día | Antes no dejaba rastro; corregido y aprobado | Linux, Vitest, 2026-12-23 |
+| Auditoría: una ficha cerrada no acepta cambio de límite; día inhábil inválido responde FECHA_INVALIDA | Corregido y aprobado | Linux, Vitest, 2026-12-23 |
+| Auditoría: si la configuración no se guarda, el atajo sigue siendo el anterior | Corregido y aprobado | Linux, Playwright, 2026-12-23 |
+| Auditoría de seguridad (12.6) en las dos ventanas: sin Node, sin ventanas nuevas, sin navegar fuera, sin red y sin código inyectado | Aprobado | Linux, Playwright, 2026-12-23 |
 
-Sin escribir todavía (son de historias posteriores): T01, T04, T08, T09, T14, T16, T21, T25, T34,
-T36, T37, T41, T43, T44, T45, T46.
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
 | Id | Pasos | Quién |
@@ -113,10 +125,12 @@ T36, T37, T41, T43, T44, T45, T46.
 | T38 (W) aviso con la ventana cerrada, clic, Abrir, Posponer, programa cerrado | Ver `pruebas/manual-windows.md`. Es la puerta para pasar a H01.4 | Francisco |
 | T33 (W) avisos de AXIOM apagados | Ver `pruebas/manual-windows.md` | Francisco |
 | T39 (W) No molestar | Ver `pruebas/manual-windows.md` | Francisco |
-| T44 (W) atajo ocupado | Se añade a `pruebas/manual-windows.md` en H01.10 | Francisco |
 | Recordatorio a 3 minutos, T38 con avisos guardados, T37 (W) y T41 (W) | Pasos en `pruebas/manual-windows.md`, sección H01.8 | Francisco |
 | T36 y T44 | Pasos en `pruebas/manual-windows.md`, sección H01.10 | Francisco |
 | Ensayo de respaldo y restauración con la frase (17.1) | Pasos en `pruebas/manual-windows.md`, sección H01.11 | Francisco |
+| T43 (W) actualizar y desinstalar | Pasos en `pruebas/manual-windows.md`, sección H01.12 | Francisco |
+|  | Aviso de una ficha que se cierra después de reiniciar AXIOM: debe desaparecer del centro de notificaciones | Poner un recordatorio, dejar que suene sin tocarlo, salir de AXIOM, abrirlo y completar la ficha. El aviso debe quitarse solo | Francisco |  |
+|  | Rescate con base dañada en Windows | No se ensaya dañando datos reales. Solo si llega a pasar: seguir la pantalla "Recuperar tus datos" | Francisco |  |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -187,6 +201,19 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L54 | Hoy avisa de respaldo solo si ya hay fichas | Un programa recién instalado no debe empezar regañando | Ninguno | No aplica |
 | L55 | Códigos nuevos: FALTA_CARPETA_DE_RESPALDO, FALTA_FRASE, FRASE_CORTA, FRASES_DISTINTAS, FRASE_SIN_PROTECCION | 14.3 no los trae | Textos en textos.ts | No aplica |
 | L56 | Si el respaldo automático falla, se anota y se reintenta una hora después | No debe insistir cada minuto ni detener los avisos | La falla se ve en Configuración y, a las 48 horas, en Hoy | No aplica |
+| L57 | T43 se prueba sola en el Windows de GitHub con el instalador de verdad (trabajo "Instalar, actualizar y desinstalar") | Es lo más cerca de una PC real que se puede llegar sin Francisco | Cada subida instala y desinstala AXIOM en una máquina desechable. Nunca corre fuera de GitHub | Borrar el trabajo del archivo de GitHub Actions |
+| L58 | El desinstalador borra el registro de arranque con Windows (recursos/instalador.nsh) | Si no, Windows intentaría abrir un programa que ya no existe | Al actualizar no se borra. Los datos no se tocan | Quitar `include` de electron-builder.yml |
+| L59 | Versión 0.1.1 para la entrega de F01 | Distinguirla del instalador 0.1.0 entregado en H01.3 | Ninguno | No aplica |
+| L60 | Base dañada: AXIOM la abre solo para leer (si se puede) y ofrece la pantalla "Recuperar tus datos" | 14.3 y 17.4 lo piden; antes el programa quedaba sin datos y sin forma de restaurar | Las consultas funcionan; toda orden responde BASE_DANADA; el programador y los respaldos no arrancan | Quitar `crearDatosDeSoloLectura` y la pantalla Rescate |
+| L61 | Al restaurar con la base dañada, el archivo dañado se aparta entero en `copias-antes-de-restaurar/axiom-danada-<marca>.db` | De una base dañada no se puede sacar copia verificada; tampoco se debe borrar | Queda un archivo más en la carpeta de datos | Borrar ese archivo a mano cuando ya no haga falta |
+| L62 | El cambio de base al restaurar se hace al volver a abrir, antes de abrir la base, y su resultado se dice en pantalla | Hacerlo con el programa abierto podía fallar en silencio (archivo tomado) | Queda `restauracion-pendiente.json` unos segundos; si el cambio falla, la base sigue como estaba y se avisa | Volver a `cambiarDeBase` con el programa abierto |
+| L63 | La limpieza de respaldos (14 diarios, 8 semanales) solo borra archivos que ESTA base hizo y anotó | Un programa recién instalado en la misma carpeta podía borrar el único respaldo bueno | Los respaldos de otra instalación o de antes de restaurar nunca se borran solos: ocupan espacio hasta que Francisco los quite | Quitar el filtro `propios` en `servicio.ts` |
+| L64 | El respaldo automático no corre si la base no tiene ninguna ficha | Respaldar "nada" no protege y estorba | Una instalación nueva no respalda hasta la primera captura | Quitar esa condición en `siToca` |
+| L65 | El aviso de límite vencido lleva también el número de reaperturas en su clave | 10.2 no cubre la ficha que se reabre con el límite ya vencido: no volvía a avisar | Una reapertura con límite vencido avisa una vez más | Quitar `reaperturas` de la clave en `avisos.ts` |
+| L66 | Un aviso guardado que nunca se entregó a Windows (corte de luz, error) se marca como fallido al abrir | Regla "primero se guarda, después Windows": si lo segundo no ocurre, debe saberse | Aparece en Avisos como "Windows no lo mostró" | Quitar la marca al crear el programador |
+| L67 | El repaso de la mañana rechazado por Windows se reintenta hasta 3 veces ese día | 10.6 no dice qué hacer si Windows lo rechaza | A lo mucho 3 intentos, uno por minuto | Cambiar el tope en `programador.ts` |
+| L68 | Las pantallas conservan el identificador de operación cuando un guardado falla y lo cambian solo si se guardó o si ya se usó con otros datos | 12.4: un reintento no debe guardar dos veces | Ninguno visible | Volver a `renovar()` sin condición |
+| L69 | Las palabras de fechas ("hoy", "mañana", nombres de días y meses) viven en `dominio/fechas.ts` y `dominio/cuando.ts`, no en `textos.ts` | La regla "fechas solo con dominio/fechas.ts" pesa más que "textos en textos.ts" para estas palabras; el dominio no puede importar la interfaz | Dos archivos con texto visible además de `textos.ts` | Pasar las palabras como parámetro desde `textos.ts` |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -204,8 +231,8 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - El aviso real de Windows sigue sin probarse en una PC. Es el mayor riesgo de F01 (H01.3).
 - El instalador no tiene firma digital: Windows mostrará una advertencia al instalarlo.
 - El repositorio de GitHub es público. Solo debe contener código y datos ficticios.
-- `npm audit` reporta 10 avisos (5 moderados, 5 altos) en herramientas de desarrollo. Sin revisar.
+- `npm audit --omit=dev` (lo que va dentro del programa instalado): 0 avisos. `npm audit` completo: 10 avisos (5 moderados, 5 altos), todos en herramientas para construir el instalador (cadena de `tar` de electron-builder); no viajan en el programa. Se revisa al actualizar electron-builder.
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-H01.12 Cierre de fase: recorrido completo automático, guía de 5 minutos, instalador nuevo y prueba de actualización y desinstalación (T43 W). Después, auditoría de F01.
+Mejoras pedidas por Francisco el 2026-12-23 (ideas de los mejores programas del mercado, ver docs/INVESTIGACION-PRODUCTOS.md): fecha en lenguaje natural en la captura, paleta de comandos y atajos, Bitácora y «Hecho hoy». Después: instalador 0.1.1, etiqueta antes-de-f02 y F02 (H02.1).
