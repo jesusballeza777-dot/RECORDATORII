@@ -4,8 +4,8 @@ En curso: H01.3 Aviso real en Windows. Código listo; NO está cerrada: falta qu
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
 
-Dónde se construye hoy: en una sesión de Claude Code en la nube (Linux). El instalador lo genera
-GitHub en un Windows real (decisión L12). Los avisos solo se pueden comprobar en la PC de Francisco.
+Dónde se construye hoy: en una sesión de Claude Code en la nube (Linux). El instalador se genera ahí
+mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la PC de Francisco.
 
 ## Hecho (historia, fecha, punto de Git)
 | Historia | Fecha | Punto de Git |
@@ -28,7 +28,9 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T33 avisos apagados | Sin ejecutar. Solo se probó que un rechazo queda anotado como "fallido" | Falta Windows (W) |
 | T38 aviso real, clic y botones | Sin ejecutar. Solo se probó la lógica (abrir muestra la ventana, posponer solo se anota) | Falta Windows (W) |
 | T39 No molestar | Sin ejecutar | Falta Windows (W) |
-| Instalador desde Linux | FALLÓ. El paquete (`win-unpacked`) sí se genera; el instalador NSIS no, porque Wine se cierra con error en este contenedor | Linux, 2026-12-23 |
+| Instalador generado desde Linux (`npm run instalador:linux`) | Generado: `salida/AXIOM Setup 0.1.0.exe`, 118 MB. Revisado por dentro: instalador NSIS válido, desinstalador válido, `AXIOM.exe`, `app.asar` y `win32-x64.node` presentes, archivo interno íntegro. NO se ha ejecutado en Windows: eso lo prueba Francisco | Linux, 2026-12-23 |
+| Wine para generar el instalador | FALLÓ dos veces (el de Ubuntu y el 11 que baja electron-builder no arrancan en este contenedor). Se resolvió sin Wine (decisión L12) | Linux, 2026-12-23 |
+| Subir a GitHub | FALLÓ: GitHub rechazó la subida (error 403). Falta instalar la aplicación de Claude en el repositorio. Los tres puntos de Git están guardados solo en la sesión | 2026-12-23 |
 | Puente 12.4 (8 pruebas) | Aprobado 8 de 8 | Linux, Vitest |
 | T10 límite exacto | Aprobado solo en dominio. Falta en el programa (H01.7) | Linux, Vitest |
 | T11 límite de día completo | Aprobado solo en dominio. Falta en el programa (H01.7) | Linux, Vitest |
@@ -75,7 +77,8 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L09 | El icono es provisional: una A blanca sobre azul marino con un punto ámbar (`recursos/icono.svg`) | La especificación no trae icono | Se ve en el reloj, la ventana y el instalador | Sustituir los tres archivos de `recursos/` |
 | L10 | El menú "Capturar" y el atajo Ctrl+Alt+A solo muestran la ventana con un mensaje | `principal.ts` (21.11) ya los registra, pero la captura rápida es de H01.5 | Ninguno en datos | Se reemplaza en H01.5 |
 | L11 | No se compila better-sqlite3: la versión 13.2.0 ya trae binarios listos para Windows, Linux y Mac | Comprobado al instalar: carpeta `prebuilds/` con `win32-x64.node` | No hace falta Visual Studio en la PC | No aplica |
-| L12 | El instalador se genera en GitHub (`.github/workflows/instalador-windows.yml`), en un Windows real, y ahí mismo corren `npm run revisar` y los recorridos | Desde Linux no se pudo (Wine falla). Francisco autorizó guardar en GitHub. La otra ruta es que instale Node 24 y Git y ejecute `npm run instalador` en su PC | El instalador se descarga de la pestaña Actions; dura 14 días. Como el repositorio es público, cualquiera con cuenta de GitHub puede bajarlo. No se publica como versión | Borrar ese archivo |
+| L12 | Desde Linux el instalador se genera con `npm run instalador:linux`, que usa `herramientas/sin-wine/wine` en lugar de Wine | electron-builder solo usa Wine para sacar el desinstalador de un instalador intermedio. En Mac hace eso mismo con su lector propio (`UninstallerReader`); el sustituto llama a ese lector. En Windows no hace falta: `npm run instalador` funciona directo | El instalador se puede generar en la nube sin instalar nada en la PC | Borrar la carpeta `herramientas/` y el comando `instalador:linux` |
+| L16 | Tarea opcional en GitHub (`.github/workflows/instalador-windows.yml`): genera el instalador y corre `npm run revisar` y los recorridos en un Windows real | Da una segunda comprobación en Windows sin tocar la PC. Francisco autorizó guardar en GitHub | Solo corre cuando se sube código. El instalador queda 14 días en la pestaña Actions; como el repositorio es público, cualquiera con cuenta de GitHub puede bajarlo. No se publica como versión | Borrar ese archivo |
 | L13 | `npmRebuild: false` y solo viaja el binario de Windows de 64 bits de better-sqlite3 | Ver L11. Ahorra unos 25 MB | Ninguno en el programa | Editar `electron-builder.yml` |
 | L14 | "Probar aviso" es una orden del escritorio (`probarAviso`), no una de las 41 operaciones del 14. No guarda nada | H01.3 va antes de la base (C2) | Respeta el contrato del puente: nombre en lista, entrada validada, identificador de operación | Se quita o se pasa a Ajustes en H01.10 |
 | L15 | `notificador.ts` copia el 21.12 con un añadido: la salida opcional `activacion`, que entrega el texto crudo de Windows | 10.5 y la plantilla 20.2 piden anotar ese texto | Ninguno en los avisos | Quitar la línea |
@@ -97,7 +100,8 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - El instalador no tiene firma digital: Windows mostrará una advertencia al instalarlo.
 - El repositorio de GitHub es público. Solo debe contener código y datos ficticios.
 - `npm audit` reporta 10 avisos (5 moderados, 5 altos) en herramientas de desarrollo. Sin revisar.
-- Wine quedó instalado en el contenedor de la nube durante el intento fallido; no afecta al proyecto.
+- El instalador nunca se ha ejecutado en un Windows. Si falla al instalar, la segunda ruta es la tarea de GitHub (L16).
+- El código todavía no está en GitHub (subida rechazada). Si la sesión de la nube se pierde antes de subirlo, se pierde el trabajo.
 
 ## Siguiente paso exacto
 Francisco instala AXIOM y hace las pruebas de `pruebas/manual-windows.md` (T38 primero).

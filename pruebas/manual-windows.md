@@ -10,8 +10,8 @@ Cómo anotar: en la columna "Resultado real" escribe **Sí**, **No** o lo que pa
 | Paso | Qué hacer | Resultado real |
 |---|---|---|
 | 0.1 | Tecla Windows + R, escribe `winver`, Enter. Anota edición y versión | |
-| 0.2 | Descarga el instalador: en GitHub abre el repositorio › pestaña **Actions** › la ejecución más reciente de **Instalador de Windows** (con palomita verde) › abajo, en **Artifacts**, haz clic en **AXIOM-instalador** | |
-| 0.3 | Abre el `.zip` descargado y saca el archivo `AXIOM Setup 0.1.0.exe` al Escritorio | |
+| 0.2 | Descarga el instalador `AXIOM Setup 0.1.0.exe` que se entregó en el chat y guárdalo en el Escritorio. Pesa unos 118 MB | |
+| 0.3 | Si el navegador avisa que el archivo "no se descarga habitualmente", elige **Conservar**. Es normal en un programa nuevo y sin firma digital | |
 | 0.4 | Doble clic en `AXIOM Setup 0.1.0.exe`. Si Windows muestra "Windows protegió su PC", haz clic en **Más información** y luego en **Ejecutar de todas formas**. Es la advertencia normal de un programa sin firma digital; no desactives nada | |
 | 0.5 | Al terminar se abre AXIOM solo. En "Estado del programa" todo debe decir **Bien** y la primera fila debe decir "Programa instalado" | |
 

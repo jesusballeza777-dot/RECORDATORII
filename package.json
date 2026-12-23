@@ -16,7 +16,8 @@
     "compilar": "electron-vite build",
     "recorridos": "electron-vite build && playwright test",
     "revisar": "npm run tipos && npm run probar && npm run compilar",
-    "instalador": "npm run compilar && electron-builder --win --x64 --config electron-builder.yml"
+    "instalador": "npm run compilar && electron-builder --win --x64 --config electron-builder.yml",
+    "instalador:linux": "npm run compilar && PATH=\"$PWD/herramientas/sin-wine:$PATH\" electron-builder --win --x64 --config electron-builder.yml"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",

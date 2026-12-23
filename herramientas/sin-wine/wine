@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+// Sustituto de Wine SOLO para generar el instalador desde Linux (ESTADO.md, decision L12).
+//
+// electron-builder usa Wine en Linux para un unico paso: ejecutar un instalador intermedio
+// que escribe el desinstalador. En Mac no usa Wine: saca ese mismo archivo con su lector
+// propio (UninstallerReader). Este archivo hace exactamente eso mismo en Linux.
+// En Windows no se usa: alla "npm run instalador" funciona directo.
+const path = require('node:path');
+const { UninstallerReader } = require('app-builder-lib/out/targets/nsis/nsisUtil');
+
+const instalador = process.argv[2];
+if (!instalador || !instalador.toLowerCase().endsWith('.exe') || process.argv.length !== 3) {
+  console.error('Este sustituto solo sirve para el paso del desinstalador de electron-builder.');
+  process.exit(1);
+}
+// Mismo nombre que calcula electron-builder (NsisTarget: "<instalador sin exe>__uninstaller.exe").
+const salida = path.join(path.dirname(instalador), `${path.basename(instalador, 'exe')}__uninstaller.exe`);
+UninstallerReader.exec(instalador, salida).then(
+  () => process.exit(0),
+  (error) => { console.error(error instanceof Error ? error.message : String(error)); process.exit(1); },
+);
