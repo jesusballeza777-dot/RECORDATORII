@@ -15,6 +15,7 @@ const TIPOS: Record<Exclude<GrupoDeBitacora, 'todo'>, string[]> = {
   cierres: ['completada', 'cancelada', 'reabierta', 'archivada'],
   cambios: ['editada', 'estado', 'limite', 'evidencia', 'configuracion'],
   avisos: ['revision', 'aviso', 'aviso_pospuesto', 'aviso_atendido'],
+  proveedores: ['proveedor', 'contacto', 'taller', 'cobertura'],
 };
 
 interface Fila {

@@ -13,20 +13,25 @@ import { Bandeja } from './pantallas/Bandeja';
 import { Configuracion } from './pantallas/Configuracion';
 import { DetalleDeFicha } from './pantallas/DetalleDeFicha';
 import { Diagnostico } from './pantallas/Diagnostico';
+import { Expediente } from './pantallas/Expediente';
 import { Fichas } from './pantallas/Fichas';
 import { Hoy } from './pantallas/Hoy';
+import { Proveedores } from './pantallas/Proveedores';
 import { Rescate } from './pantallas/Rescate';
 import { textos } from './textos';
 
 /** Las pantallas del menu, en su orden. Alt + 1 abre la primera, Alt + 2 la segunda... */
-const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'bitacora', 'configuracion', 'diagnostico'] as const;
+const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico'] as const;
 type Seccion = (typeof MENU)[number] | 'rescate';
 const teclaDe = (i: number): string => `Alt + ${i + 1}`;
 export type Vista =
   | { nombre: Seccion }
-  | { nombre: 'ficha'; fichaId: string; desde: Vista };
+  | { nombre: 'ficha'; fichaId: string; desde: Vista }
+  | { nombre: 'proveedor'; proveedorId: string };
 
 const INICIO: Vista = { nombre: 'hoy' };
+/** Que boton del menu se marca: el expediente pertenece a Proveedores; una ficha, a la pantalla de donde se abrio. */
+const seccionDe = (v: Vista): Seccion => (v.nombre === 'proveedor' ? 'proveedores' : v.nombre === 'ficha' ? seccionDe(v.desde) : v.nombre);
 
 /** La misma pagina sirve a las dos ventanas: la principal y la de captura rapida (#captura). */
 export function App() {
@@ -45,7 +50,7 @@ function Principal() {
     if (c.vistas.includes('ir:avisos')) setVista({ nombre: 'avisos' });
   }), []);
 
-  const seccion = vista.nombre === 'ficha' ? vista.desde.nombre : vista.nombre;
+  const seccion: Seccion = vista.nombre === 'ficha' ? seccionDe(vista.desde) : seccionDe(vista);
   const bandeja = useConsulta<DatosBandeja>('bandeja');
   const avisos = useConsulta<CentroDeAvisos>('avisos');
   // Estado de la base y de la ultima restauracion (14.3, 17.4): se dice arriba de todas las pantallas.
@@ -89,6 +94,7 @@ function Principal() {
   ];
   const abrirFicha = (fichaId: string): void =>
     setVista((actual) => ({ nombre: 'ficha', fichaId, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
+  const abrirProveedor = (proveedorId: string): void => setVista({ nombre: 'proveedor', proveedorId });
   const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
     <button type="button" className="lateral-boton" data-prueba={`nav-${nombre}`}
       aria-current={seccion === nombre ? 'page' : undefined} onClick={() => setVista({ nombre })}>
@@ -108,6 +114,7 @@ function Principal() {
           {boton('bandeja', textos.nav.bandeja, bandeja.datos?.fichas.length)}
           {boton('abiertas', textos.nav.abiertas)}
           {boton('cerradas', textos.nav.cerradas)}
+          {boton('proveedores', textos.nav.proveedores)}
           {boton('bitacora', textos.nav.bitacora)}
           {boton('configuracion', textos.nav.configuracion)}
           {boton('diagnostico', textos.nav.diagnostico)}
@@ -141,6 +148,8 @@ function Principal() {
           {vista.nombre === 'avisos' && <Avisos alAbrir={abrirFicha} />}
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
           {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}
+          {vista.nombre === 'proveedores' && <Proveedores alAbrir={abrirProveedor} />}
+          {vista.nombre === 'proveedor' && <Expediente proveedorId={vista.proveedorId} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}

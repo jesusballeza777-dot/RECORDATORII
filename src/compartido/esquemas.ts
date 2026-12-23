@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
-  CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, OPERACIONES, ORIGENES, TIPOS_DE_EVIDENCIA,
+  ABASTOS, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, OPERACIONES, ORIGENES,
+  TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
 } from './tipos';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
@@ -148,6 +149,29 @@ export const entradaBuscar = z.strictObject({ texto: z.string().max(10_000), exa
 
 export const entradaFicha = z.strictObject({ fichaId: id });
 
+// --- F02 · Proveedores (apartados 9 y 14.2) ---
+
+const nombre = z.string().trim().min(1).max(200);
+const opcional = (largo: number) => z.string().trim().max(largo).nullish();
+/** Sin proveedorId crea; con proveedorId y version edita. Solo el nombre es obligatorio (9.4). */
+export const entradaGuardarProveedor = z.strictObject({
+  proveedorId: id.optional(), version: version.optional(),
+  nombre, tipo: z.enum(TIPOS_DE_PROVEEDOR).nullish(), abasto: z.enum(ABASTOS).nullish(),
+  folio360: opcional(100), activo: z.boolean().optional(),
+});
+/** proveedorId null: persona interna. Que la zona exista lo comprueba la operacion (ZONA_INVALIDA). */
+export const entradaGuardarContacto = z.strictObject({
+  contactoId: id.optional(), proveedorId: id.nullable(),
+  nombre, puesto: opcional(200), medio: z.enum(MEDIOS).nullish(), zona: z.string().trim().min(1).max(64),
+  activo: z.boolean().optional(),
+});
+export const entradaGuardarTaller = z.strictObject({
+  tallerId: id.optional(), nombre, estadoMx: z.string().trim().min(1).max(100), activo: z.boolean().optional(),
+});
+/** vinculado false quita la cobertura (para corregir un error); el historial conserva las dos cosas. */
+export const entradaVincularTaller = z.strictObject({ proveedorId: id, tallerId: id, vinculado: z.boolean().optional() });
+export const entradaProveedor = z.strictObject({ proveedorId: id });
+
 export const entradaBitacora = z.strictObject({
   antesDe: z.number().int().positive().optional(),
   grupo: z.enum(GRUPOS_DE_BITACORA).optional(),
@@ -168,6 +192,8 @@ export const esquemasDeConsulta = {
   acercaDe: entradaVacia,
   respaldos: entradaVacia,
   bitacora: entradaBitacora,
+  proveedores: entradaVacia,
+  proveedor: entradaProveedor,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -196,6 +222,10 @@ export const esquemasDeOperacion = {
   atenderAviso: entradaAtenderAviso,
   revisarReloj: entradaVacia,
   guardarConfiguracion: entradaGuardarConfiguracion,
+  guardarProveedor: entradaGuardarProveedor,
+  guardarContacto: entradaGuardarContacto,
+  guardarTaller: entradaGuardarTaller,
+  vincularTaller: entradaVincularTaller,
 } as const;
 
 export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;

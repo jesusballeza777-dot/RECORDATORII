@@ -176,3 +176,6 @@ export const semanaDe = (d: string): string => {
 /** Horas completas entre dos instantes. */
 export const horasEntre = (desdeUTC: string, hastaUTC: string): number =>
   Math.floor(segundosEntre(desdeUTC, hastaUTC) / 3600);
+
+/** true si la zona existe ("America/Cancun"). La hora de un contacto se convierte con SU zona (R19). */
+export const zonaValida = (zona: string): boolean => /^[A-Za-z_]+\/[A-Za-z_\/+-]+$/.test(zona) && DateTime.now().setZone(zona).isValid;

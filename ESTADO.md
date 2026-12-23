@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F01 (auditada)   Última historia cerrada: H01.12 Cierre de fase, la auditoría de F01 y las mejoras de la investigación
+Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.1 Migración 002 y catálogos
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -21,9 +21,11 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | H01.9 Hoy básico | 2026-12-23 | "H01.9 Hoy basico" |
 | H01.10 Inicio con Windows y configuración | 2026-12-23 (falta la parte W) | "H01.10 Inicio con Windows y configuracion" |
 | H01.11 Respaldo, restauración y exportación | 2026-12-23 | "H01.11 Respaldo, restauracion y exportacion" |
-|  | H01.12 Cierre de fase: recorrido completo y prueba del programa instalado | 2026-12-23 (falta la parte W) | "H01.12 Recorrido completo y prueba del programa instalado (T43)" |  |
-|  | Auditoría de F01: 17 hallazgos de un revisor independiente, todos atendidos | 2026-12-23 | "Auditoria de F01" |  |
-|  | Mejoras de la investigación de productos (L70–L75) | 2026-12-23 | "Mejoras: fecha con palabras, paleta y atajos, Bitacora y Hecho hoy" |  |
+| H01.12 Cierre de fase: recorrido completo y prueba del programa instalado | 2026-12-23 (falta la parte W) | "H01.12 Recorrido completo y prueba del programa instalado (T43)" |
+| Auditoría de F01: 17 hallazgos de un revisor independiente, todos atendidos | 2026-12-23 | "Auditoria de F01" |
+| Mejoras de la investigación de productos (L70–L75) | 2026-12-23 | "Mejoras: fecha con palabras, paleta y atajos, Bitacora y Hecho hoy" |
+| Etiqueta `antes-de-f02` en el punto 1bd0195 (solo local: GitHub rechazó subir la etiqueta; el punto sí está en la rama) | 2026-12-23 | "Imagenes de las mejoras en el documento de la investigacion" |
+| H02.1 Migración 002 y catálogos (proveedor, contacto con zona, taller y cobertura; carga pegando una lista) | 2026-12-23 | "H02.1 Migracion 002 y catalogos" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -119,6 +121,12 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Mejoras: Bitácora (orden, filtros, búsqueda, páginas sin saltos, no escribe) y «Hecho hoy» | Aprobado (8 pruebas) | Linux, Vitest, 2026-12-23 |
 | Mejoras: buscar sin acentos ni mayúsculas en el buscador y en la Bitácora | Aprobado | Linux, Vitest, 2026-12-23 |
 | Mejoras en el programa: captura con fecha propuesta (Tab o clic), paleta Ctrl+K, atajos Alt+1…8 / C / ? / F1, Bitácora y «Hecho hoy» | Aprobado (7 recorridos) | Linux, Playwright, 2026-12-23 |
+| GitHub, punto 1bd0195: pruebas en Windows, instalador y T43 | Aprobado (corrida 51259256731). La del punto e942e8a se canceló sola al llegar el siguiente punto; no es una falla | GitHub Actions (Windows), 2026-12-23 |
+| H02.1 migración 002 sobre una base con datos de F01 | Aprobado: copia previa verificada, las 3 fichas iguales columna por columna, eventos y operaciones idénticos, llaves e integridad correctas, y el programa sigue capturando y completando | Linux, Vitest (h02-1-catalogos), 2026-12-23 |
+| H02.1 proveedores: solo nombre, seis etapas, nombre repetido (acentos, mayúsculas, espacios dobles), edición con versión, catálogo ordenado | Aprobado 4 de 4 | Linux, Vitest, 2026-12-23 |
+| H02.1 contactos con zona (zona inexistente rechazada), talleres y cobertura (ambos activos, sin duplicar), T16 aislamiento en proveedores | Aprobado 3 de 3 | Linux, Vitest, 2026-12-23 |
+| Recorrido H02.1 (3): alta y lista pegada con vista previa; talleres, contactos, cobertura y Bitácora; abrir esta versión sobre datos de la anterior (20.4) | Aprobado 3 de 3, tres veces seguidas | Linux, Playwright contra el programa compilado, 2026-12-23 |
+| Total al cerrar H02.1 | Vitest 183 de 183; recorridos 81 de 81, tres veces seguidas | Linux, 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
@@ -134,9 +142,10 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T36 y T44 | Pasos en `pruebas/manual-windows.md`, sección H01.10 | Francisco |
 | Ensayo de respaldo y restauración con la frase (17.1) | Pasos en `pruebas/manual-windows.md`, sección H01.11 | Francisco |
 | T43 (W) actualizar y desinstalar | Pasos en `pruebas/manual-windows.md`, sección H01.12 | Francisco |
-|  | Aviso de una ficha que se cierra después de reiniciar AXIOM: debe desaparecer del centro de notificaciones | Poner un recordatorio, dejar que suene sin tocarlo, salir de AXIOM, abrirlo y completar la ficha. El aviso debe quitarse solo | Francisco |  |
-|  | Rescate con base dañada en Windows | No se ensaya dañando datos reales. Solo si llega a pasar: seguir la pantalla "Recuperar tus datos" | Francisco |  |
-|  | Mejoras del 23 de diciembre (fecha con palabras, paleta, atajos, Bitácora, Hecho hoy) | Tabla «Pruébalo en 3 minutos» de `docs/INVESTIGACION-PRODUCTOS.md`. Revisar que Alt + número no choque con otro programa | Francisco |  |
+| Aviso de una ficha que se cierra después de reiniciar AXIOM: debe desaparecer del centro de notificaciones | Poner un recordatorio, dejar que suene sin tocarlo, salir de AXIOM, abrirlo y completar la ficha. El aviso debe quitarse solo | Francisco |
+| Rescate con base dañada en Windows | No se ensaya dañando datos reales. Solo si llega a pasar: seguir la pantalla "Recuperar tus datos" | Francisco |
+| Mejoras del 23 de diciembre (fecha con palabras, paleta, atajos, Bitácora, Hecho hoy) | Tabla «Pruébalo en 3 minutos» de `docs/INVESTIGACION-PRODUCTOS.md`. Revisar que Alt + número no choque con otro programa | Francisco |
+| H02.1 en Windows | Instalar la versión nueva encima de la 0.1.1 con fichas ya capturadas: deben seguir todas; en la carpeta de datos aparece `copias-antes-de-migrar`; abrir Proveedores (Alt + 6), agregar uno, pegar una lista de nombres y agregar un contacto de Cancún | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -226,6 +235,15 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L73 | «Hecho hoy» al final de la pantalla Hoy | Ver el avance del día además de lo pendiente | `hoy` devuelve además `hecho`; sin migración | Quitar la sección y el campo |
 | L74 | El buscador (Ctrl + K) también lleva a pantallas y acciones, y hay atajos: Alt + 1…8, C, /, ? y F1 | Manejar todo con teclado y que los atajos se descubran solos | Las letras solas no actúan mientras se escribe en un campo. En la Bandeja 1, 4 y 5 siguen siendo destinos (por eso el cambio de pantalla usa Alt) | Quitar el manejador de teclas de `App.tsx` |
 | L75 | Buscar ignora acentos y mayúsculas con la función `plano()` registrada en la conexión | «bitacora» no encontraba «Bitácora» | Solo afecta consultas; ninguna tabla ni índice depende de ella; sin migración | Volver a `LIKE` directo |
+| L76 | Operación `guardarTaller`, que el apartado 14.2 no trae | H02.1 pide el catálogo de talleres y 14.2 solo tiene `vincularTaller`; sin alta no hay qué vincular | Una operación más, con la misma forma y su evento | Quitarla del catálogo de operaciones y cargar talleres por semilla |
+| L77 | Códigos nuevos con su texto: PROVEEDOR_NO_ENCONTRADO, PROVEEDOR_INACTIVO, CONTACTO_NO_ENCONTRADO, ZONA_INVALIDA, TALLER_REPETIDO, TALLER_NO_ENCONTRADO, TALLER_INACTIVO | 14.3 solo trae PROVEEDOR_REPETIDO; las validaciones de 14.2 (zona válida, ambos activos) necesitan decir qué falló | Textos en `textos.ts`; nunca se ve el código solo | Mapearlos a un texto general |
+| L78 | `vincularTaller` acepta `vinculado: false` para quitar una cobertura | Sin eso un clic equivocado no tiene arreglo; el historial conserva las dos cosas | La casilla del expediente marca y desmarca | Quitar el campo del esquema |
+| L79 | Proveedor, contacto, taller y cobertura dejan evento en el historial (con el nombre del proveedor) y la Bitácora tiene el filtro «Proveedores» | Regla del proyecto: todo queda en el historial; idea de la investigación (bitácora por proveedor) | Cuatro tipos de evento nuevos sin ficha | Dejar de emitirlos (los ya escritos no se borran) |  |
+| L80 | Un contacto no cambia de proveedor al editarlo | Sus solicitudes (H02.4) quedarían en el expediente equivocado | Para moverlo se desactiva y se crea en el otro | Permitir el cambio en `guardarContacto` |
+| L81 | «Pegar una lista» guarda proveedor por proveedor, con vista previa de nuevo / ya existe / repetido | Cada alta queda con su evento; si una falla las demás entran y la fallida se queda en el cuadro para reintentar | No es todo-o-nada | Crear una operación única por lista |
+| L82 | El menú gana «Proveedores» en Alt + 6; Bitácora pasa a Alt + 7, Configuración a Alt + 8 y Diagnóstico a Alt + 9 | El orden del menú sigue el uso diario | Cambian tres atajos de F01 (la ayuda `?` los muestra) | Mover Proveedores al final del menú |
+| L83 | Las pruebas ya no escriben la versión de la base a mano: leen la última migración de `sql/` | Con la 002 fallaron 5 pruebas de F01 que decían «versión 1» | Cada migración futura no rompe pruebas viejas | — |  |
+| L84 | «Respaldo verificado» antes de F02 en desarrollo = la copia automática antes de migrar (probada) y la etiqueta `antes-de-f02` | En la nube no hay datos reales que respaldar; en la PC de Francisco la copia la hace sola el programa al actualizar | — | — |  |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -247,4 +265,4 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-Entregar el instalador 0.1.1 con docs/ENTREGA-F01.md, poner la etiqueta antes-de-f02 con un respaldo verificado y empezar F02 por H02.1 (migración 002 y catálogos).
+Petición de Francisco del 2026-12-23 (va antes de seguir con H02.2): 1) revisar que no falte nada en los módulos hechos, 2) simular a fondo y corregir, 3) rediseño dinámico: burbuja flotante con lo que viene («esto en 1 hora»), notas y parte visual, 4) auditar y simular de nuevo. Después, H02.2 Expediente y tablero.

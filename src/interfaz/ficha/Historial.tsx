@@ -23,12 +23,35 @@ function valor(campo: string, v: unknown, m: Momento): string {
 
 const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero']);
 
+// --- Catalogos de F02: proveedor, contacto, taller y cobertura ---
+const DE_CATALOGO = new Set(['proveedor', 'contacto', 'taller', 'cobertura']);
+const tp = textos.proveedores;
+function valorDeCatalogo(campo: string, v: unknown): string {
+  if (v === null || v === undefined || v === '') return t.vacio;
+  if (campo === 'tipo') return (tp.tipos as Record<string, string>)[String(v)] ?? String(v);
+  if (campo === 'abasto') return (tp.abastos as Record<string, string>)[String(v)] ?? String(v);
+  if (campo === 'medio') return (textos.medios as Record<string, string>)[String(v)] ?? String(v);
+  if (campo === 'zona') return textos.zonas[String(v)] ?? String(v);
+  if (campo === 'activo') return v === true || v === 1 ? t.si : t.no;
+  return `«${String(v)}»`;
+}
+function renglonesDeCatalogo(e: EventoHistorial, antes: Mapa, despues: Mapa): string[] {
+  if (e.tipo === 'cobertura') return [(despues.vinculado ? tp.talleres.ahoraAtiende : tp.talleres.yaNoAtiende)(String(despues.taller ?? ''))];
+  const campos = tp.campos as Record<string, string>;
+  const claves = Object.keys(despues).filter((k) => k in campos);
+  // Al dar de alta basta el nombre (ya va en el titulo); al editar se dice que cambio.
+  if (Object.keys(antes).length === 0) return claves.filter((k) => k !== 'nombre' && k !== 'activo' && despues[k] !== null).map((k) => `${campos[k]}: ${valorDeCatalogo(k, despues[k])}`);
+  return claves.filter((k) => k in antes && antes[k] !== despues[k])
+    .map((k) => `${campos[k]}: ${valorDeCatalogo(k, antes[k])} → ${valorDeCatalogo(k, despues[k])}`);
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = mapa(e.antes), despues = mapa(e.despues);
   if (e.tipo === 'capturada') return [];
   if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];
   if (e.tipo === 'configuracion') return [];                       // el detalle esta en Configuracion; aqui basta saber que cambio
+  if (DE_CATALOGO.has(e.tipo)) return renglonesDeCatalogo(e, antes, despues);
   return Object.keys(despues).filter((k) => !OCULTOS.has(k)).map((k) => {
     const nombre = (t.campos as Record<string, string>)[k] ?? k;
     return k in antes ? `${nombre}: ${valor(k, antes[k], m)} → ${valor(k, despues[k], m)}` : `${nombre}: ${valor(k, despues[k], m)}`;
@@ -38,6 +61,13 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
 export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'capturada') return textos.ficha.capturadaDesde(textos.origenes[mapa(e.despues).origen as Origen] ?? '');
   if (e.tipo === 'completada' && e.motivo) return `${t.tipos.completada} · ${e.motivo === 'tarde' ? t.tarde : t.puntual}`;
+  if (DE_CATALOGO.has(e.tipo)) {
+    const d = mapa(e.despues), nuevo = e.antes === null || e.antes === undefined;
+    if (e.tipo === 'proveedor') return (nuevo ? tp.evento.proveedorNuevo : tp.evento.proveedor)(String(d.proveedor ?? ''));
+    if (e.tipo === 'taller') return (nuevo ? tp.evento.tallerNuevo : tp.evento.taller)(String(d.nombre ?? ''));
+    if (e.tipo === 'contacto') return (nuevo ? tp.evento.contactoNuevo : tp.evento.contacto)(String(d.nombre ?? ''), typeof d.proveedor === 'string' ? d.proveedor : null);
+    return tp.evento.cobertura(String(d.proveedor ?? ''));
+  }
   return (t.tipos as Record<string, string>)[e.tipo] ?? e.tipo;
 }
 

@@ -12,7 +12,7 @@ import { crearDatos } from '../../src/principal/datos/nucleo';
 import {
   aplicarRestauracionPendiente, crearRespaldos, dejarRestauracionPendiente, prepararRescate, type AlmacenDeFrase, type Respaldos,
 } from '../../src/principal/respaldos/servicio';
-import { crearBaseDePrueba, DIR_SQL, uuid, type BaseDePrueba } from './ayuda';
+import { crearBaseDePrueba, DIR_SQL, uuid, VERSION_DE_LA_BASE, type BaseDePrueba } from './ayuda';
 
 const FRASE = 'caballo-verde-7-lunas';
 let b: BaseDePrueba;
@@ -75,7 +75,7 @@ describe('H01.11 respaldar', () => {
     try {
       const destino = crearRespaldos({
         db: b.db, momento: () => b.datos.consultas.momento(undefined) as Momento, carpeta: () => carpeta, frase,
-        carpetaDeDatos: otra, versionConocida: 1,
+        carpetaDeDatos: otra, versionConocida: VERSION_DE_LA_BASE,
       }).prepararRestauracion(archivo, FRASE);
       const restaurada = new Database(destino.nueva, { readonly: true });
       try {
@@ -106,7 +106,7 @@ describe('H01.11 respaldar', () => {
     expect(await codigoAsinc(() => respaldos.respaldar())).toBe('CARPETA_NO_DISPONIBLE');
     carpeta = original;
     const sinCarpeta = crearRespaldos({
-      db: b.db, momento: () => b.datos.consultas.momento(undefined) as Momento, carpeta: () => null, frase, carpetaDeDatos: b.carpeta, versionConocida: 1,
+      db: b.db, momento: () => b.datos.consultas.momento(undefined) as Momento, carpeta: () => null, frase, carpetaDeDatos: b.carpeta, versionConocida: VERSION_DE_LA_BASE,
     });
     expect(await codigoAsinc(() => sinCarpeta.respaldar())).toBe('FALTA_CARPETA_DE_RESPALDO');
     expect(b.db.prepare('SELECT COUNT(*) FROM respaldo').pluck().get()).toBe(0);
@@ -310,7 +310,7 @@ describe('H01.11 restaurar cuando algo sale mal', () => {
     writeFileSync(b.ruta, 'esto ya no es una base de datos');               // la base se daño
     rmSync(`${b.ruta}-wal`, { force: true }); rmSync(`${b.ruta}-shm`, { force: true });
 
-    const datosDe = { carpetaDeDatos: b.carpeta, marca: '2027-01-04-100000', versionConocida: 1 };
+    const datosDe = { carpetaDeDatos: b.carpeta, marca: '2027-01-04-100000', versionConocida: VERSION_DE_LA_BASE };
     expect(await codigoAsinc(() => prepararRescate({ ...datosDe, archivo: join(carpeta, r.archivo), frase: 'otra-frase-distinta' })))
       .toBe('FRASE_INCORRECTA_O_ARCHIVO_DANADO');
     expect(readFileSync(b.ruta, 'utf8')).toBe('esto ya no es una base de datos');   // sin la frase no se toca nada

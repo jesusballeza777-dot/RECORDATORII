@@ -2,7 +2,8 @@
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
-  'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora'] as const;
+  'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
+  'proveedores', 'proveedor'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -17,7 +18,9 @@ export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
 export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', 'completar', 'cancelar',
   'reabrir', 'fijarLimite', 'agregarEvidencia', 'archivar',
-  'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion'] as const;
+  'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion',
+  // F02 · Proveedores y seguimiento
+  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -176,7 +179,7 @@ export interface FilaDeIntervenir {
   ficha: FichaResumen; motivos: { motivo: MotivoDeAviso; desde: string }[]; limite: EstadoDelLimite | null;
 }
 /** Bitacora: el historial de todas las fichas en una sola linea de tiempo. */
-export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos'] as const;
+export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos', 'proveedores'] as const;
 export type GrupoDeBitacora = (typeof GRUPOS_DE_BITACORA)[number];
 export interface EventoDeBitacora extends EventoHistorial {
   /** null: el evento es del programa (por ejemplo, un cambio de configuracion). */
@@ -229,3 +232,48 @@ export interface EstadoDeRespaldos extends Momento {
 export interface ResultadoRespaldar { archivo: string; carpeta: string; creadoEn: string; borrados: number }
 export interface ResultadoElegirRespaldo { archivo: string | null }
 export interface ResultadoExportar { carpeta: string; archivos: number; tablas: number }
+
+// --- F02 · Proveedores (apartado 9) ---
+
+export const TIPOS_DE_PROVEEDOR = ['llantas', 'refacciones_motor', 'suspension', 'accesorios', 'baterias', 'servicios', 'otro'] as const;
+export type TipoDeProveedor = (typeof TIPOS_DE_PROVEEDOR)[number];
+export const ABASTOS = ['origen', 'revendedor'] as const;
+export type Abasto = (typeof ABASTOS)[number];
+export const MEDIOS = ['whatsapp', 'correo', 'llamada', 'junta'] as const;
+export type Medio = (typeof MEDIOS)[number];
+export type ClaveDeEtapa = 'acercamiento' | 'credito' | 'lista_precios' | 'descuento_volumen' | 'descuento_pronto_pago' | 'contrato';
+export type SituacionDeEtapa = 'sin_iniciar' | 'en_negociacion' | 'lograda' | 'detenida' | 'no_aplica';
+
+export interface Proveedor {
+  id: string; version: number; nombre: string;
+  tipo: TipoDeProveedor | null; abasto: Abasto | null; folio360: string | null;
+  activo: boolean; creadoEn: string;
+}
+/** proveedorId null: persona interna (Finanzas, Tesoreria). Un contacto nunca recibe acceso al programa. */
+export interface Contacto {
+  id: string; proveedorId: string | null; nombre: string; puesto: string | null;
+  medio: Medio | null; zona: string; activo: boolean;
+}
+export interface Taller { id: string; nombre: string; estadoMx: string; activo: boolean }
+export interface EtapaDeProveedor { id: string; clave: ClaveDeEtapa; situacion: SituacionDeEtapa; motivo: string | null; resueltaEn: string | null }
+
+/** Un renglon del catalogo: el proveedor con lo que se ve sin abrirlo. */
+export interface ProveedorResumen extends Proveedor {
+  etapas: EtapaDeProveedor[];             // siempre las seis, en su orden
+  contactos: number;                      // activos
+  talleres: string[];                     // ids de los talleres que atiende
+}
+export interface CatalogoDeProveedores extends Momento {
+  proveedores: ProveedorResumen[];        // por nombre; los inactivos al final
+  talleres: Taller[];
+  internos: Contacto[];                   // personas de la empresa a quienes tambien se les pide algo
+}
+export interface ExpedienteDeProveedor extends Momento {
+  proveedor: Proveedor;
+  etapas: EtapaDeProveedor[];
+  contactos: Contacto[];
+  talleres: Taller[];                     // los que atiende
+}
+export interface ResultadoGuardarProveedor { proveedorId: string; version: number }
+export interface ResultadoGuardarContacto { contactoId: string }
+export interface ResultadoGuardarTaller { tallerId: string }

@@ -8,7 +8,7 @@ import { abrirBase } from '../../src/principal/datos/conexion';
 import { ErrorOperacion } from '../../src/principal/datos/ejecutar';
 import { crearDatos } from '../../src/principal/datos/nucleo';
 import { revisarBase } from '../../src/principal/datos/respaldo';
-import { codigoDe, contar, crearBaseDePrueba, crearReloj, DIR_SQL, uuid, type BaseDePrueba } from './ayuda';
+import { codigoDe, contar, crearBaseDePrueba, crearReloj, DIR_SQL, uuid, type BaseDePrueba, VERSION_DE_LA_BASE } from './ayuda';
 
 let b: BaseDePrueba;
 beforeEach(() => { b = crearBaseDePrueba(); });
@@ -23,7 +23,7 @@ describe('H01.4 conexion y migracion (13.3)', () => {
     expect(b.db.pragma('journal_mode', { simple: true })).toBe('wal');
     expect(b.db.pragma('synchronous', { simple: true })).toBe(2);
     expect(b.db.pragma('busy_timeout', { simple: true })).toBe(5000);
-    expect(b.db.pragma('user_version', { simple: true })).toBe(1);
+    expect(b.db.pragma('user_version', { simple: true })).toBe(VERSION_DE_LA_BASE);
   });
 
   it('una base nueva queda con un solo espacio en la zona de Monterrey', () => {
@@ -67,11 +67,11 @@ describe('H01.4 conexion y migracion (13.3)', () => {
       b.db.close();
       writeFileSync(join(dirSql, '900_prueba.sql'), 'CREATE TABLE prueba_migracion (id TEXT PRIMARY KEY) STRICT;');
       const abierta = abrirBase({ ruta: b.ruta, dirSql, dirCopias: join(b.carpeta, 'copias'), marca: '2027-01-04-0800' });
-      expect(abierta.copiaPrevia).toBe(join(b.carpeta, 'copias', 'axiom-antes-de-migrar-v1-2027-01-04-0800.db'));
+      expect(abierta.copiaPrevia).toBe(join(b.carpeta, 'copias', `axiom-antes-de-migrar-v${VERSION_DE_LA_BASE}-2027-01-04-0800.db`));
       expect(existsSync(abierta.copiaPrevia!)).toBe(true);
       revisarBase(abierta.copiaPrevia!);
       const copia = new Database(abierta.copiaPrevia!, { readonly: true });
-      expect(copia.pragma('user_version', { simple: true })).toBe(1);
+      expect(copia.pragma('user_version', { simple: true })).toBe(VERSION_DE_LA_BASE);
       expect(contar(copia, 'SELECT COUNT(*) n FROM ficha WHERE id = ?', r.fichaId)).toBe(1);
       copia.close();
       expect(abierta.db.pragma('user_version', { simple: true })).toBe(900);
@@ -86,7 +86,7 @@ describe('H01.4 conexion y migracion (13.3)', () => {
       const abrir = () => abrirBase({ ruta: b.ruta, dirSql, dirCopias: join(b.carpeta, 'copias'), marca: 'x' });
       expect(abrir).toThrow(/no such table/);
       const x = new Database(b.ruta, { readonly: true });
-      expect(x.pragma('user_version', { simple: true })).toBe(1);
+      expect(x.pragma('user_version', { simple: true })).toBe(VERSION_DE_LA_BASE);
       expect(contar(x, "SELECT COUNT(*) n FROM sqlite_master WHERE name = 'a_medias'")).toBe(0);
       expect(contar(x, 'SELECT COUNT(*) n FROM ficha')).toBe(1);
       x.close();

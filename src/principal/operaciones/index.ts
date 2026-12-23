@@ -14,6 +14,7 @@ import { guardarConfiguracion } from './guardarConfiguracion';
 import { moverEstado } from './moverEstado';
 import { posponerAviso } from './posponerAviso';
 import { programarRevision } from './programarRevision';
+import { guardarContacto, guardarProveedor, guardarTaller, vincularTaller } from './proveedores';
 import { reabrir } from './reabrir';
 import { revisarReloj } from './revisarReloj';
 
@@ -33,4 +34,8 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   atenderAviso,
   revisarReloj,
   guardarConfiguracion,
+  guardarProveedor,
+  guardarContacto,
+  guardarTaller,
+  vincularTaller,
 };

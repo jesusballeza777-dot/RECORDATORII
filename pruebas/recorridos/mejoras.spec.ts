@@ -97,17 +97,17 @@ test('atajos: Alt + numero cambia de pantalla, C captura, ? muestra la lista con
     await v.locator('h1').first().click();
     await v.keyboard.press('Alt+3');
     await expect(v.locator('[data-prueba="nav-bandeja"]')).toHaveAttribute('aria-current', 'page');
-    await v.keyboard.press('Alt+6');
+    await v.keyboard.press('Alt+7');
     await expect(v.locator('[data-prueba="titulo-bitacora"]')).toBeVisible();
     await v.keyboard.press('Alt+1');
     await expect(v.locator('[data-prueba="titulo-hoy"]')).toBeVisible();
 
     await v.keyboard.press('?');
     await expect(v.locator('[data-prueba="atajos"]')).toBeVisible();
-    await expect(v.locator('[data-prueba="atajos-lista"] > div')).toHaveCount(14);
+    await expect(v.locator('[data-prueba="atajos-lista"] > div')).toHaveCount(15);
     await v.keyboard.type('bitacora');                                                       // el foco esta en el buscador de atajos
     await expect(v.locator('[data-prueba="atajos-lista"] > div')).toHaveCount(1);
-    await expect(v.locator('[data-prueba="atajos-lista"]')).toContainText('Alt + 6');
+    await expect(v.locator('[data-prueba="atajos-lista"]')).toContainText('Alt + 7');
     await v.keyboard.press('Escape');
     await expect(v.locator('[data-prueba="atajos"]')).toHaveCount(0);
     await v.keyboard.press('F1');

@@ -6,6 +6,7 @@ import { catalogo } from '../operaciones';
 import { iniciarEspacio } from '../operaciones/iniciarEspacio';
 import { consultarBitacora } from './bitacora';
 import { leerConfiguracion } from './configuracion';
+import { consultarProveedor, consultarProveedores } from './proveedores';
 import {
   buscarFichas, consultarAvisos, consultarBandeja, consultarFicha, consultarFichas, consultarHoy, momento, type Lector,
 } from './consultas';
@@ -73,6 +74,8 @@ function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
     momento: () => momento(lector, ahora()),
     hoy: () => consultarHoy(lector, ahora()),
     bitacora: (e) => consultarBitacora(lector, e ?? {}, ahora()),
+    proveedores: () => consultarProveedores(lector, ahora()),
+    proveedor: (e) => consultarProveedor(lector, esquemasDeConsulta.proveedor.parse(e).proveedorId, ahora()),
   };
 }
 

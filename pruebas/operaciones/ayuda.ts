@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { abrirBase } from '../../src/principal/datos/conexion';
+import { abrirBase, leerMigraciones } from '../../src/principal/datos/conexion';
 import { ErrorOperacion } from '../../src/principal/datos/ejecutar';
 import { crearDatos, type Datos } from '../../src/principal/datos/nucleo';
 
@@ -40,6 +40,9 @@ export function crearBaseDePrueba(o: { hasta?: number } = {}): BaseDePrueba {
     cerrar() { if (db.open) db.close(); rmSync(carpeta, { recursive: true, force: true }); },
   };
 }
+
+/** La version de base que este programa conoce: el numero de la ultima migracion de sql/. */
+export const VERSION_DE_LA_BASE = leerMigraciones(DIR_SQL).at(-1)!.numero;
 
 export const uuid = (): string => randomUUID();
 
