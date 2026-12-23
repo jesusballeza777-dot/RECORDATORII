@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { textoPlano } from '../../dominio/texto';
 import { ErrorOperacion } from './ejecutar';
 import { revisarBase } from './respaldo';
 
@@ -16,6 +17,15 @@ export function leerMigraciones(dirSql: string): Migracion[] {
     .map((archivo) => ({
       numero: Number(archivo.slice(0, 3)), archivo, sql: readFileSync(join(dirSql, archivo), 'utf8'),
     }));
+}
+
+/**
+ * Funciones de la conexion (no del archivo): plano(texto) quita mayusculas y acentos para buscar.
+ * Solo se usa en consultas; ninguna tabla, indice o disparador depende de ella.
+ */
+function prepararConexion(db: Database.Database): Database.Database {
+  db.function('plano', { deterministic: true }, (t: unknown) => (typeof t === 'string' ? textoPlano(t) : t));
+  return db;
 }
 
 export interface OpcionesBase {
@@ -41,7 +51,7 @@ export interface BaseAbierta { db: Database.Database; version: number; copiaPrev
 export function abrirBase(o: OpcionesBase): BaseAbierta {
   const migraciones = leerMigraciones(o.dirSql).filter((m) => o.hasta === undefined || m.numero <= o.hasta);
   const conocida = migraciones.at(-1)?.numero ?? 0;
-  const db = new Database(o.ruta);
+  const db = prepararConexion(new Database(o.ruta));
   try {
     db.pragma('foreign_keys = ON');
     db.pragma('journal_mode = WAL');
@@ -76,5 +86,5 @@ export function abrirBase(o: OpcionesBase): BaseAbierta {
 
 /** Base danada (17.4): se abre solo para leer y no se migra. */
 export function abrirSoloLectura(ruta: string): Database.Database {
-  return new Database(ruta, { readonly: true, fileMustExist: true });
+  return prepararConexion(new Database(ruta, { readonly: true, fileMustExist: true }));
 }

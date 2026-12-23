@@ -7,6 +7,7 @@ import { hechosExigibles } from '../../dominio/avisos';
 import { horasEntre } from '../../dominio/fechas';
 import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
+import { textoPlano } from '../../dominio/texto';
 import { hechoHoy } from './bitacora';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
 import { aFicha, aResumen, type FilaFicha } from './filas';
@@ -94,7 +95,7 @@ export function consultarAvisos(l: Lector, ahora: string): CentroDeAvisos {
   return { ...momento(l, ahora), avisos, fallidos: avisos.filter((a) => a.canalPc === 'fallido').length, ultimoEnviado };
 }
 
-const comodin = (t: string): string => `%${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+const comodin = (t: string): string => `%${textoPlano(t).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /**
  * buscar: con "exacto" devuelve las fichas con el mismo texto sin importar mayusculas ni espacios (R13).
@@ -111,8 +112,8 @@ export function buscarFichas(l: Lector, texto: string, exacto: boolean): FichaRe
   const valores: unknown[] = [l.espacioId];
   for (const p of palabras) {
     const numero = /^p?-?(\d+)$/i.exec(p)?.[1];
-    condiciones.push(`(texto_original LIKE ? ESCAPE '\\' OR coalesce(titulo, '') LIKE ? ESCAPE '\\'
-      OR coalesce(siguiente_accion, '') LIKE ? ESCAPE '\\'${numero ? ' OR numero = ?' : ''})`);
+    condiciones.push(`(plano(texto_original) LIKE ? ESCAPE '\\' OR plano(coalesce(titulo, '')) LIKE ? ESCAPE '\\'
+      OR plano(coalesce(siguiente_accion, '')) LIKE ? ESCAPE '\\'${numero ? ' OR numero = ?' : ''})`);
     valores.push(comodin(p), comodin(p), comodin(p));
     if (numero) valores.push(Number(numero));
   }

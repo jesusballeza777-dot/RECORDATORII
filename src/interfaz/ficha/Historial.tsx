@@ -14,7 +14,7 @@ function valor(campo: string, v: unknown, m: Momento): string {
   if (campo.startsWith('requiere_') || campo === 'atrasado') return v === 1 || v === true ? t.si : t.no;
   if (campo === 'motivo') return textos.avisosPC.motivos[v as 'revision_exigible'] ?? String(v);
   if (campo === 'resolucion') return t.resoluciones[v as 'reprogramar'] ?? String(v);
-  if (campo === 'duracion_min') return `${String(v)} min`;
+  if (campo === 'duracion_min') return textos.minutos(String(v));
   if (campo === 'tipo') return textos.evidencia.tipos[v as 'nota'] ?? String(v);
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(v)) return cuando(v, m);
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return dia(v, m);
@@ -23,17 +23,19 @@ function valor(campo: string, v: unknown, m: Momento): string {
 
 const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero']);
 
-function renglones(e: EventoHistorial, m: Momento): string[] {
+/** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
+export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = mapa(e.antes), despues = mapa(e.despues);
   if (e.tipo === 'capturada') return [];
   if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];
+  if (e.tipo === 'configuracion') return [];                       // el detalle esta en Configuracion; aqui basta saber que cambio
   return Object.keys(despues).filter((k) => !OCULTOS.has(k)).map((k) => {
     const nombre = (t.campos as Record<string, string>)[k] ?? k;
     return k in antes ? `${nombre}: ${valor(k, antes[k], m)} → ${valor(k, despues[k], m)}` : `${nombre}: ${valor(k, despues[k], m)}`;
   });
 }
 
-function titulo(e: EventoHistorial): string {
+export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'capturada') return textos.ficha.capturadaDesde(textos.origenes[mapa(e.despues).origen as Origen] ?? '');
   if (e.tipo === 'completada' && e.motivo) return `${t.tipos.completada} · ${e.motivo === 'tarde' ? t.tarde : t.puntual}`;
   return (t.tipos as Record<string, string>)[e.tipo] ?? e.tipo;
@@ -49,9 +51,9 @@ export function Historial({ d }: { d: DetalleFicha }) {
           <li key={e.id} data-tipo={e.tipo}>
             <time dateTime={e.ocurridoEn} title={cuandoCompleto(e.ocurridoEn, d)}>{cuando(e.ocurridoEn, d)}</time>
             <div>
-              <strong>{titulo(e)}</strong>
+              <strong>{tituloDeEvento(e)}</strong>
               {e.actor !== 'francisco' && <span className="tenue sin-margen"> · {t.actores[e.actor]}</span>}
-              {renglones(e, d).map((r) => <div key={r} className="cambio">{r}</div>)}
+              {renglonesDeEvento(e, d).map((r) => <div key={r} className="cambio">{r}</div>)}
               {e.motivo && e.tipo !== 'completada' && <div className="cambio">{t.motivo}: «{e.motivo}»</div>}
             </div>
           </li>

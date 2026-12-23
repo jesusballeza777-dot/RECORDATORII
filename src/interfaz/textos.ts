@@ -113,6 +113,7 @@ export const textos = {
     bandeja: 'Bandeja',
     abiertas: 'Pendientes',
     cerradas: 'Archivo',
+    bitacora: 'Bitácora',
     diagnostico: 'Diagnóstico',
     principal: 'Menú principal',
   },
@@ -237,6 +238,56 @@ export const textos = {
     exportado: (carpeta: string) => `Exportado en ${carpeta}`,
   },
 
+  bitacora: {
+    titulo: 'Bitácora',
+    ayuda: 'Todo lo que ha pasado con tus pendientes, lo más reciente arriba. No se edita ni se borra.',
+    grupos: { todo: 'Todo', capturas: 'Capturas', cierres: 'Cierres', cambios: 'Cambios', avisos: 'Avisos y recordatorios' },
+    filtrar: 'Filtrar',
+    buscar: 'Buscar en la bitácora',
+    ejemplo: 'Buscar por texto, motivo o número de ficha',
+    cuenta: (n: number) => (n === 1 ? '1 movimiento' : `${n} movimientos`),
+    nada: 'Nada coincide con ese filtro.',
+    vacia: 'Todavía no hay movimientos. Lo que captures y hagas irá apareciendo aquí.',
+    verMas: 'Ver movimientos anteriores',
+    delPrograma: 'AXIOM',
+  },
+
+  hecho: {
+    titulo: 'Hecho hoy',
+    nada: 'Todavía no anotas nada hoy.',
+    resumen: (completadas: number, capturadas: number, movimientos: number) => [
+      completadas === 1 ? '1 completada' : `${completadas} completadas`,
+      capturadas === 1 ? '1 capturada' : `${capturadas} capturadas`,
+      movimientos === 1 ? '1 movimiento' : `${movimientos} movimientos`,
+    ].join(' · '),
+    verBitacora: 'Ver la bitácora',
+  },
+
+  paleta: {
+    acciones: 'Ir a',
+    fichas: 'Fichas',
+    irA: (pantalla: string) => `Ir a ${pantalla}`,
+    capturar: 'Capturar un pendiente nuevo',
+    atajos: 'Ver los atajos del teclado',
+  },
+
+  atajos: {
+    titulo: 'Atajos del teclado',
+    ayuda: 'Funcionan cuando no estás escribiendo en un campo.',
+    buscar: 'Buscar un atajo',
+    cerrar: 'Cerrar',
+    nada: 'Ningún atajo coincide.',
+    lista: {
+      buscar: 'Buscar o ir a cualquier pantalla',
+      capturar: 'Capturar un pendiente nuevo',
+      capturarGlobal: 'Capturar desde cualquier programa de la PC',
+      ayuda: 'Ver esta lista',
+      cerrar: 'Cerrar lo que esté abierto o salir de un campo',
+      bandeja: 'En la Bandeja: moverse entre fichas y clasificar',
+    },
+    teclasBandeja: '↑ ↓  ·  1 4 5  ·  Enter',
+  },
+
   rescate: {
     titulo: 'Recuperar tus datos',
     franja: 'La base de datos tiene un problema.',
@@ -260,7 +311,7 @@ export const textos = {
 
   buscador: {
     etiqueta: 'Buscar fichas',
-    ejemplo: 'Buscar por texto o número · Ctrl + K',
+    ejemplo: 'Buscar o ir a… · Ctrl + K',
     nada: 'Ninguna ficha coincide.',
   },
 
@@ -301,6 +352,9 @@ export const textos = {
     yaPaso: 'Esa hora ya pasó. Si la dejas, el aviso sale enseguida.',
     dejarla: 'Dejar esa hora',
     enCaptura: 'Recordarme',
+    entendi: (dia: string, hora: string) => `¿Te recuerdo ${dia} a las ${hora}?`,
+    usar: 'Tab para usar',
+    usarTitulo: 'Usar esta fecha como recordatorio',
     sinRecordar: 'No',
     hoyA: (hora: string) => `hoy ${hora}`,
     mananaA: (hora: string) => `mañana ${hora}`,
@@ -443,6 +497,7 @@ export const textos = {
       capturada: 'Capturada', editada: 'Editada', estado: 'Cambio de estado', completada: 'Completada',
       cancelada: 'Cancelada', reabierta: 'Reabierta', limite: 'Límite', evidencia: 'Evidencia', archivada: 'Archivada',
       revision: 'Recordatorio', aviso: 'Aviso creado', aviso_pospuesto: 'Aviso pospuesto', aviso_atendido: 'Aviso atendido',
+      configuracion: 'Cambio en la configuración',
     },
     resoluciones: { reprogramar: 'se reprogramó', cambiarLimite: 'cambió el límite', completar: 'se completó', cancelar: 'se canceló' },
     campos: {

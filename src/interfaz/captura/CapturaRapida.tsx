@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ORIGENES, type Borrador, type Diagnostico, type FichaResumen, type Momento, type Origen, type ResultadoCapturar,
 } from '../../compartido/tipos';
 import { atajoLegible } from '../../dominio/configuracion';
+import { interpretarCuando } from '../../dominio/cuando';
 import { horaLocal, sumarDias } from '../../dominio/fechas';
 import { alCambiar, consultar, nuevoId, ordenar } from '../api';
 import { ElegirCuando, type Cuando } from '../componentes/ElegirCuando';
+import { dia as diaLegible } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const CLAVE_ORIGEN = 'axiom.captura.origen';
@@ -72,6 +74,17 @@ export function CapturaRapida() {
 
   const cerrar = useCallback(() => { void ordenar('cerrarCaptura', nuevoId()); }, []);
 
+  // Si el texto dice cuando ("mañana 9", "viernes 5pm"), se PROPONE como recordatorio. Francisco decide: Tab o clic.
+  // El texto no se toca. (Idea tomada de los gestores de tareas que leen la fecha de lo que escribes.)
+  const sugerencia = useMemo(
+    () => (momento && recordar === 'no' ? interpretarCuando(texto, momento.ahora, momento.zona) : null),
+    [texto, momento, recordar]);
+  const usarSugerencia = useCallback(() => {
+    if (!sugerencia) return;
+    setRecordar('otra'); setOtra({ dia: sugerencia.dia, hora: sugerencia.hora });
+    area.current?.focus();
+  }, [sugerencia]);
+
   const guardar = useCallback(async (aunqueSeRepita: boolean) => {
     if (texto.trim().length === 0 || estado.fase === 'guardando' || estado.fase === 'guardado') return;
     setEstado({ fase: 'guardando' });
@@ -106,6 +119,7 @@ export function CapturaRapida() {
 
   function alTeclear(e: React.KeyboardEvent): void {
     if (e.key === 'Escape') { e.preventDefault(); cerrar(); }            // conserva el borrador
+    if (e.key === 'Tab' && !e.shiftKey && sugerencia && e.target === area.current) { e.preventDefault(); usarSugerencia(); }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void guardar(estado.fase === 'repetido'); }
   }
 
@@ -146,6 +160,12 @@ export function CapturaRapida() {
             </label>
           ))}
         </fieldset>
+      )}
+      {sugerencia && momento && !ocupado && (
+        <button type="button" className="sugerencia" onClick={usarSugerencia} title={textos.recordatorio.usarTitulo} data-prueba="captura-sugerencia">
+          <span>{textos.recordatorio.entendi(diaLegible(sugerencia.dia, momento), sugerencia.hora)}</span>
+          <kbd>{textos.recordatorio.usar}</kbd>
+        </button>
       )}
       {recordar === 'otra' && momento && <ElegirCuando id="cap" valor={otra} hoy={momento.hoy} alCambiar={setOtra} />}
 

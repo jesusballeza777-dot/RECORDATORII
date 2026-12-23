@@ -110,3 +110,15 @@ describe('Hecho hoy', () => {
     expect(hoy().hecho.movimientos).toBe(1);
   });
 });
+
+describe('Buscar sin importar acentos ni mayusculas', () => {
+  it('"bitacora" encuentra "Bitácora" y "CAMION" encuentra "camión", en el buscador y en la bitacora', () => {
+    capturar('Revisar la Bitácora del camión');
+    capturar('Otra cosa');
+    const buscar = (texto: string) => (b.datos.consultas.buscar({ texto, exacto: false }) as { numero: number }[]).map((f) => f.numero);
+    expect(buscar('bitacora')).toEqual([1]);
+    expect(buscar('CAMION bitácora')).toEqual([1]);
+    expect(buscar('camiones')).toEqual([]);
+    expect(bitacora({ texto: 'camion' }).eventos.map((e) => e.ficha?.numero)).toEqual([1]);
+  });
+});

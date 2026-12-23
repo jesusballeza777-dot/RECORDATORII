@@ -7,7 +7,7 @@ import { esInstante, horaLocal } from '../../dominio/fechas';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const t = textos.hoy;
-type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion';
+type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion' | 'bitacora';
 const mayuscula = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Hoy (11.1): primero lo que pide intervenir, despues lo planeado. Cada contador abre su lista exacta. */
@@ -123,6 +123,32 @@ export function Hoy({ alAbrir, alIr }: { alAbrir: (fichaId: string) => void; alI
           </ul>
         </section>
       )}
+
+      {/* Cerrar el dia viendo lo avanzado, no solo lo que falta (idea de los planeadores diarios). */}
+      <section className="hecho-hoy" aria-labelledby="titulo-hecho" data-prueba="hecho-hoy">
+        <div className="cabeza-ficha">
+          <h2 id="titulo-hecho" className="titulo-seccion verde">{textos.hecho.titulo}</h2>
+          <button type="button" className="boton-enlace" onClick={() => alIr('bitacora')} data-prueba="hecho-bitacora">{textos.hecho.verBitacora}</button>
+        </div>
+        <p className="tenue sin-margen" data-prueba="hecho-resumen">
+          {datos.hecho.movimientos === 0
+            ? textos.hecho.nada
+            : textos.hecho.resumen(datos.hecho.completadas.length, datos.hecho.capturadas, datos.hecho.movimientos)}
+        </p>
+        {datos.hecho.completadas.length > 0 && (
+          <ul className="lista-hecho" data-prueba="hecho-completadas">
+            {datos.hecho.completadas.map((f) => (
+              <li key={f.id}>
+                <button type="button" className="hecho-fila" onClick={() => alAbrir(f.id)} data-prueba={`hecho-ficha-${f.numero}`}>
+                  <span className="hecho-palomita" aria-hidden="true">✓</span>
+                  <strong>{numeroDeFicha(f.numero)}</strong>
+                  <span className="renglon-texto">{f.titulo ?? f.texto}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }

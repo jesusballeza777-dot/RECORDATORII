@@ -1,5 +1,6 @@
 import type { Bitacora, EventoDeBitacora, GrupoDeBitacora, HechoHoy } from '../../compartido/tipos';
 import { hoyLocal, inicioDelDia } from '../../dominio/fechas';
+import { textoPlano } from '../../dominio/texto';
 import type { Lector } from './consultas';
 import { aResumen, type FilaFicha } from './filas';
 
@@ -21,7 +22,7 @@ interface Fila {
   motivo: string | null; ocurrido_en: string; ficha_id: string | null; numero: number | null; titulo: string | null; texto_original: string | null;
 }
 const json = (t: string | null): unknown => (t === null ? null : JSON.parse(t) as unknown);
-const comodin = (t: string): string => `%${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+const comodin = (t: string): string => `%${textoPlano(t).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 export function consultarBitacora(
   l: Lector, e: { antesDe?: number | undefined; grupo?: GrupoDeBitacora | undefined; texto?: string | undefined }, ahora: string,
@@ -35,8 +36,8 @@ export function consultarBitacora(
   }
   for (const p of (e.texto ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 8)) {
     const numero = /^p?-?(\d+)$/i.exec(p)?.[1];
-    condiciones.push(`(coalesce(f.texto_original, '') LIKE ? ESCAPE '\\' OR coalesce(f.titulo, '') LIKE ? ESCAPE '\\'
-      OR coalesce(e.motivo, '') LIKE ? ESCAPE '\\' OR coalesce(e.despues, '') LIKE ? ESCAPE '\\'${numero ? ' OR f.numero = ?' : ''})`);
+    condiciones.push(`(plano(coalesce(f.texto_original, '')) LIKE ? ESCAPE '\\' OR plano(coalesce(f.titulo, '')) LIKE ? ESCAPE '\\'
+      OR plano(coalesce(e.motivo, '')) LIKE ? ESCAPE '\\' OR plano(coalesce(e.despues, '')) LIKE ? ESCAPE '\\'${numero ? ' OR f.numero = ?' : ''})`);
     valores.push(comodin(p), comodin(p), comodin(p), comodin(p));
     if (numero) valores.push(Number(numero));
   }

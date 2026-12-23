@@ -181,3 +181,27 @@ Hazla con AXIOM ya instalado y con al menos dos pendientes inventados capturados
 Si instalaste la versión 0.1.0 que se entregó antes, el paso 2 también prueba "versión anterior con datos".
 Para borrar los datos de verdad (por ejemplo, antes de empezar con datos reales): con AXIOM desinstalado o
 cerrado con **Salir**, borra a mano la carpeta `%APPDATA%\AXIOM`. Eso no se puede deshacer.
+
+## Mejoras del 23 de diciembre · fecha con palabras, paleta, atajos, Bitácora y Hecho hoy
+
+Tiempo: 3 minutos. Con AXIOM abierto y datos ficticios.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Pulsa **C** con la ventana de AXIOM al frente. Escribe `Pedir carta a Carlos mañana 9` | Franja azul: «¿Te recuerdo mañana a las 09:00?» | |
+| 2 | **Tab** y luego **Enter** | «Guardado». En la ficha, recordatorio para mañana 09:00 | |
+| 3 | **Ctrl + K** | Lista «Ir a…» con el atajo de cada pantalla | |
+| 4 | Escribe `bit` y **Enter** | La Bitácora con la captura arriba | |
+| 5 | **Alt + 1** | Hoy, con «Hecho hoy» al final | |
+| 6 | **?** y luego **Esc** | Se abre y se cierra la lista de atajos | |
+| 7 | Con otro programa al frente, pulsa **Alt + 3** | AXIOM **no** debe reaccionar (los atajos son solo de su ventana) | |
+
+Si **Alt + número** hace otra cosa en tu PC (por ejemplo, cambia de pestaña en otro programa abierto encima), anótalo.
+
+## Auditoría · aviso de una ficha que se cierra después de reiniciar AXIOM
+
+1. Captura un pendiente con recordatorio a 2 minutos. Espera el aviso y **no lo toques**.
+2. Clic derecho en el icono de AXIOM junto al reloj › **Salir**. Vuelve a abrir AXIOM.
+3. Abre la ficha y complétala.
+4. Abre el centro de notificaciones de Windows (Windows + N): el aviso de esa ficha **ya no debe estar**.
+

@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F01 (auditada)   Última historia cerrada: H01.12 Cierre de fase, más la auditoría de F01
+Fase actual: F01 (auditada)   Última historia cerrada: H01.12 Cierre de fase, la auditoría de F01 y las mejoras de la investigación
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -23,6 +23,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | H01.11 Respaldo, restauración y exportación | 2026-12-23 | "H01.11 Respaldo, restauracion y exportacion" |
 |  | H01.12 Cierre de fase: recorrido completo y prueba del programa instalado | 2026-12-23 (falta la parte W) | "H01.12 Recorrido completo y prueba del programa instalado (T43)" |  |
 |  | Auditoría de F01: 17 hallazgos de un revisor independiente, todos atendidos | 2026-12-23 | "Auditoria de F01" |  |
+|  | Mejoras de la investigación de productos (L70–L75) | 2026-12-23 | "Mejoras: fecha con palabras, paleta y atajos, Bitacora y Hecho hoy" |  |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -114,6 +115,10 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Auditoría: una ficha cerrada no acepta cambio de límite; día inhábil inválido responde FECHA_INVALIDA | Corregido y aprobado | Linux, Vitest, 2026-12-23 |
 | Auditoría: si la configuración no se guarda, el atajo sigue siendo el anterior | Corregido y aprobado | Linux, Playwright, 2026-12-23 |
 | Auditoría de seguridad (12.6) en las dos ventanas: sin Node, sin ventanas nuevas, sin navegar fuera, sin red y sin código inyectado | Aprobado | Linux, Playwright, 2026-12-23 |
+| Mejoras: lector de fechas escritas (`cuando.ts`): días, horas, fechas, «en 2 horas», nunca propone el pasado | Aprobado (8 pruebas) | Linux, Vitest, 2026-12-23 |
+| Mejoras: Bitácora (orden, filtros, búsqueda, páginas sin saltos, no escribe) y «Hecho hoy» | Aprobado (8 pruebas) | Linux, Vitest, 2026-12-23 |
+| Mejoras: buscar sin acentos ni mayúsculas en el buscador y en la Bitácora | Aprobado | Linux, Vitest, 2026-12-23 |
+| Mejoras en el programa: captura con fecha propuesta (Tab o clic), paleta Ctrl+K, atajos Alt+1…8 / C / ? / F1, Bitácora y «Hecho hoy» | Aprobado (7 recorridos) | Linux, Playwright, 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
@@ -131,6 +136,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T43 (W) actualizar y desinstalar | Pasos en `pruebas/manual-windows.md`, sección H01.12 | Francisco |
 |  | Aviso de una ficha que se cierra después de reiniciar AXIOM: debe desaparecer del centro de notificaciones | Poner un recordatorio, dejar que suene sin tocarlo, salir de AXIOM, abrirlo y completar la ficha. El aviso debe quitarse solo | Francisco |  |
 |  | Rescate con base dañada en Windows | No se ensaya dañando datos reales. Solo si llega a pasar: seguir la pantalla "Recuperar tus datos" | Francisco |  |
+|  | Mejoras del 23 de diciembre (fecha con palabras, paleta, atajos, Bitácora, Hecho hoy) | Tabla «Pruébalo en 3 minutos» de `docs/INVESTIGACION-PRODUCTOS.md`. Revisar que Alt + número no choque con otro programa | Francisco |  |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -214,6 +220,12 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L67 | El repaso de la mañana rechazado por Windows se reintenta hasta 3 veces ese día | 10.6 no dice qué hacer si Windows lo rechaza | A lo mucho 3 intentos, uno por minuto | Cambiar el tope en `programador.ts` |
 | L68 | Las pantallas conservan el identificador de operación cuando un guardado falla y lo cambian solo si se guardó o si ya se usó con otros datos | 12.4: un reintento no debe guardar dos veces | Ninguno visible | Volver a `renovar()` sin condición |
 | L69 | Las palabras de fechas ("hoy", "mañana", nombres de días y meses) viven en `dominio/fechas.ts` y `dominio/cuando.ts`, no en `textos.ts` | La regla "fechas solo con dominio/fechas.ts" pesa más que "textos en textos.ts" para estas palabras; el dominio no puede importar la interfaz | Dos archivos con texto visible además de `textos.ts` | Pasar las palabras como parámetro desde `textos.ts` |
+| L70 | Francisco pidió el 2026-12-23 estudiar los mejores programas de pendientes y traer lo mejor a AXIOM. Resultado en `docs/INVESTIGACION-PRODUCTOS.md` | Petición directa | 5 mejoras entran ya en F01; 10 quedan asignadas a F02–F05; 4 se descartan | No aplica |
+| L71 | La captura PROPONE el recordatorio cuando el texto trae una fecha («mañana 9») y Francisco lo acepta con Tab o clic | 11.2: la captura no decide por él ni cambia su texto | Sin Tab no se crea recordatorio; el texto se guarda tal cual | Quitar `sugerencia` de `CapturaRapida.tsx` |
+| L72 | Pantalla nueva «Bitácora» y consulta `bitacora`: el historial de todas las fichas en una línea de tiempo | Francisco pidió «todo el historial»; la especificación solo lo muestra ficha por ficha | Solo lectura de la tabla `evento`; sin migración. Una entrada más en el menú | Quitar la pantalla y la consulta |
+| L73 | «Hecho hoy» al final de la pantalla Hoy | Ver el avance del día además de lo pendiente | `hoy` devuelve además `hecho`; sin migración | Quitar la sección y el campo |
+| L74 | El buscador (Ctrl + K) también lleva a pantallas y acciones, y hay atajos: Alt + 1…8, C, /, ? y F1 | Manejar todo con teclado y que los atajos se descubran solos | Las letras solas no actúan mientras se escribe en un campo. En la Bandeja 1, 4 y 5 siguen siendo destinos (por eso el cambio de pantalla usa Alt) | Quitar el manejador de teclas de `App.tsx` |
+| L75 | Buscar ignora acentos y mayúsculas con la función `plano()` registrada en la conexión | «bitacora» no encontraba «Bitácora» | Solo afecta consultas; ninguna tabla ni índice depende de ella; sin migración | Volver a `LIKE` directo |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -235,4 +247,4 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-Mejoras pedidas por Francisco el 2026-12-23 (ideas de los mejores programas del mercado, ver docs/INVESTIGACION-PRODUCTOS.md): fecha en lenguaje natural en la captura, paleta de comandos y atajos, Bitácora y «Hecho hoy». Después: instalador 0.1.1, etiqueta antes-de-f02 y F02 (H02.1).
+Entregar el instalador 0.1.1 con docs/ENTREGA-F01.md, poner la etiqueta antes-de-f02 con un respaldo verificado y empezar F02 por H02.1 (migración 002 y catálogos).

@@ -1,4 +1,5 @@
 import { diaDeSemanaDe, diaValido, horaLocal, hoyLocal, sumarDias, sumarMinutos } from './fechas';
+import { textoPlano as sinAcentos } from './texto';
 
 /**
  * Entiende una fecha escrita como se habla: "mañana 9", "viernes 5pm", "en 2 horas", "15 ene 10:30".
@@ -14,7 +15,6 @@ const DIAS_CORTOS: Record<string, number> = { lun: 1, mie: 3, jue: 4, vie: 5, sa
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 const dos = (n: number): string => String(n).padStart(2, '0');
-const sinAcentos = (t: string): string => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const diaSeguro = (anio: number, mes: number, dia: number): string | null => {
   try { return diaValido(`${anio}-${dos(mes)}-${dos(dia)}`); } catch { return null; }
 };

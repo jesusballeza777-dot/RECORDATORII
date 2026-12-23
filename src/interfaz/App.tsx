@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Bandeja as DatosBandeja, CentroDeAvisos, Diagnostico as DatosDeDiagnostico } from '../compartido/tipos';
 import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { CapturaRapida } from './captura/CapturaRapida';
+import { atajoLegible } from '../dominio/configuracion';
+import { AyudaDeAtajos, type Atajo } from './componentes/AyudaDeAtajos';
+import { Buscador, type Accion } from './componentes/Buscador';
+import { escribiendo } from './formato';
+import { Bitacora } from './pantallas/Bitacora';
 import { useTema } from './tema';
-import { Buscador } from './componentes/Buscador';
 import { Avisos } from './pantallas/Avisos';
 import { Bandeja } from './pantallas/Bandeja';
 import { Configuracion } from './pantallas/Configuracion';
@@ -14,7 +18,10 @@ import { Hoy } from './pantallas/Hoy';
 import { Rescate } from './pantallas/Rescate';
 import { textos } from './textos';
 
-type Seccion = 'hoy' | 'avisos' | 'bandeja' | 'abiertas' | 'cerradas' | 'configuracion' | 'diagnostico' | 'rescate';
+/** Las pantallas del menu, en su orden. Alt + 1 abre la primera, Alt + 2 la segunda... */
+const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'bitacora', 'configuracion', 'diagnostico'] as const;
+type Seccion = (typeof MENU)[number] | 'rescate';
+const teclaDe = (i: number): string => `Alt + ${i + 1}`;
 export type Vista =
   | { nombre: Seccion }
   | { nombre: 'ficha'; fichaId: string; desde: Vista };
@@ -46,6 +53,40 @@ function Principal() {
   const [avisoVisto, setAvisoVisto] = useState(false);
   const sinLectura = diag?.base === 'danada' && !diag.soloLectura;
   useEffect(() => { if (sinLectura) setVista({ nombre: 'rescate' }); }, [sinLectura]);
+
+  // Teclado (ideas de los programas que se manejan sin raton): Alt + numero cambia de pantalla,
+  // C captura, ? o F1 muestran los atajos. Las letras solas no actuan mientras se escribe en un campo.
+  const [verAtajos, setVerAtajos] = useState(false);
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent): void => {
+      if (e.ctrlKey || e.metaKey) return;
+      if (e.altKey) {
+        const destino = MENU[Number(e.key) - 1];
+        if (destino && /^[1-9]$/.test(e.key) && !sinLectura) { e.preventDefault(); setVista({ nombre: destino }); }
+        return;
+      }
+      if (e.key === 'F1') { e.preventDefault(); setVerAtajos(true); return; }
+      if (escribiendo(e)) return;
+      if (e.key === '?') { e.preventDefault(); setVerAtajos(true); }
+      if (e.key.toLowerCase() === 'c' && !e.shiftKey) { e.preventDefault(); void ordenar('abrirCaptura', nuevoId()); }
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [sinLectura]);
+  const acciones = useMemo<Accion[]>(() => [
+    ...MENU.map((nombre, i) => ({ id: nombre, texto: textos.paleta.irA(textos.nav[nombre]), atajo: teclaDe(i), hacer: () => setVista({ nombre }) })),
+    { id: 'capturar', texto: textos.paleta.capturar, atajo: 'C', hacer: () => { void ordenar('abrirCaptura', nuevoId()); } },
+    { id: 'atajos', texto: textos.paleta.atajos, atajo: '?', hacer: () => setVerAtajos(true) },
+  ], []);
+  const atajos: Atajo[] = [
+    { teclas: 'Ctrl + K  ·  /', que: textos.atajos.lista.buscar },
+    { teclas: 'C', que: textos.atajos.lista.capturar },
+    ...(diag?.atajoListo ? [{ teclas: atajoLegible(diag.atajo), que: textos.atajos.lista.capturarGlobal }] : []),
+    ...MENU.map((nombre, i) => ({ teclas: teclaDe(i), que: textos.paleta.irA(textos.nav[nombre]) })),
+    { teclas: textos.atajos.teclasBandeja, que: textos.atajos.lista.bandeja },
+    { teclas: '?  ·  F1', que: textos.atajos.lista.ayuda },
+    { teclas: 'Esc', que: textos.atajos.lista.cerrar },
+  ];
   const abrirFicha = (fichaId: string): void =>
     setVista((actual) => ({ nombre: 'ficha', fichaId, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
   const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
@@ -67,12 +108,16 @@ function Principal() {
           {boton('bandeja', textos.nav.bandeja, bandeja.datos?.fichas.length)}
           {boton('abiertas', textos.nav.abiertas)}
           {boton('cerradas', textos.nav.cerradas)}
+          {boton('bitacora', textos.nav.bitacora)}
           {boton('configuracion', textos.nav.configuracion)}
           {boton('diagnostico', textos.nav.diagnostico)}
         </nav>
         <button type="button" className="lateral-capturar" data-prueba="nav-capturar"
           onClick={() => void ordenar('abrirCaptura', nuevoId())}>
           {textos.nav.capturar}
+        </button>
+        <button type="button" className="lateral-ayuda" data-prueba="nav-atajos" onClick={() => setVerAtajos(true)}>
+          <kbd>?</kbd>{textos.atajos.titulo}
         </button>
       </aside>
       <main className="principal">
@@ -90,17 +135,19 @@ function Principal() {
               <button type="button" className="boton" data-prueba="franja-restauracion-cerrar" onClick={() => setAvisoVisto(true)}>{textos.rescate.entendido}</button>
             </div>
           )}
-          {vista.nombre !== 'rescate' && <Buscador alAbrir={abrirFicha} />}
+          {vista.nombre !== 'rescate' && <Buscador alAbrir={abrirFicha} acciones={acciones} />}
           {vista.nombre === 'rescate' && <Rescate soloLectura={diag?.soloLectura ?? false} />}
           {vista.nombre === 'hoy' && <Hoy alAbrir={abrirFicha} alIr={(nombre) => setVista({ nombre })} />}
           {vista.nombre === 'avisos' && <Avisos alAbrir={abrirFicha} />}
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
           {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}
+          {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
           {vista.nombre === 'ficha' && <DetalleDeFicha fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} />}
         </div>
       </main>
+      {verAtajos && <AyudaDeAtajos atajos={atajos} alCerrar={() => setVerAtajos(false)} />}
     </div>
   );
 }
