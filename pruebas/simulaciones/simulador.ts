@@ -10,6 +10,7 @@ import type {
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { hoyLocal } from '../../src/dominio/fechas';
+import { instanteDeRevision } from '../../src/dominio/prontoPago';
 import { nombreNormalizado } from '../../src/dominio/texto';
 import { textoDeError, textos } from '../../src/interfaz/textos';
 import { abrirBase } from '../../src/principal/datos/conexion';
@@ -72,6 +73,7 @@ export interface Resumen {
   avisosEnPC: number; reinicios: number; proveedores: number; diasSimulados: number;
   solicitudes: number; gestiones: number; promesasIncumplidas: number; entregas: number; devueltas: number; aceptadas: number; descartadas: number; bloqueos: number; vinculos: number; liberadas: number;
   tareas360: number; folios360: number; cerradasCon360: number;
+  prontosPago: number; recalculadas: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -218,6 +220,25 @@ export function simular(semilla: number, pasos: number): Resumen {
     if (folioSuelto > 0) falla(paso, `${folioSuelto} fichas guardan folio o fecha del 360 sin estar ligadas`);
     const hechaEnElFuturo = cuenta('SELECT COUNT(*) FROM ficha WHERE tarea360_fecha IS NOT NULL AND (date(tarea360_fecha) IS NOT tarea360_fecha OR tarea360_fecha > ?)', hoyLocal(datos.ahora(), datos.zona));
     if (hechaEnElFuturo > 0) falla(paso, `${hechaEnElFuturo} fichas del 360 dicen haberse hecho en un día que no ha llegado`);
+    // R17 (H03.3): la revisión de pronto pago solo vive en fichas abiertas que tienen fecha de descuento; la fecha existe.
+    const revisionSuelta = cuenta(`SELECT COUNT(*) FROM revision r JOIN ficha f ON f.id = r.ficha_id
+      WHERE r.motivo = 'pronto_pago' AND r.estado = 'activa' AND (f.pronto_pago_vence IS NULL OR f.estado IN ('completada', 'cancelada'))`);
+    if (revisionSuelta > 0) falla(paso, `${revisionSuelta} revisiones de pronto pago quedaron vivas en fichas cerradas o sin pronto pago`);
+    const prontoPagoRaro = cuenta('SELECT COUNT(*) FROM ficha WHERE pronto_pago_vence IS NOT NULL AND date(pronto_pago_vence) IS NOT pronto_pago_vence');
+    if (prontoPagoRaro > 0) falla(paso, `${prontoPagoRaro} fichas guardan un pronto pago con una fecha que no existe`);
+    // «Cambiar un día inhábil recalcula lo futuro»: la revisión que puso AXIOM y aún no llega está donde manda el calendario de hoy.
+    {
+      const c = leerConfiguracion(db, datos.espacioId);
+      if (c.reglas.diasProntoPago < 1 || c.reglas.diasProntoPago > 15 || c.reglas.gestionesParaEscalar < 2 || c.reglas.gestionesParaEscalar > 9) falla(paso, 'se guardaron reglas fuera de su rango');
+      const vivas = db.prepare(`SELECT f.numero, f.pronto_pago_vence AS vence, r.vence_en FROM revision r JOIN ficha f ON f.id = r.ficha_id
+        WHERE r.motivo = 'pronto_pago' AND r.estado = 'activa' AND r.vence_en > ?
+          AND EXISTS (SELECT 1 FROM evento e WHERE e.ficha_id = f.id AND e.tipo = 'revision' AND json_extract(e.despues, '$.revision_id') = r.id)`)
+        .all(datos.ahora()) as { numero: number; vence: string; vence_en: string }[];
+      if (c.jornada.dias.length > 0) for (const v of vivas) {
+        const debe = instanteDeRevision(v.vence, c.reglas.diasProntoPago, c.jornada, datos.zona);
+        if (debe !== v.vence_en) falla(paso, `el aviso de pronto pago de P-${v.numero} está en ${v.vence_en} y el calendario pide ${debe}`);
+      }
+    }
     // H03.1: los días inhábiles viven en su tabla, una fila por fecha válida; la jornada guardada no trae copia.
     const inhabilesFuera = cuenta(`SELECT COUNT(*) FROM configuracion WHERE clave = 'jornada' AND json_array_length(valor, '$.inhabiles') > 0`);
     if (inhabilesFuera > 0) falla(paso, 'la jornada guardó días inhábiles fuera de su tabla');
@@ -546,7 +567,9 @@ export function simular(semilla: number, pasos: number): Resumen {
       ordenar(paso, 'capturar', { texto: r.si(0.03) ? '   ' : texto(), origen: r.uno(['whatsapp', 'correo', 'llamada', 'junta', 'sistema360', 'manual']), ...(r.si(0.3) ? { recordar: cuando() } : {}) });
     } else if (t <= 22 && r.si(0.3)) {
       // Tareas del 360 (H03.2): ligar, cambiar de tipo, desligar, anotar folio (a veces sin folio, o con un dia que no ha llegado).
-      if (r.si(0.45)) ordenar(paso, 'ligar360', { fichaId: f.id, version: versionDe(f), tipo: r.si(0.15) ? null : r.uno(['alta_proveedor', 'autorizar_compra', 'programar_pago', ...(r.si(0.05) ? ['otra_cosa'] : [])]) });
+      // Pronto pago (H03.3): fijar, cambiar o quitar la fecha del descuento (a veces un día que ya pasó o que no existe).
+      if (r.si(0.35)) ordenar(paso, 'fijarProntoPago', { fichaId: f.id, version: versionDe(f), fecha: r.si(0.12) ? null : dia(-1, 20) });
+      else if (r.si(0.45)) ordenar(paso, 'ligar360', { fichaId: f.id, version: versionDe(f), tipo: r.si(0.15) ? null : r.uno(['alta_proveedor', 'autorizar_compra', 'programar_pago', ...(r.si(0.05) ? ['otra_cosa'] : [])]) });
       else {
         // Casi siempre sobre una ficha que sí es del 360 y sigue abierta; a veces sobre cualquiera (se rechaza).
         const del360 = db.prepare("SELECT id FROM ficha WHERE tarea360_tipo IS NOT NULL AND estado NOT IN ('completada', 'cancelada')").pluck().all() as string[];
@@ -613,6 +636,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       };
       const [a, b] = [hora(), hora()].sort() as [string, string];
       if (r.si(0.2)) ordenar(paso, 'guardarConfiguracion', { clave: 'burbuja', valor: { activa: r.si(0.7), mostrarTexto: r.si(0.7) } });
+      else if (r.si(0.2)) ordenar(paso, 'guardarConfiguracion', { clave: 'reglas', valor: { diasProntoPago: r.entero(0, 7), gestionesParaEscalar: r.entero(1, 4) } });
       else if (r.si(0.5)) ordenar(paso, 'guardarConfiguracion', { clave: 'jornada', valor: { dias, inicio: a, fin: b, reservaMin: r.entero(0, 120), ...diasInhabiles() } });
       else ordenar(paso, 'guardarConfiguracion', { clave: 'avisos', valor: { mostrarTitulo: r.si(0.5), silencioDesde: hora(), silencioHasta: hora(), repasoManana: r.si(0.7) } });
     } else if (t <= 89) {
@@ -771,6 +795,8 @@ export function simular(semilla: number, pasos: number): Resumen {
       liberadas: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'dependencia_liberada'"),
       tareas360: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'tarea360'"), folios360: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'folio360'"),
       cerradasCon360: cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'completada' AND tarea360_tipo IS NOT NULL"),
+      prontosPago: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'pronto_pago'"),
+      recalculadas: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'revision' AND json_extract(despues, '$.por') = 'calendario'"),
       entregas: cuenta('SELECT COUNT(*) FROM entrega'), devueltas: cuenta("SELECT COUNT(*) FROM entrega WHERE resultado = 'devuelta'"),
       aceptadas: cuenta("SELECT COUNT(*) FROM entrega WHERE resultado = 'aceptada'"), descartadas: cuenta("SELECT COUNT(*) FROM solicitud WHERE estado = 'descartada'"),
       promesasIncumplidas: cuenta("SELECT COUNT(*) FROM promesa WHERE resultado = 'incumplida'"),

@@ -47,6 +47,9 @@ export function Fichas({ grupo, alAbrir }: { grupo: GrupoDeFichas; alAbrir: (fic
                     {grupo === 'abiertas' && sinFolio(f) ? t360.marcaSinFolio : t360.marcaCon(t360.tipos[f.tarea360.tipo] ?? '')}
                   </span>
                 )}
+                {grupo === 'abiertas' && f.prontoPagoVence && (
+                  <span className={`marca ${f.prontoPagoVence < datos.hoy ? 'marca-rojo' : 'marca-ambar'}`} data-prueba={`marca-pp-${f.numero}`}>{textos.prontoPago.marca(dia(f.prontoPagoVence, datos))}</span>
+                )}
                 {f.archivadaEn && <span className="marca marca-ambar">{textos.fichas.archivada}</span>}
                 {grupo === 'abiertas' && f.planFecha && <span className="tenue sin-margen">{textos.fichas.plan(dia(f.planFecha, datos))}</span>}
                 {grupo === 'cerradas' && f.cerradaEn && <span className="tenue sin-margen">{cuando(f.cerradaEn, datos)}</span>}

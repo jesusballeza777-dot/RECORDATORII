@@ -6,6 +6,7 @@ import { Acciones } from '../ficha/Acciones';
 import { Bloqueo, Dependencias } from '../ficha/Bloqueo';
 import { Definicion } from '../ficha/Definicion';
 import { NotasDeFicha } from '../ficha/NotasDeFicha';
+import { ProntoPago } from '../ficha/ProntoPago';
 import { Evidencias } from '../ficha/Evidencias';
 import { Historial } from '../ficha/Historial';
 import { Limite } from '../ficha/Limite';
@@ -68,6 +69,7 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
               <Bloqueo d={datos} />
               <Solicitudes d={datos} {...(mensajeDe ? { mensajeDe } : {})} />
               <Tarea360 d={datos} pedirFoco={foco360} />
+              <ProntoPago d={datos} />
               <Recordatorio d={datos} />
               <Definicion ficha={datos.ficha} />
               <Vinculo d={datos} alAbrirProveedor={alAbrirProveedor} />

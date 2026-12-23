@@ -88,6 +88,8 @@ export const entradaCancelar = z.strictObject({ fichaId: id, version, motivo: op
 // --- F03 · Tareas del 360 (5.5, 14.2). El 360 no esta conectado: solo se anota el folio. ---
 /** tipo null = la ficha deja de ser una tarea del 360. */
 export const entradaLigar360 = z.strictObject({ fichaId: id, version, tipo: z.enum(TAREAS_360).nullable() });
+/** fecha: el dia en que se pierde el descuento. null = la ficha ya no tiene pronto pago. */
+export const entradaFijarProntoPago = z.strictObject({ fichaId: id, version, fecha: dia.nullable() });
 /** fecha: el dia en que se hizo en el 360. Sin folio = «la hice, me falta el folio»: la ficha sigue abierta (R16). */
 export const entradaRegistrarFolio360 = z.strictObject({
   fichaId: id, version, folio: z.string().trim().max(120).nullish(), fecha: dia,
@@ -147,6 +149,7 @@ export const esquemasDeConfiguracion = {
   }).refine((j) => j.inicio < j.fin),
   respaldo: z.strictObject({ carpeta: z.string().min(1).max(1000).nullable() }),
   burbuja: z.strictObject({ activa: z.boolean(), mostrarTexto: z.boolean() }),
+  reglas: z.strictObject({ diasProntoPago: z.number().int().min(1).max(15), gestionesParaEscalar: z.number().int().min(2).max(9) }),
 } as const;
 export const entradaGuardarConfiguracion = z.discriminatedUnion('clave', [
   z.strictObject({ clave: z.literal('avisos'), valor: esquemasDeConfiguracion.avisos }),
@@ -154,6 +157,7 @@ export const entradaGuardarConfiguracion = z.discriminatedUnion('clave', [
   z.strictObject({ clave: z.literal('jornada'), valor: esquemasDeConfiguracion.jornada }),
   z.strictObject({ clave: z.literal('respaldo'), valor: esquemasDeConfiguracion.respaldo }),
   z.strictObject({ clave: z.literal('burbuja'), valor: esquemasDeConfiguracion.burbuja }),
+  z.strictObject({ clave: z.literal('reglas'), valor: esquemasDeConfiguracion.reglas }),
 ]);
 
 // --- Ordenes de escritorio (no escriben en la base) ---
@@ -320,6 +324,7 @@ export const esquemasDeOperacion = {
   completar: entradaCompletar,
   ligar360: entradaLigar360,
   registrarFolio360: entradaRegistrarFolio360,
+  fijarProntoPago: entradaFijarProntoPago,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

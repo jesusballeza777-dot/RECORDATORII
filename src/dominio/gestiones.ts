@@ -33,8 +33,8 @@ export function sinRespuestaSeguidas(respuestas: readonly Respuesta[]): number {
 export const respuestasDesde = (gestiones: readonly { respuesta: Respuesta; ocurridaEn: string }[], ultimaEntregaEn: string | null): Respuesta[] =>
   gestiones.filter((g) => ultimaEntregaEn === null || g.ocurridaEn > ultimaEntregaEn).map((g) => g.respuesta);
 
-export const sugiereEscalar = (respuestas: readonly Respuesta[]): boolean =>
-  sinRespuestaSeguidas(respuestas) >= GESTIONES_PARA_ESCALAR;
+export const sugiereEscalar = (respuestas: readonly Respuesta[], umbral: number = GESTIONES_PARA_ESCALAR): boolean =>
+  sinRespuestaSeguidas(respuestas) >= umbral;
 
 /**
  * R05: qué pasa con la promesa vigente cuando llega otra o cuando el reloj la alcanza.

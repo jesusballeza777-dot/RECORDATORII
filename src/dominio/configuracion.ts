@@ -27,11 +27,18 @@ export interface ConfigBurbuja {
   mostrarTexto: boolean;         // apagado: solo el numero de ficha (por si alguien mas ve la pantalla)
 }
 
+/** Reglas con numero (11.11). */
+export interface ConfigReglas {
+  diasProntoPago: number;        // dias habiles de anticipacion para avisar de un pronto pago (D17, R17)
+  gestionesParaEscalar: number;  // gestiones seguidas sin respuesta que proponen escalar (R12)
+}
+
 export interface Configuracion {
   avisos: ConfigAvisos; programa: ConfigPrograma; jornada: ConfigJornada; respaldo: ConfigRespaldo; burbuja: ConfigBurbuja;
+  reglas: ConfigReglas;
 }
 export type ClaveDeConfiguracion = keyof Configuracion;
-export const CLAVES_DE_CONFIGURACION = ['avisos', 'programa', 'jornada', 'respaldo', 'burbuja'] as const;
+export const CLAVES_DE_CONFIGURACION = ['avisos', 'programa', 'jornada', 'respaldo', 'burbuja', 'reglas'] as const;
 
 export const CONFIGURACION_INICIAL: Configuracion = {
   avisos: { mostrarTitulo: false, silencioDesde: '20:00', silencioHasta: '07:30', repasoManana: true },
@@ -39,6 +46,7 @@ export const CONFIGURACION_INICIAL: Configuracion = {
   jornada: { dias: [1, 2, 3, 4, 5], inicio: '09:00', fin: '18:00', reservaMin: 60, inhabiles: [] },
   respaldo: { carpeta: null },
   burbuja: { activa: true, mostrarTexto: true },
+  reglas: { diasProntoPago: 3, gestionesParaEscalar: 2 },
 };
 
 const aMinutos = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));

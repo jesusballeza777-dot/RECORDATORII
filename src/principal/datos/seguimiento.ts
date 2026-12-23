@@ -1,6 +1,7 @@
 import type { FilaDeSeguimiento, Seguimiento } from '../../compartido/tipos';
 import { hechosExigibles } from '../../dominio/avisos';
 import { respuestasDesde, sinRespuestaSeguidas, sugiereEscalar, type Respuesta } from '../../dominio/gestiones';
+import { leerConfiguracion } from './configuracion';
 import { estaVencido } from '../../dominio/fechas';
 import { instanteMasProximo, pestanaDeSeguimiento, PESTANAS_DE_SEGUIMIENTO, type PestanaDeSeguimiento } from '../../dominio/seguimiento';
 import { momento, type Lector } from './consultas';
@@ -23,6 +24,7 @@ const cuentasVacias = (): Record<PestanaDeSeguimiento, number> => ({ vencido: 0,
 export function leerSeguimiento(l: Lector, ahora: string): { filas: FilaDeSeguimiento[]; cuentas: Record<PestanaDeSeguimiento, number> } {
   const hayProveedores = l.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'solicitud'").get() !== undefined;
   if (!hayProveedores) return { filas: [], cuentas: cuentasVacias() };
+  const umbral = leerConfiguracion(l.db, l.espacioId).reglas.gestionesParaEscalar;
   const esperadas = l.db.prepare(`SELECT f.*, s.id AS solicitud_id, s.estado AS solicitud_estado, s.que_se_pide, c.id AS contacto_id, c.nombre AS contacto,
       c.proveedor_id AS contacto_proveedor_id, p.nombre AS proveedor
     FROM solicitud s JOIN ficha f ON f.id = s.ficha_id JOIN contacto c ON c.id = s.contacto_id LEFT JOIN proveedor p ON p.id = c.proveedor_id
@@ -71,7 +73,7 @@ export function leerSeguimiento(l: Lector, ahora: string): { filas: FilaDeSeguim
       meDebe: e.que_se_pide,
       promesa: p ? { venceEn: p.vence_en, incumplida: p.resultado === 'incumplida' || ahora > p.vence_en } : null,
       volverEn: revisionEn,
-      sinRespuesta: sinRespuestaSeguidas(suyas), escalar: !porRevisar && sugiereEscalar(suyas),
+      sinRespuesta: sinRespuestaSeguidas(suyas), escalar: !porRevisar && sugiereEscalar(suyas, umbral),
       // Lo que ya llego no debe promesa ni seguimiento; el limite vencido de la ficha si se sigue diciendo.
       motivos: motivosDe(e, promesaEn && p ? { id: p.id, venceEn: p.vence_en } : null, r ? { id: r.id, venceEn: r.vence_en } : null),
       orden: instanteMasProximo({ promesaEn, revisionEn }) ?? '',

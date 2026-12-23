@@ -8,6 +8,7 @@ import { hechosExigibles } from '../../dominio/avisos';
 import { horasEntre } from '../../dominio/fechas';
 import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
 import { respuestasDesde, sinRespuestaSeguidas, sugiereEscalar } from '../../dominio/gestiones';
+import { leerConfiguracion } from './configuracion';
 import { lecturasDe } from '../../dominio/solicitudes';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
 import { textoPlano } from '../../dominio/texto';
@@ -85,6 +86,11 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
     solicitudes: leerSolicitudes(l, fichaId, ahora),
     minimoRespuestas: f.minimo_respuestas ?? 1,
     ...leerBloqueo(l, f, ahora),
+    prontoPago: f.pronto_pago_vence ? {
+      vence: f.pronto_pago_vence,
+      revisionEn: (l.db.prepare("SELECT vence_en FROM revision WHERE ficha_id = ? AND motivo = 'pronto_pago' AND estado = 'activa'").pluck().get(f.id) as string | undefined) ?? null,
+      diasHabiles: leerConfiguracion(l.db, l.espacioId).reglas.diasProntoPago,
+    } : null,
   };
 }
 
@@ -133,6 +139,7 @@ export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): Soli
     FROM solicitud s JOIN contacto c ON c.id = s.contacto_id LEFT JOIN proveedor p ON p.id = c.proveedor_id
     WHERE s.ficha_id = ? ORDER BY s.creada_en, s.rowid`).all(fichaId) as FilaSolicitud[];
   if (filas.length === 0) return [];
+  const umbral = leerConfiguracion(l.db, l.espacioId).reglas.gestionesParaEscalar;
   const promesas = l.db.prepare(`SELECT pr.id, pr.solicitud_id, pr.version, pr.vence_en, pr.zona_acordada, pr.resultado, pr.motivo
     FROM promesa pr JOIN solicitud s ON s.id = pr.solicitud_id WHERE s.ficha_id = ? ORDER BY pr.version DESC`).all(fichaId) as FilaPromesa[];
   const revisiones = l.db.prepare(`SELECT id, solicitud_id, vence_en FROM revision
@@ -161,7 +168,7 @@ export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): Soli
         id: x.id, numero: x.numero, descripcion: x.descripcion, resultado: x.resultado, motivo: x.motivo, recibidaEn: x.recibida_en, revisadaEn: x.revisada_en,
       })),
       gestiones: suyas.map((g) => ({ id: g.id, medio: g.medio, respuesta: g.respuesta, resumen: g.resumen, ocurridaEn: g.ocurrida_en })).reverse(),
-      sinRespuesta: sinRespuestaSeguidas(respuestas), escalar: s.estado === 'abierta' && sugiereEscalar(respuestas),
+      sinRespuesta: sinRespuestaSeguidas(respuestas), escalar: s.estado === 'abierta' && sugiereEscalar(respuestas, umbral),
     };
   });
 }
@@ -279,8 +286,9 @@ export function consultarHoy(l: Lector, ahora: string): Hoy {
   const abiertas = l.db.prepare(
     "SELECT * FROM ficha WHERE espacio_id = ? AND estado NOT IN ('bandeja', 'completada', 'cancelada')").all(l.espacioId) as FilaFicha[];
   const enBandeja = l.db.prepare("SELECT * FROM ficha WHERE espacio_id = ? AND estado = 'bandeja'").all(l.espacioId) as FilaFicha[];
-  const revisiones = l.db.prepare(`SELECT r.id, r.ficha_id, r.vence_en, f.numero FROM revision r JOIN ficha f ON f.id = r.ficha_id
-    WHERE f.espacio_id = ? AND r.estado = 'activa' ORDER BY r.vence_en`).all(l.espacioId) as { id: string; ficha_id: string; vence_en: string; numero: number }[];
+  const revisiones = l.db.prepare(`SELECT r.id, r.ficha_id, r.vence_en, r.motivo, f.numero FROM revision r JOIN ficha f ON f.id = r.ficha_id
+    WHERE f.espacio_id = ? AND r.estado = 'activa' ORDER BY r.vence_en`).all(l.espacioId) as { id: string; ficha_id: string; vence_en: string; motivo: string; numero: number }[];
+  const dePronto = new Set(revisiones.filter((r) => r.motivo === 'pronto_pago').map((r) => `rev:${r.id}`));
 
   const promesas = promesasVigiladas(l);
   const intervenir: (FilaDeIntervenir & { orden: [number, string, number] })[] = [];
@@ -290,7 +298,9 @@ export function consultarHoy(l: Lector, ahora: string): Hoy {
       id: f.id, abierta: true, limite, promesas: promesas.get(f.id) ?? [],
       revisiones: revisiones.filter((r) => r.ficha_id === f.id).map((r) => ({ id: r.id, venceEn: r.vence_en })),
     }, ahora, l.zona);
-    const motivos: FilaDeIntervenir['motivos'] = hechos.map((h) => ({ motivo: h.motivo, desde: h.programadoEn }));
+    const motivos: FilaDeIntervenir['motivos'] = hechos.map((h) => ({
+      motivo: h.motivo, desde: h.programadoEn, ...(dePronto.has(h.clave) && f.pronto_pago_vence ? { prontoPago: f.pronto_pago_vence } : {}),
+    }));
     // 11.1 «Hecha sin folio desde ayer»: ya se hizo en el 360 y falta anotar el folio. No es un aviso de Windows.
     if (f.tarea360_tipo && f.tarea360_fecha && !f.tarea360_folio) motivos.push({ motivo: 'sin_folio_360', desde: f.tarea360_fecha });
     if (motivos.length === 0) continue;

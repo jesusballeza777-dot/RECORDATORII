@@ -64,6 +64,32 @@ function BurbujaFlotante({ c }: { c: Datos }) {
   );
 }
 
+/** Reglas con numero (11.11): la anticipacion del pronto pago y cuando proponer escalar. */
+function Reglas({ c }: { c: Datos }) {
+  const g = useGrupo('reglas', c.reglas);
+  const r = t.reglas;
+  const numero = (texto: string): number => Number(texto.replace(/\D/g, '').slice(0, 2) || '0');
+  return (
+    <section className="tarjeta" aria-labelledby="cfg-reglas">
+      <h2 id="cfg-reglas">{r.titulo}</h2>
+      <form className="formulario" onSubmit={(e) => { e.preventDefault(); void g.guardar(); }}>
+        <div className="campo">
+          <label htmlFor="cfg-dias-pronto-pago">{r.diasProntoPago}</label>
+          <input id="cfg-dias-pronto-pago" className="entrada entrada-corta" inputMode="numeric" value={g.valor.diasProntoPago || ''}
+            data-prueba="cfg-dias-pronto-pago" onChange={(e) => g.cambiar({ diasProntoPago: numero(e.target.value) })} />
+          <p className="ayuda">{r.diasProntoPagoAyuda}</p>
+        </div>
+        <div className="campo">
+          <label htmlFor="cfg-gestiones-escalar">{r.gestionesParaEscalar}</label>
+          <input id="cfg-gestiones-escalar" className="entrada entrada-corta" inputMode="numeric" value={g.valor.gestionesParaEscalar || ''}
+            data-prueba="cfg-gestiones-escalar" onChange={(e) => g.cambiar({ gestionesParaEscalar: numero(e.target.value) })} />
+        </div>
+        <PieDeGrupo id="reglas" {...g} />
+      </form>
+    </section>
+  );
+}
+
 function Programa({ c, acerca }: { c: Datos; acerca: AcercaDe }) {
   const g = useGrupo('programa', c.programa);
   const p = t.programa;
@@ -272,6 +298,7 @@ export function Configuracion() {
       <BurbujaFlotante c={c.datos} />
       <Programa c={c.datos} acerca={acerca.datos} />
       <Jornada c={c.datos} hoy={acerca.datos.hoy} />
+      <Reglas c={c.datos} />
       <DatosDelPrograma c={c.datos} />
       <Respaldos />
       <Acerca a={acerca.datos} />

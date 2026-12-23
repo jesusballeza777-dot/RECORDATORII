@@ -1,4 +1,5 @@
 import type { Entrada } from '../../compartido/esquemas';
+import { leerConfiguracion } from '../datos/configuracion';
 import type { Medio, ResultadoGestion } from '../../compartido/tipos';
 import { estaCerrada } from '../../dominio/estados';
 import { destinoDePromesa, faltantesGestion, sinRespuestaSeguidas, sugiereEscalar, type Respuesta } from '../../dominio/gestiones';
@@ -85,6 +86,6 @@ export function registrarGestion(tx: Tx, e: Entrada<'registrarGestion'>, ctx: Ct
   }
   return {
     fichaId: ficha.id, version: ficha.version, gestionId, numero, avisosAtendidos: avisos.length,
-    sinRespuesta: sinRespuestaSeguidas(respuestas), escalar: sugiereEscalar(respuestas),
+    sinRespuesta: sinRespuestaSeguidas(respuestas), escalar: sugiereEscalar(respuestas, leerConfiguracion(tx.db, tx.o.espacioId).reglas.gestionesParaEscalar),
   };
 }

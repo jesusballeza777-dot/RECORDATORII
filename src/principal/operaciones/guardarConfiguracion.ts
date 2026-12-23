@@ -2,10 +2,11 @@ import type { Entrada } from '../../compartido/esquemas';
 import { diaValido } from '../../dominio/fechas';
 import { hayDiasInhabiles, leerConfiguracion } from '../datos/configuracion';
 import type { Tx } from '../datos/ejecutar';
-import { conCodigo } from './comun';
+import { conCodigo, type Ctx } from './comun';
+import { recalcularProntoPago } from './prontoPago';
 
 /** guardarConfiguracion (14.2): una clave con su esquema. El programa vuelve a calcular despues. */
-export function guardarConfiguracion(tx: Tx, e: Entrada<'guardarConfiguracion'>): { clave: string } {
+export function guardarConfiguracion(tx: Tx, e: Entrada<'guardarConfiguracion'>, ctx: Ctx): { clave: string } {
   // Un dia inhabil que no existe (30 de febrero) responde FECHA_INVALIDA, como cualquier otra fecha.
   if (e.clave === 'jornada') conCodigo(() => e.valor.inhabiles.forEach((d) => diaValido(d)));
   const anterior = tx.db.prepare('SELECT valor FROM configuracion WHERE espacio_id = ? AND clave = ?')
@@ -36,5 +37,9 @@ export function guardarConfiguracion(tx: Tx, e: Entrada<'guardarConfiguracion'>)
   tx.db.prepare(`INSERT INTO configuracion (espacio_id, clave, valor) VALUES (?,?,?)
     ON CONFLICT (espacio_id, clave) DO UPDATE SET valor = excluded.valor`).run(tx.o.espacioId, e.clave, JSON.stringify(guardado));
   tx.evento({ tipo: 'configuracion', antes: antes === undefined ? undefined : { [e.clave]: antes }, despues: { [e.clave]: despues } });
+  // H03.1: cambiar un dia inhabil, la jornada o la anticipacion recalcula las revisiones de pronto pago que aun no llegan.
+  if ((e.clave === 'jornada' || e.clave === 'reglas') && hayDiasInhabiles(tx.db)) {
+    recalcularProntoPago(tx, leerConfiguracion(tx.db, tx.o.espacioId), ctx);
+  }
   return { clave: e.clave };
 }

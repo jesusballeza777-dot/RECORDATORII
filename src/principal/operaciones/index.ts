@@ -25,6 +25,7 @@ import { registrarGestion } from './registrarGestion';
 import { revisarReloj } from './revisarReloj';
 import { solicitar } from './solicitar';
 import { ligar360, registrarFolio360 } from './tarea360';
+import { fijarProntoPago } from './prontoPago';
 
 /** Catalogo del apartado 14.2: un archivo por operacion. No existe otra forma de modificar datos. */
 export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: Ctx) => unknown } = {
@@ -60,6 +61,7 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   quitarDependencia,
   ligar360,
   registrarFolio360,
+  fijarProntoPago,
   guardarNota,
   archivarNota,
   convertirNota,

@@ -138,7 +138,7 @@ export function Burbuja() {
           </div>
           <div className="burbuja-acciones">
             {/* Lo que prometio otra persona, o lo que toca preguntarle, no se da por hecho con un clic: se abre la ficha (R06). */}
-            {primero.tipo !== 'promesa' && primero.tipo !== 'seguimiento' && (
+            {primero.tipo !== 'promesa' && primero.tipo !== 'seguimiento' && primero.tipo !== 'pronto_pago' && (
               <button type="button" className="burbuja-accion" data-prueba="burbuja-hecho" title={t.hechoTitulo} disabled={ocupado} onClick={() => void unaVez(() => completar(primero))}><Icono nombre="listo" tamano={14} />{t.hecho}</button>
             )}
             {primero.tipo === 'recordatorio' && (

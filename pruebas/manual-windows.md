@@ -490,3 +490,25 @@ Tiempo: 8 minutos. Usa datos ficticios. Recuerda: AXIOM **no** está conectado a
 | 9 | Vuelve a «Hoy» y a «Pendientes» | Ya no aparece en «Intervén ahora» y las pastillas del filtro ya no están | |
 | 10 | Con otra ficha ligada al 360: elige una fecha de mañana y pulsa «La hice, me falta el folio» | «Ese día todavía no llega. Anota el día en que se hizo.» | |
 | 11 | En esa misma ficha pulsa «Ya no es del 360» y luego «Completar» | La tarjeta vuelve a «Esta ficha no es una tarea del 360.» y la ficha se completa sin pedir folio | |
+
+## H03.3 Pronto pago (incluye la prueba T32)
+
+Tiempo: 8 minutos. Usa datos ficticios. Recuerda: AXIOM **no** paga ni programa pagos. Solo te avisa a tiempo; el pago se programa en el 360.
+
+Así se ve la tarjeta: `docs/imagenes/h03-3-pronto-pago.png`. La vista previa antes de guardar: `docs/imagenes/h03-3-vista-previa.png`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Captura «Pagar factura de Frenos Prueba con descuento». Ábrela desde «Bandeja», pulsa «Lo hago yo», escribe qué sigue, elige una fecha y guarda | La ficha queda en «Lista» y tiene una tarjeta «Pronto pago» que dice «Sin descuento por pronto pago.» | |
+| 2 | Pulsa «Anotar pronto pago» y, sin elegir fecha, «Guardar» | «Elige el día en que se pierde el descuento.» | |
+| 3 | **T32.** Elige un **viernes** que esté a dos semanas o más | Debajo aparece «Te avisaré el **martes** … a las 09:00: 3 días hábiles antes.» (el martes de esa misma semana, a tu hora de entrada) | |
+| 4 | Pulsa «Guardar» | «El descuento se pierde vie …» y «Te aviso mar …, 09:00 (3 días hábiles antes).» En el historial: «Pronto pago» y «Aviso de pronto pago» | |
+| 5 | Ve a «Pendientes» | La ficha trae la marca «Pronto pago vie …» | |
+| 6 | **T32, segunda parte.** Ve a «Configuración», en «Jornada» agrega como día inhábil el **miércoles** de esa semana y pulsa «Guardar». Vuelve a la ficha | El aviso cambió al **lunes**: «Te aviso lun …, 09:00». En el historial: «Aviso de pronto pago recalculado» | |
+| 7 | Quita ese día inhábil en «Configuración» y guarda. Vuelve a la ficha | El aviso volvió al martes | |
+| 8 | En «Configuración», tarjeta «Reglas», cambia la anticipación de 3 a 5 y pulsa «Guardar». Vuelve a la ficha | El aviso se movió al viernes de la semana anterior: «(5 días hábiles antes)». Regresa la regla a 3 al terminar | |
+| 9 | En otra ficha en «Lista», anota un pronto pago para **mañana** | «Esa fecha de aviso ya pasó: te avisaré en cuanto guardes.» Al guardar, en menos de un minuto llega el aviso de Windows. En «Hoy», «Intervén ahora» dice «Pronto pago: el descuento se pierde mañana» | |
+| 10 | En esa ficha pulsa «El pago se programa en el 360» | La tarjeta «Sistema 360» dice «Programar pago» y pide el folio. Sin folio, la ficha no se completa (H03.2) | |
+| 11 | Escribe un folio inventado y pulsa «Guardar folio y completar» | La ficha queda «Completada». La tarjeta «Pronto pago» queda solo de lectura y el aviso desaparece de «Avisos» y de «Hoy» | |
+| 12 | En la primera ficha pulsa «Quitar» en la tarjeta «Pronto pago» | Vuelve a «Sin descuento por pronto pago.» y ya no queda aviso programado | |
+| 13 | Intenta anotar un pronto pago con una fecha de ayer (escríbela con el teclado) | «Ese día ya pasó: el descuento ya se perdió.» | |

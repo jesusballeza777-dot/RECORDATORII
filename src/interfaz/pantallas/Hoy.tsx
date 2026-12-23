@@ -118,6 +118,7 @@ export function Hoy({ alAbrir, alIr, alVerSeguimiento }: {
                   <span key={m.motivo + m.desde}>
                     {m.motivo === 'sin_folio_360'
                       ? textos.tarea360.hechaSinFolioDesde(dia(m.desde, datos))
+                      : m.prontoPago ? textos.prontoPago.enHoy(dia(m.prontoPago, datos))
                       : `${textos.avisosPC.motivos[m.motivo]} (${esInstante(m.desde) ? cuando(m.desde, datos) : dia(m.desde, datos)})`}
                   </span>
                 ))}

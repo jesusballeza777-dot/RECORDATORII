@@ -34,7 +34,7 @@ export const aFicha = (f: FilaFicha): Ficha => ({
   resultadoReal: f.resultado_real, cerradaEn: f.cerrada_en, motivoCierre: f.motivo_cierre,
   archivadaEn: f.archivada_en, creadaEn: f.creada_en, actualizadaEn: f.actualizada_en,
   proveedorId: f.proveedor_id ?? null, etapaClave: f.etapa_clave ?? null, tallerId: f.taller_id ?? null,
-  tarea360: ligaAl360(f),
+  tarea360: ligaAl360(f), prontoPagoVence: f.pronto_pago_vence ?? null,
 });
 
 const RECORTE_DE_NOMBRE = 80;
@@ -51,5 +51,5 @@ export const aResumen = (f: FilaFicha): FichaResumen => ({
   origen: f.origen, estado: f.estado, siguienteAccion: f.siguiente_accion, planFecha: f.plan_fecha,
   limiteTipo: f.limite_tipo, limiteVigente: f.limite_vigente,
   creadaEn: f.creada_en, cerradaEn: f.cerrada_en, archivadaEn: f.archivada_en,
-  tarea360: ligaAl360(f),
+  tarea360: ligaAl360(f), prontoPagoVence: f.pronto_pago_vence ?? null,
 });

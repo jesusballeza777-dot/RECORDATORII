@@ -26,7 +26,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   // Notas rapidas (decision L93)
   'guardarNota', 'archivarNota', 'convertirNota',
   // F03 · 360, agenda, cierre del dia y credito
-  'ligar360', 'registrarFolio360'] as const;
+  'ligar360', 'registrarFolio360', 'fijarProntoPago'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -111,6 +111,8 @@ export interface Ficha {
   proveedorId: string | null; etapaClave: ClaveDeEtapa | null; tallerId: string | null;
   /** F03: la tarea del 360 a la que esta ligada. null = no es del 360. */
   tarea360: LigaAl360 | null;
+  /** F03: el dia en que se pierde el descuento por pronto pago (5.6). */
+  prontoPagoVence: string | null;
 }
 
 /** Otra ficha ligada a esta (R02): de la que depende, o que depende de ella. liberadaEn: ya no la detiene. */
@@ -130,6 +132,8 @@ export type CampoEditable = (typeof CAMPOS_EDITABLES)[number];
 export interface ReferenciaFicha { id: string; numero: number }
 export interface ResultadoCapturar { fichaId: string; numero: number; version: number; repetidas: ReferenciaFicha[] }
 export interface ResultadoFicha { fichaId: string; version: number }
+/** revisionEn: cuando avisara AXIOM (null si se quito el pronto pago). alMomento: la fecha de revision ya habia pasado (R17). */
+export interface ResultadoProntoPago extends ResultadoFicha { revisionEn: string | null; alMomento: boolean }
 
 /** Un renglon del historial. No se edita ni se borra. */
 export interface EventoHistorial {
@@ -179,6 +183,8 @@ export interface DetalleFicha {
   /** F02 (R02): que la detiene, de que fichas depende y cuales dependen de ella. */
   bloqueo: BloqueoDeFicha | null;
   dependencias: { previas: VinculoDeFicha[]; siguientes: VinculoDeFicha[] };
+  /** F03 (R17): cuando avisara AXIOM del pronto pago (su revision activa) y con cuantos dias habiles de anticipacion. */
+  prontoPago: { vence: string; revisionEn: string | null; diasHabiles: number } | null;
 }
 
 export type EstadoDeSolicitud = 'abierta' | 'recibida' | 'aceptada' | 'descartada';
@@ -238,6 +244,7 @@ export interface FichaResumen {
   limiteTipo: 'instante' | 'dia' | null; limiteVigente: string | null;
   creadaEn: string; cerradaEn: string | null; archivadaEn: string | null;
   tarea360: LigaAl360 | null;
+  prontoPagoVence: string | null;
 }
 
 /** Texto a medio escribir en la captura rapida. Sobrevive a un cierre inesperado (H01.5). */
@@ -267,7 +274,8 @@ export interface ListaDeFichas extends Momento { fichas: FichaResumen[] }
 
 /** Una ficha que pide atencion ahora, con todos sus motivos (11.1). desde: instante o dia del hecho. */
 export interface FilaDeIntervenir {
-  ficha: FichaResumen; motivos: { motivo: MotivoDeIntervenir; desde: string }[]; limite: EstadoDelLimite | null;
+  /** prontoPago: el dia en que se pierde el descuento, cuando la revision que toca es la del pronto pago (R17). */
+  ficha: FichaResumen; motivos: { motivo: MotivoDeIntervenir; desde: string; prontoPago?: string }[]; limite: EstadoDelLimite | null;
 }
 /** Lo que pone una ficha en «Intervén ahora». El 360 sin folio no es un aviso de Windows: solo se ve en Hoy (11.1). */
 export type MotivoDeIntervenir = MotivoDeAviso | 'sin_folio_360';
@@ -436,7 +444,7 @@ export interface ResultadoGuardarTaller { tallerId: string }
 export interface Proximo {
   fichaId: string; numero: number; version: number; texto: string;
   /** 'seguimiento' = volver a preguntar a alguien o revisar un bloqueo: no se mueve ni se da por hecho desde la burbuja. */
-  tipo: 'recordatorio' | 'limite' | 'pospuesto' | 'promesa' | 'seguimiento';
+  tipo: 'recordatorio' | 'limite' | 'pospuesto' | 'promesa' | 'seguimiento' | 'pronto_pago';
   cuando: string;                         // instante UTC
   soloDia: boolean;                       // limite por dia: vence al terminar ese dia
 }

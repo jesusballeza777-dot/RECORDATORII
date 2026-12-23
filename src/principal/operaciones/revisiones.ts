@@ -20,7 +20,9 @@ const ACTIVOS = "('pendiente', 'mostrado', 'pospuesto')";
  * e invalida su aviso: el recordatorio viejo deja de sonar.
  */
 export function ponerRevision(
-  tx: Tx, f: FilaFicha, motivo: MotivoDeRevision, venceEn: string, o: { razon?: string | null; resuelve?: 'atendida' | 'sustituida'; solicitudId?: string | null; contacto?: string | null } = {},
+  tx: Tx, f: FilaFicha, motivo: MotivoDeRevision, venceEn: string, o: { razon?: string | null; resuelve?: 'atendida' | 'sustituida'; solicitudId?: string | null; contacto?: string | null;
+    /** Solo para el historial: por que se puso (por ejemplo, el pronto pago que la origina). */
+    nota?: Record<string, unknown> } = {},
 ): ResultadoRevision {
   if (estaCerrada(f.estado)) throw new ErrorOperacion('FICHA_CERRADA');
   // Cada solicitud lleva su propia revision (R14): solo se sustituye la de la misma persona.
@@ -46,7 +48,8 @@ export function ponerRevision(
   }
   tx.evento({
     fichaId: f.id, tipo: 'revision', antes: anterior ? { vence_en: anterior.vence_en } : undefined,
-    despues: { vence_en: venceEn, ...(o.contacto ? { contacto: o.contacto } : {}) }, motivo: o.razon ?? undefined,
+    // Con nota, el evento dice cual revision puso el programa: asi se distingue de la que Francisco reprogramo a mano.
+    despues: { vence_en: venceEn, ...(o.contacto ? { contacto: o.contacto } : {}), ...(o.nota ? { ...o.nota, revision_id: revisionId } : {}) }, motivo: o.razon ?? undefined,
   });
   return { fichaId: f.id, revisionId, venceEn };
 }

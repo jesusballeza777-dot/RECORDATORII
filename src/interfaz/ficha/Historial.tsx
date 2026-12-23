@@ -25,7 +25,7 @@ function valor(campo: string, v: unknown, m: Momento): string {
   return `«${String(v)}»`;
 }
 
-const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id', 'solicitud_id', 'contacto_id', 'contacto', 'gestion_id', 'promesa_id', 'entrega_id', 'por_cierre', 'otra_vez', 'promesa_resultado']);
+const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id', 'solicitud_id', 'contacto_id', 'contacto', 'gestion_id', 'promesa_id', 'entrega_id', 'por_cierre', 'otra_vez', 'promesa_resultado', 'por', 'al_momento', 'revision_id']);
 /** Lo que se liga a la ficha se dice con su nombre; el identificador nunca se muestra. */
 const LIGAS: [id: string, nombre: string][] = [['proveedor_id', 'proveedor'], ['taller_id', 'taller']];
 /** Se leen en este orden: primero con quien, luego en que etapa y para que taller. */
@@ -118,6 +118,8 @@ function valorDeConfiguracion(campo: string, v: unknown, lado: Mapa = {}): strin
     return v.length === 0 ? tc.ningunDia : v.length <= 3 ? v.map(dia).join(', ') : tc.variosDias(v.length);
   }
   if (campo === 'reservaMin') return textos.minutos(String(v));
+  if (campo === 'diasProntoPago') return tc.diasHabiles(Number(v));
+  if (campo === 'gestionesParaEscalar') return tc.gestiones(Number(v));
   return `«${String(v)}»`;
 }
 function renglonesDeConfiguracion(antes: Mapa, despues: Mapa): string[] {
@@ -231,6 +233,9 @@ export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'nota') return tituloDeNota(e.antes, mapa(e.despues));
   // El recordatorio de una solicitud dice a quien hay que volver a preguntarle.
   if (e.tipo === 'revision' && typeof mapa(e.despues).contacto === 'string') return textos.solicitudes.evento.volver(String(mapa(e.despues).contacto));
+  // La revision que pone el pronto pago (R17) dice de donde sale; si la movio un cambio de calendario, tambien.
+  if (e.tipo === 'revision' && mapa(e.despues).por === 'pronto_pago') return textos.prontoPago.evento.revision;
+  if (e.tipo === 'revision' && mapa(e.despues).por === 'calendario') return textos.prontoPago.evento.recalculada;
   if (e.tipo === 'gestion') {
     const d = mapa(e.despues), tg = textos.gestion;
     return tg.evento.titulo(Number(d.numero ?? 1), String(d.contacto ?? ''), (textos.medios as Record<string, string>)[String(d.medio)] ?? '',
