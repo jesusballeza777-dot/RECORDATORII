@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { DetalleFicha, FichaResumen } from '../../src/compartido/tipos';
-import { abrirAxiom, capturar, consultar, ordenar } from './ayuda';
+import { abrirEnBandeja, capturar, consultar, ordenar } from './ayuda';
 
 const estadoDe = async (p: Parameters<typeof consultar>[0], texto: string) => {
   const [f] = await consultar<FichaResumen[]>(p, 'buscar', { texto, exacto: false });
@@ -8,7 +8,7 @@ const estadoDe = async (p: Parameters<typeof consultar>[0], texto: string) => {
 };
 
 test('H01.6 la Bandeja vacia lo dice y el contador no aparece', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     await expect(p.ventana.locator('[data-prueba="titulo-bandeja"]')).toHaveText('Bandeja');
     await expect(p.ventana.locator('[data-prueba="bandeja-vacia"]')).toBeVisible();
@@ -19,7 +19,7 @@ test('H01.6 la Bandeja vacia lo dice y el contador no aparece', async () => {
 });
 
 test('H01.6 clasificar tres capturas solo con el teclado: lo hago yo, ya quedo y no procede', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     await capturar(p, 'Pedir carta a Carlos');
     await capturar(p, 'Confirmar horario del taller');
@@ -71,7 +71,7 @@ test('H01.6 clasificar tres capturas solo con el teclado: lo hago yo, ya quedo y
 });
 
 test('T25 (programa) una ficha que exige validacion no se cierra desde la Bandeja', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     await capturar(p, 'Revisar contrato de servicio');
     const [f] = await consultar<FichaResumen[]>(p, 'buscar', { texto: 'contrato', exacto: false });
@@ -86,7 +86,7 @@ test('T25 (programa) una ficha que exige validacion no se cierra desde la Bandej
 });
 
 test('H01.6 las flechas cambian de ficha y los numeros no se disparan al escribir', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     await capturar(p, 'Primera captura');
     await capturar(p, 'Segunda captura');

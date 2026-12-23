@@ -20,16 +20,21 @@ export function crearBancoDePruebas(zona: string): BancoDePruebas {
   const estado = { avisos: [] as AvisoPC[], retirados: [] as string[], fallar: false };
   const reloj = (): Date => new Date(Date.now() + desfase);
 
+  // Las ordenes de la prueba llegan por el inspector y pueden caer a media consulta de la base.
+  // Por eso cada una espera a que el programa termine lo que esta haciendo (setImmediate).
+  const enCalma = (hacer: () => void): Promise<void> =>
+    new Promise((listo, fallo) => setImmediate(() => { try { hacer(); listo(); } catch (e) { fallo(e as Error); } }));
+
   const banco = {
     estado,
     /** Pone el reloj en una hora local ("2027-01-04T08:00") y revisa, como al reanudar la PC. */
-    poner(local: string): void { desfase = DateTime.fromISO(local, { zone: zona }).toMillis() - Date.now(); despertar(); },
-    avanzar(minutos: number): void { desfase += minutos * 60_000; despertar(); },
-    revisar(): void { despertar(); },
+    poner: (local: string) => enCalma(() => { desfase = DateTime.fromISO(local, { zone: zona }).toMillis() - Date.now(); despertar(); }),
+    avanzar: (minutos: number) => enCalma(() => { desfase += minutos * 60_000; despertar(); }),
+    revisar: () => enCalma(() => despertar()),
     /** Lo que haria Francisco sobre el aviso de Windows. */
-    pulsar(clave: string, que: 'abrir' | 'posponer'): void {
+    pulsar: (clave: string, que: 'abrir' | 'posponer') => enCalma(() => {
       if (que === 'abrir') salidas?.abrir(clave); else salidas?.posponer(clave, 15);
-    },
+    }),
   };
   (globalThis as unknown as { axiomPruebas: typeof banco }).axiomPruebas = banco;
 

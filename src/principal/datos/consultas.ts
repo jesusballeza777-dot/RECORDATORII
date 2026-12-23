@@ -1,8 +1,9 @@
 import type Database from 'better-sqlite3';
 import type {
   AvisoActivo, Bandeja, CentroDeAvisos, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen,
-  GrupoDeFichas, ListaDeFichas, Momento, RevisionActiva,
+  FilaDeIntervenir, GrupoDeFichas, Hoy, ListaDeFichas, Momento, RevisionActiva,
 } from '../../compartido/tipos';
+import { hechosExigibles } from '../../dominio/avisos';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
 import { aFicha, aResumen, type FilaFicha } from './filas';
@@ -134,4 +135,52 @@ export function consultarFichas(l: Lector, grupo: GrupoDeFichas, ahora: string):
     : `SELECT * FROM ficha WHERE espacio_id = ? AND estado IN ('completada', 'cancelada')
        ORDER BY (archivada_en IS NOT NULL), cerrada_en DESC, numero DESC LIMIT 500`;
   return { ...momento(l, ahora), fichas: (l.db.prepare(sql).all(l.espacioId) as FilaFicha[]).map(aResumen) };
+}
+
+const ORDEN_DE_MOTIVO = { limite_vencido: 0, promesa_incumplida: 1, revision_exigible: 2 } as const;
+
+/**
+ * Hoy (11.1). "Interven ahora": una fila por ficha con todos sus motivos, calculados con la hora
+ * del programa (no dependen de que el aviso ya se haya mostrado). Orden: limite vencido, promesa
+ * incumplida, revision exigible; a igualdad, el limite mas cercano y luego la mas antigua.
+ * Despues, lo planeado para hoy y lo de dias anteriores que sigue abierto. Ninguna ficha se repite.
+ */
+export function consultarHoy(l: Lector, ahora: string): Hoy {
+  const m = momento(l, ahora);
+  const abiertas = l.db.prepare(
+    "SELECT * FROM ficha WHERE espacio_id = ? AND estado NOT IN ('bandeja', 'completada', 'cancelada')").all(l.espacioId) as FilaFicha[];
+  const enBandeja = l.db.prepare("SELECT * FROM ficha WHERE espacio_id = ? AND estado = 'bandeja'").all(l.espacioId) as FilaFicha[];
+  const revisiones = l.db.prepare(`SELECT r.id, r.ficha_id, r.vence_en, f.numero FROM revision r JOIN ficha f ON f.id = r.ficha_id
+    WHERE f.espacio_id = ? AND r.estado = 'activa' ORDER BY r.vence_en`).all(l.espacioId) as { id: string; ficha_id: string; vence_en: string; numero: number }[];
+
+  const intervenir: (FilaDeIntervenir & { orden: [number, string, number] })[] = [];
+  for (const f of [...abiertas, ...enBandeja]) {
+    const limite = f.limite_tipo && f.limite_vigente ? { tipo: f.limite_tipo, valor: f.limite_vigente } : null;
+    const hechos = hechosExigibles({
+      id: f.id, abierta: true, limite, promesas: [],
+      revisiones: revisiones.filter((r) => r.ficha_id === f.id).map((r) => ({ id: r.id, venceEn: r.vence_en })),
+    }, ahora, l.zona);
+    if (hechos.length === 0) continue;
+    const motivos = hechos.map((h) => ({ motivo: h.motivo, desde: h.programadoEn }))
+      .sort((a, b) => ORDEN_DE_MOTIVO[a.motivo] - ORDEN_DE_MOTIVO[b.motivo]);
+    const estado = estadoDelLimite(f, ahora, l.zona);
+    intervenir.push({
+      ficha: aResumen(f), motivos, limite: estado,
+      orden: [ORDEN_DE_MOTIVO[motivos[0]!.motivo], estado?.venceEn ?? '9999', f.numero],
+    });
+  }
+  intervenir.sort((a, b) => a.orden[0] - b.orden[0] || a.orden[1].localeCompare(b.orden[1]) || a.orden[2] - b.orden[2]);
+
+  const urgentes = new Set(intervenir.map((x) => x.ficha.id));
+  const conPlan = abiertas.filter((f) => f.plan_fecha !== null && !urgentes.has(f.id)).sort((a, b) => a.numero - b.numero);
+  const proxima = revisiones.find((r) => r.vence_en > ahora && !urgentes.has(r.ficha_id));
+  const avisos = leerAvisos(l);
+  return {
+    ...m,
+    intervenir: intervenir.map(({ ficha, motivos, limite }) => ({ ficha, motivos, limite })),
+    planeadas: conPlan.filter((f) => f.plan_fecha === m.hoy).map(aResumen),
+    anteriores: conPlan.filter((f) => f.plan_fecha! < m.hoy).sort((a, b) => a.plan_fecha!.localeCompare(b.plan_fecha!) || a.numero - b.numero).map(aResumen),
+    bandeja: enBandeja.length, avisos: avisos.length, avisosFallidos: avisos.filter((a) => a.canalPc === 'fallido').length,
+    siguienteRevision: proxima ? { fichaId: proxima.ficha_id, numero: proxima.numero, venceEn: proxima.vence_en } : null,
+  };
 }

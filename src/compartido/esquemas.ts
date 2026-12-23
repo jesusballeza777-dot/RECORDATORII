@@ -150,6 +150,7 @@ export const esquemasDeConsulta = {
   avisos: entradaVacia,
   configuracion: entradaVacia,
   momento: entradaVacia,
+  hoy: entradaVacia,
 } as const;
 
 export const esquemasDeOperacion = {

@@ -48,6 +48,13 @@ export async function irA(p: Programa, seccion: string): Promise<void> {
   await p.ventana.locator(`[data-prueba="nav-${seccion}"]`).dispatchEvent('click');
 }
 
+/** Abre el programa y lo deja en la Bandeja. */
+export async function abrirEnBandeja(extra: string[] = [], datosExistentes?: string): Promise<Programa> {
+  const p = await abrirAxiom(extra, datosExistentes);
+  await irA(p, 'bandeja');
+  return p;
+}
+
 /** Abre el programa y lo deja en la pantalla de Diagnostico (donde estaban las pruebas de H01.1 a H01.4). */
 export async function abrirEnDiagnostico(extra: string[] = [], datosExistentes?: string): Promise<Programa> {
   const p = await abrirAxiom(extra, datosExistentes);
@@ -111,9 +118,9 @@ export async function abrirConReloj(inicio = '2027-01-04T08:00', extra: string[]
   return p;
 }
 export const ponerReloj = (p: Programa, local: string): Promise<void> =>
-  p.app.evaluate((_e, l) => { (globalThis as unknown as { axiomPruebas: { poner(x: string): void } }).axiomPruebas.poner(l); }, local);
+  p.app.evaluate((_e, l) => (globalThis as unknown as { axiomPruebas: { poner(x: string): Promise<void> } }).axiomPruebas.poner(l), local);
 export const avanzarReloj = (p: Programa, minutos: number): Promise<void> =>
-  p.app.evaluate((_e, m) => { (globalThis as unknown as { axiomPruebas: { avanzar(x: number): void } }).axiomPruebas.avanzar(m); }, minutos);
+  p.app.evaluate((_e, m) => (globalThis as unknown as { axiomPruebas: { avanzar(x: number): Promise<void> } }).axiomPruebas.avanzar(m), minutos);
 /** Los avisos que AXIOM le pidio mostrar a Windows, en orden. */
 export const avisosEnPC = (p: Programa): Promise<AvisoAnotado[]> =>
   p.app.evaluate(() => (globalThis as unknown as { axiomPruebas: { estado: { avisos: AvisoAnotado[] } } }).axiomPruebas.estado.avisos);
@@ -121,9 +128,8 @@ export const retiradosDePC = (p: Programa): Promise<string[]> =>
   p.app.evaluate(() => (globalThis as unknown as { axiomPruebas: { estado: { retirados: string[] } } }).axiomPruebas.estado.retirados);
 /** Lo que haria Francisco sobre el aviso de Windows: clic ("abrir") o "Posponer 15 min". */
 export const pulsarAviso = (p: Programa, clave: string, que: 'abrir' | 'posponer'): Promise<void> =>
-  p.app.evaluate((_e, [c, q]) => {
-    (globalThis as unknown as { axiomPruebas: { pulsar(x: string, y: string): void } }).axiomPruebas.pulsar(c!, q!);
-  }, [clave, que]);
+  p.app.evaluate((_e, [c, q]) =>
+    (globalThis as unknown as { axiomPruebas: { pulsar(x: string, y: string): Promise<void> } }).axiomPruebas.pulsar(c!, q!), [clave, que]);
 export const windowsFalla = (p: Programa, si: boolean): Promise<void> =>
   p.app.evaluate((_e, s) => { (globalThis as unknown as { axiomPruebas: { estado: { fallar: boolean } } }).axiomPruebas.estado.fallar = s; }, si);
 

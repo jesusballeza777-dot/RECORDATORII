@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { DetalleFicha, ResultadoCapturar } from '../../src/compartido/tipos';
-import { abrirAxiom, consultar, ordenar, type Programa } from './ayuda';
+import { abrirEnBandeja, consultar, ordenar, type Programa } from './ayuda';
 
 /** Crea una ficha ya clasificada en Lista y la abre en pantalla. */
 async function fichaEnLista(p: Programa, texto = 'Pedir carta a Carlos'): Promise<string> {
@@ -13,7 +13,7 @@ async function fichaEnLista(p: Programa, texto = 'Pedir carta a Carlos'): Promis
 const detalle = (p: Programa, id: string) => consultar<DetalleFicha>(p, 'ficha', { fichaId: id });
 
 test('H01.7 de la Bandeja se abre la ficha: texto original, estado e historial', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     await ordenar(p, 'capturar', { texto: 'Paco, te paso la carta el jueves', origen: 'whatsapp' });
     await p.ventana.locator('[data-prueba="bandeja-abrir"]').click();
@@ -29,7 +29,7 @@ test('H01.7 de la Bandeja se abre la ficha: texto original, estado e historial',
 });
 
 test('H01.7 cada cambio aparece en el historial con el valor anterior y el nuevo', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     const id = await fichaEnLista(p);
     const v = p.ventana;
@@ -53,7 +53,7 @@ test('H01.7 cada cambio aparece en el historial con el valor anterior y el nuevo
 });
 
 test('T08 (programa) completar sin evidencia: avisa y ofrece el boton para agregarla', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     const id = await fichaEnLista(p);
     const v = p.ventana;
@@ -81,7 +81,7 @@ test('T08 (programa) completar sin evidencia: avisa y ofrece el boton para agreg
 });
 
 test('H01.7 "Adjuntar y confirmar" cierra en un paso una ficha que exige evidencia y revision', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     const id = await fichaEnLista(p);
     await ordenar(p, 'editarFicha', { fichaId: id, version: 2, campos: { requiereEvidencia: true, requiereValidacion: true } });
@@ -100,7 +100,7 @@ test('H01.7 "Adjuntar y confirmar" cierra en un paso una ficha que exige evidenc
 });
 
 test('T09 (programa) reabrir pide motivo, accion y fecha; el cierre anterior sigue en el historial', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     const id = await fichaEnLista(p);
     const v = p.ventana;
@@ -137,7 +137,7 @@ test('T09 (programa) reabrir pide motivo, accion y fecha; el cierre anterior sig
 });
 
 test('H01.7 limite: se fija, cambiarlo pide motivo y el original sigue a la vista', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     const id = await fichaEnLista(p);
     const v = p.ventana;
@@ -166,7 +166,7 @@ test('H01.7 limite: se fija, cambiarlo pide motivo y el original sigue a la vist
 });
 
 test('T11 (programa) un limite de dia completo que ya paso se muestra vencido', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     const id = await fichaEnLista(p);
     await ordenar(p, 'fijarLimite', { fichaId: id, version: 2, limite: { tipo: 'dia', dia: '2020-01-08' } });
@@ -178,7 +178,7 @@ test('T11 (programa) un limite de dia completo que ya paso se muestra vencido', 
 });
 
 test('T14 (programa) conflicto: dos columnas y se elige campo por campo', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     const id = await fichaEnLista(p);
     const v = p.ventana;
@@ -212,7 +212,7 @@ test('T14 (programa) conflicto: dos columnas y se elige campo por campo', async 
 });
 
 test('H01.7 archivar oculta la ficha cerrada y reabrirla la regresa', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnBandeja();
   try {
     const id = await fichaEnLista(p);
     const v = p.ventana;

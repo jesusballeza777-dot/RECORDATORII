@@ -108,7 +108,8 @@ function crearNucleo(): Nucleo {
 
   registrarPuente(ipcMain, {
     consultar: (nombre, entrada) => {
-      if (nombre === 'diagnostico') return leerDiagnostico(registro, estado);
+      // Con el banco de pruebas, "Windows" es simulado y siempre acepta avisos.
+      if (nombre === 'diagnostico') return banco ? { ...leerDiagnostico(registro, estado), avisosSoportados: true } : leerDiagnostico(registro, estado);
       if (nombre === 'borrador') return borrador.leer();
       return conDatos().consultas[nombre](entrada as never);
     },
@@ -141,7 +142,8 @@ function crearNucleo(): Nucleo {
     },
     textos: { ...textos.avisosPC, numero: numeroDeFicha },
   });
-  banco?.conectar(despertar);
+  // Al mover el reloj de prueba, el programador revisa y las pantallas vuelven a preguntar la hora.
+  banco?.conectar(() => { despertar(); avisarCambio({ fichas: [], vistas: ['*'] }); });
 
   // Clic en un aviso viejo o con el programa cerrado (10.5). Va despues de app.whenReady().
   // El aviso de prueba y los avisos reales comparten el camino; la ficha ficticia decide a quien le toca.

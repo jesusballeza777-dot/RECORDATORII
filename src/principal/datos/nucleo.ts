@@ -6,7 +6,7 @@ import { catalogo } from '../operaciones';
 import { iniciarEspacio } from '../operaciones/iniciarEspacio';
 import { leerConfiguracion } from './configuracion';
 import {
-  buscarFichas, consultarAvisos, consultarBandeja, consultarFicha, consultarFichas, momento, type Lector,
+  buscarFichas, consultarAvisos, consultarBandeja, consultarFicha, consultarFichas, consultarHoy, momento, type Lector,
 } from './consultas';
 import { ejecutar, ErrorOperacion } from './ejecutar';
 
@@ -65,6 +65,7 @@ export function crearDatos(db: Database.Database, reloj: () => Date, espacio?: s
       avisos: () => consultarAvisos(lector, ahora()),
       configuracion: () => leerConfiguracion(db, espacioId),
       momento: () => momento(lector, ahora()),
+      hoy: () => consultarHoy(lector, ahora()),
     },
   };
 }

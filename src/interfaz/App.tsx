@@ -2,19 +2,21 @@ import { useEffect, useState } from 'react';
 import type { Bandeja as DatosBandeja, CentroDeAvisos } from '../compartido/tipos';
 import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { CapturaRapida } from './captura/CapturaRapida';
+import { Buscador } from './componentes/Buscador';
 import { Avisos } from './pantallas/Avisos';
 import { Bandeja } from './pantallas/Bandeja';
 import { DetalleDeFicha } from './pantallas/DetalleDeFicha';
 import { Diagnostico } from './pantallas/Diagnostico';
 import { Fichas } from './pantallas/Fichas';
+import { Hoy } from './pantallas/Hoy';
 import { textos } from './textos';
 
-type Seccion = 'avisos' | 'bandeja' | 'abiertas' | 'cerradas' | 'diagnostico';
+type Seccion = 'hoy' | 'avisos' | 'bandeja' | 'abiertas' | 'cerradas' | 'diagnostico';
 export type Vista =
   | { nombre: Seccion }
   | { nombre: 'ficha'; fichaId: string; desde: Vista };
 
-const INICIO: Vista = { nombre: 'bandeja' };
+const INICIO: Vista = { nombre: 'hoy' };
 
 /** La misma pagina sirve a las dos ventanas: la principal y la de captura rapida (#captura). */
 export function App() {
@@ -51,6 +53,7 @@ function Principal() {
           <span className="barra-nombre">{textos.programa}</span>
         </div>
         <nav aria-label={textos.nav.principal}>
+          {boton('hoy', textos.nav.hoy)}
           {boton('avisos', textos.nav.avisos, avisos.datos?.avisos.length)}
           {boton('bandeja', textos.nav.bandeja, bandeja.datos?.fichas.length)}
           {boton('abiertas', textos.nav.abiertas)}
@@ -64,6 +67,8 @@ function Principal() {
       </aside>
       <main className="principal">
         <div className="contenido">
+          <Buscador alAbrir={abrirFicha} />
+          {vista.nombre === 'hoy' && <Hoy alAbrir={abrirFicha} alIr={(nombre) => setVista({ nombre })} />}
           {vista.nombre === 'avisos' && <Avisos alAbrir={abrirFicha} />}
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
           {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}

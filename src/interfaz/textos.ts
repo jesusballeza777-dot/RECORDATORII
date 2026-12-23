@@ -95,6 +95,7 @@ export const textos = {
 
   nav: {
     capturar: '+ Capturar',
+    hoy: 'Hoy',
     avisos: 'Avisos',
     bandeja: 'Bandeja',
     abiertas: 'Pendientes',
@@ -129,6 +130,32 @@ export const textos = {
   },
 
   fechas: { hoy: 'Hoy', manana: 'Mañana', dia: 'Día', hora: 'Hora' },
+
+  buscador: {
+    etiqueta: 'Buscar fichas',
+    ejemplo: 'Buscar por texto o número · Ctrl + K',
+    nada: 'Ninguna ficha coincide.',
+  },
+
+  hoy: {
+    titulo: 'Hoy',
+    intervenir: 'Intervén ahora',
+    planeadas: 'Planeado para hoy',
+    anteriores: 'De días anteriores',
+    nadaUrgente: 'Nada urgente. No hay revisiones programadas.',
+    nadaUrgenteCon: (numero: string, cuando: string) => `Nada urgente. Tu siguiente revisión es ${numero}, ${cuando}.`,
+    limiteEn: (d: string) => `Límite en ${d}`,
+    sigue: (accion: string) => `Sigue: ${accion}`,
+    sinAvisos: {
+      titulo: 'Windows no está mostrando los avisos de AXIOM.',
+      pasos: [
+        'Abre Configuración de Windows › Sistema › Notificaciones.',
+        'Enciende las notificaciones y, en la lista, las de AXIOM.',
+        'Revisa que "No molestar" esté apagado y prueba el aviso en Diagnóstico.',
+      ],
+      boton: 'Abrir Diagnóstico',
+    },
+  },
 
   recordatorio: {
     titulo: 'Recordatorio',

@@ -2,7 +2,7 @@
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
-  'avisos', 'configuracion', 'momento'] as const;
+  'avisos', 'configuracion', 'momento', 'hoy'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -162,3 +162,16 @@ export interface Bandeja extends Momento { fichas: FichaDeBandeja[] }
 export const GRUPOS_DE_FICHAS = ['abiertas', 'cerradas'] as const;
 export type GrupoDeFichas = (typeof GRUPOS_DE_FICHAS)[number];
 export interface ListaDeFichas extends Momento { fichas: FichaResumen[] }
+
+/** Una ficha que pide atencion ahora, con todos sus motivos (11.1). desde: instante o dia del hecho. */
+export interface FilaDeIntervenir {
+  ficha: FichaResumen; motivos: { motivo: MotivoDeAviso; desde: string }[]; limite: EstadoDelLimite | null;
+}
+/** Pantalla Hoy. Cada contador es el largo exacto de la lista que abre. */
+export interface Hoy extends Momento {
+  intervenir: FilaDeIntervenir[];
+  planeadas: FichaResumen[];              // plan para hoy
+  anteriores: FichaResumen[];             // plan de dias pasados que sigue abierto
+  bandeja: number; avisos: number; avisosFallidos: number;
+  siguienteRevision: { fichaId: string; numero: number; venceEn: string } | null;
+}
