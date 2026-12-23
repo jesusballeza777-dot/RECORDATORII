@@ -3,14 +3,17 @@ import type { Bandeja as Datos, FichaDeBandeja } from '../../compartido/tipos';
 import { nuevoId, ordenar, useConsulta } from '../api';
 import { ElegirDia } from '../componentes/ElegirDia';
 import { Fallas } from '../componentes/Fallas';
+import { FormaDeBloqueo } from '../ficha/Bloqueo';
 import { FormaDeSolicitud } from '../ficha/FormaDeSolicitud';
 import { cuando, cuandoCompleto, escribiendo, textosDeFalla } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
-type Destino = 'lista' | 'en_espera' | 'completada' | 'cancelada';
-/** Tecla de cada destino (11.3). La 3, «algo lo impide», llega con los bloqueos (H02.7). */
+type Destino = 'lista' | 'en_espera' | 'bloqueada' | 'completada' | 'cancelada';
+/** «Depende de alguien» y «Algo lo impide» traen su propio formulario, con su propio boton de guardar. */
+const CON_FORMA_PROPIA: Destino[] = ['en_espera', 'bloqueada'];
+/** Tecla de cada destino (11.3, R02). */
 const DESTINOS: { tecla: string; destino: Destino }[] = [
-  { tecla: '1', destino: 'lista' }, { tecla: '2', destino: 'en_espera' }, { tecla: '4', destino: 'completada' }, { tecla: '5', destino: 'cancelada' },
+  { tecla: '1', destino: 'lista' }, { tecla: '2', destino: 'en_espera' }, { tecla: '3', destino: 'bloqueada' }, { tecla: '4', destino: 'completada' }, { tecla: '5', destino: 'cancelada' },
 ];
 
 /** Bandeja (11.3): decidir que es cada captura, de la mas antigua a la mas nueva. */
@@ -46,7 +49,7 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
       if (e.key === 'Escape' && escribiendo(e)) { (e.target as HTMLElement).blur(); panel.current?.focus(); return; }
       if (escribiendo(e) || e.ctrlKey || e.altKey || e.metaKey || !actual) return;
       // Enter confirma aunque el cursor todavia no este en un campo (quien teclea rapido: "4, Enter").
-      if (e.key === 'Enter' && destino && destino !== 'en_espera' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); enviar.current(); return; }
+      if (e.key === 'Enter' && destino && !CON_FORMA_PROPIA.includes(destino) && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); enviar.current(); return; }
       const d = DESTINOS.find((x) => x.tecla === e.key);
       if (d) { e.preventDefault(); elegirDestino(d.destino); return; }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -70,7 +73,7 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
   }
 
   async function clasificar(): Promise<void> {
-    if (!actual || !destino || destino === 'en_espera' || ocupado) return;
+    if (!actual || !destino || CON_FORMA_PROPIA.includes(destino) || ocupado) return;
     setOcupado(true);
     const base = { fichaId: actual.id, version: actual.version };
     const r = destino === 'lista'
@@ -133,7 +136,10 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
             {destino === 'en_espera' && (
               <FormaDeSolicitud key={actual.id} fichaId={actual.id} version={actual.version} m={datos} enfocar alGuardar={seguir} />
             )}
-            {destino && destino !== 'en_espera' && (
+            {destino === 'bloqueada' && (
+              <FormaDeBloqueo key={actual.id} fichaId={actual.id} version={actual.version} numero={actual.numero} hoy={datos.hoy} enfocar alGuardar={seguir} />
+            )}
+            {destino && !CON_FORMA_PROPIA.includes(destino) && (
               <form className="formulario" onSubmit={(e) => { e.preventDefault(); void clasificar(); }}>
                 {destino === 'lista' && (
                   <>

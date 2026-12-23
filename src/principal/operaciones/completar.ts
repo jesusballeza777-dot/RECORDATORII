@@ -4,6 +4,7 @@ import { TRANSICIONES } from '../../dominio/estados';
 import { estaVencido } from '../../dominio/fechas';
 import { cambiarFicha, fichaVigente, nuevoId, type Tx } from '../datos/ejecutar';
 import type { FilaFicha } from '../datos/filas';
+import { liberarDependientes } from './bloqueos';
 import { contextoDe, exigir, invalidarPendientes, type Ctx } from './comun';
 import { cerrarSolicitudes } from './entregas';
 
@@ -37,5 +38,6 @@ export function completar(tx: Tx, e: Entrada<'completar'>, ctx: Ctx): ResultadoC
     puntual === null ? undefined : puntual ? 'puntual' : 'tarde');
   cerrarSolicitudes(tx, nueva);
   invalidarPendientes(tx, f.id);
-  return { fichaId: nueva.id, version: nueva.version, puntual };
+  const liberadas = liberarDependientes(tx, nueva, 'completada');
+  return { fichaId: nueva.id, version: nueva.version, puntual, liberadas };
 }

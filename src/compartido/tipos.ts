@@ -22,7 +22,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion',
   // F02 · Proveedores y seguimiento
   'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro', 'resolverEtapa', 'solicitar', 'registrarGestion',
-  'registrarEntrega', 'devolver', 'aceptarEntrega', 'descartarSolicitud',
+  'registrarEntrega', 'devolver', 'aceptarEntrega', 'descartarSolicitud', 'bloquear', 'agregarDependencia', 'quitarDependencia',
   // Notas rapidas (decision L93)
   'guardarNota', 'archivarNota', 'convertirNota'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
@@ -103,6 +103,15 @@ export interface Ficha {
   proveedorId: string | null; etapaClave: ClaveDeEtapa | null; tallerId: string | null;
 }
 
+/** Otra ficha ligada a esta (R02): de la que depende, o que depende de ella. liberadaEn: ya no la detiene. */
+export interface VinculoDeFicha {
+  fichaId: string; numero: number; texto: string; estado: EstadoFicha; condicion: string; liberadaEn: string | null;
+}
+/** Que detiene a una ficha Bloqueada (6.3). reanudar: lo que esperaba ya quedo; se propone retomarla. */
+export interface BloqueoDeFicha {
+  causa: string; responsable: string; desde: string | null; revisarEn: string | null; exigible: boolean; reanudar: boolean;
+}
+
 /** Campos que editarFicha permite cambiar. El texto original, el estado y el limite no entran. */
 export const CAMPOS_EDITABLES = ['titulo', 'resultadoEsperado', 'criterio', 'requiereValidacion',
   'requiereEvidencia', 'siguienteAccion', 'duracionMin', 'planFecha', 'proveedorId', 'etapaClave', 'tallerId'] as const;
@@ -155,6 +164,9 @@ export interface DetalleFicha {
   /** F02 (R02, R14): a quién se le pidió, qué prometió y cuántas respuestas hacen falta. */
   solicitudes: SolicitudDeFicha[];
   minimoRespuestas: number;
+  /** F02 (R02): que la detiene, de que fichas depende y cuales dependen de ella. */
+  bloqueo: BloqueoDeFicha | null;
+  dependencias: { previas: VinculoDeFicha[]; siguientes: VinculoDeFicha[] };
 }
 
 export type EstadoDeSolicitud = 'abierta' | 'recibida' | 'aceptada' | 'descartada';
@@ -226,7 +238,9 @@ export const TIPOS_DE_EVIDENCIA = ['nota', 'referencia', 'archivo'] as const;
 export type TipoDeEvidencia = (typeof TIPOS_DE_EVIDENCIA)[number];
 
 /** puntual: true si cerro dentro del limite, false si cerro tarde, null si no tenia limite. */
-export interface ResultadoCierre extends ResultadoFicha { puntual: boolean | null }
+/** liberadas: numeros de las fichas que dependian de esta y ya pueden reanudarse (14.2). */
+export interface ResultadoCierre extends ResultadoFicha { puntual: boolean | null; liberadas: number[] }
+export interface ResultadoBloqueo extends ResultadoFicha { revisionId: string; venceEn: string }
 
 /** Toda lista trae la hora y la zona con que se calculo: la interfaz no usa su propio reloj. */
 export interface Momento { ahora: string; hoy: string; zona: string }

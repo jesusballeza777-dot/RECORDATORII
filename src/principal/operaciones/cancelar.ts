@@ -1,5 +1,6 @@
 import type { Entrada } from '../../compartido/esquemas';
 import type { ResultadoFicha } from '../../compartido/tipos';
+import { liberarDependientes } from './bloqueos';
 import { cambiarFicha, fichaVigente, type Tx } from '../datos/ejecutar';
 import { contextoDe, exigir, invalidarPendientes } from './comun';
 import { cerrarSolicitudes } from './entregas';
@@ -10,8 +11,9 @@ export function cancelar(tx: Tx, e: Entrada<'cancelar'>): ResultadoFicha {
   const motivo = e.motivo?.trim() || null;
   exigir(f.estado, 'cancelada', contextoDe(tx, f, { motivo }));
   const nueva = cambiarFicha(tx, f, 'cancelada',
-    { estado: 'cancelada', cerrada_en: tx.o.ahora, motivo_cierre: motivo }, motivo ?? undefined);
+    { estado: 'cancelada', cerrada_en: tx.o.ahora, motivo_cierre: motivo, ...(f.estado === 'bloqueada' ? { bloqueo_causa: null, bloqueo_responsable: null } : {}) }, motivo ?? undefined);
   cerrarSolicitudes(tx, nueva);
+  liberarDependientes(tx, nueva, 'cancelada');
   invalidarPendientes(tx, f.id);
   return { fichaId: nueva.id, version: nueva.version };
 }

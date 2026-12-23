@@ -36,7 +36,8 @@ describe('H01.6 Bandeja', () => {
   it('T25 una ficha simple se completa desde la Bandeja en una sola accion', () => {
     const c = capturar('Confirmar horario del taller');
     const r = b.datos.ordenar('completar', uuid(), { fichaId: c.fichaId, version: 1 }) as ResultadoCierre;
-    expect(r).toEqual({ fichaId: c.fichaId, version: 2, puntual: null });
+    // liberadas (H02.7): las fichas que dependían de esta; aquí ninguna.
+    expect(r).toEqual({ fichaId: c.fichaId, version: 2, puntual: null, liberadas: [] });
     const d = ficha(c.fichaId);
     expect(d.ficha).toMatchObject({ estado: 'completada', cerradaEn: '2027-01-04T14:00:00Z', version: 2 });
     expect(tipos(c.fichaId)).toEqual(['completada', 'capturada']);

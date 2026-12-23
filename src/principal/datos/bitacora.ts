@@ -15,7 +15,8 @@ const TIPOS: Record<Exclude<GrupoDeBitacora, 'todo'>, string[]> = {
   cierres: ['completada', 'cancelada', 'reabierta', 'archivada'],
   cambios: ['editada', 'estado', 'limite', 'evidencia', 'configuracion'],
   avisos: ['revision', 'aviso', 'aviso_pospuesto', 'aviso_atendido'],
-  seguimiento: ['solicitud', 'gestion', 'promesa_incumplida', 'entrega', 'entrega_devuelta', 'entrega_aceptada', 'solicitud_descartada'],
+  seguimiento: ['solicitud', 'gestion', 'promesa_incumplida', 'entrega', 'entrega_devuelta', 'entrega_aceptada', 'solicitud_descartada',
+    'bloqueada', 'dependencia', 'dependencia_quitada', 'dependencia_liberada'],
   proveedores: ['proveedor', 'contacto', 'taller', 'cobertura', 'condicion', 'retro', 'etapa'],
   notas: ['nota'],
 };

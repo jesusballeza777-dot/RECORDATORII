@@ -69,7 +69,7 @@ interface FilaFicha {
 export interface Resumen {
   semilla: number; pasos: number; guardadas: number; rechazadas: Record<string, number>; fichas: number; eventos: number;
   avisosEnPC: number; reinicios: number; proveedores: number; diasSimulados: number;
-  solicitudes: number; gestiones: number; promesasIncumplidas: number; entregas: number; devueltas: number; aceptadas: number; descartadas: number;
+  solicitudes: number; gestiones: number; promesasIncumplidas: number; entregas: number; devueltas: number; aceptadas: number; descartadas: number; bloqueos: number; vinculos: number; liberadas: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -171,6 +171,28 @@ export function simular(semilla: number, pasos: number): Resumen {
       NOT EXISTS (SELECT 1 FROM solicitud s WHERE s.ficha_id = f.id AND s.estado = 'abierta')
       OR NOT EXISTS (SELECT 1 FROM revision r WHERE r.ficha_id = f.id AND r.estado = 'activa'))`);
     if (sinControl > 0) falla(paso, `${sinControl} fichas están En espera sin solicitud abierta o sin revisión activa`);
+    // R02 y 6.3: toda ficha Bloqueada dice que la detiene, quien lo resuelve y tiene una sola revision de bloqueo; las demas, nada de eso.
+    const bloqueoMal = cuenta(`SELECT COUNT(*) FROM ficha f WHERE
+      (f.estado = 'bloqueada' AND (length(trim(coalesce(f.bloqueo_causa, ''))) = 0 OR length(trim(coalesce(f.bloqueo_responsable, ''))) = 0
+        OR (SELECT COUNT(*) FROM revision r WHERE r.ficha_id = f.id AND r.motivo = 'bloqueo' AND r.estado = 'activa') <> 1))
+      OR (f.estado <> 'bloqueada' AND (f.bloqueo_causa IS NOT NULL OR f.bloqueo_responsable IS NOT NULL
+        OR EXISTS (SELECT 1 FROM revision r WHERE r.ficha_id = f.id AND r.motivo = 'bloqueo' AND r.estado = 'activa')))`);
+    if (bloqueoMal > 0) falla(paso, `${bloqueoMal} fichas tienen el bloqueo a medias: bloqueadas sin causa, responsable o revisión, o libres con restos de un bloqueo`);
+    // 14.2: nadie depende de una ficha cerrada, y los vinculos vivos nunca forman un circulo (T13).
+    const previaCerrada = cuenta("SELECT COUNT(*) FROM dependencia d JOIN ficha p ON p.id = d.depende_de WHERE d.liberada_en IS NULL AND p.estado IN ('completada', 'cancelada')");
+    if (previaCerrada > 0) falla(paso, `${previaCerrada} fichas siguen dependiendo de una ficha cerrada`);
+    const ligas = db.prepare('SELECT ficha_id AS ficha, depende_de AS previa FROM dependencia WHERE liberada_en IS NULL').all() as { ficha: string; previa: string }[];
+    for (let quedan = ligas; quedan.length > 0;) {
+      // Se quitan una y otra vez los vinculos cuya previa ya no depende de nadie; si algo queda sin poder quitarse, es un circulo.
+      const conPrevias = new Set(quedan.map((x) => x.ficha));
+      const menos = quedan.filter((x) => conPrevias.has(x.previa));
+      if (menos.length === quedan.length) falla(paso, `${quedan.length} vínculos entre fichas forman un círculo`);
+      quedan = menos;
+    }
+    const liberadas = cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'dependencia_liberada'");
+    const cierresConDependientes = cuenta('SELECT COUNT(*) FROM dependencia WHERE liberada_en IS NOT NULL');
+    if (liberadas > cierresConDependientes + cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'dependencia'")) falla(paso, 'hay más avisos de «ya puede reanudarse» que vínculos');
+
     // R14: el mínimo de respuestas nunca pasa del número de personas a las que se les pidió.
     const minimoDeMas = cuenta(`SELECT COUNT(*) FROM ficha f WHERE f.minimo_respuestas > 1
       AND f.minimo_respuestas > (SELECT COUNT(*) FROM solicitud s WHERE s.ficha_id = f.id)`);
@@ -390,7 +412,8 @@ export function simular(semilla: number, pasos: number): Resumen {
     }
     };
 
-    // F02 tiene su propio dado, para no quitarle lugar a lo demas: de cada 100 acciones, 7 son gestiones, 12 son entregas y 6 son solicitudes.
+    // F02 tiene su propio dado, para no quitarle lugar a lo demas: de cada 100 acciones, 7 son gestiones, 12 son entregas,
+    // 7 son bloqueos o vinculos entre fichas y 6 son solicitudes.
     const u = r.entero(1, 100);
     // Casi siempre sobre lo que sigue vivo; de vez en cuando sobre lo ya cerrado, que debe rechazarse.
     const hayDonde = pedidas.length > 0 && (vivas.length > 0 || r.si(0.15));
@@ -441,7 +464,30 @@ export function simular(semilla: number, pasos: number): Resumen {
         const x = ordenar(paso, 'descartarSolicitud', { solicitudId: r.si(0.03) ? r.uuid() : s.id, ...(r.si(0.6) ? { motivo: `Ya no ${r.uno(PALABRAS)}` } : {}) });
         if (x.ok && db.prepare('SELECT estado FROM solicitud WHERE id = ?').pluck().get(s.id) !== 'descartada') falla(paso, `se dejó de esperar a alguien en P-${s.numero} y su solicitud no quedó descartada`);
       }
-    } else if (u <= 25 && f) {
+    } else if (u > 19 && u <= 26 && f) {
+      // Bloqueos y dependencias (H02.7): bloquear con y sin lo que se exige, ligar fichas (tambien en circulo) y quitar vinculos.
+      const que = r.entero(1, 10);
+      if (que <= 5) {
+        const x = ordenar(paso, 'bloquear', { fichaId: f.id, version: versionDe(f),
+          ...(r.si(0.9) ? { causa: r.si(0.04) ? '   ' : `Falta ${r.uno(PALABRAS)}` } : {}),
+          ...(r.si(0.9) ? { responsable: r.uno(['Finanzas', 'Compras', 'Dirección', 'Laura']) } : {}),
+          ...(r.si(0.9) ? { revision: { dia: dia(0, 9), hora: hora() } } : {}) });
+        if (x.ok && db.prepare('SELECT estado FROM ficha WHERE id = ?').pluck().get(f.id) !== 'bloqueada') falla(paso, `P-${f.numero} se bloqueó y no quedó Bloqueada`);
+      } else if (que <= 9) {
+        // La previa: casi siempre otra ficha abierta; a veces una cerrada, ella misma o una que no existe.
+        const previa = r.si(0.8) && abiertas.length > 0 ? r.uno(abiertas) : r.uno(lista);
+        const habia = db.prepare('SELECT ficha_id, depende_de, condicion, liberada_en FROM dependencia ORDER BY ficha_id, depende_de').all();
+        const x = ordenar(paso, 'agregarDependencia', { fichaId: f.id, previaId: r.si(0.03) ? r.uuid() : previa.id, ...(r.si(0.5) ? { condicion: `Que quede ${r.uno(PALABRAS)}` } : {}) });
+        // T13 en cada historia: un circulo rechazado conserva los vinculos tal como estaban.
+        if (!x.ok && JSON.stringify(db.prepare('SELECT ficha_id, depende_de, condicion, liberada_en FROM dependencia ORDER BY ficha_id, depende_de').all()) !== JSON.stringify(habia)) {
+          falla(paso, `un vínculo rechazado en P-${f.numero} cambió los vínculos que ya había`);
+        }
+      } else {
+        const v = db.prepare('SELECT ficha_id, depende_de FROM dependencia WHERE liberada_en IS NULL').all() as { ficha_id: string; depende_de: string }[];
+        const uno = v.length > 0 ? r.uno(v) : { ficha_id: f.id, depende_de: r.uno(lista).id };
+        ordenar(paso, 'quitarDependencia', r.si(0.85) ? { fichaId: uno.ficha_id, previaId: uno.depende_de, ...(r.si(0.5) ? { motivo: 'Era al revés' } : {}) } : { fichaId: uno.depende_de, previaId: uno.ficha_id });
+      }
+    } else if (u > 26 && u <= 32 && f) {
       // Pedirle a alguien es de todos los dias en F02: tramo propio. Sin personas, primero se da de alta una.
       const cs = contactos();
       const pedibles = abiertas.filter((x) => ['bandeja', 'lista', 'en_curso', 'en_espera'].includes(x.estado));
@@ -656,6 +702,8 @@ export function simular(semilla: number, pasos: number): Resumen {
     return {
       semilla, pasos, guardadas, rechazadas, fichas: fichas().length, eventos: eventos(), avisosEnPC: totalEnPC, reinicios,
       gestiones: cuenta('SELECT COUNT(*) FROM gestion'), solicitudes: cuenta('SELECT COUNT(*) FROM solicitud'),
+      bloqueos: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloqueada'"), vinculos: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'dependencia'"),
+      liberadas: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'dependencia_liberada'"),
       entregas: cuenta('SELECT COUNT(*) FROM entrega'), devueltas: cuenta("SELECT COUNT(*) FROM entrega WHERE resultado = 'devuelta'"),
       aceptadas: cuenta("SELECT COUNT(*) FROM entrega WHERE resultado = 'aceptada'"), descartadas: cuenta("SELECT COUNT(*) FROM solicitud WHERE estado = 'descartada'"),
       promesasIncumplidas: cuenta("SELECT COUNT(*) FROM promesa WHERE resultado = 'incumplida'"),

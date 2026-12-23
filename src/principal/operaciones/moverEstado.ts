@@ -4,6 +4,7 @@ import { estaCerrada } from '../../dominio/estados';
 import { diaValido } from '../../dominio/fechas';
 import { cambiarFicha, ErrorOperacion, fichaVigente, type Tx } from '../datos/ejecutar';
 import type { FilaFicha } from '../datos/filas';
+import { terminarBloqueo } from './bloqueos';
 import { conCodigo, contextoDe, exigir } from './comun';
 
 /** moverEstado (14.2): matriz 6.2 y requisitos 6.3. Los datos que llegan se guardan en el mismo paso. */
@@ -19,6 +20,6 @@ export function moverEstado(tx: Tx, e: Entrada<'moverEstado'>): ResultadoFicha {
     siguienteAccion: cambios.siguiente_accion ?? f.siguiente_accion,
     planFecha: cambios.plan_fecha ?? f.plan_fecha,
   }));
-  const nueva = cambiarFicha(tx, f, 'estado', cambios);
+  const nueva = cambiarFicha(tx, f, 'estado', { ...cambios, ...terminarBloqueo(tx, f) });
   return { fichaId: nueva.id, version: nueva.version };
 }

@@ -168,7 +168,7 @@ function Principal() {
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
-          {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} alAbrirProveedor={abrirProveedor} />}
+          {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} alAbrirProveedor={abrirProveedor} alAbrirFicha={abrirFicha} />}
         </div>
       </main>
       <Tostadas />

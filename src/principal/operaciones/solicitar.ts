@@ -3,6 +3,7 @@ import type { ResultadoSolicitar } from '../../compartido/tipos';
 import { estaCerrada, TRANSICIONES } from '../../dominio/estados';
 import { faltantesSolicitar, horaAcordada, minimoValido, type HoraAcordada } from '../../dominio/solicitudes';
 import { cambiarFicha, ErrorOperacion, fichaVigente, nuevoId, type Tx } from '../datos/ejecutar';
+import { terminarBloqueo } from './bloqueos';
 import type { FilaFicha } from '../datos/filas';
 import { conCodigo, type Ctx } from './comun';
 import { aInstante, ponerRevision } from './revisiones';
@@ -61,7 +62,7 @@ export function solicitar(tx: Tx, e: Entrada<'solicitar'>, ctx: Ctx): ResultadoS
   // La ficha: En espera, el mínimo y, si no tenía proveedor y todos son del mismo, ese proveedor.
   const cambios: Partial<FilaFicha> = {};
   let nombres: { antes: Record<string, unknown>; despues: Record<string, unknown> } | undefined;
-  if (!yaEspera) cambios.estado = 'en_espera';
+  if (!yaEspera) Object.assign(cambios, { estado: 'en_espera' }, terminarBloqueo(tx, f));
   if (minimo !== (f.minimo_respuestas ?? 1)) cambios.minimo_respuestas = minimo;
   const deProveedor = [...new Set(personas.map((x) => x.c.proveedor_id).filter((x): x is string => x !== null))];
   if (!f.proveedor_id && deProveedor.length === 1) {

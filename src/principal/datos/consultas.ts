@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3';
 import type {
   AvisoActivo, Bandeja, CentroDeAvisos, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen,
   EntregaDeSolicitud, EstadoDeSolicitud, FilaDeIntervenir, GestionDeSolicitud, GrupoDeFichas, Hoy, ListaDeFichas, Momento, PersonaParaPedir, Personas, ResultadoDePromesa,
-  RevisionActiva, SolicitudDeFicha,
+  BloqueoDeFicha, RevisionActiva, SolicitudDeFicha, VinculoDeFicha,
 } from '../../compartido/tipos';
 import { hechosExigibles } from '../../dominio/avisos';
 import { horasEntre } from '../../dominio/fechas';
@@ -13,7 +13,8 @@ import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/f
 import { textoPlano } from '../../dominio/texto';
 import { hechoHoy } from './bitacora';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
-import { aFicha, aResumen, type FilaFicha } from './filas';
+import { listaParaReanudar } from '../../dominio/bloqueos';
+import { aFicha, aResumen, nombreCorto, type FilaFicha } from './filas';
 import { notasDeFicha } from './notas';
 import { promesasVigiladas } from './vigilancia';
 
@@ -78,7 +79,39 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
     taller: f.taller_id ? (({ id, nombre }) => ({ id, nombre }))(nombreDe(l, 'taller', f.taller_id)) : null,
     solicitudes: leerSolicitudes(l, fichaId, ahora),
     minimoRespuestas: f.minimo_respuestas ?? 1,
+    ...leerBloqueo(l, f, ahora),
   };
+}
+
+interface FilaVinculo extends FilaFicha { condicion: string; liberada_en: string | null }
+const aVinculo = (v: FilaVinculo): VinculoDeFicha => ({
+  fichaId: v.id, numero: v.numero, texto: nombreCorto(v), estado: v.estado, condicion: v.condicion, liberadaEn: v.liberada_en,
+});
+
+/**
+ * Que detiene a la ficha y con cuales esta ligada (R02). De las previas ya liberadas solo se muestran
+ * las que quedaron cerradas: un vinculo quitado a mano queda en el historial, no en la lista.
+ */
+function leerBloqueo(l: Lector, f: FilaFicha, ahora: string): Pick<DetalleFicha, 'bloqueo' | 'dependencias'> {
+  if (!('minimo_respuestas' in f)) return { bloqueo: null, dependencias: { previas: [], siguientes: [] } };   // base anterior a la migracion 002
+  const previas = (l.db.prepare(`SELECT p.*, d.condicion, d.liberada_en FROM dependencia d JOIN ficha p ON p.id = d.depende_de
+    WHERE d.ficha_id = ? ORDER BY p.numero`).all(f.id) as FilaVinculo[])
+    .filter((p) => p.liberada_en === null || p.estado === 'completada' || p.estado === 'cancelada');
+  // Las que dependen de esta: las que siguen esperando y, si esta ya cerro, las que ese cierre dejo libres.
+  const siguientes = (l.db.prepare(`SELECT s.*, d.condicion, d.liberada_en FROM dependencia d JOIN ficha s ON s.id = d.ficha_id
+    WHERE d.depende_de = ? ORDER BY s.numero`).all(f.id) as FilaVinculo[])
+    .filter((s) => s.liberada_en === null || (f.cerrada_en !== null && s.liberada_en === f.cerrada_en));
+  let bloqueo: BloqueoDeFicha | null = null;
+  if (f.estado === 'bloqueada') {
+    const desde = l.db.prepare("SELECT MAX(ocurrido_en) FROM evento WHERE ficha_id = ? AND tipo = 'bloqueada'").pluck().get(f.id) as string | null;
+    const revisarEn = l.db.prepare("SELECT vence_en FROM revision WHERE ficha_id = ? AND motivo = 'bloqueo' AND estado = 'activa'").pluck().get(f.id) as string | undefined;
+    bloqueo = {
+      causa: f.bloqueo_causa ?? '', responsable: f.bloqueo_responsable ?? '', desde, revisarEn: revisarEn ?? null,
+      exigible: revisarEn !== undefined && ahora >= revisarEn,
+      reanudar: listaParaReanudar(previas.map((p) => ({ liberadaEn: p.liberada_en, cerrada: p.estado === 'completada' || p.estado === 'cancelada' })), desde),
+    };
+  }
+  return { bloqueo, dependencias: { previas: previas.map(aVinculo), siguientes: siguientes.map(aVinculo) } };
 }
 
 interface FilaSolicitud {

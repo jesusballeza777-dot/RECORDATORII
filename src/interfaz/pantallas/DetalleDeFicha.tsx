@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { DetalleFicha } from '../../compartido/tipos';
 import { useConsulta } from '../api';
 import { Acciones } from '../ficha/Acciones';
+import { Bloqueo, Dependencias } from '../ficha/Bloqueo';
 import { Definicion } from '../ficha/Definicion';
 import { NotasDeFicha } from '../ficha/NotasDeFicha';
 import { Evidencias } from '../ficha/Evidencias';
@@ -19,7 +20,9 @@ const COLOR: Record<string, string> = {
 };
 
 /** Detalle de ficha (11.4). El texto original y el historial no se editan. */
-export function DetalleDeFicha({ fichaId, alVolver, alAbrirProveedor }: { fichaId: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string) => void }) {
+export function DetalleDeFicha({ fichaId, alVolver, alAbrirProveedor, alAbrirFicha }: {
+  fichaId: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string) => void; alAbrirFicha: (fichaId: string) => void;
+}) {
   const { datos, codigo, recargar } = useConsulta<DetalleFicha>('ficha', { fichaId });
   const [focoEvidencia, setFocoEvidencia] = useState(0);
   const t = textos.ficha;
@@ -46,10 +49,12 @@ export function DetalleDeFicha({ fichaId, alVolver, alAbrirProveedor }: { fichaI
           <div className="dos-columnas">
             <div className="columna">
               <Acciones d={datos} alPedirEvidencia={() => setFocoEvidencia((n) => n + 1)} />
+              <Bloqueo d={datos} />
               <Solicitudes d={datos} />
               <Recordatorio d={datos} />
               <Definicion ficha={datos.ficha} />
               <Vinculo d={datos} alAbrirProveedor={alAbrirProveedor} />
+              <Dependencias d={datos} alAbrir={alAbrirFicha} />
               <Limite d={datos} />
               <Evidencias d={datos} pedirFoco={focoEvidencia} />
               <NotasDeFicha d={datos} />

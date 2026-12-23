@@ -1,7 +1,8 @@
 import type { Entrada } from '../../compartido/esquemas';
 import type { ResultadoFicha } from '../../compartido/tipos';
+import { estaCerrada } from '../../dominio/estados';
 import { diaValido } from '../../dominio/fechas';
-import { cambiarFicha, fichaVigente, type Tx } from '../datos/ejecutar';
+import { cambiarFicha, ErrorOperacion, fichaVigente, type Tx } from '../datos/ejecutar';
 import { conCodigo, contextoDe, exigir } from './comun';
 
 /**
@@ -10,6 +11,8 @@ import { conCodigo, contextoDe, exigir } from './comun';
  */
 export function reabrir(tx: Tx, e: Entrada<'reabrir'>): ResultadoFicha {
   const f = fichaVigente(tx, e.fichaId, e.version);
+  // Solo se reabre lo cerrado (6.2). Una ficha abierta cambia de estado con «mover»: si no, quedaria anotada como reabierta sin serlo.
+  if (!estaCerrada(f.estado)) throw new ErrorOperacion('TRANSICION_NO_PERMITIDA', { faltantes: ['TRANSICION_NO_PERMITIDA'] });
   const motivo = e.motivo?.trim() || null;
   const siguienteAccion = e.siguienteAccion?.trim() || null;
   const planFecha = e.planFecha ? conCodigo(() => diaValido(e.planFecha!)) : null;

@@ -179,6 +179,28 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
     } else r.push(ts.sinPromesa);
     return r;
   }
+  // Bloqueo: que la detiene y quien lo resuelve; al cambiarlo, de que a que.
+  if (e.tipo === 'bloqueada') {
+    const tb = textos.bloqueo.evento;
+    const par = (nombre: string, k: string): string | null => {
+      const [a, d] = [antes[k], despues[k]];
+      if (typeof d !== 'string') return null;
+      return typeof a === 'string' && a !== d ? `${nombre}: «${a}» → «${d}»` : typeof a === 'string' ? null : `${nombre}: «${d}»`;
+    };
+    return [par(tb.causa, 'bloqueo_causa'), par(tb.responsable, 'bloqueo_responsable')].filter((x): x is string => x !== null);
+  }
+  if (e.tipo === 'dependencia' || e.tipo === 'dependencia_quitada' || e.tipo === 'dependencia_liberada') {
+    return [
+      ...(typeof despues.previa_texto === 'string' ? [`«${despues.previa_texto}»`] : []),
+      ...(typeof despues.condicion === 'string' ? [`${textos.dependencias.necesita}: «${despues.condicion}»`] : []),
+    ];
+  }
+  // Al salir de un bloqueo se dice que era lo que la detenia, en un solo renglon.
+  let yaNoDetiene: string | null = null;
+  if ('bloqueo_causa' in despues && despues.bloqueo_causa === null) {
+    if (typeof antes.bloqueo_causa === 'string') yaNoDetiene = `${textos.bloqueo.evento.yaNo}: «${antes.bloqueo_causa}»`;
+    for (const k of ['bloqueo_causa', 'bloqueo_responsable']) { delete antes[k]; delete despues[k]; }
+  }
   if (e.tipo === 'configuracion') return renglonesDeConfiguracion(antes, despues);
   if (e.tipo === 'nota') return renglonesDeNota(antes, despues);
   if (DE_CATALOGO.has(e.tipo)) return renglonesDeCatalogo(e, antes, despues, m);
@@ -189,10 +211,11 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   }
   // Un renglon que dice "vacío → vacío" no informa nada: se omite.
   const lugar = (k: string): number => { const i = ORDEN_DE_LIGAS.indexOf(k); return i === -1 ? ORDEN_DE_LIGAS.length : i; };
-  return Object.keys(despues).sort((x, y) => lugar(x) - lugar(y)).filter((k) => !OCULTOS.has(k) && !(k in antes && JSON.stringify(antes[k]) === JSON.stringify(despues[k]))).map((k) => {
+  const generales = Object.keys(despues).sort((x, y) => lugar(x) - lugar(y)).filter((k) => !OCULTOS.has(k) && !(k in antes && JSON.stringify(antes[k]) === JSON.stringify(despues[k]))).map((k) => {
     const nombre = (t.campos as Record<string, string>)[k] ?? k;
     return k in antes ? `${nombre}: ${valor(k, antes[k], m)} → ${valor(k, despues[k], m)}` : `${nombre}: ${valor(k, despues[k], m)}`;
   });
+  return yaNoDetiene ? [...generales, yaNoDetiene] : generales;
 }
 
 export function tituloDeEvento(e: EventoHistorial): string {
@@ -211,6 +234,13 @@ export function tituloDeEvento(e: EventoHistorial): string {
     return e.tipo === 'entrega' ? te.entrega(numero, nombre) : e.tipo === 'entrega_devuelta' ? te.devuelta(numero, nombre) : te.aceptada(numero, nombre);
   }
   if (e.tipo === 'solicitud_descartada') return textos.entrega.evento.descartada(String(mapa(e.despues).contacto ?? ''));
+  if (e.tipo === 'bloqueada') return mapa(e.antes).estado === 'bloqueada' ? textos.bloqueo.evento.cambio : textos.bloqueo.evento.bloqueada;
+  if (e.tipo === 'dependencia' || e.tipo === 'dependencia_quitada' || e.tipo === 'dependencia_liberada') {
+    const d = mapa(e.despues), te = textos.dependencias.evento, numero = numeroDeFicha(Number(d.previa ?? 0));
+    if (e.tipo === 'dependencia') return te.depende(numero);
+    if (e.tipo === 'dependencia_quitada') return te.quitada(numero);
+    return d.como === 'cancelada' ? te.cancelada(numero) : te.completada(numero);
+  }
   if (e.tipo === 'promesa_incumplida') {
     const d = mapa(e.despues);
     return textos.gestion.evento.incumplida(Number(d.version ?? 1), String(d.contacto ?? ''));

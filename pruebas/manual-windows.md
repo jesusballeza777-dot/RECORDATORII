@@ -349,4 +349,29 @@ Antes: ten tres proveedores de ejemplo, cada uno con un contacto («Ana», «Bet
 | 17 | Pulsa «Completar» y cierra la ficha | «Completada». En Bitácora › Seguimiento están las entregas, la aceptada y los «Ya no se espera a…» | |
 | 18 | En otra ficha «En espera» con una sola persona, pulsa «Ya no esperar», escribe un porqué y confirma | No lo permite: «Es la única persona de la que esperas algo. Usa «Lo hago yo», pídeselo a alguien más o cancela la ficha.» | |
 
-Nota: bloquear una ficha y ligar una con otra es la historia siguiente, H02.7.
+Nota: bloquear una ficha y ligar una con otra se prueba en la sección siguiente (H02.7).
+
+## H02.7 Bloqueos y dependencias (incluye la prueba T13)
+
+Tiempo: 10 minutos. Con fichas de ejemplo. No se ha visto en Windows: anota lo que salga distinto.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Captura dos fichas: «Instalar la rampa» y «Comprar la rampa». Ve a la Bandeja y elige «Instalar la rampa» | La ayuda dice «Elige con las teclas 1 a 5» y hay cinco botones; el 3 es «Algo lo impide» | |
+| 2 | Pulsa la tecla **3** y luego «Bloquear» sin escribir nada | No guarda. Dice tres cosas: «Escribe qué la detiene.», «Escribe quién puede resolverlo.» y «Elige cuándo volverás a revisar.» | |
+| 3 | Escribe qué la detiene («No ha llegado la rampa»), quién puede resolverlo («Compras») y, en «¿Cuándo vuelves a revisar?», hoy dentro de 5 minutos. Pulsa «Bloquear» | Mensaje «Ficha bloqueada». La Bandeja pasa a la siguiente ficha | |
+| 4 | Abre «Pendientes» y entra a «Instalar la rampa» | Estado **«Bloqueada»**. Tarjeta roja «Qué la detiene» con la causa, quién lo resuelve y cuándo revisas. Arriba hay «Reanudar», «Lo hago yo», «Pedir a alguien» y «No procede»; **no** hay «Completar» | |
+| 5 | Baja a «Fichas ligadas», pulsa «Depende de otra ficha», escribe «comprar», elige la ficha, escribe «Que llegue la rampa» y pulsa «Ligar» | Mensaje «Fichas ligadas». Aparece «Depende de · P-00X Comprar la rampa · Necesita: Que llegue la rampa». En el Historial: «Depende de P-00X» | |
+| 6 | En ese renglón pulsa «Abrir» | Se abre «Comprar la rampa». En «Fichas ligadas» dice «Dependen de esta» con la ficha de instalar | |
+| 7 | Ahí mismo pulsa «Depende de otra ficha», busca «instalar», elígela y pulsa «Ligar» (T13) | **No lo permite.** Dice «Esas fichas se bloquearían entre sí.» y «P-00A ya depende de P-00B.» El vínculo del paso 5 sigue igual | |
+| 8 | Pulsa «Cancelar». Espera a que pasen los 5 minutos del paso 3 | **Aviso de Windows** de la ficha bloqueada («Toca dar seguimiento») | |
+| 9 | En la campana, en ese aviso pulsa «Reprogramar…», elige mañana a una hora, escribe un motivo y confirma | El aviso desaparece. La ficha sigue «Bloqueada» y la tarjeta muestra la nueva fecha para revisar | |
+| 10 | Abre «Comprar la rampa», pulsa «Lo hago yo», escribe qué sigue y una fecha; después «Completar» | «Completada». En «Fichas ligadas» ahora dice «La esperaban y ya pueden reanudarse» con la ficha de instalar | |
+| 11 | Espera hasta un minuto | **Aviso de Windows** de «Instalar la rampa»: es la propuesta de reanudar, aunque la revisión era para mañana | |
+| 12 | Abre «Instalar la rampa» | Sigue «Bloqueada» (AXIOM propone, no la mueve). Franja verde: «Ya no espera a P-00X. Puedes reanudar esta ficha.» En el Historial: «P-00X quedó completada: ya puede reanudarse» | |
+| 13 | Pulsa «Reanudar» | Estado «En curso». La tarjeta roja desaparece, el aviso de Windows se retira y en el Historial dice «Ya no la detiene: «No ha llegado la rampa»» | |
+| 14 | Pulsa «Algo lo impide», bloquéala otra vez con otra causa. Luego pulsa «Cambiar» en la tarjeta roja, cambia quién lo resuelve, pon una fecha y guarda | La tarjeta muestra lo nuevo. En el Historial: «Cambió lo que la detiene» con el antes y el después. **No** aparece la franja verde (lo que quedó antes de este bloqueo ya no cuenta) | |
+| 15 | Con la ficha bloqueada pulsa «Lo hago yo», escribe qué sigue y **no** pongas fecha | No lo permite: pide la fecha (la revisión del bloqueo no cuenta como plan) | |
+| 16 | En una ficha nueva liga otra por error y pulsa «Quitar» en ese renglón | Mensaje «Vínculo quitado». El renglón desaparece y el Historial dice «Ya no depende de P-00X». Ahora sí se pueden ligar al revés | |
+
+Nota: la pantalla Seguimiento (todo lo que esperas de otros, en una sola lista) es la historia siguiente, H02.8.

@@ -100,6 +100,11 @@ export const entradaArchivar = z.strictObject({ fichaId: id, version });
 // --- Recordatorios y avisos (H01.8) ---
 
 /** En F01 las revisiones las pone Francisco a mano. Los demas motivos llegan con F02 y F03. */
+/** bloquear (14.2): que la detiene, quien puede resolverlo y cuando se vuelve a revisar. Lo que falte lo dice la operacion. */
+export const entradaBloquear = z.strictObject({ fichaId: id, version, causa: opcionalCorto, responsable: opcionalCorto, revision: cuandoLocal.nullish() });
+/** agregarDependencia (14.2): esta ficha depende de la previa. condicion: que se necesita de ella. */
+export const entradaAgregarDependencia = z.strictObject({ fichaId: id, previaId: id, condicion: opcionalCorto });
+export const entradaQuitarDependencia = z.strictObject({ fichaId: id, previaId: id, motivo: opcionalCorto });
 export const entradaProgramarRevision = z.strictObject({
   fichaId: id, motivo: z.literal('manual'), cuando: cuandoLocal, confirmarPasada: z.boolean().optional(),
 });
@@ -309,6 +314,9 @@ export const esquemasDeOperacion = {
   agregarEvidencia: entradaAgregarEvidencia,
   archivar: entradaArchivar,
   programarRevision: entradaProgramarRevision,
+  bloquear: entradaBloquear,
+  agregarDependencia: entradaAgregarDependencia,
+  quitarDependencia: entradaQuitarDependencia,
   posponerAviso: entradaPosponerAviso,
   atenderAviso: entradaAtenderAviso,
   revisarReloj: entradaVacia,

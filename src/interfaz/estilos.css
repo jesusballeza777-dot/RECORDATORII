@@ -748,6 +748,15 @@ button.nota-texto:disabled { color: inherit; }
 .boton-discreto { background: transparent; border-color: transparent; color: var(--tenue); margin-left: auto; }
 .boton-discreto:hover, .boton-discreto:focus-visible { border-color: var(--linea); color: var(--tinta); }
 
+/* ---------- H02.7 · Bloqueos y dependencias ---------- */
+.tarjeta-bloqueo { border-left: 4px solid var(--rojo); }
+.tarjeta-bloqueo .datos-acerca { margin: 4px 0 8px; }
+.bloqueo-causa { margin: 0; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+.lista-vinculos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vinculo-ficha { padding: 8px 10px; border: 1px solid var(--linea); border-radius: 10px; display: grid; gap: 4px; }
+.vinculo-ficha[data-libre="si"] { border-left: 3px solid var(--verde); }
+.vinculo-texto { overflow-wrap: anywhere; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
   .tostada { animation: none !important; }

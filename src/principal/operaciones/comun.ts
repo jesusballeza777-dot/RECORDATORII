@@ -28,7 +28,8 @@ export function contextoDe(tx: Pick<Tx, 'db'>, f: FilaFicha, extra: Partial<Cont
     tieneEvidencia: cuenta('SELECT COUNT(*) n FROM evidencia WHERE ficha_id = ?'),
     siguienteAccion: f.siguiente_accion,
     planFecha: f.plan_fecha,
-    tieneRevisionActiva: cuenta("SELECT COUNT(*) n FROM revision WHERE ficha_id = ? AND estado = 'activa'"),
+    // La revision de un bloqueo solo sirve al bloqueo: no cuenta como fecha para Lista ni como seguimiento para En espera.
+    tieneRevisionActiva: cuenta("SELECT COUNT(*) n FROM revision WHERE ficha_id = ? AND estado = 'activa' AND motivo <> 'bloqueo'"),
     // Solo una ficha que ya paso por la migracion 002 puede tener solicitudes.
     tieneSolicitud: 'minimo_respuestas' in f && cuenta("SELECT COUNT(*) n FROM solicitud WHERE ficha_id = ? AND estado = 'abierta'"),
     // Lo que ya llego de otros y sigue en pie: por revisar o aceptado (una entrega devuelta o sin elegir no cuenta).

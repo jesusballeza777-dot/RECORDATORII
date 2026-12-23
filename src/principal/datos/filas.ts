@@ -14,6 +14,7 @@ export interface FilaFicha {
   // F02 (migracion 002)
   proveedor_id: string | null; etapa_clave: ClaveDeEtapa | null; taller_id: string | null;
   minimo_respuestas?: number;
+  bloqueo_causa?: string | null; bloqueo_responsable?: string | null;
 }
 
 /** Lo que viaja a la interfaz: mismos datos, con nombres de TypeScript y sin la huella. */
@@ -27,6 +28,13 @@ export const aFicha = (f: FilaFicha): Ficha => ({
   archivadaEn: f.archivada_en, creadaEn: f.creada_en, actualizadaEn: f.actualizada_en,
   proveedorId: f.proveedor_id ?? null, etapaClave: f.etapa_clave ?? null, tallerId: f.taller_id ?? null,
 });
+
+const RECORTE_DE_NOMBRE = 80;
+/** Como se nombra una ficha dentro de otra: su titulo o el principio de lo capturado. */
+export const nombreCorto = (f: Pick<FilaFicha, 'titulo' | 'texto_original'>): string => {
+  const t = (f.titulo ?? f.texto_original).replace(/\s+/g, ' ').trim();
+  return t.length > RECORTE_DE_NOMBRE ? `${t.slice(0, RECORTE_DE_NOMBRE)}…` : t;
+};
 
 const RECORTE = 240;
 export const aResumen = (f: FilaFicha): FichaResumen => ({
