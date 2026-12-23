@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.2 Expediente y tablero
+Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.3 Etapas
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -33,6 +33,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | Panel del día en Hoy (saludo, avance, lo que viene, notas fijadas), confirmaciones al guardar, iconos y movimiento suave (L95–L97) | 2026-12-23 | el mismo punto |
 | Segunda auditoría independiente del rediseño: 14 hallazgos (ninguno grave, 4 medianos), los 14 corregidos con prueba (L99–L101) | 2026-12-23 | "Segunda auditoria: 14 hallazgos corregidos" |
 | H02.2 Expediente y tablero (tablero por etapa con filtros y señales; expediente con pendientes, condiciones por versión, retroalimentación e historial; bloque «Proveedor» en la ficha) | 2026-12-23 | "H02.2 Expediente y tablero" |
+| H02.3 Etapas (operación `resolverEtapa` con evidencia o motivo, «no aplica», contrato que exige las otras cinco, condición guardada al lograr, pendientes sugeridos que nacen ligados; panel de etapa en el expediente y arrastre del tablero que abre su formulario) | 2026-12-23 | "H02.3 Etapas" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -163,6 +164,12 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Recorrido H02.2 (2): tablero con filtros, señal de límite vencido y arrastre con el ratón que no cambia nada; expediente completo desde la ficha, condiciones versión 1 y 2, retroalimentación e historial sin códigos | Aprobado 2 de 2; repetido aparte 3 veces: 6 de 6 | Linux, Playwright contra el programa real, 2026-12-23 |
 | Simulaciones con las acciones nuevas (ligar fichas, registrar condiciones y retroalimentación) y lectura del tablero: 60 historias de 300 acciones | Aprobado: 10 809 guardados, 5 223 rechazos, 13 722 movimientos, sin faltas | Linux, 2026-12-23 |
 | Total al cerrar H02.2 | Vitest 245 de 245; recorridos 102 de 102, tres veces seguidas; `npm run revisar` correcto | Linux, 2026-12-23 |
+| T28 crédito sin resolver: marcar contrato firmado responde `ETAPA_PENDIENTE:credito`; con «no aplica» y motivo lo permite | Aprobado en tres niveles: regla (Vitest), operación con la base (Vitest) y en pantalla (recorrido: avisa antes de guardar, rechaza al guardar con «Falta resolver: Crédito.» y después lo permite) | Linux, 2026-12-23 |
+| H02.3 dominio (ET01–ET04) y operaciones (G01–G07): movimientos con antes y después, rechazos sin guardar nada, condición por versión al lograr y al renegociar, condición ajena o mala rechaza todo, tablero que se mueve con las etapas, captura ligada, T16 | Aprobado 12 de 12 (más las 2 de T28) | Linux, Vitest, 2026-12-23 |
+| Recorrido H02.3 (2): T28 en pantalla; una etapa de principio a fin con arrastre real, sugeridos sin repetir con doble clic, lograda con plazo y límite, renegociación a versión 2, detenida visible en el tablero | Aprobado 2 de 2 | Linux, Playwright contra el programa real, 2026-12-23 |
+| Simulaciones con `resolverEtapa` y capturas ligadas (cada contrato logrado comprueba que las otras cinco estaban resueltas): 60 historias de 300 acciones | Aprobado: 10 787 guardados, 5 253 rechazos, 13 612 movimientos, sin faltas | Linux, 2026-12-23 |
+| Total al cerrar H02.3 | Vitest 258 de 258; recorridos 104 de 104, tres veces seguidas; `npm run revisar` correcto | Linux, 2026-12-23 |
+| GitHub Actions del punto «H02.2 Expediente y tablero» | Aprobado: pruebas en Windows, instalador y T43 | Windows (GitHub Actions), 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
@@ -185,6 +192,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Burbuja flotante en Windows | Al abrir AXIOM debe aparecer abajo a la derecha, encima de las demás ventanas y sin icono en la barra de tareas; no debe quitarte el cursor de donde escribes; arrástrala de la parte de arriba y cierra y abre AXIOM: debe volver al mismo lugar; con un recordatorio a 1 h 2 min, a los 2 minutos debe decir «Falta 1 hora»; probar «Hecho», «+1 h», el ojo y la ×; con dos monitores, moverla al segundo y desconectarlo: debe volver al principal | Francisco |
 | Notas, panel del día y confirmaciones en Windows | Sección «Rediseño» de pruebas/manual-windows.md (18 pasos, 8 minutos) | Francisco |
 | H02.2 en Windows | Sección «H02.2 Expediente y tablero» de `pruebas/manual-windows.md` (13 pasos, 6 minutos): tablero, filtros, arrastrar una tarjeta, ligar un pendiente, condiciones, retroalimentación e historial | Francisco |
+| H02.3 en Windows (incluye T28 a mano) | Sección «H02.3 Etapas» de `pruebas/manual-windows.md` (13 pasos, 7 minutos) | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -304,8 +312,12 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L103 | Tablero: un proveedor con las seis etapas resueltas se queda en la columna Contrato; los pendientes ligados al proveedor sin etapa cuentan en su primera columna | 11.6 dice dónde aparece si tiene etapas activas o sin resolver, pero no qué pasa cuando ya no queda ninguna; y un pendiente sin etapa no debe volverse invisible | Ningún proveedor desaparece del tablero y toda tarjeta refleja sus pendientes | Cambiar `columnasDe` en `src/dominio/tablero.ts` y `consultarTablero` |
 | L104 | `registrarCondicion` y `registrarRetro` se construyen en H02.2 (14.2 las lista para F02 sin asignarlas a una historia) | La historia pide «expediente con condiciones, retroalimentación»; sin las operaciones solo habría secciones vacías | Cada condición nueva es una versión: la anterior termina un día antes y se conserva; la retroalimentación no se edita | Quitar las dos operaciones y sus formularios |
 | L105 | Al ligar una ficha, el historial guarda también el nombre del proveedor y del taller (no solo su identificador) | El historial no se edita: si después cambia el nombre, debe seguir diciendo con quién se ligó; y un identificador no le dice nada a quien lo lee | El evento «editada» lleva `proveedor` y `taller` además de los ids; la pantalla oculta los ids | Dejar de pasar los nombres en `editarFicha` |
-| L106 | Arrastrar una tarjeta abre el expediente con la etapa destino resaltada y un aviso; el formulario de evidencia llega en H02.3 | 11.6: «Arrastrar no cambia la etapa: abre el formulario que pide evidencia»; ese formulario es `resolverEtapa`, de la historia siguiente | Hoy el arrastre no cambia nada (probado con el ratón real); en H02.3 abrirá el formulario | Quitar `onDrop` de `Tablero.tsx` |
+| L106 | Arrastrar una tarjeta abre el expediente en la etapa destino (desde H02.3, con su formulario de evidencia) | 11.6: «Arrastrar no cambia la etapa: abre el formulario que pide evidencia»; ese formulario es `resolverEtapa`, de la historia siguiente | Hoy el arrastre no cambia nada (probado con el ratón real); en H02.3 abrirá el formulario | Quitar `onDrop` de `Tablero.tsx` |
 | L107 | La pantalla Proveedores abre en el tablero y la lista queda a un clic («Tablero · Lista»); se recuerda la elección mientras el programa esté abierto | 11.6 dibuja el tablero como la pantalla de proveedores; la lista de H02.1 sigue sirviendo para ver las seis etapas de cada uno | Los recorridos de H02.1 pulsan «Lista» antes de usarla | Cambiar el valor inicial de `ultimaVista` en `Proveedores.tsx` |
+| L108 | La evidencia de una etapa lograda se guarda en su movimiento del historial, no en la tabla `etapa` | El esquema 21.2 de `etapa` solo trae situación, motivo y fecha; la migración 002 ya está publicada y no se edita; el historial no se borra ni se edita | El expediente lee la evidencia del último movimiento «lograda» de esa etapa | Una migración nueva que agregue la columna y la llene desde el historial |
+| L109 | `resolverEtapa` permite pasar de cualquier situación a cualquiera de las cuatro elegibles; nunca de vuelta a «sin iniciar», y repetir la misma situación se rechaza | El código de referencia 21.7 no limita el origen y «el orden guía, no obliga»; obligar a pasar por «en negociación» antes de «lograda» solo agrega un clic | Un proveedor puede lograr una etapa directo desde «sin iniciar», siempre con evidencia | Agregar la tabla de pasos permitidos en `resolverEtapa` |
+| L110 | Al lograr una etapa, guardar lo acordado es opcional; si se guarda sin detalle propio, lleva la evidencia como referencia | R15 solo exige evidencia; los criterios de 9.1 dicen ser «una propuesta» que Francisco confirma | Crédito puede quedar lograda con plazo y límite «sin acordar» si no se escriben | Volver obligatorias las condiciones en `resolverEtapa` |
+| L111 | `capturar` acepta proveedor y etapa: un pendiente sugerido nace ligado en una sola operación, con el texto «título — proveedor» | 9.3: «Francisco elige; nada se crea solo». Con dos operaciones (capturar y luego ligar) podía quedar a medias; y «Pedir requisitos» a secas no dice de quién es en Hoy | El sugerido ya creado se reconoce por su texto original y no se ofrece otra vez | Quitar los dos campos de `entradaCapturar` |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -318,6 +330,7 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | C6 | El comentario de `aviso.clave` en 21.1 dice "+ version"; 10.2 y `avisos.ts` no usan versión | 10.2. Se revisa en H01.4 |
 | C7 | El orden de prioridad del 1.2 no menciona los apartados 10, 12, 20 ni 21 | Supuesto: el texto manda sobre el código de referencia |
 | El código 21.10 hace la copia sin cifrar junto al respaldo; 13.3 (regla 6) dice que en OneDrive o red solo van respaldos cifrados | La copia temporal sin cifrar se hace en la carpeta de datos de la PC; en la carpeta de respaldos solo se escribe lo cifrado. También se borran los archivos -wal y -shm que dejaba | L48 |
+| C8 | 9.1 dice que el contrato firmado guarda su «vigencia», pero `condicion_comercial` (21.2) no tiene un tipo para el contrato | La vigencia del contrato se escribe en la evidencia. No se inventa un tipo nuevo; si Francisco la quiere como dato aparte, va en una migración |
 
 ## Riesgos abiertos
 - El aviso real de Windows sigue sin probarse en una PC. Es el mayor riesgo de F01 (H01.3).
@@ -327,6 +340,8 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-H02.2 cerrada. Lo que sigue: **H02.3 Etapas** (operación `resolverEtapa` con evidencia, prueba T28). Al construirla: el arrastre del tablero y la tira del expediente deben abrir su formulario (L106).
+H02.3 cerrada (T28 aprobada). Lo que sigue: **H02.4 Solicitar y esperar** (una o varias personas, promesa opcional, zona del contacto, revisión obligatoria; pruebas T02 y T27).
 
-Lo que solo Francisco puede hacer: instalar el instalador más reciente en su PC y seguir `pruebas/manual-windows.md` (sobre todo H01.3, el aviso real; la sección «Rediseño» y la nueva «H02.2»). Recordar al llegar a F03: su migración será la 005 (L93, L99).
+Pregunta abierta para Francisco (9.1: «Los criterios son una propuesta. Francisco los confirma antes de F02»): ¿los criterios y la evidencia mínima de cada etapa quedan como están en la tabla 9.1? Mientras no diga otra cosa se usan tal cual (L110).
+
+Lo que solo Francisco puede hacer: instalar el instalador más reciente en su PC y seguir `pruebas/manual-windows.md` (sobre todo H01.3, el aviso real; y las secciones «Rediseño», «H02.2» y «H02.3»). Recordar al llegar a F03: su migración será la 005 (L93, L99).

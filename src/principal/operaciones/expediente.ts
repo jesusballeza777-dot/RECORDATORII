@@ -15,7 +15,11 @@ interface FilaCondicion { id: string; version: number; valor: number | null; det
  * La unidad la decide el tipo: dias, centavos enteros o puntos base.
  */
 export function registrarCondicion(tx: Tx, e: Entrada<'registrarCondicion'>, ctx: Ctx): ResultadoCondicion {
-  const p = proveedorDelEspacio(tx, e.proveedorId);
+  return versionarCondicion(tx, proveedorDelEspacio(tx, e.proveedorId), e, ctx);
+}
+
+/** La regla de las versiones. La usan registrarCondicion y resolverEtapa (una etapa lograda guarda su condicion). */
+export function versionarCondicion(tx: Tx, p: { id: string; nombre: string }, e: Omit<Entrada<'registrarCondicion'>, 'proveedorId'>, ctx: Ctx): ResultadoCondicion {
   const valor = e.valor ?? null;
   const detalle = e.detalle ?? '';
   const faltan = faltantesCondicion(e.tipo, valor, detalle);

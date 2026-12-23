@@ -30,7 +30,7 @@ const LIGAS: [id: string, nombre: string][] = [['proveedor_id', 'proveedor'], ['
 const ORDEN_DE_LIGAS = ['proveedor', 'etapa_clave', 'taller'];
 
 // --- Catalogos de F02: proveedor, contacto, taller y cobertura ---
-const DE_CATALOGO = new Set(['proveedor', 'contacto', 'taller', 'cobertura', 'condicion', 'retro']);
+const DE_CATALOGO = new Set(['proveedor', 'contacto', 'taller', 'cobertura', 'condicion', 'retro', 'etapa']);
 const tp = textos.proveedores;
 const tcd = tp.condiciones;
 const cantidad = (v: unknown, unidad: unknown): string | null =>
@@ -61,6 +61,14 @@ function valorDeCatalogo(campo: string, v: unknown): string {
 function renglonesDeCatalogo(e: EventoHistorial, antes: Mapa, despues: Mapa, m: Momento): string[] {
   if (e.tipo === 'condicion') return renglonesDeCondicion(antes, despues, m);
   if (e.tipo === 'retro') return [`«${String(despues.nota ?? '')}»`];
+  if (e.tipo === 'etapa') {
+    const situaciones = tp.etapas.situaciones as Record<string, string>;
+    return [
+      `${tp.evento.situacion}: ${situaciones[String(antes.situacion)] ?? t.vacio} → ${situaciones[String(despues.situacion)] ?? t.vacio}`,
+      ...(typeof despues.evidencia === 'string' ? [`${tp.evento.evidencia}: «${despues.evidencia}»`] : []),
+      ...(typeof despues.motivo === 'string' ? [`${tp.evento.motivo}: «${despues.motivo}»`] : []),
+    ];
+  }
   if (e.tipo === 'cobertura') return [(despues.vinculado ? tp.talleres.ahoraAtiende : tp.talleres.yaNoAtiende)(String(despues.taller ?? ''))];
   const campos = tp.campos as Record<string, string>;
   const claves = Object.keys(despues).filter((k) => k in campos);
@@ -118,7 +126,13 @@ function renglonesDeConfiguracion(antes: Mapa, despues: Mapa): string[] {
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
-  if (e.tipo === 'capturada') return [];
+  // Un pendiente sugerido nace ligado: se dice con quien y en que etapa.
+  if (e.tipo === 'capturada') {
+    return [
+      ...(typeof despues.proveedor === 'string' ? [`${t.campos.proveedor}: «${despues.proveedor}»`] : []),
+      ...(typeof despues.etapa_clave === 'string' ? [`${t.campos.etapa_clave}: ${valor('etapa_clave', despues.etapa_clave, m)}`] : []),
+    ];
+  }
   if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];
   if (e.tipo === 'configuracion') return renglonesDeConfiguracion(antes, despues);
   if (e.tipo === 'nota') return renglonesDeNota(antes, despues);
@@ -146,6 +160,9 @@ export function tituloDeEvento(e: EventoHistorial): string {
     if (e.tipo === 'taller') return (nuevo ? tp.evento.tallerNuevo : tp.evento.taller)(String(d.nombre ?? ''));
     if (e.tipo === 'contacto') return (nuevo ? tp.evento.contactoNuevo : tp.evento.contacto)(String(d.nombre ?? ''), typeof d.proveedor === 'string' ? d.proveedor : null);
     if (e.tipo === 'condicion') return `${tp.evento.condicion((tcd.tipos as Record<string, string>)[String(d.condicion)] ?? '', typeof d.version === 'number' ? d.version : 1)} · ${String(d.proveedor ?? '')}`;
+    if (e.tipo === 'etapa') {
+      return `${tp.evento.etapa((tp.etapas.claves as Record<string, string>)[String(d.etapa)] ?? '', (tp.etapas.situaciones as Record<string, string>)[String(d.situacion)] ?? '')} · ${String(d.proveedor ?? '')}`;
+    }
     if (e.tipo === 'retro') return `${tp.evento.retro((tp.retro.temas as Record<string, string>)[String(d.tema)] ?? '')} · ${String(d.proveedor ?? '')}`;
     return tp.evento.cobertura(String(d.proveedor ?? ''));
   }

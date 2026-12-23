@@ -15,6 +15,7 @@ import { moverEstado } from './moverEstado';
 import { archivarNota, convertirNota, guardarNota } from './notas';
 import { posponerAviso } from './posponerAviso';
 import { programarRevision } from './programarRevision';
+import { resolverEtapa } from './etapas';
 import { registrarCondicion, registrarRetro } from './expediente';
 import { guardarContacto, guardarProveedor, guardarTaller, vincularTaller } from './proveedores';
 import { reabrir } from './reabrir';
@@ -42,6 +43,7 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   vincularTaller,
   registrarCondicion,
   registrarRetro,
+  resolverEtapa,
   guardarNota,
   archivarNota,
   convertirNota,

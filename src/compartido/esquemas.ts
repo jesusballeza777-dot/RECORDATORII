@@ -4,6 +4,7 @@ import {
   TEMAS_DE_RETRO, TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
 } from './tipos';
 import { TIPOS_DE_CONDICION } from '../dominio/condiciones';
+import { SITUACIONES_ELEGIBLES } from '../dominio/etapas';
 import { ETAPAS } from '../dominio/expediente';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
@@ -42,6 +43,9 @@ export const entradaCapturar = z.strictObject({
   texto: textoLargo,                                  // hasta 10,000 caracteres, no vacio
   origen: z.enum(ORIGENES),
   recordar: cuandoLocal.optional(),                   // "Recordarme" (11.2): crea una revision al capturar
+  // F02: un pendiente sugerido por una etapa nace ya ligado a su proveedor (9.3).
+  proveedorId: id.optional(),
+  etapaClave: z.enum(ETAPAS).optional(),
 });
 
 export const camposEditables = z.strictObject({
@@ -185,6 +189,13 @@ export const entradaRegistrarCondicion = z.strictObject({
   valor: z.number().int().nullish(), detalle: z.string().trim().max(1000).optional(),
   vigenteDesde: dia.optional(), vigenteHasta: dia.nullish(),
 });
+const condicionDeEtapa = entradaRegistrarCondicion.omit({ proveedorId: true });
+/** R15: lograda pide evidencia; detenida y no aplica piden motivo. Las reglas responden con su propio codigo. */
+export const entradaResolverEtapa = z.strictObject({
+  proveedorId: id, etapa: z.enum(ETAPAS), situacion: z.enum(SITUACIONES_ELEGIBLES),
+  evidencia: z.string().trim().max(2000).optional(), motivo: z.string().trim().max(500).optional(),
+  condiciones: z.array(condicionDeEtapa).max(2).optional(),
+});
 export const entradaRegistrarRetro = z.strictObject({ proveedorId: id, tema: z.enum(TEMAS_DE_RETRO), nota: z.string().trim().min(1).max(2000) });
 
 export const entradaBitacora = z.strictObject({
@@ -269,6 +280,7 @@ export const esquemasDeOperacion = {
   vincularTaller: entradaVincularTaller,
   registrarCondicion: entradaRegistrarCondicion,
   registrarRetro: entradaRegistrarRetro,
+  resolverEtapa: entradaResolverEtapa,
 } as const;
 
 export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;

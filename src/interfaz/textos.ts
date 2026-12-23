@@ -302,6 +302,59 @@ export const textos = {
         descuento_pronto_pago: 'Pronto pago', contrato: 'Contrato',
       },
       situaciones: { sin_iniciar: 'Sin iniciar', en_negociacion: 'En negociación', lograda: 'Lograda', detenida: 'Detenida', no_aplica: 'No aplica' },
+      abrir: (etapa: string, situacion: string) => `${etapa}: ${situacion}. Abrir para cambiarla`,
+      falta: (etapa: string) => `Falta resolver: ${etapa}.`,
+      panel: {
+        seLogra: {
+          acercamiento: 'Se logra cuando hay un contacto que puede negociar y confirmó su interés.',
+          credito: 'Se logra cuando el plazo y el límite están aceptados por ambas partes.',
+          lista_precios: 'Se logra cuando recibiste una lista vigente con fecha.',
+          descuento_volumen: 'Se logra cuando los tramos quedaron definidos por escrito.',
+          descuento_pronto_pago: 'Se logra cuando el porcentaje y los días quedaron definidos por escrito.',
+          contrato: 'Se logra cuando firmaron ambas partes. Antes deben estar resueltas las otras cinco etapas.',
+        },
+        evidenciaActual: (texto: string, cuando: string) => `Evidencia: «${texto}» · ${cuando}`,
+        motivoActual: (texto: string) => `Motivo: «${texto}»`,
+        cambiar: 'Cambiar a',
+        acciones: { en_negociacion: 'En negociación', lograda: 'Lograda', detenida: 'Detenida', no_aplica: 'No aplica' },
+        renegociar: 'Volver a negociar',
+        evidencia: {
+          acercamiento: 'Evidencia: nota de la conversación', credito: 'Evidencia: carta o correo', lista_precios: 'Evidencia: referencia al archivo de la lista',
+          descuento_volumen: 'Evidencia: los tramos acordados por escrito', descuento_pronto_pago: 'Evidencia: cómo se aplica, por escrito', contrato: 'Evidencia: referencia al contrato',
+        },
+        ejemploEvidencia: {
+          acercamiento: 'Carlos, de Ventas, confirmó interés por WhatsApp', credito: 'Carta del 5 de enero, correo de Laura', lista_precios: 'Lista enero 2027.pdf, correo del día 4',
+          descuento_volumen: '3 % desde 100 piezas; 5 % desde 300', descuento_pronto_pago: 'Pagando dentro de 10 días', contrato: 'Contrato CT-2027-01, firmado el 8 de enero',
+        },
+        faltaEvidencia: 'Escribe la evidencia: sin ella la etapa no se da por lograda.',
+        motivo: 'Motivo',
+        ejemploMotivo: { detenida: 'No contestan desde hace dos semanas', no_aplica: 'Solo vende de contado' },
+        faltaMotivo: 'Escribe el motivo.',
+        condicion: 'Lo acordado (se guarda como condición vigente)',
+        plazo: 'Días de plazo', limite: 'Límite en pesos', porcentaje: 'Porcentaje', hasta: 'Vigente hasta (opcional)',
+        opcional: 'opcional',
+        plazoInvalido: 'Escribe los días con número, de 0 a 3650.',
+        limiteInvalido: 'Escribe el límite en pesos, por ejemplo 150,000.',
+        porcentajeInvalido: 'Escribe el porcentaje con número, por ejemplo 2.5.',
+        faltanParaContrato: (etapas: string) => `Para firmar el contrato falta resolver: ${etapas}.`,
+        guardar: 'Guardar etapa',
+        guardada: (situacion: string) => `Etapa guardada: ${situacion}.`,
+      },
+      sugeridos: {
+        titulo: (etapa: string) => `Pendientes sugeridos · ${etapa}`,
+        ayuda: 'Elige los que quieras. Nada se crea solo; cada uno llega a tu Bandeja ligado a este proveedor.',
+        crear: (titulo: string) => `Crear el pendiente «${titulo}»`,
+        yaCreado: 'ya creado',
+        texto: (titulo: string, proveedor: string) => `${titulo} — ${proveedor}`,
+        lista: {
+          acercamiento: ['Ubicar a la persona que decide', 'Presentar la empresa y sus talleres', 'Confirmar si es origen o revendedor'],
+          credito: ['Pedir requisitos', 'Entregar documentos', 'Dar seguimiento a la autorización', 'Recibir carta con plazo y límite'],
+          lista_precios: ['Pedir lista vigente', 'Revisar que incluya flete', 'Comparar contra otro proveedor'],
+          descuento_volumen: ['Proponer tramos', 'Confirmar por escrito'],
+          descuento_pronto_pago: ['Proponer porcentaje y días', 'Confirmar cómo se aplica'],
+          contrato: ['Pedir borrador', 'Enviar a revisión', 'Recabar firmas', 'Guardar referencia'],
+        },
+      },
     },
     contactos: {
       titulo: 'Contactos',
@@ -354,6 +407,8 @@ export const textos = {
       cobertura: (n: string) => `Cobertura · ${n}`,
       condicion: (tipo: string, version: number) => (version > 1 ? `Condición nueva · ${tipo} (versión ${version})` : `Condición · ${tipo}`),
       retro: (tema: string) => `Retroalimentación · ${tema}`,
+      etapa: (etapa: string, situacion: string) => `Etapa · ${etapa}: ${situacion}`,
+      situacion: 'Situación', evidencia: 'Evidencia', motivo: 'Motivo',
     },
     cambio: 'Este proveedor cambió mientras lo editabas. Revisa los datos y guarda de nuevo.',
     datos: 'Datos del proveedor',
@@ -370,7 +425,6 @@ export const textos = {
       detenida: (motivo: string) => `Detenida: ${motivo}`,
       senales: { vencida: 'Límite vencido', por_validar: 'Por validar', revisar: (cuando: string) => `Revisar ${cuando}` },
       abiertas: (n: number) => (n === 1 ? '1 pendiente' : `${n} pendientes`),
-      arrastrar: (etapa: string) => `Arrastrar no cambia la etapa. «${etapa}» cambia cuando se resuelve con su evidencia.`,
       tarjeta: (nombre: string, etapa: string, situacion: string) => `${nombre}. ${etapa}: ${situacion}`,
     },
     folioPendiente: 'folio 360 pendiente',
@@ -521,6 +575,7 @@ export const textos = {
     guardarNota: 'Nota guardada',
     registrarCondicion: 'Condición guardada',
     registrarRetro: 'Nota del proveedor guardada',
+    resolverEtapa: 'Etapa guardada',
     convertirNota: 'Nota convertida en pendiente',
   },
   panel: {
@@ -881,6 +936,11 @@ const TEXTO_POR_CODIGO: Record<string, string> = {
   PROVEEDOR_NO_ENCONTRADO: 'No encontramos ese proveedor.',
   PROVEEDOR_INACTIVO: 'Ese proveedor está inactivo. Actívalo primero.',
   FALTA_PROVEEDOR: 'Elige primero el proveedor.',
+  ETAPA_OBLIGATORIA: 'El acercamiento no puede marcarse como «no aplica».',
+  ETAPA_SIN_CAMBIO: 'La etapa ya está en esa situación.',
+  ETAPA_NO_ENCONTRADA: 'Esa etapa no existe.',
+  CONDICION_SIN_LOGRAR: 'Lo acordado se guarda al lograr la etapa.',
+  CONDICION_DE_OTRA_ETAPA: 'Esa condición no corresponde a esta etapa.',
   FALTA_VALOR: 'Falta la cantidad.',
   VALOR_INVALIDO: 'Esa cantidad no es válida.',
   FALTA_DETALLE: 'Falta el detalle o la referencia.',
@@ -928,8 +988,12 @@ const TEXTO_POR_CODIGO: Record<string, string> = {
 };
 
 /** El codigo nunca se muestra solo (apartado 14.3). */
-export const textoDeError = (codigo: string): string =>
-  TEXTO_POR_CODIGO[codigo] ?? textos.errores.porDefecto;
+export const textoDeError = (codigo: string): string => {
+  // T28: «falta resolver» dice cual etapa, con su nombre.
+  const etapa = codigo.startsWith('ETAPA_PENDIENTE:') ? (textos.proveedores.etapas.claves as Record<string, string>)[codigo.slice('ETAPA_PENDIENTE:'.length)] : undefined;
+  if (etapa) return textos.proveedores.etapas.falta(etapa);
+  return TEXTO_POR_CODIGO[codigo] ?? textos.errores.porDefecto;
+};
 
 /** P-041: asi se muestra el numero de una ficha. */
 export const numeroDeFicha = (numero: number): string => `P-${String(numero).padStart(3, '0')}`;

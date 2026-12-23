@@ -241,7 +241,7 @@ Tiempo: 6 minutos. Con datos ficticios (los nombres de ejemplo). No se ha visto 
 |---|---|---|---|
 | 1 | Proveedores (Alt + 6), con al menos tres proveedores dados de alta | El **tablero**: seis columnas numeradas (Acercamiento, Crédito, Lista, Volumen, Pronto pago, Contrato) y cada proveedor en una tarjeta | |
 | 2 | Elige en los filtros «Qué vende», un taller y «Inactivos» | Solo quedan las tarjetas que cumplen; al regresar los filtros vuelven todas | |
-| 3 | Toma una tarjeta con el ratón y suéltala en otra columna | La columna se ilumina al pasar. Al soltar se abre el expediente con esa etapa marcada y el aviso «Arrastrar no cambia la etapa». **Nada cambió** | |
+| 3 | Toma una tarjeta con el ratón y suéltala en otra columna | La columna se ilumina al pasar. Al soltar se abre el expediente con el formulario de esa etapa. **Nada cambió** todavía | |
 | 4 | «‹ Proveedores» y luego el botón **Lista** | La lista de siempre. Si abres un proveedor y regresas, sigue en Lista | |
 | 5 | Abre un pendiente cualquiera. En el bloque **Proveedor** elige proveedor, etapa y taller, y pulsa Guardar | «Guardado». En el Historial: «Proveedor: vacío → «nombre»», con nombres, nunca con claves raras | |
 | 6 | En ese bloque, «Abrir expediente ›» | El expediente: debajo del nombre «tipo · abasto · folio 360 pendiente»; el pendiente aparece en «Pendientes con este proveedor» | |
@@ -253,4 +253,24 @@ Tiempo: 6 minutos. Con datos ficticios (los nombres de ejemplo). No se ha visto 
 | 12 | Vuelve al tablero | La tarjeta del proveedor dice cuántos pendientes tiene y, si toca, «Revisar…», «Por validar» o «Límite vencido» | |
 | 13 | Cambia a tema oscuro en Configuración y regresa al tablero | Las columnas y tarjetas se leen bien | |
 
-Nota: en esta historia todas las tarjetas empiezan en Acercamiento. Las etapas se mueven con su evidencia en la historia siguiente (H02.3).
+Nota: todas las tarjetas empiezan en Acercamiento. Las etapas se mueven con su evidencia (sección siguiente).
+
+## H02.3 Etapas (incluye la prueba T28)
+
+Tiempo: 7 minutos. Con un proveedor de ejemplo. No se ha visto en Windows: anota lo que salga distinto.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre un proveedor y pulsa la etapa **Crédito** en la tira | Se abre su panel: situación «Sin iniciar», cuándo se logra y los botones En negociación · Lograda · Detenida · No aplica | |
+| 2 | Pulsa **Acercamiento** en la tira | En su panel **no** aparece «No aplica» (el acercamiento siempre se hace) | |
+| 3 | En Crédito elige «En negociación» y Guarda | La pastilla de Crédito se pone azul. Abajo aparecen 4 pendientes sugeridos | |
+| 4 | Pulsa «+ Pedir requisitos» **dos veces rápido** | Queda con ✓ «ya creado» y en tu Bandeja hay **un solo** pendiente «Pedir requisitos — nombre del proveedor» | |
+| 5 | Elige «Lograda» y Guarda sin escribir nada | No guarda: «Escribe la evidencia» | |
+| 6 | Escribe la evidencia, `30` en días de plazo y `150,000` en límite. Guarda | Crédito en verde. En «Condiciones vigentes»: 30 días y $150,000 con tu evidencia como referencia | |
+| 7 | Abre **Contrato**, elige «Lograda» | Antes de guardar avisa: «Para firmar el contrato falta resolver: …» con las etapas que faltan | |
+| 8 | Escribe una evidencia y Guarda | **No guarda** y dice «Falta resolver: …» (T28) | |
+| 9 | Marca las etapas que faltan como «No aplica»: primero sin motivo, luego con motivo | Sin motivo no guarda («Escribe el motivo»); con motivo sí | |
+| 10 | Vuelve a Contrato › Lograda › evidencia › Guarda | Ahora sí: Contrato en verde con su evidencia y su fecha | |
+| 11 | En Crédito pulsa «Volver a negociar» y Guarda; luego lógrala otra vez con `45` días | El plazo dice «45 días · versión 2»; la de 30 sigue en «Otras versiones» | |
+| 12 | Marca una etapa como «Detenida» con motivo y vuelve al tablero | La tarjeta aparece en esa columna con borde rojo y «Detenida: tu motivo» | |
+| 13 | Baja al «Historial del proveedor» y abre la Bitácora › Proveedores | Cada cambio de etapa con «Situación: antes → después», su evidencia o su motivo. Ninguna clave rara | |

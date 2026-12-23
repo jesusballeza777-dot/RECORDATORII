@@ -21,7 +21,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'reabrir', 'fijarLimite', 'agregarEvidencia', 'archivar',
   'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion',
   // F02 · Proveedores y seguimiento
-  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro',
+  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro', 'resolverEtapa',
   // Notas rapidas (decision L93)
   'guardarNota', 'archivarNota', 'convertirNota'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
@@ -265,7 +265,12 @@ export interface Contacto {
   medio: Medio | null; zona: string; activo: boolean;
 }
 export interface Taller { id: string; nombre: string; estadoMx: string; activo: boolean }
-export interface EtapaDeProveedor { id: string; clave: ClaveDeEtapa; situacion: SituacionDeEtapa; motivo: string | null; resueltaEn: string | null }
+export interface EtapaDeProveedor {
+  id: string; clave: ClaveDeEtapa; situacion: SituacionDeEtapa; motivo: string | null; resueltaEn: string | null;
+  evidencia?: string | null;              // solo en el expediente: la evidencia con la que se logro (viene del historial)
+}
+/** siguiente: de que etapa conviene proponer pendientes (9.3). Nada se crea solo. */
+export interface ResultadoEtapa { etapaId: string; situacion: SituacionDeEtapa; siguiente: ClaveDeEtapa | null; condiciones: number }
 
 /** Un renglon del catalogo: el proveedor con lo que se ve sin abrirlo. */
 export interface ProveedorResumen extends Proveedor {
@@ -283,7 +288,8 @@ export interface ExpedienteDeProveedor extends Momento {
   etapas: EtapaDeProveedor[];
   contactos: Contacto[];
   talleres: Taller[];                     // los que atiende
-  fichas: { abiertas: FichaDeProveedor[]; cerradas: FichaDeProveedor[]; totalCerradas: number };   // cerradas: las 20 mas recientes
+  /** cerradas: las 20 mas recientes. originales: el texto con que nacio cada ficha del proveedor (para no proponer dos veces lo mismo). */
+  fichas: { abiertas: FichaDeProveedor[]; cerradas: FichaDeProveedor[]; totalCerradas: number; originales: string[] };
   condiciones: Condicion[];               // todas las versiones, la mas nueva primero
   retro: Retro[];                         // la mas reciente primero
   historial: EventoDeBitacora[];          // lo que se ha hecho con el proveedor, lo mas reciente primero (hasta 100)

@@ -59,7 +59,7 @@ test('H02.2 el tablero ubica a cada proveedor por etapa, con su señal, sus filt
     await ponerReloj(p, '2027-01-06T09:00');
     await expect(primera.locator('[data-prueba="tablero-tarjeta"][data-nombre="Frenos Prueba"] [data-prueba="tarjeta-senal"]')).toHaveText('Límite vencido');
 
-    // Arrastrar a otra columna NO cambia la etapa: abre el expediente y lo explica (11.6).
+    // Arrastrar a otra columna NO cambia la etapa: abre el formulario que pide evidencia (11.6).
     const antes = (await consultar<Bitacora>(p, 'bitacora', {})).total;
     // Con el raton de verdad: se toma la tarjeta y se suelta en la columna Credito, a la misma altura (sin desplazar la pantalla a medio camino).
     await suspensiones.scrollIntoViewIfNeeded();
@@ -72,7 +72,8 @@ test('H02.2 el tablero ubica a cada proveedor por etapa, con su señal, sus filt
     await expect(v.locator('[data-prueba="tablero-columna"][data-etapa="credito"]')).toHaveClass(/tablero-sobre/);
     await v.mouse.up();
     await expect(v.locator('[data-prueba="expediente-nombre"]')).toHaveText('Suspensiones Ejemplo');
-    await expect(v.locator('[data-prueba="expediente-arrastre"]')).toContainText('Arrastrar no cambia la etapa. «Crédito»');
+    await expect(v.locator('[data-prueba="panel-etapa"]')).toHaveAttribute('data-etapa', 'credito');
+    await expect(v.locator('[data-prueba="etapa-guardar"]')).toBeDisabled();                  // nada cambia hasta elegir y guardar
     await expect(v.locator('[data-prueba="tira-etapas"] [data-etapa="credito"]')).toHaveClass(/etapa-resaltada/);
     await expect(v.locator('[data-prueba="tira-etapas"] [data-etapa="credito"]')).toHaveAttribute('data-situacion', 'sin_iniciar');
     expect((await consultar<Bitacora>(p, 'bitacora', {})).total).toBe(antes);
@@ -82,7 +83,7 @@ test('H02.2 el tablero ubica a cada proveedor por etapa, con su señal, sus filt
     await expect(v.locator('[data-prueba="tablero"]')).toBeVisible();
     await primera.locator('[data-prueba="tablero-tarjeta"][data-nombre="Baterías Demo"]').click();
     await expect(v.locator('[data-prueba="expediente-nombre"]')).toHaveText('Baterías Demo');
-    await expect(v.locator('[data-prueba="expediente-arrastre"]')).toHaveCount(0);
+    await expect(v.locator('[data-prueba="panel-etapa"]')).toHaveCount(0);
     await v.locator('[data-prueba="expediente-volver"]').click();
     await v.locator('[data-prueba="vista-lista"]').click();
     await expect(v.locator('[data-prueba="proveedor"]')).toHaveCount(6);

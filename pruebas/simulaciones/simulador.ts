@@ -372,8 +372,27 @@ export function simular(semilla: number, pasos: number): Resumen {
     } else if (t <= 89) {
       // Catalogos de F02.
       const ps = proveedores(), ts = talleres(), cs = contactos();
-      const que = r.entero(1, 16);
-      if (que >= 14 && ps.length > 0) {
+      const que = r.entero(1, 19);
+      if (que >= 17 && ps.length > 0) {
+        // Etapas (H02.3): cambiar la situacion con o sin lo que exige, y crear un pendiente sugerido ya ligado.
+        const p = r.uno(ps);
+        const etapa = r.uno(['acercamiento', 'credito', 'lista_precios', 'descuento_volumen', 'descuento_pronto_pago', 'contrato']);
+        if (que === 19) {
+          ordenar(paso, 'capturar', { texto: `Pendiente sugerido ${r.uno(PALABRAS)} — ${p.nombre}`, origen: 'manual', ...(r.si(0.95) ? { proveedorId: p.id } : {}), ...(r.si(0.7) ? { etapaClave: etapa } : {}) });
+        } else {
+          const situacion = r.uno(['en_negociacion', 'lograda', 'lograda', 'detenida', 'no_aplica', ...(r.si(0.05) ? ['sin_iniciar'] : [])]);
+          const acordado = { credito: [{ tipo: 'plazo_credito', valor: r.uno([15, 30, 45, 99_999]) }, { tipo: 'limite_credito', valor: r.entero(1, 50) * 1_000_000 }], lista_precios: [{ tipo: 'lista_precios' }],
+            descuento_volumen: [{ tipo: 'descuento_volumen', valor: r.uno([300, 500]) }], descuento_pronto_pago: [{ tipo: 'descuento_pronto_pago', valor: 250 }], acercamiento: [{ tipo: 'plazo_credito', valor: 30 }], contrato: [] }[etapa] ?? [];
+          const x = ordenar(paso, 'resolverEtapa', { proveedorId: p.id, etapa, situacion,
+            ...(r.si(0.8) ? { evidencia: `Evidencia ${r.uno(PALABRAS)}` } : {}), ...(r.si(0.8) ? { motivo: `Motivo ${r.uno(PALABRAS)}` } : {}),
+            ...(r.si(0.4) && acordado.length > 0 ? { condiciones: r.si(0.5) ? acordado : acordado.slice(0, 1) } : {}) });
+          // T28 en cada historia: si el contrato quedo logrado, en ese momento las otras cinco estaban resueltas.
+          if (x.ok && etapa === 'contrato' && situacion === 'lograda') {
+            const sueltas = cuenta("SELECT COUNT(*) FROM etapa WHERE proveedor_id = ? AND clave <> 'contrato' AND situacion NOT IN ('lograda','no_aplica')", p.id);
+            if (sueltas > 0) falla(paso, `el contrato de «${p.nombre}» se logró con ${sueltas} etapas sin resolver`);
+          }
+        }
+      } else if (que >= 14 && ps.length > 0) {
         // Expediente (H02.2): ligar un pendiente a su proveedor, registrar una condicion o una nota de retroalimentacion.
         const p = r.uno(ps), fs = fichas();
         if (que === 14 && fs.length > 0) {

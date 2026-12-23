@@ -7,6 +7,7 @@ import { nuevoId, ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from 
 import { Fallas } from '../componentes/Fallas';
 import { textosDeFalla } from '../formato';
 import { FormaDeContacto } from '../proveedores/FormaDeContacto';
+import { PanelDeEtapa } from '../proveedores/PanelDeEtapa';
 import { Condiciones, FichasDelProveedor, HistorialDelProveedor, Retroalimentacion } from '../proveedores/PartesDelExpediente';
 import { TiraDeEtapas } from '../proveedores/TiraDeEtapas';
 import { textoDeError, textos } from '../textos';
@@ -21,6 +22,8 @@ export function Expediente({ proveedorId, etapa = null, alVolver, alAbrir, alAbr
   proveedorId: string; etapa?: ClaveDeEtapa | null; alVolver: () => void; alAbrir: (proveedorId: string) => void; alAbrirFicha: (fichaId: string) => void;
 }) {
   const { datos, codigo } = useConsulta<ExpedienteDeProveedor>('proveedor', { proveedorId });
+  // La etapa abierta: la que se eligio en la tira, o aquella sobre la que se solto la tarjeta en el tablero (11.6).
+  const [abierta, setAbierta] = useState<ClaveDeEtapa | null>(etapa);
   const volver = <button type="button" className="enlace" data-prueba="expediente-volver" onClick={alVolver}>‹ {t.volver}</button>;
   if (codigo) return <>{volver}<div className="franja franja-roja arriba" role="alert"><span>{textoDeError(codigo)}</span></div></>;
   if (!datos) return <p className="tenue">{textos.cargando}</p>;
@@ -38,8 +41,8 @@ export function Expediente({ proveedorId, etapa = null, alVolver, alAbrir, alAbr
       <section className="tarjeta" aria-labelledby="titulo-etapas">
         <h2 id="titulo-etapas">{t.etapas.titulo}</h2>
         <p className="ayuda">{t.etapas.ayuda}</p>
-        <TiraDeEtapas etapas={datos.etapas} completa resaltada={etapa} />
-        {etapa && <p className="franja franja-azul arriba" role="status" data-prueba="expediente-arrastre">{t.tablero.arrastrar(t.etapas.claves[etapa])}</p>}
+        <TiraDeEtapas etapas={datos.etapas} completa resaltada={abierta} alElegir={(c) => setAbierta(abierta === c ? null : c)} />
+        {abierta && <PanelDeEtapa key={abierta} d={datos} clave={abierta} alCerrar={() => setAbierta(null)} />}
       </section>
       <div className="dos-columnas">
         <div className="columna">

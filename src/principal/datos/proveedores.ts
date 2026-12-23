@@ -58,7 +58,7 @@ export function consultarProveedor(l: Lector, proveedorId: string, ahora: string
   return {
     ...momento(l, ahora),
     proveedor: aProveedor(p),
-    etapas: enOrden(l.db.prepare('SELECT * FROM etapa WHERE proveedor_id = ?').all(p.id) as FilaEtapa[]),
+    etapas: enOrden(l.db.prepare('SELECT * FROM etapa WHERE proveedor_id = ?').all(p.id) as FilaEtapa[]).map((e) => ({ ...e, evidencia: evidenciaDe(l, p.id, e) })),
     contactos: (l.db.prepare('SELECT * FROM contacto WHERE proveedor_id = ? ORDER BY activo DESC, nombre').all(p.id) as FilaContacto[]).map(aContacto),
     talleres: (l.db.prepare(`SELECT t.* FROM taller t JOIN proveedor_taller pt ON pt.taller_id = t.id
       WHERE pt.proveedor_id = ? ORDER BY t.nombre`).all(p.id) as FilaTaller[]).map(aTaller),
@@ -71,6 +71,15 @@ export function consultarProveedor(l: Lector, proveedorId: string, ahora: string
 }
 
 // --- Expediente (11.7): fichas, condiciones por version e historial del proveedor ---
+
+/** La evidencia con la que se logro la etapa: esta en el historial (la tabla etapa no la guarda). */
+function evidenciaDe(l: Lector, proveedorId: string, e: EtapaDeProveedor): string | null {
+  if (e.situacion !== 'lograda') return null;
+  const x = l.db.prepare(`SELECT json_extract(despues, '$.evidencia') FROM evento WHERE espacio_id = ? AND tipo = 'etapa'
+    AND json_extract(despues, '$.proveedor_id') = ? AND json_extract(despues, '$.etapa') = ? AND json_extract(despues, '$.situacion') = 'lograda'
+    ORDER BY id DESC LIMIT 1`).pluck().get(l.espacioId, proveedorId, e.clave) as string | null | undefined;
+  return x ?? null;
+}
 
 interface FilaFichaDeProveedor {
   id: string; numero: number; titulo: string | null; texto_original: string; estado: EstadoFicha; etapa_clave: ClaveDeEtapa | null;
@@ -94,7 +103,9 @@ function fichasDe(l: Lector, proveedorId: string): ExpedienteDeProveedor['fichas
     ORDER BY cerrada_en DESC, numero DESC LIMIT ?`).all(l.espacioId, proveedorId, CERRADAS_A_LA_VISTA) as FilaFichaDeProveedor[];
   const totalCerradas = l.db.prepare('SELECT COUNT(*) FROM ficha WHERE espacio_id = ? AND proveedor_id = ? AND cerrada_en IS NOT NULL')
     .pluck().get(l.espacioId, proveedorId) as number;
-  return { abiertas: abiertas.map(aFichaDeProveedor), cerradas: cerradas.map(aFichaDeProveedor), totalCerradas };
+  const originales = l.db.prepare('SELECT texto_original FROM ficha WHERE espacio_id = ? AND proveedor_id = ? ORDER BY numero DESC LIMIT 500')
+    .pluck().all(l.espacioId, proveedorId) as string[];
+  return { abiertas: abiertas.map(aFichaDeProveedor), cerradas: cerradas.map(aFichaDeProveedor), totalCerradas, originales };
 }
 
 function condicionesDe(l: Lector, proveedorId: string, hoy: string): Condicion[] {
