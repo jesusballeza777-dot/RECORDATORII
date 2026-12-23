@@ -30,7 +30,10 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T39 No molestar | Sin ejecutar | Falta Windows (W) |
 | Instalador generado desde Linux (`npm run instalador:linux`) | Generado: `salida/AXIOM Setup 0.1.0.exe`, 118 MB. Revisado por dentro: instalador NSIS válido, desinstalador válido, `AXIOM.exe`, `app.asar` y `win32-x64.node` presentes, archivo interno íntegro. NO se ha ejecutado en Windows: eso lo prueba Francisco | Linux, 2026-12-23 |
 | Wine para generar el instalador | FALLÓ dos veces (el de Ubuntu y el 11 que baja electron-builder no arrancan en este contenedor). Se resolvió sin Wine (decisión L12) | Linux, 2026-12-23 |
-| Subir a GitHub | FALLÓ: GitHub rechazó la subida (error 403). Falta instalar la aplicación de Claude en el repositorio. Los tres puntos de Git están guardados solo en la sesión | 2026-12-23 |
+| Subir a GitHub | Primer intento FALLÓ (error 403: faltaba la aplicación de Claude en el repositorio). Francisco la instaló y la subida pasó | 2026-12-23 |
+| `npm run revisar` en Windows | Aprobado: tipos, 30 pruebas y compilación | Windows Server 2025 (10.0.26100) de GitHub, Node 24.24.0, 2026-12-23 |
+| Los 18 recorridos en Windows (incluye T35 y T40 automáticos) | Aprobado 18 de 18. Es un Windows de servidor sin persona delante: NO cuenta como T35 (W), T40 (W) ni como prueba del aviso | Windows Server 2025 de GitHub, Playwright, 2026-12-23 |
+| `npm run instalador` en Windows | Generó el instalador (123.6 MB). No se instaló ni se abrió | Windows Server 2025 de GitHub, 2026-12-23 |
 | Puente 12.4 (8 pruebas) | Aprobado 8 de 8 | Linux, Vitest |
 | T10 límite exacto | Aprobado solo en dominio. Falta en el programa (H01.7) | Linux, Vitest |
 | T11 límite de día completo | Aprobado solo en dominio. Falta en el programa (H01.7) | Linux, Vitest |
@@ -100,8 +103,7 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - El instalador no tiene firma digital: Windows mostrará una advertencia al instalarlo.
 - El repositorio de GitHub es público. Solo debe contener código y datos ficticios.
 - `npm audit` reporta 10 avisos (5 moderados, 5 altos) en herramientas de desarrollo. Sin revisar.
-- El instalador nunca se ha ejecutado en un Windows. Si falla al instalar, la segunda ruta es la tarea de GitHub (L16).
-- El código todavía no está en GitHub (subida rechazada). Si la sesión de la nube se pierde antes de subirlo, se pierde el trabajo.
+- Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
 Francisco instala AXIOM y hace las pruebas de `pruebas/manual-windows.md` (T38 primero).
