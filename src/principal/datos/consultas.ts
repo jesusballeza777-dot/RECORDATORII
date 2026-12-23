@@ -1,3 +1,4 @@
+import { filtrosDeLista } from './vistas';
 import type Database from 'better-sqlite3';
 import type {
   AvisoActivo, Bandeja, CentroDeAvisos, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen,
@@ -276,7 +277,8 @@ export function consultarFichas(l: Lector, grupo: GrupoDeFichas, ahora: string):
        ORDER BY coalesce(plan_fecha, '9999'), numero`
     : `SELECT * FROM ficha WHERE espacio_id = ? AND estado IN ('completada', 'cancelada')
        ORDER BY (archivada_en IS NOT NULL), cerrada_en DESC, numero DESC LIMIT 500`;
-  return { ...momento(l, ahora), fichas: (l.db.prepare(sql).all(l.espacioId) as FilaFicha[]).map(aResumen) };
+  const filas = l.db.prepare(sql).all(l.espacioId) as FilaFicha[];
+  return { ...momento(l, ahora), fichas: filas.map(aResumen), filtros: filtrosDeLista(l.db, l.espacioId, filas, grupo, l.zona) };
 }
 
 const ORDEN_DE_MOTIVO = { limite_vencido: 0, promesa_incumplida: 1, revision_exigible: 2, sin_folio_360: 3 } as const;

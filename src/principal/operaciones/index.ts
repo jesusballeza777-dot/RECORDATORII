@@ -30,6 +30,7 @@ import { moverBloque, quitarBloque } from './bloques';
 import { fijarPrioridades } from './prioridades';
 import { cerrarJornada, decidirEnCierre } from './cierre';
 import { fijarMeta, registrarMedicion } from './credito';
+import { guardarVista, quitarVista } from './vistas';
 import { crearSerie, editarSerie, generarOcurrencias, terminarSerie } from './series';
 
 /** Catalogo del apartado 14.2: un archivo por operacion. No existe otra forma de modificar datos. */
@@ -78,6 +79,8 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   cerrarJornada,
   registrarMedicion,
   fijarMeta,
+  guardarVista,
+  quitarVista,
   guardarNota,
   archivarNota,
   convertirNota,

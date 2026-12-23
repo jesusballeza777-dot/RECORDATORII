@@ -209,6 +209,23 @@ function renglonesDeMeta(antes: Record<string, unknown>, despues: Record<string,
   return [te.anio(Number(despues.anio)), ...('objetivo_pb' in antes ? [`${te.antes}: ${dicha(antes)}`, `${te.ahora}: ${dicha(despues)}`] : [dicha(despues)])];
 }
 
+/** Una vista guardada de Pendientes o del Archivo (H03.9): qué filtro lleva, con nombres. */
+function renglonesDeVista(antes: Mapa, despues: Mapa): string[] {
+  const tf = textos.filtros, te = tf.evento;
+  const lista = (x: Mapa): string => textos.fichas[x.grupo === 'cerradas' ? 'cerradas' : 'abiertas'].titulo;
+  const dicho = (x: Mapa): string => Object.entries(mapa(x.filtro)).map(([campo, v]) => {
+    const valor = String(v);
+    const texto = campo === 'estado' ? (textos.estados as Record<string, string>)[valor] : campo === 'etapa' ? (textos.proveedores.etapas.claves as Record<string, string>)[valor]
+      : campo === 'tipo' ? (textos.proveedores.tipos as Record<string, string>)[valor] : campo === 'fecha' ? (tf.fechas as Record<string, string>)[valor]
+      : campo === 'tarea360' ? (tf.tareas as Record<string, string>)[valor] : `«${valor}»`;
+    return `${(te.campos as Record<string, string>)[campo] ?? campo}: ${texto ?? valor}`;
+  }).join(' · ');
+  const nombre = String(despues.nombre ?? '');
+  if (despues.accion === 'quitada') return [te.quitada(nombre, lista(despues)), dicho(antes)];
+  if (despues.accion === 'cambiada') return [te.cambiada(nombre, lista(despues)), `${te.antes}: «${String(antes.nombre ?? '')}» · ${dicho(antes)}`, `${te.ahora}: ${dicho(despues)}`];
+  return [te.guardada(nombre, lista(despues)), dicho(despues)];
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
@@ -219,6 +236,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'cierre') return renglonesDeCierre(despues, m);
   if (e.tipo === 'medicion_credito') return renglonesDeMedicion(antes, despues);
   if (e.tipo === 'meta_credito') return renglonesDeMeta(antes, despues);
+  if (e.tipo === 'vista') return renglonesDeVista(antes, despues);
   if (e.tipo === 'capturada') {
     return [
       ...(typeof despues.rutina === 'string' && typeof despues.fecha === 'string' ? [textos.rutinas.evento.toca(valor('plan_fecha', despues.fecha, m))] : []),

@@ -129,6 +129,16 @@ export const entradaRegistrarMedicion = z.strictObject({ mes: z.string().regex(/
 /** fijarMeta (14.2): objetivo en puntos base y compras estimadas del año (opcional). Los limites los revisa la operacion para responder con su codigo. */
 export const entradaFijarMeta = z.strictObject({ anio: z.number().int(), objetivoPb: z.number().int(), estimadoCentavos: z.number().int().nullish() });
 export const entradaFijarPrioridades = z.strictObject({ fecha: dia, fichas: z.array(id).max(12) });
+/** guardarVista (H03.9): un filtro con nombre. Los valores llegan como texto; que valgan para esa lista lo revisa la regla (FILTRO_INVALIDO). */
+const valorDeFiltro = z.string().max(64).optional();
+export const entradaGuardarVista = z.strictObject({
+  vistaId: id.optional(), nombre: z.string().max(200), grupo: z.enum(['abiertas', 'cerradas']),
+  filtro: z.strictObject({
+    proveedorId: valorDeFiltro, tipo: valorDeFiltro, tallerId: valorDeFiltro, estado: valorDeFiltro, etapa: valorDeFiltro,
+    personaId: valorDeFiltro, fecha: valorDeFiltro, tarea360: valorDeFiltro,
+  }),
+});
+export const entradaQuitarVista = z.strictObject({ vistaId: id });
 /** fecha: el dia en que se pierde el descuento. null = la ficha ya no tiene pronto pago. */
 export const entradaFijarProntoPago = z.strictObject({ fichaId: id, version, fecha: dia.nullable() });
 /** fecha: el dia en que se hizo en el 360. Sin folio = «la hice, me falta el folio»: la ficha sigue abierta (R16). */
@@ -402,6 +412,8 @@ export const esquemasDeOperacion = {
   cerrarJornada: entradaCerrarJornada,
   registrarMedicion: entradaRegistrarMedicion,
   fijarMeta: entradaFijarMeta,
+  guardarVista: entradaGuardarVista,
+  quitarVista: entradaQuitarVista,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

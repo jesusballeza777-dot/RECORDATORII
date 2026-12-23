@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { FiltroDeFichas } from '../dominio/filtros';
 import type {
   Bandeja as DatosBandeja, CentroDeAvisos, ClaveDeEtapa, Diagnostico as DatosDeDiagnostico, Seguimiento as DatosDeSeguimiento,
 } from '../compartido/tipos';
@@ -54,6 +55,8 @@ export function App() {
 
 function Principal() {
   const [vista, setVista] = useState<Vista>(INICIO);
+  // H03.9: el filtro de cada lista sigue puesto mientras el programa esté abierto (al abrir una ficha y volver, al cambiar de pantalla).
+  const [filtros, setFiltros] = useState<{ abiertas: FiltroDeFichas; cerradas: FiltroDeFichas }>({ abiertas: {}, cerradas: {} });
 
   useEffect(() => alCambiar((c) => {
     const id = c.fichas[0];
@@ -182,7 +185,7 @@ function Principal() {
           )}
           {vista.nombre === 'avisos' && <Avisos alAbrir={abrirFicha} />}
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
-          {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}
+          {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} filtro={filtros[vista.nombre]} alFiltrar={(f) => setFiltros((x) => ({ ...x, [vista.nombre]: f }))} alAbrir={abrirFicha} />}
           {vista.nombre === 'proveedores' && <Proveedores alAbrir={abrirProveedor} />}
           {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} etapa={vista.etapa ?? null} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} alAbrirFicha={abrirFicha} />}
           {vista.nombre === 'notas' && <Notas alAbrir={abrirFicha} />}

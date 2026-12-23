@@ -74,12 +74,19 @@ test('T29 (programa) una ficha del 360 no se cierra sin folio; «Anotar folio» 
       estado: 'completada', tarea360: { tipo: 'alta_proveedor', folio: 'F360-000123', fecha: '2027-01-04' },
     });
 
-    // Ya no pide intervenir, el filtro desaparece y nada de esto salió como aviso de Windows.
+    // Ya no pide intervenir. El filtro sigue puesto y a la vista aunque ya no quede ninguna (H03.9); al quitarlo vuelve todo
+    // y, sin tareas esperando folio, el botón «360 sin folio» desaparece. Nada de esto salió como aviso de Windows.
     await v.locator('[data-prueba="nav-hoy"]').click();
     await expect(v.locator('[data-prueba="hoy-intervenir"]')).toHaveCount(0);
     await v.locator('[data-prueba="nav-abiertas"]').click();
+    await expect(v.locator('[data-prueba="filtro-activo"]')).toContainText('Tarea del 360: Hecha, sin folio');
+    await expect(v.locator('[data-prueba="filtro-cuenta"]')).toHaveText('0 de 1');
+    await expect(v.locator('[data-prueba="filtro-vacio"]')).toHaveText('Ninguna ficha pasa este filtro.');
+    await expect(v.locator('[data-prueba="ficha-2"]')).toHaveCount(0);
+    await v.locator('[data-prueba="quitar-filtros"]').click();
     await expect(v.locator('[data-prueba="ficha-2"]')).toBeVisible();
     await expect(v.locator('[data-prueba="filtros-fichas"]')).toHaveCount(0);
+    await expect(v.locator('[data-prueba="filtro-activo"]')).toHaveCount(0);
     expect(await avisosEnPC(p)).toHaveLength(0);
   } finally { await p.cerrar(); }
 });

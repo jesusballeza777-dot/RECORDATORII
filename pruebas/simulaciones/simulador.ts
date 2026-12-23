@@ -8,6 +8,8 @@ import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
 import type { Agenda, CierreDelDia, CreditoDelAnio, ResultadosDelDia } from '../../src/compartido/tipos';
+import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
+import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
@@ -84,6 +86,7 @@ export interface Resumen {
   cambiosDeResultados: number; diasConResultados: number;
   cierres: number; decisionesDeCierre: number; cierresRechazados: number;
   mediciones: number; correcciones: number; metasFijadas: number;
+  vistasGuardadas: number; vistasQuitadas: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -142,6 +145,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   let decisionesGuardadas = 0, cierresRechazados = 0;
   const medicionesVistas = new Map<string, string>();           // mes#version → lo guardado, que no cambia
   let mediciones = 0, correcciones = 0, metasFijadas = 0;
+  let vistasGuardadas = 0, vistasQuitadas = 0;
   const resultadosPasados = new Map<string, string>();          // fecha → sus resultados, tal como quedaron cuando el dia paso
   /** Rutinas que ya se vieron terminadas: no pueden volver a activarse. */
   const rutinaTerminada = new Set<string>();
@@ -449,6 +453,44 @@ export function simular(semilla: number, pasos: number): Resumen {
       const vistas = new Set([...abiertas.fichas, ...cerradas.fichas].map((f) => f.id));
       if (vistas.size !== abiertas.fichas.length + cerradas.fichas.length) falla(paso, 'una ficha aparece a la vez en Pendientes y en Archivo');
       for (const f of lista) if (f.estado !== 'bandeja' && !vistas.has(f.id)) falla(paso, `P-${f.numero} (${f.estado}) no aparece en Pendientes ni en Archivo`);
+      // Filtros y vistas guardadas (H03.9): lo que la lista entrega para filtrar coincide con sus fichas; sin filtro pasan todas; cada
+      // criterio reparte la lista sin perder ni repetir; por proveedor, persona, atraso y «sin folio» se cuenta lo mismo que en la base;
+      // las vistas son de su lista, válidas, sin nombres repetidos, a lo más doce, y cada alta, cambio o baja dejó su renglón.
+      for (const [grupo, l] of [['abiertas', abiertas], ['cerradas', cerradas]] as const) {
+        const donde = grupo === 'abiertas' ? "estado NOT IN ('bandeja', 'completada', 'cancelada')" : "estado IN ('completada', 'cancelada')";
+        if (JSON.stringify(Object.keys(l.filtros.porFicha).sort()) !== JSON.stringify(l.fichas.map((f) => f.id).sort())) falla(paso, `lo que ${grupo} entrega para filtrar no coincide con sus fichas`);
+        const pasan = (x: FiltroDeFichas): number => l.fichas.filter((f) => cumpleFiltro(l.filtros.porFicha[f.id]!, x, l.hoy)).length;
+        if (pasan({}) !== l.fichas.length) falla(paso, `sin filtro, ${grupo} no muestra todas sus fichas`);
+        const porEstado = ESTADOS_DE_FILTRO[grupo].reduce((n, e) => n + pasan({ estado: e }), 0);
+        if (porEstado !== l.fichas.length) falla(paso, `filtrar ${grupo} por estado suma ${porEstado} y hay ${l.fichas.length}`);
+        const porTarea = pasan({ tarea360: 'sin_tarea' }) + TAREAS_360.reduce((n, x) => n + pasan({ tarea360: x }), 0);
+        if (porTarea !== l.fichas.length) falla(paso, `filtrar ${grupo} por tarea del 360 suma ${porTarea} y hay ${l.fichas.length}`);
+        if (l.fichas.length < 500) {                                   // el Archivo muestra a lo más 500
+          for (const pv of l.filtros.proveedores) {
+            const n = cuenta(`SELECT COUNT(*) FROM ficha WHERE proveedor_id = ? AND ${donde}`, pv.id);
+            if (n === 0 || pasan({ proveedorId: pv.id }) !== n) falla(paso, `filtrar ${grupo} por «${pv.nombre}» da ${pasan({ proveedorId: pv.id })} y la base tiene ${n}`);
+          }
+          if (l.filtros.proveedores.length !== cuenta(`SELECT COUNT(DISTINCT proveedor_id) FROM ficha WHERE proveedor_id IS NOT NULL AND ${donde}`)) falla(paso, `${grupo} no ofrece todos sus proveedores para filtrar`);
+          for (const pe of l.filtros.personas) {
+            const n = cuenta(`SELECT COUNT(DISTINCT s.ficha_id) FROM solicitud s JOIN ficha f ON f.id = s.ficha_id WHERE s.contacto_id = ? AND s.estado <> 'descartada' AND f.${donde}`, pe.id);
+            if (n === 0 || pasan({ personaId: pe.id }) !== n) falla(paso, `filtrar ${grupo} por «${pe.nombre}» da ${pasan({ personaId: pe.id })} y la base tiene ${n}`);
+          }
+          if (grupo === 'abiertas') {
+            const atrasadas = cuenta(`SELECT COUNT(*) FROM ficha WHERE plan_fecha < ? AND ${donde}`, l.hoy), sinFecha = cuenta(`SELECT COUNT(*) FROM ficha WHERE plan_fecha IS NULL AND ${donde}`);
+            if (pasan({ fecha: 'atrasadas' }) !== atrasadas || pasan({ fecha: 'sin_fecha' }) !== sinFecha) falla(paso, 'el filtro por fecha de Pendientes no cuenta lo mismo que la base');
+            const sinFolio = cuenta(`SELECT COUNT(*) FROM ficha WHERE tarea360_tipo IS NOT NULL AND coalesce(tarea360_folio, '') = '' AND ${donde}`);
+            if (pasan({ tarea360: 'sin_folio' }) !== sinFolio) falla(paso, `«360 sin folio» muestra ${pasan({ tarea360: 'sin_folio' })} y la base tiene ${sinFolio}`);
+          }
+        }
+        const nombres = l.filtros.vistas.map((w) => w.nombre.trim().toLocaleLowerCase('es'));
+        if (new Set(nombres).size !== nombres.length) falla(paso, `hay dos vistas de ${grupo} con el mismo nombre`);
+        for (const w of l.filtros.vistas) {
+          if (w.grupo !== grupo || w.nombre.trim() === '' || cuantosFiltros(w.filtro) === 0 || faltaEnFiltro(w.filtro, grupo, TIPOS_DE_PROVEEDOR) !== null) falla(paso, `la vista «${w.nombre}» de ${grupo} no es válida`);
+        }
+      }
+      const guardadasV = JSON.parse((db.prepare("SELECT valor FROM configuracion WHERE clave = 'vistas'").pluck().get() as string | undefined) ?? '[]') as unknown[];
+      if (guardadasV.length > 12 || guardadasV.length !== abiertas.filtros.vistas.length + cerradas.filtros.vistas.length) falla(paso, `hay ${guardadasV.length} vistas guardadas y las listas muestran ${abiertas.filtros.vistas.length + cerradas.filtros.vistas.length}`);
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'vista'") !== vistasGuardadas + vistasQuitadas) falla(paso, 'un cambio en las vistas guardadas no dejó su renglón en la bitácora');
       const b = leerPantalla<Bitacora>('bitácora', () => datos.consultas.bitacora({}));
       const enHistorial = cuenta("SELECT COUNT(*) FROM evento WHERE espacio_id = ? AND tipo <> 'espacio_creado'", datos.espacioId);
       if (b.total !== enHistorial) falla(paso, `la Bitácora cuenta ${b.total} movimientos y el historial tiene ${enHistorial}`);
@@ -790,6 +832,38 @@ export function simular(semilla: number, pasos: number): Resumen {
           if (res.nueva) { mediciones += 1; if (res.version > 1) correcciones += 1; }
         }
       }
+    } else if (u > 54 && u <= 56) {
+      // Vistas guardadas (H03.9): guardar, cambiar y quitar filtros con nombre; a veces sin nombre, sin filtro, repetidas,
+      // con un estado o una fecha de la otra lista, o nombrando algo que no existe. Nunca tocan una ficha.
+      const todasLasFichas = (): string => JSON.stringify(db.prepare('SELECT * FROM ficha ORDER BY numero').raw().all());
+      const guardadas = (): string => (db.prepare("SELECT valor FROM configuracion WHERE clave = 'vistas'").pluck().get() as string | undefined) ?? '[]';
+      const antesF = todasLasFichas(), antesV = guardadas(), lasVistas = JSON.parse(antesV) as { id: string; nombre: string; grupo: 'abiertas' | 'cerradas' }[];
+      let rechazada: boolean;
+      if (lasVistas.length > 0 && r.si(0.3)) {
+        const x = ordenar(paso, 'quitarVista', { vistaId: r.si(0.9) ? r.uno(lasVistas).id : r.uuid() });
+        if (x.ok) vistasQuitadas += 1;
+        rechazada = !x.ok;
+      } else {
+        const cambiar = lasVistas.length > 0 && r.si(0.2) ? r.uno(lasVistas) : null;
+        const grupo = cambiar && r.si(0.85) ? cambiar.grupo : r.si(0.7) ? 'abiertas' : 'cerradas';
+        const provs = db.prepare('SELECT id FROM proveedor').pluck().all() as string[], conts = db.prepare('SELECT id FROM contacto').pluck().all() as string[];
+        const filtro: Record<string, string> = {};
+        if (r.si(0.5)) filtro.estado = r.si(0.88) ? r.uno([...ESTADOS_DE_FILTRO[grupo]]) : r.uno(['completada', 'lista', 'bandeja']);
+        if (r.si(0.4)) filtro.fecha = r.si(0.88) ? r.uno(grupo === 'abiertas' ? ['hoy', 'atrasadas', 'proximos7', 'sin_fecha'] : ['hoy', 'ultimos7', 'ultimos30']) : r.uno(['ultimos7', 'atrasadas', 'mañana']);
+        if (r.si(0.3) && provs.length > 0) filtro.proveedorId = r.si(0.9) ? r.uno(provs) : r.uuid();
+        if (r.si(0.2) && conts.length > 0) filtro.personaId = r.si(0.9) ? r.uno(conts) : r.uuid();
+        if (r.si(0.2)) filtro.tarea360 = r.uno(['alta_proveedor', 'programar_pago', 'sin_folio', 'sin_tarea', 'transferir_dinero']);
+        if (r.si(0.2)) filtro.tipo = r.uno(['llantas', 'suspension', 'baterias', 'pinturas']);
+        if (r.si(0.15)) filtro.etapa = r.uno(['credito', 'contrato', 'lista_precios', 'inventada']);
+        const x = ordenar(paso, 'guardarVista', {
+          ...(cambiar ? { vistaId: cambiar.id } : r.si(0.03) ? { vistaId: r.uuid() } : {}),
+          nombre: r.si(0.9) ? `Vista ${r.uno(PALABRAS)} ${r.entero(1, 9)}` : r.uno(['   ', 'x'.repeat(60)]), grupo, filtro,
+        });
+        if (x.ok && (x.resultado as { cambio: boolean }).cambio) vistasGuardadas += 1;
+        rechazada = !x.ok;
+      }
+      if (todasLasFichas() !== antesF) falla(paso, 'guardar o quitar una vista cambió una ficha');
+      if (rechazada && guardadas() !== antesV) falla(paso, 'una vista rechazada dejó algo guardado');
     } else if (u > 42 && u <= 46) {
       // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
       const hoyP = hoyLocal(datos.ahora(), datos.zona), fechaP = r.si(0.12) ? dia(-2, 3) : hoyP;
@@ -1073,6 +1147,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       cambiosDeResultados: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'prioridades'"), diasConResultados: cuenta('SELECT COUNT(DISTINCT fecha) FROM prioridad_dia'),
       cierres: cuenta('SELECT COUNT(*) FROM cierre_diario'), decisionesDeCierre: decisionesGuardadas, cierresRechazados,
       mediciones, correcciones, metasFijadas,
+      vistasGuardadas, vistasQuitadas,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),
       canceladasPorRutina: cuenta("SELECT COUNT(*) FROM serie_ocurrencia o JOIN ficha f ON f.id = o.ficha_id WHERE f.estado = 'cancelada' AND f.motivo_cierre IN ('La rutina cambió', 'La rutina terminó')"),
       prontosPago: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'pronto_pago'"),

@@ -643,3 +643,33 @@ Así se ve: `docs/imagenes/h03-8-credito.png`. Al corregir un mes: `docs/imagene
 | 16 | Con las flechas de arriba a la derecha ve al año siguiente | «Ese año todavía no empieza: no hay meses que registrar.» Regresa al año actual | |
 | 17 | «Bitácora» › «Cambios» | Renglones «Compras a crédito» por cada mes, la corrección con «Antes: …» y «Ahora: …», y «Meta de crédito» por cada cambio de meta | |
 | 18 | En «Configuración» cambia al tema oscuro y vuelve a «Crédito» | La gráfica se sigue leyendo: columnas naranjas, línea azul y la raya de la meta | |
+
+## H03.9 Filtros y vistas guardadas
+
+Tiempo: 7 minutos. Usa datos ficticios. En «Pendientes» y en «Archivo» puedes quedarte solo con lo que te interesa: por proveedor, por lo que vende, por taller, estado, etapa, persona, fecha o tarea del 360. Lo que estés filtrando siempre se dice arriba, en una franja azul. Un filtro que uses seguido se guarda con nombre («vista») para volver a él de un toque. Filtrar no cambia ninguna ficha.
+
+Así se ve: `docs/imagenes/h03-9-filtros.png`. Al guardar una vista: `docs/imagenes/h03-9-guardar-vista.png`.
+
+Antes de empezar necesitas al menos dos proveedores con pendientes (por ejemplo «Frenos Prueba» y «Llantas Muestra»), uno de ellos con algo pedido a una persona (queda «En espera»).
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre «Pendientes» | Arriba de la lista, una fila de casillas: Proveedor, Qué vende, Taller, Estado, Etapa, Persona, Fecha planeada y Tarea del 360 (solo aparecen las que tienen algo que elegir) | |
+| 2 | Abre la casilla «Proveedor» | Solo los proveedores que tienen pendientes; uno sin pendientes no aparece | |
+| 3 | Elige «Frenos Prueba» | Franja azul: «Estás viendo solo: Proveedor: Frenos Prueba», la cuenta (por ejemplo «2 de 4») y «Quitar filtros». La lista muestra solo esas fichas | |
+| 4 | En «Estado» elige «En espera» | La franja suma «Estado: En espera» y la cuenta baja | |
+| 5 | Abre una de las fichas y pulsa «← Volver» | El filtro sigue puesto y la franja sigue ahí | |
+| 6 | Ve a «Hoy» y regresa a «Pendientes» | Lo mismo: el filtro sigue puesto y a la vista | |
+| 7 | Pulsa «Guardar como vista» y, sin escribir nada, «Guardar» | En rojo: «Ponle un nombre a la vista.» | |
+| 8 | Escribe «Frenos en espera» y pulsa Enter | Arriba aparece «Mis vistas: Frenos en espera», marcado en azul, y la franja dice «Vista «Frenos en espera»» | |
+| 9 | Pulsa la × de «Estado» en la franja | Se quita solo ese filtro; el botón de la vista deja de estar marcado | |
+| 10 | Pulsa «Quitar filtros» | Vuelven todas las fichas y la franja azul desaparece | |
+| 11 | Pulsa el botón «Frenos en espera» | De un toque vuelve el filtro completo | |
+| 12 | Quita los filtros, elige «Estado: En espera», «Guardar como vista» y nómbrala «frenos EN ESPERA» | En rojo: «Ya tienes una vista con ese nombre en esta lista.» Cancela | |
+| 13 | En «Fecha planeada» elige «Atrasadas» | Solo lo que tenía fecha anterior a hoy | |
+| 14 | Elige dos filtros que no coincidan (un proveedor y una persona de otro) | «Ninguna ficha pasa este filtro.» y la franja sigue ahí con «0 de …» para quitarlo | |
+| 15 | Si tienes una tarea del 360 hecha sin folio: pulsa «360 sin folio · 1» | Es un filtro más: la franja dice «Tarea del 360: Hecha, sin folio» | |
+| 16 | Abre «Archivo» | Tiene sus propias casillas: la fecha se llama «Se cerró» (Hoy, Últimos 7 días, Últimos 30 días) y no aparecen las vistas de Pendientes | |
+| 17 | Cierra AXIOM por completo y ábrelo otra vez. Ve a «Pendientes» | La vista «Frenos en espera» sigue ahí; la lista empieza sin filtro | |
+| 18 | Pulsa la × junto a la vista y luego «Sí, quitar» | La vista desaparece. Las fichas siguen igual | |
+| 19 | «Bitácora» › «Cambios» | Renglones «Vista guardada»: «Guardaste la vista «Frenos en espera» en Pendientes» con su filtro, y «Quitaste la vista…» | |

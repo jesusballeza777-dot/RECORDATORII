@@ -1,5 +1,6 @@
 // Contrato del puente (apartado 12.4). Lo comparten el proceso principal y la interfaz.
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
+import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
@@ -27,7 +28,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'guardarNota', 'archivarNota', 'convertirNota',
   // F03 · 360, agenda, cierre del dia y credito
   'ligar360', 'registrarFolio360', 'fijarProntoPago', 'crearSerie', 'editarSerie', 'terminarSerie', 'generarOcurrencias',
-  'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada', 'registrarMedicion', 'fijarMeta'] as const;
+  'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada', 'registrarMedicion', 'fijarMeta', 'guardarVista', 'quitarVista'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -393,7 +394,17 @@ export interface Bandeja extends Momento { fichas: FichaDeBandeja[] }
 
 export const GRUPOS_DE_FICHAS = ['abiertas', 'cerradas'] as const;
 export type GrupoDeFichas = (typeof GRUPOS_DE_FICHAS)[number];
-export interface ListaDeFichas extends Momento { fichas: FichaResumen[] }
+/**
+ * H03.9: lo que la lista necesita para filtrarse. porFicha: de cada ficha de la lista, por su id. Las opciones son solo
+ * lo que aparece en esa lista. vistas: los filtros guardados con nombre para esta lista.
+ */
+export interface FiltrosDeLista {
+  porFicha: Record<string, FichaFiltrable>;
+  proveedores: { id: string; nombre: string }[]; talleres: { id: string; nombre: string }[]; personas: { id: string; nombre: string }[];
+  vistas: VistaGuardada[];
+}
+export interface ResultadoVista { vistaId: string; cambio: boolean }
+export interface ListaDeFichas extends Momento { fichas: FichaResumen[]; filtros: FiltrosDeLista }
 
 /** Una ficha que pide atencion ahora, con todos sus motivos (11.1). desde: instante o dia del hecho. */
 export interface FilaDeIntervenir {

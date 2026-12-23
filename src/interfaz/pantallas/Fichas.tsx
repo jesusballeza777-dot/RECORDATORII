@@ -1,39 +1,32 @@
-import { useState } from 'react';
 import type { FichaResumen, GrupoDeFichas, ListaDeFichas } from '../../compartido/tipos';
+import { cuantosFiltros, type FiltroDeFichas } from '../../dominio/filtros';
 import { useConsulta } from '../api';
+import { FiltrosDeFichas, pasaElFiltro } from '../fichas/FiltrosDeFichas';
 import { cuando, dia } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 /** Una tarea del 360 que todavia no tiene folio (R16): mientras no lo tenga, no se cierra. */
 const sinFolio = (f: FichaResumen): boolean => f.tarea360 !== null && !f.tarea360.folio;
 
-/** Lista simple de fichas: las abiertas ya clasificadas, o las cerradas (Archivo). */
-export function Fichas({ grupo, alAbrir }: { grupo: GrupoDeFichas; alAbrir: (fichaId: string) => void }) {
+/**
+ * Lista de fichas: las abiertas ya clasificadas (Pendientes) o las cerradas (Archivo), con sus filtros (H03.9).
+ * El filtro vive fuera (en App) para que siga puesto al abrir una ficha y volver.
+ */
+export function Fichas({ grupo, filtro, alFiltrar, alAbrir }: { grupo: GrupoDeFichas; filtro: FiltroDeFichas; alFiltrar: (f: FiltroDeFichas) => void; alAbrir: (fichaId: string) => void }) {
   const t = textos.fichas[grupo];
   const t360 = textos.tarea360;
   const { datos, codigo } = useConsulta<ListaDeFichas>('fichas', { grupo });
-  const [solo360, setSolo360] = useState(false);
   if (codigo) return <div className="franja franja-roja" role="alert"><span>{textoDeError(codigo)}</span></div>;
   if (!datos) return <p className="tenue">{textos.cargando}</p>;
-  const pendientesDeFolio = grupo === 'abiertas' ? datos.fichas.filter(sinFolio).length : 0;
-  // El filtro activo siempre se ve; si ya no queda ninguna, sigue a la vista para poder quitarlo.
-  const conFiltro = grupo === 'abiertas' && solo360;
-  const fichas = conFiltro ? datos.fichas.filter(sinFolio) : datos.fichas;
+  // El filtro activo siempre se ve; si ya no queda ninguna ficha, sigue a la vista para poder quitarlo.
+  const conFiltro = cuantosFiltros(filtro) > 0;
+  const fichas = conFiltro ? datos.fichas.filter((f) => pasaElFiltro(datos, f.id, filtro)) : datos.fichas;
   return (
     <>
       <h1 className="titulo-pantalla">{t.titulo}</h1>
-      {grupo === 'abiertas' && (pendientesDeFolio > 0 || solo360) && (
-        <div className="chips" role="group" aria-label={t360.titulo} data-prueba="filtros-fichas">
-          <button type="button" className={`chip${!solo360 ? ' chip-activo' : ''}`} aria-pressed={!solo360} onClick={() => setSolo360(false)} data-prueba="filtro-todas">
-            {t360.filtroTodas}
-          </button>
-          <button type="button" className={`chip${solo360 ? ' chip-activo' : ''}`} aria-pressed={solo360} onClick={() => setSolo360(true)} data-prueba="filtro-360">
-            {t360.filtro(pendientesDeFolio)}
-          </button>
-        </div>
-      )}
+      <FiltrosDeFichas grupo={grupo} datos={datos} filtro={filtro} alCambiar={alFiltrar} />
       {datos.fichas.length === 0 && <p className="vacio" data-prueba="fichas-vacia">{t.vacia}</p>}
-      {conFiltro && fichas.length === 0 && datos.fichas.length > 0 && <p className="vacio" data-prueba="filtro-vacio">{t360.filtroVacio}</p>}
+      {conFiltro && fichas.length === 0 && datos.fichas.length > 0 && <p className="vacio" data-prueba="filtro-vacio">{textos.filtros.nada}</p>}
       <ul className="lista-fichas" data-prueba={`fichas-${grupo}`}>
         {fichas.map((f) => (
           <li key={f.id}>
