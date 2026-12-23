@@ -7,7 +7,12 @@ export const consultar = <T,>(nombre: Consulta, entrada?: unknown): Promise<Resp
   window.axiom.consultar<T>(nombre, entrada).catch((): Respuesta<T> => ({ ok: false, codigo: 'ERROR_INTERNO' }));
 
 export const ordenar = <T,>(nombre: Operacion, operacionId: string, entrada?: unknown): Promise<Respuesta<T>> =>
-  window.axiom.ordenar<T>(nombre, operacionId, entrada).catch((): Respuesta<T> => ({ ok: false, codigo: 'ERROR_INTERNO' }));
+  window.axiom.ordenar<T>(nombre, operacionId, entrada).catch((): Respuesta<T> => ({ ok: false, codigo: 'ERROR_INTERNO' }))
+    .then((r) => {
+      // Lo que se guardo se anuncia a quien quiera decirlo en pantalla (las confirmaciones de abajo).
+      if (r.ok) window.dispatchEvent(new CustomEvent('axiom:hecho', { detail: nombre }));
+      return r;
+    });
 
 export const nuevoId = (): string => crypto.randomUUID();
 

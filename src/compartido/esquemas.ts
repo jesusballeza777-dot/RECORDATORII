@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  ABASTOS, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, MODOS_DE_BURBUJA, OPERACIONES, ORIGENES,
+  ABASTOS, COLORES_DE_NOTA, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, MODOS_DE_BURBUJA, OPERACIONES, ORIGENES,
   TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
 } from './tipos';
 
@@ -180,8 +180,19 @@ export const entradaBitacora = z.strictObject({
   texto: z.string().max(200).optional(),
 }).optional();
 
+// --- Notas rapidas (decision L93) ---
+const textoDeNota = z.string().trim().min(1).max(2000);
+export const entradaGuardarNota = z.strictObject({
+  notaId: id.optional(), version: version.optional(),               // sin notaId: nota nueva
+  texto: textoDeNota, color: z.enum(COLORES_DE_NOTA).optional(), fijada: z.boolean().optional(),
+  fichaId: id.nullable().optional(),                                  // null: quitarle la ficha
+});
+export const entradaArchivarNota = z.strictObject({ notaId: id, version, archivada: z.boolean() });
+export const entradaConvertirNota = z.strictObject({ notaId: id, version, recordar: cuandoLocal.optional() });
+export const entradaNotas = z.union([z.undefined(), z.null(), z.strictObject({ archivadas: z.boolean().optional() })]);
+
 /** Trae la ventana principal al frente; con "ir" la deja en esa pantalla. Lo usa la burbuja flotante. */
-export const entradaAbrirPrincipal = z.strictObject({ ir: z.enum(['hoy', 'avisos', 'bandeja']).optional() });
+export const entradaAbrirPrincipal = z.strictObject({ ir: z.enum(['hoy', 'avisos', 'bandeja', 'notas']).optional() });
 /** Tamaño de la burbuja flotante. */
 export const entradaBurbuja = z.strictObject({ modo: z.enum(MODOS_DE_BURBUJA) });
 
@@ -203,6 +214,7 @@ export const esquemasDeConsulta = {
   proveedor: entradaProveedor,
   proximos: entradaVacia,
   burbuja: entradaVacia,
+  notas: entradaNotas,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -219,6 +231,9 @@ export const esquemasDeOperacion = {
   exportar: entradaExportar,
   abrirPrincipal: entradaAbrirPrincipal,
   burbuja: entradaBurbuja,
+  guardarNota: entradaGuardarNota,
+  archivarNota: entradaArchivarNota,
+  convertirNota: entradaConvertirNota,
   capturar: entradaCapturar,
   editarFicha: entradaEditarFicha,
   moverEstado: entradaMoverEstado,

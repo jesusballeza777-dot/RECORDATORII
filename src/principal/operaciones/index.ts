@@ -12,6 +12,7 @@ import { editarFicha } from './editarFicha';
 import { fijarLimite } from './fijarLimite';
 import { guardarConfiguracion } from './guardarConfiguracion';
 import { moverEstado } from './moverEstado';
+import { archivarNota, convertirNota, guardarNota } from './notas';
 import { posponerAviso } from './posponerAviso';
 import { programarRevision } from './programarRevision';
 import { guardarContacto, guardarProveedor, guardarTaller, vincularTaller } from './proveedores';
@@ -38,4 +39,7 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   guardarContacto,
   guardarTaller,
   vincularTaller,
+  guardarNota,
+  archivarNota,
+  convertirNota,
 };

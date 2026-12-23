@@ -104,7 +104,7 @@ test('atajos: Alt + numero cambia de pantalla, C captura, ? muestra la lista con
 
     await v.keyboard.press('?');
     await expect(v.locator('[data-prueba="atajos"]')).toBeVisible();
-    await expect(v.locator('[data-prueba="atajos-lista"] > div')).toHaveCount(15);
+    await expect(v.locator('[data-prueba="atajos-lista"] > div')).toHaveCount(16);
     await v.keyboard.type('bitacora');                                                       // el foco esta en el buscador de atajos
     await expect(v.locator('[data-prueba="atajos-lista"] > div')).toHaveCount(1);
     await expect(v.locator('[data-prueba="atajos-lista"]')).toContainText('Alt + 7');

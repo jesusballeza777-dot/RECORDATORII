@@ -1,7 +1,7 @@
 import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen } from '../../compartido/tipos';
 import { atajoLegible } from '../../dominio/configuracion';
 import { cuando, cuandoCompleto, dia, diaCorto } from '../formato';
-import { textos } from '../textos';
+import { numeroDeFicha, textos } from '../textos';
 
 const t = textos.historial;
 type Mapa = Record<string, unknown>;
@@ -46,6 +46,29 @@ function renglonesDeCatalogo(e: EventoHistorial, antes: Mapa, despues: Mapa): st
     .map((k) => `${campos[k]}: ${valorDeCatalogo(k, antes[k])} → ${valorDeCatalogo(k, despues[k])}`);
 }
 
+// --- Notas ---
+const tn = textos.notas;
+function valorDeNota(campo: string, v: unknown): string {
+  if (campo === 'fijada') return v ? t.si : t.no;
+  if (campo === 'color') return (tn.colores as Record<string, string>)[String(v)] ?? String(v);
+  if (campo === 'ficha') return typeof v === 'number' ? numeroDeFicha(v) : tn.sinFicha;
+  return `«${String(v)}»`;
+}
+function renglonesDeNota(antes: Mapa, despues: Mapa): string[] {
+  const campos = tn.campos as Record<string, string>;
+  if (Object.keys(antes).length === 0) {                              // nueva: el texto; el color solo si no es el de siempre
+    return [`«${String(despues.texto ?? '')}»`, ...(despues.fijada ? [`${campos.fijada}: ${t.si}`] : []), ...(typeof despues.ficha === 'number' ? [`${campos.ficha}: ${numeroDeFicha(despues.ficha)}`] : [])];
+  }
+  if ('archivada' in antes) return [`«${String(despues.texto ?? '')}»`];
+  return Object.keys(antes).filter((k) => k in campos).map((k) => `${campos[k]}: ${valorDeNota(k, antes[k])} → ${valorDeNota(k, despues[k])}`);
+}
+function tituloDeNota(antes: unknown, despues: Mapa): string {
+  if (antes === null || antes === undefined) return tn.evento.nueva;
+  if (typeof despues.convertida_en === 'number') return tn.evento.convertida(numeroDeFicha(despues.convertida_en));
+  if ('archivada' in despues) return despues.archivada ? tn.evento.archivada : tn.evento.restaurada;
+  return tn.evento.editada;
+}
+
 // --- Configuracion: que grupo cambio y de que valor a cual (H01.7: valor anterior y nuevo) ---
 const tc = t.configuracion;
 function valorDeConfiguracion(campo: string, v: unknown): string {
@@ -74,6 +97,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'capturada') return [];
   if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];
   if (e.tipo === 'configuracion') return renglonesDeConfiguracion(antes, despues);
+  if (e.tipo === 'nota') return renglonesDeNota(antes, despues);
   if (DE_CATALOGO.has(e.tipo)) return renglonesDeCatalogo(e, antes, despues);
   // Un renglon que dice "vacío → vacío" no informa nada: se omite.
   return Object.keys(despues).filter((k) => !OCULTOS.has(k) && !(k in antes && JSON.stringify(antes[k]) === JSON.stringify(despues[k]))).map((k) => {
@@ -84,6 +108,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
 
 export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'capturada') return textos.ficha.capturadaDesde(textos.origenes[mapa(e.despues).origen as Origen] ?? '');
+  if (e.tipo === 'nota') return tituloDeNota(e.antes, mapa(e.despues));
   if (e.tipo === 'completada' && e.motivo) return `${t.tipos.completada} · ${e.motivo === 'tarde' ? t.tarde : t.puntual}`;
   if (DE_CATALOGO.has(e.tipo)) {
     const d = mapa(e.despues), nuevo = e.antes === null || e.antes === undefined;

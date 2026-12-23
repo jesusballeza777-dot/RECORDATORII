@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DateTime } from 'luxon';
-import type { Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ListaDeFichas } from '../../src/compartido/tipos';
+import type { Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ListaDeFichas, Notas, Proximos } from '../../src/compartido/tipos';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { nombreNormalizado } from '../../src/dominio/texto';
@@ -128,6 +128,7 @@ export function simular(semilla: number, pasos: number): Resumen {
 
   // --- Lo que se recuerda entre pasos ---
   const limiteOriginal = new Map<string, string>();
+  const notaAnterior = new Map<string, number>();
   const estadoAnterior = new Map<string, { estado: Estado; version: number }>();
   let huellaDelHistorial = '';
   let ultimoEvento = 0;
@@ -211,6 +212,23 @@ export function simular(semilla: number, pasos: number): Resumen {
         normas.add(n);
         leerPantalla('expediente', () => datos.consultas.proveedor({ proveedorId: p.id }));
       }
+      // Notas: ninguna desaparece, su version no baja, y la pantalla cuenta todas (a la vista + archivadas).
+      const todas = notas();
+      for (const n of todas) {
+        const antes = notaAnterior.get(n.id);
+        if (antes !== undefined && n.version < antes) falla(paso, `la version de una nota bajó de ${antes} a ${n.version}`);
+        notaAnterior.set(n.id, n.version);
+      }
+      if (todas.length < notaAnterior.size) falla(paso, `desapareció una nota: había ${notaAnterior.size} y quedan ${todas.length}`);
+      const vista = leerPantalla<Notas>('notas', () => datos.consultas.notas(undefined));
+      const guardadasN = leerPantalla<Notas>('notas archivadas', () => datos.consultas.notas({ archivadas: true }));
+      if (vista.activas + vista.archivadas !== todas.length || vista.notas.length !== Math.min(vista.activas, 500) || guardadasN.notas.length !== Math.min(vista.archivadas, 500)) {
+        falla(paso, `la pantalla de Notas cuenta ${vista.activas} + ${vista.archivadas} y en la base hay ${todas.length}`);
+      }
+      if (vista.notas.some((n, i) => i > 0 && n.fijada && !vista.notas[i - 1]!.fijada)) falla(paso, 'las notas fijadas no van primero');
+      const viene = leerPantalla<Proximos>('lo que viene', () => datos.consultas.proximos(undefined));
+      if (viene.proximos.some((x, i) => i > 0 && x.cuando < viene.proximos[i - 1]!.cuando)) falla(paso, '«lo que viene» no va del más cercano al más lejano');
+      if (viene.proximos.some((x) => x.cuando <= viene.ahora)) falla(paso, '«lo que viene» muestra algo que ya pasó');
       if ((db.pragma('foreign_key_check') as unknown[]).length > 0) falla(paso, 'hay relaciones rotas en la base');
     }
   }
@@ -252,6 +270,8 @@ export function simular(semilla: number, pasos: number): Resumen {
     }
   }
 
+  const notas = (): { id: string; version: number; texto: string; ficha_id: string | null; archivada_en: string | null }[] =>
+    db.prepare('SELECT id, version, texto, ficha_id, archivada_en FROM nota WHERE espacio_id = ? ORDER BY rowid').all(datos.espacioId) as never;
   const proveedores = (): { id: string; version: number; nombre: string; activo: number }[] =>
     db.prepare('SELECT id, version, nombre, activo FROM proveedor ORDER BY nombre_norm').all() as never;
   const talleres = (): { id: string; nombre: string; estado_mx: string; activo: number }[] => db.prepare('SELECT id, nombre, estado_mx, activo FROM taller ORDER BY nombre').all() as never;
@@ -320,13 +340,31 @@ export function simular(semilla: number, pasos: number): Resumen {
     } else if (t <= 83) {
       const dias = Array.from(new Set(Array.from({ length: r.entero(0, 6) }, () => r.entero(1, 7))));
       const [a, b] = [hora(), hora()].sort() as [string, string];
-      if (r.si(0.5)) ordenar(paso, 'guardarConfiguracion', { clave: 'jornada', valor: { dias, inicio: a, fin: b, reservaMin: r.entero(0, 120), inhabiles: r.si(0.3) ? [dia(0, 5)] : [] } });
+      if (r.si(0.2)) ordenar(paso, 'guardarConfiguracion', { clave: 'burbuja', valor: { activa: r.si(0.7), mostrarTexto: r.si(0.7) } });
+      else if (r.si(0.5)) ordenar(paso, 'guardarConfiguracion', { clave: 'jornada', valor: { dias, inicio: a, fin: b, reservaMin: r.entero(0, 120), inhabiles: r.si(0.3) ? [dia(0, 5)] : [] } });
       else ordenar(paso, 'guardarConfiguracion', { clave: 'avisos', valor: { mostrarTitulo: r.si(0.5), silencioDesde: hora(), silencioHasta: hora(), repasoManana: r.si(0.7) } });
     } else if (t <= 89) {
       // Catalogos de F02.
       const ps = proveedores(), ts = talleres(), cs = contactos();
-      const que = r.entero(1, 9);
-      if (que <= 2 || ps.length === 0) ordenar(paso, 'guardarProveedor', { nombre: r.si(0.3) ? r.uno(NOMBRES).toUpperCase().replace(/ /g, '  ') : r.uno(NOMBRES) });
+      const que = r.entero(1, 13);
+      if (que >= 10) {
+        // Notas rapidas: crear, editar, fijar, ligar, archivar, restaurar y convertir en pendiente.
+        const ns = notas(), fs = fichas();
+        const color = r.uno(['amarillo', 'azul', 'verde', 'rosa', 'morado', 'gris', ...(r.si(0.05) ? ['rojo'] : [])]);
+        if (que === 10 || ns.length === 0) {
+          ordenar(paso, 'guardarNota', { texto: r.si(0.05) ? '   ' : `Nota ${r.uno(PALABRAS)} ${r.entero(1, 99)}`, color, fijada: r.si(0.3), ...(r.si(0.3) && fs.length > 0 ? { fichaId: r.uno(fs).id } : {}) });
+        } else if (que === 11) {
+          const n = r.uno(ns);
+          ordenar(paso, 'guardarNota', { notaId: n.id, version: r.si(0.1) ? n.version + 1 : n.version, texto: r.si(0.5) ? n.texto : `${n.texto} +`.slice(0, 1900), color, fijada: r.si(0.5),
+            ...(r.si(0.3) ? { fichaId: r.si(0.5) || fs.length === 0 ? null : r.uno(fs).id } : {}) });
+        } else if (que === 12) {
+          const n = r.uno(ns);
+          ordenar(paso, 'archivarNota', { notaId: n.id, version: n.version, archivada: r.si(0.7) });
+        } else {
+          const n = r.uno(ns);
+          ordenar(paso, 'convertirNota', { notaId: n.id, version: n.version, ...(r.si(0.5) ? { recordar: cuando() } : {}) });
+        }
+      } else if (que <= 2 || ps.length === 0) ordenar(paso, 'guardarProveedor', { nombre: r.si(0.3) ? r.uno(NOMBRES).toUpperCase().replace(/ /g, '  ') : r.uno(NOMBRES) });
       else if (que === 3) {
         const p = r.uno(ps);
         ordenar(paso, 'guardarProveedor', { proveedorId: p.id, version: r.si(0.1) ? p.version + 1 : p.version, nombre: r.si(0.7) ? p.nombre : r.uno(NOMBRES),

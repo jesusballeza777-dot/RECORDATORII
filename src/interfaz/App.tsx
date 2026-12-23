@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Bandeja as DatosBandeja, CentroDeAvisos, Diagnostico as DatosDeDiagnostico } from '../compartido/tipos';
 import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { Burbuja } from './burbuja/Burbuja';
+import { Icono } from './componentes/Iconos';
+import { Tostadas } from './componentes/Tostadas';
+import { Notas } from './pantallas/Notas';
 import { CapturaRapida } from './captura/CapturaRapida';
 import { atajoLegible } from '../dominio/configuracion';
 import { AyudaDeAtajos, type Atajo } from './componentes/AyudaDeAtajos';
@@ -22,9 +25,10 @@ import { Rescate } from './pantallas/Rescate';
 import { textos } from './textos';
 
 /** Las pantallas del menu, en su orden. Alt + 1 abre la primera, Alt + 2 la segunda... */
-const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico'] as const;
+// El orden fija Alt + 1 … Alt + 9. Notas llego despues: va con Alt + N para no mover los numeros ya aprendidos.
+const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas'] as const;
 type Seccion = (typeof MENU)[number] | 'rescate';
-const teclaDe = (i: number): string => `Alt + ${i + 1}`;
+const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : `Alt + ${i + 1}`);
 export type Vista =
   | { nombre: Seccion }
   | { nombre: 'ficha'; fichaId: string; desde: Vista }
@@ -52,6 +56,7 @@ function Principal() {
     if (c.vistas.includes('ir:avisos')) setVista({ nombre: 'avisos' });
     if (c.vistas.includes('ir:hoy')) setVista({ nombre: 'hoy' });
     if (c.vistas.includes('ir:bandeja')) setVista({ nombre: 'bandeja' });
+    if (c.vistas.includes('ir:notas')) setVista({ nombre: 'notas' });
   }), []);
 
   const seccion: Seccion = vista.nombre === 'ficha' ? seccionDe(vista.desde) : seccionDe(vista);
@@ -72,6 +77,7 @@ function Principal() {
       if (e.altKey) {
         // Alt + numeros del teclado numerico es como se escribe ñ o @ en algunos teclados: no es un atajo.
         if (e.code.startsWith('Numpad')) return;
+        if (e.key.toLowerCase() === 'n' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'notas' }); return; }
         const destino = MENU[Number(e.key) - 1];
         if (destino && /^[1-9]$/.test(e.key) && !sinLectura) { e.preventDefault(); setVista({ nombre: destino }); }
         return;
@@ -104,7 +110,8 @@ function Principal() {
   const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
     <button type="button" className="lateral-boton" data-prueba={`nav-${nombre}`}
       aria-current={seccion === nombre ? 'page' : undefined} onClick={() => setVista({ nombre })}>
-      <span>{texto}</span>
+      <Icono nombre={nombre === 'rescate' ? 'diagnostico' : nombre} />
+      <span className="lateral-texto">{texto}</span>
       {cuenta !== undefined && cuenta > 0 && <span className="lateral-cuenta" data-prueba={`cuenta-${nombre}`}>{cuenta}</span>}
     </button>
   );
@@ -120,6 +127,7 @@ function Principal() {
           {boton('bandeja', textos.nav.bandeja, bandeja.datos?.fichas.length)}
           {boton('abiertas', textos.nav.abiertas)}
           {boton('cerradas', textos.nav.cerradas)}
+          {boton('notas', textos.nav.notas)}
           {boton('proveedores', textos.nav.proveedores)}
           {boton('bitacora', textos.nav.bitacora)}
           {boton('configuracion', textos.nav.configuracion)}
@@ -156,12 +164,14 @@ function Principal() {
           {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}
           {vista.nombre === 'proveedores' && <Proveedores alAbrir={abrirProveedor} />}
           {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} />}
+          {vista.nombre === 'notas' && <Notas alAbrir={abrirFicha} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
           {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} />}
         </div>
       </main>
+      <Tostadas />
       {verAtajos && <AyudaDeAtajos atajos={atajos} alCerrar={() => setVerAtajos(false)} />}
     </div>
   );

@@ -8,7 +8,7 @@ import type {
 } from '../../src/compartido/tipos';
 import { abrirBase } from '../../src/principal/datos/conexion';
 import { crearDatos } from '../../src/principal/datos/nucleo';
-import { codigoDe, contar, crearBaseDePrueba, DIR_SQL, uuid, type BaseDePrueba } from './ayuda';
+import { codigoDe, contar, crearBaseDePrueba, DIR_SQL, uuid, VERSION_DE_LA_BASE, type BaseDePrueba } from './ayuda';
 
 let b: BaseDePrueba;
 beforeEach(() => { b = crearBaseDePrueba(); });
@@ -38,7 +38,7 @@ describe('H02.1 migracion 002 sobre una base con datos de F01', () => {
 
       const abierta = abrirBase({ ruta: f01.ruta, dirSql: DIR_SQL, dirCopias: join(f01.carpeta, 'copias'), marca: 'antes-de-f02' });
       try {
-        expect(abierta.db.pragma('user_version', { simple: true })).toBe(2);
+        expect(abierta.db.pragma('user_version', { simple: true })).toBe(VERSION_DE_LA_BASE);
         expect(abierta.copiaPrevia).toBe(join(f01.carpeta, 'copias', 'axiom-antes-de-migrar-v1-antes-de-f02.db'));
         expect(existsSync(abierta.copiaPrevia!)).toBe(true);
         // Cada ficha conserva todas sus columnas de F01, valor por valor; lo nuevo llega vacio.

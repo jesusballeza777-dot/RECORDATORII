@@ -153,6 +153,12 @@ export function Burbuja() {
             );
           })}
           {datos.total > datos.proximos.length && <li className="burbuja-mas">{t.mas(datos.total - datos.proximos.length)}</li>}
+          {ver && datos.notas.map((n) => (
+            <li key={n.id}>
+              <button type="button" className={`burbuja-papelito nota-${n.color}`} data-prueba="burbuja-nota-fijada" title={textos.notas.verTodas}
+                onClick={() => void ordenar('abrirPrincipal', nuevoId(), { ir: 'notas' })}><Icono nombre="alfiler" tamano={13} />{n.texto}</button>
+            </li>
+          ))}
         </ol>
       )}
 

@@ -4,10 +4,11 @@ import { useConsulta } from '../api';
 import { cuando, dia, diaCompleto, duracion } from '../formato';
 import { atajoLegible } from '../../dominio/configuracion';
 import { esInstante, horaLocal } from '../../dominio/fechas';
+import { PanelDelDia } from '../hoy/PanelDelDia';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const t = textos.hoy;
-type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion' | 'bitacora';
+type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion' | 'bitacora' | 'notas';
 const mayuscula = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Hoy (11.1): primero lo que pide intervenir, despues lo planeado. Cada contador abre su lista exacta. */
@@ -38,7 +39,7 @@ export function Hoy({ alAbrir, alIr }: { alAbrir: (fichaId: string) => void; alI
     </li>
   );
   const contador = (texto: string, n: number, prueba: string, alPulsar: () => void) => (
-    <button type="button" className="contador" onClick={alPulsar} data-prueba={`contador-${prueba}`}>
+    <button type="button" className={`contador${prueba === 'intervenir' && n > 0 ? ' contador-alerta' : ''}`} onClick={alPulsar} data-prueba={`contador-${prueba}`}>
       <strong>{n}</strong><span>{texto}</span>
     </button>
   );
@@ -49,6 +50,8 @@ export function Hoy({ alAbrir, alIr }: { alAbrir: (fichaId: string) => void; alI
         <h1 className="titulo-pantalla" data-prueba="titulo-hoy">{t.titulo}</h1>
         <span className="tenue sin-margen" data-prueba="fecha-hoy">{mayuscula(diaCompleto(datos.hoy))} · {horaLocal(datos.ahora, datos.zona)}</span>
       </div>
+
+      <PanelDelDia alAbrir={alAbrir} alIrANotas={() => alIr('notas')} />
 
       {sinAvisos && (
         <div className="franja franja-ambar" role="alert" data-prueba="franja-avisos">

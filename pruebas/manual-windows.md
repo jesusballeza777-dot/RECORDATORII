@@ -205,3 +205,30 @@ Si **Alt + número** hace otra cosa en tu PC (por ejemplo, cambia de pestaña en
 3. Abre la ficha y complétala.
 4. Abre el centro de notificaciones de Windows (Windows + N): el aviso de esa ficha **ya no debe estar**.
 
+
+## Rediseño · burbuja flotante, notas y panel del día
+
+Tiempo: 8 minutos. Con datos ficticios. Nada de esto se ha visto en Windows: anota lo que salga distinto.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre AXIOM | La burbuja abajo a la derecha, **encima** de las demás ventanas y **sin** icono propio en la barra de tareas | |
+| 2 | Escribe en otro programa (Bloc de notas) mientras la burbuja está a la vista | La burbuja **no te quita el cursor**: lo que escribes sigue cayendo en el Bloc de notas | |
+| 3 | Pulsa **C** en AXIOM, escribe `Llamar a Carlos en 62 minutos`, **Tab**, **Enter** | La burbuja dice «en 1 h 2 min» y el texto del pendiente | |
+| 4 | Espera 2 minutos sin tocar nada | Letrero blanco en la burbuja: «Falta 1 hora». Se quita solo | |
+| 5 | Arrastra la burbuja de su parte de arriba a otra esquina. Cierra AXIOM con **Salir** y vuelve a abrirlo | La burbuja aparece donde la dejaste | |
+| 6 | Flechita de la burbuja | Se alarga con la lista de lo siguiente | |
+| 7 | Rayita de la burbuja, y luego un clic sobre ella | Se hace pequeña y se vuelve a agrandar | |
+| 8 | El ojo de la burbuja | Solo se ve «P-001», sin el texto | |
+| 9 | **+1 h** en la burbuja | La cuenta sube una hora. En la ficha, historial: «Recordatorio» nuevo | |
+| 10 | **Alt + N**, escribe `Teléfono de prueba 555 010 0199`, elige el color azul, marca **Fijar**, **Ctrl + Enter** | Un papelito azul con alfiler y, abajo, «Nota guardada» que se va sola | |
+| 11 | **Alt + 1** | Arriba, el panel del día: saludo, anillo con tu avance, «Lo que viene» y tu nota fijada | |
+| 12 | En la burbuja con la lista abierta | Tu nota fijada al final. Un clic en ella abre Notas | |
+| 13 | En Notas, el **rayo** de la nota › **Mañana 9:00** | «La nota ya es el pendiente P-002». La nota pasa a Archivadas | |
+| 14 | **Hecho** en la burbuja | «P-001 completada». En AXIOM la ficha está en Archivo | |
+| 15 | Cierra la ventana de AXIOM con la **X** | La burbuja sigue a la vista | |
+| 16 | La **×** de la burbuja | Desaparece. Vuelve en Configuración › Burbuja flotante | |
+| 17 | Si tienes dos pantallas: arrastra la burbuja a la otra y desconecta esa pantalla | La burbuja regresa a la pantalla que queda | |
+| 18 | En Windows: Configuración › Accesibilidad › Efectos visuales › apaga **Efectos de animación** y abre AXIOM | Todo funciona igual, sin movimiento | |
+
+Si la burbuja tapa algo que usas todo el día, o parpadea al moverla, anótalo: se puede cambiar su lugar de fábrica.

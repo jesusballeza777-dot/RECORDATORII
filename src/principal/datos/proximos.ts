@@ -3,6 +3,7 @@ import { hoyLocal, sumarMinutos, vencimientoDe, type Limite } from '../../domini
 import { hechoHoy } from './bitacora';
 import { leerConfiguracion } from './configuracion';
 import type { Lector } from './consultas';
+import { notasFijadas } from './notas';
 
 // Lo que viene (burbuja flotante y pantalla Hoy): recordatorios, limites y avisos pospuestos de los proximos dias.
 // Solo lee. No crea avisos: los avisos de Windows siguen saliendo por el programador, con sus reglas (10.1).
@@ -56,5 +57,6 @@ export function consultarProximos(l: Lector, ahora: string): Proximos {
     hechasHoy: hecho.completadas.length,
     enBandeja: cuenta("SELECT COUNT(*) FROM ficha f WHERE f.espacio_id = ? AND f.estado = 'bandeja'"),
     burbuja: leerConfiguracion(l.db, l.espacioId).burbuja,
+    notas: notasFijadas(l, 3),
   };
 }

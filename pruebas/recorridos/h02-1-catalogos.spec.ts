@@ -209,7 +209,7 @@ test('H02.1 abrir esta version sobre los datos de la anterior: copia previa auto
 
     const base = new Database(ruta, { readonly: true });
     try {
-      expect(base.pragma('user_version', { simple: true })).toBe(2);
+      expect(base.pragma('user_version', { simple: true })).toBe(readdirSync(join(RAIZ, 'sql')).filter((a) => a.endsWith('.sql')).length);
       const despues = base.prepare('SELECT * FROM ficha ORDER BY numero').all() as Record<string, unknown>[];
       expect(despues).toHaveLength(3);
       despues.forEach((f, i) => expect(f).toMatchObject(antes[i]!));         // cada columna de F01, valor por valor

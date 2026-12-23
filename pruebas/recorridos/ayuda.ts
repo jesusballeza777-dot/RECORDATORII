@@ -26,12 +26,18 @@ export async function abrirAxiom(extra: string[] = [], datosExistentes?: string,
     // Los recorridos de F01 cuentan ventanas: corren sin la burbuja flotante. Los de la burbuja la piden con AXIOM_SIN_BURBUJA: '0'.
     env: { ...process.env, AXIOM_DATOS: datos, AXIOM_SIN_BURBUJA: '1', ...entorno } as Record<string, string>,
   });
-  const ventana = await app.firstWindow();
+  let ventana = await app.firstWindow();
   await ventana.waitForLoadState('domcontentloaded');
+  // La ventana principal es la que no lleva "#": ni la captura ni la burbuja.
+  if (ventana.url().includes('#')) {
+    await expect.poll(() => app.windows().some((w) => w.url().endsWith('index.html'))).toBe(true);
+    ventana = app.windows().find((w) => w.url().endsWith('index.html'))!;
+    await ventana.waitForLoadState('domcontentloaded');
+  }
   // Una persona no puede pulsar la X antes de ver la ventana: las pruebas tampoco.
   if (!extra.includes('--oculto')) {
     await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0]?.isVisible() ?? false)).toBe(true);
+      BrowserWindow.getAllWindows().find((v) => !v.webContents.getURL().includes('#'))?.isVisible() ?? false)).toBe(true);
   }
   return {
     app, ventana, datos,

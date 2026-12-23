@@ -7,6 +7,7 @@ import { iniciarEspacio } from '../operaciones/iniciarEspacio';
 import { consultarBitacora } from './bitacora';
 import { leerConfiguracion } from './configuracion';
 import { consultarProveedor, consultarProveedores } from './proveedores';
+import { consultarNotas } from './notas';
 import { consultarProximos } from './proximos';
 import {
   buscarFichas, consultarAvisos, consultarBandeja, consultarFicha, consultarFichas, consultarHoy, momento, type Lector,
@@ -76,6 +77,7 @@ function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
     hoy: () => consultarHoy(lector, ahora()),
     bitacora: (e) => consultarBitacora(lector, e ?? {}, ahora()),
     proximos: () => consultarProximos(lector, ahora()),
+    notas: (e) => consultarNotas(lector, esquemasDeConsulta.notas.parse(e) ?? {}, ahora()),
     proveedores: () => consultarProveedores(lector, ahora()),
     proveedor: (e) => consultarProveedor(lector, esquemasDeConsulta.proveedor.parse(e).proveedorId, ahora()),
   };

@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'proximos', 'burbuja'] as const;
+  'proveedores', 'proveedor', 'proximos', 'burbuja', 'notas'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -21,7 +21,9 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'reabrir', 'fijarLimite', 'agregarEvidencia', 'archivar',
   'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion',
   // F02 · Proveedores y seguimiento
-  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller'] as const;
+  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller',
+  // Notas rapidas (decision L93)
+  'guardarNota', 'archivarNota', 'convertirNota'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -138,6 +140,8 @@ export interface DetalleFicha {
   ahora: string; hoy: string; zona: string;
   ficha: Ficha; historial: EventoHistorial[]; evidencias: Evidencia[]; limite: EstadoDelLimite | null;
   revisiones: RevisionActiva[]; avisos: AvisoActivo[];
+  /** Notas a la vista que acompañan a esta ficha. */
+  notas: Nota[];
 }
 
 export interface ResultadoRevision { fichaId: string; revisionId: string; venceEn: string }
@@ -180,7 +184,7 @@ export interface FilaDeIntervenir {
   ficha: FichaResumen; motivos: { motivo: MotivoDeAviso; desde: string }[]; limite: EstadoDelLimite | null;
 }
 /** Bitacora: el historial de todas las fichas en una sola linea de tiempo. */
-export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos', 'proveedores'] as const;
+export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos', 'proveedores', 'notas'] as const;
 export type GrupoDeBitacora = (typeof GRUPOS_DE_BITACORA)[number];
 export interface EventoDeBitacora extends EventoHistorial {
   /** null: el evento es del programa (por ejemplo, un cambio de configuracion). */
@@ -296,9 +300,23 @@ export interface Proximos extends Momento {
   hechasHoy: number;
   enBandeja: number;
   burbuja: { activa: boolean; mostrarTexto: boolean };
+  /** Notas fijadas (hasta 3): lo que se quiere tener a la vista. */
+  notas: { id: string; texto: string; color: ColorDeNota }[];
 }
 export const MODOS_DE_BURBUJA = ['mini', 'normal', 'lista'] as const;
 export type ModoDeBurbuja = (typeof MODOS_DE_BURBUJA)[number];
 /** Lo que la ventana de la burbuja le cuenta a su pantalla. */
 export interface EstadoDeBurbuja { modo: ModoDeBurbuja }
+
+// --- Notas rapidas (decision L93): no vencen ni avisan; se fijan, se ligan a una ficha o se convierten en pendiente ---
+export const COLORES_DE_NOTA = ['amarillo', 'azul', 'verde', 'rosa', 'morado', 'gris'] as const;
+export type ColorDeNota = (typeof COLORES_DE_NOTA)[number];
+export interface Nota {
+  id: string; version: number; texto: string; color: ColorDeNota; fijada: boolean;
+  ficha: { id: string; numero: number; texto: string; cerrada: boolean } | null;
+  creadaEn: string; actualizadaEn: string; archivadaEn: string | null;
+}
+export interface Notas extends Momento { notas: Nota[]; activas: number; archivadas: number }
+export interface ResultadoNota { notaId: string; version: number }
+export interface ResultadoConvertirNota extends ResultadoNota { fichaId: string; numero: number }
 

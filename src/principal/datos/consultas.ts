@@ -11,6 +11,7 @@ import { textoPlano } from '../../dominio/texto';
 import { hechoHoy } from './bitacora';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
 import { aFicha, aResumen, type FilaFicha } from './filas';
+import { notasDeFicha } from './notas';
 
 // Lecturas. Todas reciben el espacio: una ficha de otro espacio no existe (T16).
 
@@ -62,6 +63,7 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
     limite: estadoDelLimite(f, ahora, l.zona),
     revisiones: leerRevisiones(l, fichaId, ahora),
     avisos: leerAvisos(l, fichaId),
+    notas: notasDeFicha(l, fichaId),
   };
 }
 

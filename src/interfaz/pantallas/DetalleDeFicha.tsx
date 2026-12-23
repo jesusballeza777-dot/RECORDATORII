@@ -3,6 +3,7 @@ import type { DetalleFicha } from '../../compartido/tipos';
 import { useConsulta } from '../api';
 import { Acciones } from '../ficha/Acciones';
 import { Definicion } from '../ficha/Definicion';
+import { NotasDeFicha } from '../ficha/NotasDeFicha';
 import { Evidencias } from '../ficha/Evidencias';
 import { Historial } from '../ficha/Historial';
 import { Limite } from '../ficha/Limite';
@@ -47,6 +48,7 @@ export function DetalleDeFicha({ fichaId, alVolver }: { fichaId: string; alVolve
               <Definicion ficha={datos.ficha} />
               <Limite d={datos} />
               <Evidencias d={datos} pedirFoco={focoEvidencia} />
+              <NotasDeFicha d={datos} />
             </div>
             <div className="columna">
               <Historial d={datos} />

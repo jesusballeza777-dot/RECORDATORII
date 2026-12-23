@@ -128,7 +128,16 @@ function crearNucleo(): Nucleo {
   // Solo para las pruebas automaticas (nunca en el programa instalado): los recorridos de F01 cuentan ventanas sin la burbuja.
   const sinBurbuja = !app.isPackaged && process.env.AXIOM_SIN_BURBUJA === '1';
   const acomodarBurbuja = (): void => burbuja.mostrar(!sinBurbuja && estado === 'lista' && configuracion().burbuja.activa);
-  setImmediate(acomodarBurbuja);
+  // La burbuja nace cuando la ventana principal YA cargo: asi la principal siempre es la primera ventana del programa.
+  const trasLaPrincipal = (intentos = 0): void => {
+    const v = ventanaPrincipal();
+    if (!v) { if (intentos < 100) setTimeout(() => trasLaPrincipal(intentos + 1), 50); else acomodarBurbuja(); return; }
+    if (v.webContents.isLoading()) {
+      v.webContents.once('did-finish-load', acomodarBurbuja);
+      v.webContents.once('did-fail-load', acomodarBurbuja);
+    } else acomodarBurbuja();
+  };
+  setImmediate(trasLaPrincipal);
 
   // H01.11: respaldos cifrados, restauracion y exportacion (17.3).
   const respaldos: Respaldos | null = datos && estado === 'lista' ? crearRespaldos({

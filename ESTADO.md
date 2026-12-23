@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.1 Migración 002 y catálogos (después: revisión de módulos, simulaciones y burbuja flotante)
+Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.1 Migración 002 y catálogos (después: revisión de módulos, simulaciones, burbuja flotante, notas y rediseño visual)
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -29,6 +29,8 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | Revisión independiente de todos los módulos: 16 hallazgos (ninguno grave), los 16 corregidos con prueba (L86–L89) | 2026-12-23 | "Revision de modulos, simulaciones y burbuja flotante" |
 | Simulador con semilla: historias al azar con candados que se revisan en cada paso (L85) | 2026-12-23 | el mismo punto |
 | Burbuja flotante «Lo que viene»: cuánto falta, avisa a 2 h, 1 h, 30, 15 y 5 min, «Hecho» y «+1 h», tres tamaños, privacidad (L90–L92) | 2026-12-23 | el mismo punto |
+| Notas: papelitos de colores que se fijan, se ligan a una ficha, se archivan (nunca se borran) y se convierten en pendiente; migración 003 (L93, L94) | 2026-12-23 | "Notas, panel del dia y rediseno visual" |
+| Panel del día en Hoy (saludo, avance, lo que viene, notas fijadas), confirmaciones al guardar, iconos y movimiento suave (L95–L97) | 2026-12-23 | el mismo punto |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -139,6 +141,12 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Recorrido de la burbuja B20–B26 (7): aparece sola y encima; hitos de 1 h, 30 min y la hora; «+1 h» y «Hecho» con historial; ficha a la que le falta algo; tres tamaños y lugar recordado; privacidad y apagado; abre ficha y captura | Aprobado 7 de 7 | Linux con pantalla virtual, 2026-12-23 |
 | Seguridad 12.6 ahora con tres ventanas (principal, captura y burbuja) | Aprobado | Linux, 2026-12-23 |
 | Total tras la revisión y la burbuja | Vitest 210 de 210; recorridos 92 de 92 (una corrida completa) | Linux, 2026-12-23 |
+| Notas N01–N08 (crear, editar, fijar, ligar, archivar, convertir, rechazos, migración 003 sobre datos de la versión 2) | Aprobado 8 de 8 | Linux, 2026-12-23 |
+| Recorridos de notas y panel N20–N24 (5): Alt + N y Ctrl + Enter; editar, color, archivar y restaurar; convertir con recordatorio; notas dentro de la ficha; panel del día con avance, cuenta regresiva, nota fijada en Hoy y en la burbuja, y confirmación al completar | Aprobado 5 de 5 | Linux, 2026-12-23 |
+| Burbuja B20–B26 repetida 6 veces seguidas tras el cambio de arranque (L98) | Aprobado 42 de 42 | Linux, 2026-12-23 |
+| Simulador con notas, burbuja en configuración y «lo que viene»: 40 historias de 300 acciones | Aprobado, ningún candado roto (7 119 guardados, 3 480 rechazos) | Linux, 2026-12-23 |
+| Total tras notas y rediseño visual | Vitest 218 de 218; recorridos 97 de 97, tres corridas completas seguidas | Linux, 2026-12-23 |
+| GitHub Actions del punto «Revision de modulos, simulaciones y burbuja flotante»: pruebas en Windows, instalador e instalar/actualizar/desinstalar (T43) con la burbuja encendida | Aprobado (corrida 51267361194) | Windows Server de GitHub, 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
@@ -159,6 +167,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Mejoras del 23 de diciembre (fecha con palabras, paleta, atajos, Bitácora, Hecho hoy) | Tabla «Pruébalo en 3 minutos» de `docs/INVESTIGACION-PRODUCTOS.md`. Revisar que Alt + número no choque con otro programa | Francisco |
 | H02.1 en Windows | Instalar la versión nueva encima de la 0.1.1 con fichas ya capturadas: deben seguir todas; en la carpeta de datos aparece `copias-antes-de-migrar`; abrir Proveedores (Alt + 6), agregar uno, pegar una lista de nombres y agregar un contacto de Cancún | Francisco |
 | Burbuja flotante en Windows | Al abrir AXIOM debe aparecer abajo a la derecha, encima de las demás ventanas y sin icono en la barra de tareas; no debe quitarte el cursor de donde escribes; arrástrala de la parte de arriba y cierra y abre AXIOM: debe volver al mismo lugar; con un recordatorio a 1 h 2 min, a los 2 minutos debe decir «Falta 1 hora»; probar «Hecho», «+1 h», el ojo y la ×; con dos monitores, moverla al segundo y desconectarlo: debe volver al principal | Francisco |
+| Notas, panel del día y confirmaciones en Windows | Sección «Rediseño» de pruebas/manual-windows.md (18 pasos, 8 minutos) | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -265,6 +274,12 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L90 | Burbuja flotante: ventana aparte sin marco, NO transparente, siempre encima, sin icono en la barra de tareas, que no toma el foco al aparecer; se enciende sola y muestra el texto del pendiente | Francisco pidió «una notificación flotante que te va diciendo: tienes esto en 1 hora»; la transparencia de Windows falla en algunas PC y dejaría un cuadro negro; el aviso de Windows sigue sin mostrar el título por omisión (10.3), la burbuja sí porque es para tenerla a la vista: el ojo oculta los textos | Tercera ventana con la misma seguridad (12.6); su lugar y tamaño van en `burbuja.json`, fuera de la base | Configuración › Burbuja flotante › apagar; o quitar `crearBurbuja` de index.ts |
 | L91 | La burbuja no crea avisos de Windows ni cambia sus reglas: solo lee la consulta nueva «proximos»; «Hecho» usa `completar` y «+1 h» usa `programarRevision`, con su historial; si falta algo para cerrar, abre la ficha | Un solo camino para escribir (ejecutar) | Dos órdenes de escritorio nuevas: `burbuja` (tamaño) y `abrirPrincipal` | — |
 | L92 | Los recorridos de F01 corren sin burbuja con `AXIOM_SIN_BURBUJA=1`, que solo se atiende al abrir desde el código (nunca instalado) | Esos recorridos cuentan ventanas visibles | Los recorridos B20–B26 y el de seguridad la encienden | Quitar la variable de ayuda.ts |
+| L93 | Las notas no están en la especificación: las pidió Francisco el 2026-12-23. Su tabla llega con `003_notas.sql`; la migración que la especificación llama `003_agenda_y_credito.sql` se llamará `004_agenda_y_credito.sql` | Una migración publicada no se edita (la 002 ya salió) y los números van en orden | F03 usará el 004 y las siguientes se recorren uno; el contenido de cada migración de la especificación no cambia | Antes de publicar un instalador con la 003 se podría renombrar; después ya no |
+| L94 | Una nota no se borra: se archiva y se puede restaurar. Convertirla en pendiente crea la ficha con «capturar», liga la nota a esa ficha y la archiva, todo en una sola operación. Cada cambio deja un movimiento tipo «nota» (en la Bitácora, y en el historial de la ficha si la acompaña) | «Que siempre haya historial» (Francisco) y la regla de no borrar | Las notas ligadas a una ficha se ven en su detalle | Agregar un borrado definitivo requeriría una operación nueva y su decisión |
+| L95 | Las confirmaciones («Nota guardada», «¡Completada! Una menos.») salen de un aviso interno de la interfaz (`axiom:hecho`) que se dispara cuando una orden se guardó; no guardan nada ni llaman a Windows | Confirmar sin estorbar: se van solas en menos de 3 segundos | Solo algunas órdenes tienen texto; las demás no muestran nada | Quitar `<Tostadas />` de App.tsx |
+| L96 | Notas se abre con Alt + N y es la décima pantalla del menú; Alt + 1 a Alt + 9 no cambiaron | No mover atajos que ya se aprendieron | La lista de atajos muestra 16 | Cambiar `teclaDe` en App.tsx |
+| L97 | Todo el movimiento es CSS (sin dependencias nuevas) y se apaga con «reducir movimiento» de Windows. Las notas conservan su color de papel con letra oscura también en el tema oscuro | 14.4 pide respetar la accesibilidad; un papelito amarillo debe verse amarillo | — | Borrar el bloque «Rediseño dinamico» de estilos.css |
+| L98 | La burbuja se crea cuando la ventana principal ya cargó, y las pruebas buscan la principal por su dirección (la que no lleva «#») | En 1 de cada 6 arranques la burbuja nacía antes y era «la primera ventana» | En Windows la principal siempre aparece antes que la burbuja | Volver a `setImmediate(acomodarBurbuja)` |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
