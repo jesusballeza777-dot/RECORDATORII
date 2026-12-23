@@ -75,6 +75,28 @@ Fechas que entiende la captura: `hoy` · `mañana` · `pasado mañana` · `viern
 `a las 4 de la tarde` · `15 ene 10:30` · `3 de marzo` · `20/01 12:00` · `en 2 horas` · `en 3 días` · `mediodía`.
 Nunca propone una hora que ya pasó. Sin «am» ni «pm», de 1 a 7 se entiende de la tarde.
 
+### Así se ve (datos ficticios)
+
+| Captura: propone el recordatorio | Tras pulsar Tab |
+|---|---|
+| ![Captura con la propuesta](imagenes/captura.png) | ![Captura con el recordatorio aceptado](imagenes/captura-aceptada.png) |
+
+**Paleta (Ctrl + K)**
+
+![Paleta](imagenes/paleta.png)
+
+**Bitácora**
+
+![Bitácora](imagenes/bitacora.png)
+
+**Hoy, con «Hecho hoy»**
+
+![Hoy](imagenes/hoy.png)
+
+**Atajos (tecla ? o F1)**
+
+![Atajos](imagenes/atajos.png)
+
 ### Pruébalo en 3 minutos
 
 | Paso | Haz esto | Debes ver |
