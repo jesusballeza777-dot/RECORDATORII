@@ -85,6 +85,14 @@ export function textoDeDia(d: string, anioDeReferencia?: string): string {
 export const textoDeDiaCompleto = (d: string): string =>
   DateTime.fromISO(d, { zone: 'utc' }).setLocale(ES).toFormat("cccc d 'de' LLLL 'de' yyyy");
 
+/** "viernes 8 de enero": un dia dicho como se le escribe a una persona (sin «hoy» ni «mañana», que caducan). */
+export const textoDeDiaHablado = (d: string): string =>
+  DateTime.fromISO(d, { zone: 'utc' }).setLocale(ES).toFormat("cccc d 'de' LLLL");
+
+/** "jueves 7 de enero a las 17:00", leido en la zona que se indique. */
+export const textoDeInstanteHablado = (utc: string, zona: string): string =>
+  DateTime.fromISO(utc, { zone: 'utc' }).setZone(zona).setLocale(ES).toFormat("cccc d 'de' LLLL 'a las' HH:mm");
+
 /** "hoy", "mañana", "ayer" o "jue 7 ene", segun el dia de hoy que entrega el programa. */
 export function diaRelativo(d: string, hoy: string): string {
   if (d === hoy) return 'hoy';

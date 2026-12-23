@@ -4,12 +4,13 @@ import { ambasHoras, cuando, cuandoCompleto } from '../formato';
 import { ciudadDe, numeroDeFicha, textos } from '../textos';
 import { FormaDeGestion } from './FormaDeGestion';
 import { FormaDeAceptar, FormaDeDescarte, FormaDeDevolver, FormaDeEntrega } from './FormasDeEntrega';
+import { MensajeSugerido } from './MensajeSugerido';
 
 const t = textos.solicitudes;
 const tg = textos.gestion;
 const te = textos.entrega;
 const COLOR_DE_ENTREGA = { por_revisar: 'marca-azul', aceptada: 'marca-verde', devuelta: 'marca-ambar' } as const;
-type Panel = { solicitud: string; que: 'gestion' | 'entrega' | 'aceptar' | 'devolver' | 'descartar' } | null;
+type Panel = { solicitud: string; que: 'gestion' | 'entrega' | 'aceptar' | 'devolver' | 'descartar' | 'mensaje' } | null;
 const COLOR_DE_PROMESA: Record<PromesaDeSolicitud['resultado'], string> = {
   vigente: 'marca-azul', cumplida: 'marca-verde', incumplida: 'marca-rojo', renegociada: '',
 };
@@ -77,8 +78,8 @@ function Escalar({ d, s }: { d: DetalleFicha; s: SolicitudDeFicha }) {
  * A quién se le pidió (11.4): cada persona con lo que se le pidió, sus promesas —ninguna se borra—,
  * sus gestiones y cuándo toca volver a preguntar. Si su zona es otra, la hora se dice en las dos (R19).
  */
-export function Solicitudes({ d }: { d: DetalleFicha }) {
-  const [panel, setPanel] = useState<Panel>(null);
+export function Solicitudes({ d, mensajeDe }: { d: DetalleFicha; /** Abre de entrada el mensaje sugerido de esta solicitud (desde Seguimiento). */ mensajeDe?: string }) {
+  const [panel, setPanel] = useState<Panel>(mensajeDe ? { solicitud: mensajeDe, que: 'mensaje' } : null);
   if (d.solicitudes.length === 0) return null;
   const enPie = d.solicitudes.filter((s) => s.estado !== 'descartada').length;
   const llegaron = d.solicitudes.filter((s) => s.estado === 'recibida' || s.estado === 'aceptada').length;
@@ -163,6 +164,9 @@ export function Solicitudes({ d }: { d: DetalleFicha }) {
             )}
             {s.escalar && !cerrada && <Escalar d={d} s={s} />}
             {s.estado === 'abierta' && abierto(s, 'gestion') && <FormaDeGestion key={`g-${s.id}`} d={d} s={s} alTerminar={cerrar} />}
+            {s.estado === 'abierta' && !cerrada && abierto(s, 'mensaje') && (
+              <MensajeSugerido key={`m-${s.id}`} d={d} s={s} alTerminar={cerrar} alRegistrar={() => setPanel({ solicitud: s.id, que: 'gestion' })} />
+            )}
             {s.estado === 'abierta' && abierto(s, 'entrega') && <FormaDeEntrega key={`e-${s.id}`} d={d} s={s} alTerminar={cerrar} />}
             {abierto(s, 'descartar') && <FormaDeDescarte key={`d-${s.id}`} d={d} s={s} alTerminar={cerrar} />}
             {(s.estado === 'abierta' || s.estado === 'recibida') && !cerrada && panel?.solicitud !== s.id && (
@@ -171,6 +175,7 @@ export function Solicitudes({ d }: { d: DetalleFicha }) {
                   <>
                     <button type="button" className={`boton${d.ficha.estado === 'en_espera' ? ' boton-principal' : ''}`}
                       data-prueba="solicitud-gestion" onClick={() => setPanel({ solicitud: s.id, que: 'gestion' })}>{tg.registrar}</button>
+                    <button type="button" className="boton" data-prueba="solicitud-mensaje" onClick={() => setPanel({ solicitud: s.id, que: 'mensaje' })}>{textos.mensaje.boton}</button>
                     <button type="button" className="boton" data-prueba="solicitud-entrega" onClick={() => setPanel({ solicitud: s.id, que: 'entrega' })}>{te.registrar}</button>
                   </>
                 )}

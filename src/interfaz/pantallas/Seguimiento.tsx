@@ -20,7 +20,7 @@ export const pestanaInicial = (cuentas: Record<PestanaDeSeguimiento, number>): P
  * agrupado por proveedor o por persona. Una ficha con varios motivos ocupa una sola fila (T23).
  */
 export function Seguimiento({ vista, alCambiar, alAbrir }: {
-  vista: VistaDeSeguimiento; alCambiar: (vista: VistaDeSeguimiento) => void; alAbrir: (fichaId: string) => void;
+  vista: VistaDeSeguimiento; alCambiar: (vista: VistaDeSeguimiento) => void; alAbrir: (fichaId: string, mensajeDe?: string) => void;
 }) {
   const { datos, codigo, recargar } = useConsulta<Datos>('seguimiento');
   const agrupar = vista.agrupar ?? 'proveedor';
@@ -66,13 +66,14 @@ export function Seguimiento({ vista, alCambiar, alAbrir }: {
           <table className="tabla-seguimiento" data-prueba="seguimiento-tabla">
             <thead>
               <tr><th scope="col">{t.columnas.quien}</th><th scope="col">{t.columnas.meDebe}</th><th scope="col">{t.columnas.prometio}</th>
-                <th scope="col">{t.columnas.volver}</th><th scope="col">{t.columnas.sinRespuesta}</th></tr>
+                <th scope="col">{t.columnas.volver}</th><th scope="col">{t.columnas.sinRespuesta}</th>
+                <th scope="col"><span className="oculto-visual">{t.columnas.acciones}</span></th></tr>
             </thead>
             {grupos.map((g) => {
               const suyas = filas.filter((f) => grupoDe(f) === g);
               return (
                 <tbody key={g} data-prueba="seguimiento-grupo" data-grupo={g}>
-                  <tr className="fila-grupo"><th scope="rowgroup" colSpan={5}>{g} <span className="tenue sin-margen">· {suyas.length}</span></th></tr>
+                  <tr className="fila-grupo"><th scope="rowgroup" colSpan={6}>{g} <span className="tenue sin-margen">· {suyas.length}</span></th></tr>
                   {suyas.map((f) => (
                     <tr key={f.clave} data-prueba="seguimiento-fila" data-numero={f.ficha.numero} data-quien={f.quien} data-tipo={f.tipo}>
                       <td data-prueba="seg-quien">
@@ -103,6 +104,11 @@ export function Seguimiento({ vista, alCambiar, alAbrir }: {
                       <td data-prueba="seg-sin-respuesta">
                         {f.tipo === 'bloqueo' ? <span className="tenue sin-margen">{t.noAplica}</span> : f.sinRespuesta}
                         {f.escalar && <span className="marca marca-ambar" data-prueba="seg-escalar">{t.escalar}</span>}
+                      </td>
+                      <td>
+                        {f.tipo === 'solicitud' && f.pestana !== 'por_validar' && (
+                          <button type="button" className="boton boton-chico" data-prueba="seg-mensaje" onClick={() => alAbrir(f.ficha.id, f.clave)}>{textos.mensaje.boton}</button>
+                        )}
                       </td>
                     </tr>
                   ))}

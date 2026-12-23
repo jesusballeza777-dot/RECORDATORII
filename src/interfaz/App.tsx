@@ -35,7 +35,7 @@ type Seccion = (typeof MENU)[number] | 'rescate';
 const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : `Alt + ${i + 1}`);
 export type Vista =
   | { nombre: Seccion; seguimiento?: VistaDeSeguimiento }
-  | { nombre: 'ficha'; fichaId: string; desde: Vista }
+  | { nombre: 'ficha'; fichaId: string; desde: Vista; mensajeDe?: string }
   | { nombre: 'proveedor'; proveedorId: string; etapa?: ClaveDeEtapa };
 
 const INICIO: Vista = { nombre: 'hoy' };
@@ -110,8 +110,9 @@ function Principal() {
     { teclas: '?  ·  F1', que: textos.atajos.lista.ayuda },
     { teclas: 'Esc', que: textos.atajos.lista.cerrar },
   ];
-  const abrirFicha = (fichaId: string): void =>
-    setVista((actual) => ({ nombre: 'ficha', fichaId, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
+  /** mensajeDe: abre la ficha con el mensaje sugerido de esa solicitud ya a la vista. */
+  const abrirFicha = (fichaId: string, mensajeDe?: string): void =>
+    setVista((actual) => ({ nombre: 'ficha', fichaId, desde: actual.nombre === 'ficha' ? actual.desde : actual, ...(mensajeDe ? { mensajeDe } : {}) }));
   const abrirProveedor = (proveedorId: string, etapa?: ClaveDeEtapa): void => setVista({ nombre: 'proveedor', proveedorId, ...(etapa ? { etapa } : {}) });
   const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
     <button type="button" className="lateral-boton" data-prueba={`nav-${nombre}`}
@@ -179,7 +180,7 @@ function Principal() {
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
-          {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} alAbrirProveedor={abrirProveedor} alAbrirFicha={abrirFicha} />}
+          {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} {...(vista.mensajeDe ? { mensajeDe: vista.mensajeDe } : {})} alVolver={() => setVista(vista.desde)} alAbrirProveedor={abrirProveedor} alAbrirFicha={abrirFicha} />}
         </div>
       </main>
       <Tostadas />

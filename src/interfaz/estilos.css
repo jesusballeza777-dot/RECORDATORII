@@ -779,6 +779,13 @@ button.nota-texto:disabled { color: inherit; }
 .tabla-seguimiento td .enlace { text-align: left; font-weight: 600; overflow-wrap: anywhere; }
 .tabla-seguimiento td .motivos { margin-top: 3px; font-size: 14px; }
 .contadores-seguimiento { align-items: center; margin-top: 8px; }
+
+/* ---------- H02.9 · Mensaje sugerido ---------- */
+.mensaje-sugerido { display: grid; gap: 8px; }
+.boton-chico { padding: 4px 10px; font-size: 14px; }
+.mensaje-sugerido fieldset.chips { align-items: center; }
+.mensaje-sugerido fieldset.chips:disabled { opacity: 0.55; }
+.mensaje-texto { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 15px; line-height: 1.45; resize: vertical; }
 .chip-alerta { border-color: var(--rojo); color: var(--rojo); }
 
 @media (prefers-reduced-motion: reduce) {

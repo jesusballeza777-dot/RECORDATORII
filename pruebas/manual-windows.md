@@ -398,4 +398,27 @@ Tiempo: 10 minutos. Con proveedores y fichas de ejemplo. No se ha visto en Windo
 | 14 | Bloquea una ficha (tecla 3 en la Bandeja) con revisión mañana | En «Próximo» aparece un grupo «Fichas bloqueadas»: quién puede resolverlo, qué la detiene y cuándo revisas | |
 | 15 | Completa o cancela una de las fichas en espera | Su fila desaparece de «Seguimiento» y los números de «Hoy» y de las pestañas bajan igual | |
 
-Nota: el mensaje sugerido para copiar (sin enviar nada) es la historia siguiente, H02.9.
+Nota: el mensaje sugerido para copiar (sin enviar nada) se prueba en la sección siguiente (H02.9).
+
+## H02.9 Mensaje sugerido
+
+Tiempo: 8 minutos. Con un proveedor y una persona de ejemplo. No se ha visto en Windows: anota lo que salga distinto.
+
+![Mensaje sugerido dentro de la ficha](../docs/imagenes/h02-9-mensaje.png)
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Captura «Condiciones de crédito», tecla **2**, elige a una persona, escribe qué le pides («Carta de crédito con flete incluido»), marca que prometió para **mañana a las 17:00** y guarda. Abre la ficha | «En espera». Junto a la persona hay tres botones: «Registrar gestión», **«Mensaje»** y «Registrar entrega» | |
+| 2 | Pulsa «Mensaje» | Se abre un cuadro «Mensaje para (nombre)» con el texto ya escrito: saludo, «Te recuerdo lo que quedó pendiente: «Carta de crédito con flete incluido». Quedamos en que llegaría el (día) a las 17:00.», una pregunta y «Gracias.» Arriba dice «AXIOM no envía nada. Tú lo copias y tú lo mandas por donde quieras.» | |
+| 3 | Lee el texto con calma | **No** trae el número P-00X, ni tus notas de gestiones, ni el texto original de la ficha. Solo lo que ves en esa tarjeta | |
+| 4 | Pulsa «Firme» y luego «Cordial» | Solo cambia la última petición del mensaje | |
+| 5 | Pulsa «Copiar». Abre el Bloc de notas de Windows y pulsa Ctrl + V | Dice «Copiado. Pégalo donde se lo vayas a mandar.» En el Bloc de notas queda **exactamente** el mismo texto, con sus renglones | |
+| 6 | Revisa WhatsApp, tu correo o cualquier otro programa | **Nada se envió.** AXIOM no abrió ningún programa ni página | |
+| 7 | En el cuadro cambia el texto a tu gusto y pulsa «Copiar»; pégalo en el Bloc de notas | Se pega tu versión. El tono queda apagado y dice «Lo cambiaste a mano…» | |
+| 8 | Pulsa «Restablecer» | Vuelve el texto sugerido | |
+| 9 | Pulsa «Copiar» y luego «Ya lo mandé: registrar gestión» | Se abre la forma de siempre para registrar la gestión. El Historial **no** tiene ningún renglón nuevo por haber copiado | |
+| 10 | Espera a que pase la hora prometida (o prueba con una promesa a 3 minutos). Abre «Seguimiento» y pulsa «Mensaje» en ese renglón | Se abre la ficha con el mensaje listo, en tono «Firme»: «Quedamos en que … llegaría el … y todavía no lo recibo.» | |
+| 11 | Registra una entrega, pulsa «Devolver», escribe qué faltó («falta flete») y guarda. Pulsa «Mensaje» | El texto ahora dice «Revisé lo que me enviaste de … y no está completo. Falta: falta flete.» | |
+| 12 | Con una persona que esté en otra ciudad con otra hora (por ejemplo Cancún), pide algo con promesa y abre «Mensaje» | La hora va en la de esa persona y lo dice: «a las 18:00 (hora de Cancún)» | |
+
+Nota: el caso completo P-041, de principio a fin, es la historia siguiente, H02.10.

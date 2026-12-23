@@ -20,8 +20,8 @@ const COLOR: Record<string, string> = {
 };
 
 /** Detalle de ficha (11.4). El texto original y el historial no se editan. */
-export function DetalleDeFicha({ fichaId, alVolver, alAbrirProveedor, alAbrirFicha }: {
-  fichaId: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string) => void; alAbrirFicha: (fichaId: string) => void;
+export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor, alAbrirFicha }: {
+  fichaId: string; mensajeDe?: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string) => void; alAbrirFicha: (fichaId: string) => void;
 }) {
   const { datos, codigo, recargar } = useConsulta<DetalleFicha>('ficha', { fichaId });
   const [focoEvidencia, setFocoEvidencia] = useState(0);
@@ -50,7 +50,7 @@ export function DetalleDeFicha({ fichaId, alVolver, alAbrirProveedor, alAbrirFic
             <div className="columna">
               <Acciones d={datos} alPedirEvidencia={() => setFocoEvidencia((n) => n + 1)} />
               <Bloqueo d={datos} />
-              <Solicitudes d={datos} />
+              <Solicitudes d={datos} {...(mensajeDe ? { mensajeDe } : {})} />
               <Recordatorio d={datos} />
               <Definicion ficha={datos.ficha} />
               <Vinculo d={datos} alAbrirProveedor={alAbrirProveedor} />
