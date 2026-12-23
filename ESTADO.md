@@ -156,6 +156,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | GitHub Actions del punto «Notas, panel del dia y rediseno visual» | Aprobado: pruebas en Windows, instalador y T43 (corrida 51272002644) | Windows Server de GitHub, 2026-12-23 |
 | GitHub Actions del punto «Segunda auditoria» | Instalador y T43 aprobados. Pruebas en Windows: Vitest 224 de 224; recorridos 99 de 100. FALLÓ el recorrido «H02.1 alta con solo el nombre»: pulsaba Alt + 6 antes de que la pantalla terminara de dibujarse. Se corrigió la prueba (espera al menú); el programa no cambió | Windows Server de GitHub, 2026-12-23 (corrida 51276482728) |
 | Versión 0.1.2 | Vitest 224 de 224; recorridos 100 de 100 (una corrida completa); H02.1 repetido 5 veces: 15 de 15 | Linux, 2026-12-23 |
+| GitHub Actions del punto «Version 0.1.2 y recorrido de catalogos que espera a la pantalla» | Aprobado: pruebas en Windows (Vitest y los 100 recorridos), instalador 0.1.2 e instalar/actualizar/desinstalar (T43) con la burbuja encendida (corrida 51280371102) | Windows Server de GitHub, 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
