@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import Database from 'better-sqlite3';
 import { join } from 'node:path';
 import type { FichaResumen, Respuesta } from '../../src/compartido/tipos';
-import { abrirAxiom, abrirCaptura, type Programa } from './ayuda';
+import { abrirAxiom, abrirCaptura, matar, reabrir, type Programa } from './ayuda';
 
 const visible = (p: Programa) => p.app.evaluate(({ BrowserWindow }) =>
   BrowserWindow.getAllWindows().find((v) => v.webContents.getURL().endsWith('#captura'))?.isVisible() ?? false);
@@ -116,12 +116,9 @@ test('H01.5 el borrador sobrevive a un cierre inesperado del programa', async ()
     const b = await p.ventana.evaluate(() => window.axiom.consultar<{ texto: string } | null>('borrador', undefined));
     return b.ok ? b.datos?.texto : null;
   }).toBe('Esto no se debe perder aunque se vaya la luz');
-  const proceso = p.app.process();
-  const muerto = new Promise<void>((listo) => proceso.once('exit', () => listo()));
-  proceso.kill('SIGKILL');                                     // sin despedirse
-  await muerto;
+  await matar(p);                                             // sin despedirse
 
-  const q = await abrirAxiom([], p.datos);
+  const q = await reabrir(p.datos);
   try {
     const c2 = await abrirCaptura(q);
     await expect(c2.locator('[data-prueba="captura-texto"]')).toHaveValue('Esto no se debe perder aunque se vaya la luz');

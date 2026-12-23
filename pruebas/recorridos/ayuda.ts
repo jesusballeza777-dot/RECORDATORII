@@ -1,4 +1,5 @@
 import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -125,3 +126,28 @@ export const pulsarAviso = (p: Programa, clave: string, que: 'abrir' | 'posponer
   }, [clave, que]);
 export const windowsFalla = (p: Programa, si: boolean): Promise<void> =>
   p.app.evaluate((_e, s) => { (globalThis as unknown as { axiomPruebas: { estado: { fallar: boolean } } }).axiomPruebas.estado.fallar = s; }, si);
+
+/**
+ * Cierre inesperado: termina el programa sin despedirse, como un apagon.
+ * En Windows se termina todo el arbol de procesos; si no, los hijos tardan en soltar la carpeta de datos.
+ */
+export async function matar(p: Programa): Promise<void> {
+  const proceso = p.app.process();
+  const muerto = new Promise<void>((listo) => { if (proceso.exitCode !== null) listo(); else proceso.once('exit', () => listo()); });
+  if (process.platform === 'win32' && proceso.pid) {
+    try { execFileSync('taskkill', ['/PID', String(proceso.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { proceso.kill('SIGKILL'); }
+  } else {
+    proceso.kill('SIGKILL');
+  }
+  await muerto;
+  await new Promise((r) => setTimeout(r, process.platform === 'win32' ? 1500 : 200));
+}
+
+/** Vuelve a abrir tras un cierre inesperado. Reintenta: el sistema puede tardar en liberar la instancia anterior. */
+export async function reabrir(datos: string, extra: string[] = [], entorno: Record<string, string> = {}): Promise<Programa> {
+  let ultimo: unknown;
+  for (let intento = 0; intento < 4; intento++) {
+    try { return await abrirAxiom(extra, datos, entorno); } catch (e) { ultimo = e; await new Promise((r) => setTimeout(r, 1500)); }
+  }
+  throw ultimo;
+}
