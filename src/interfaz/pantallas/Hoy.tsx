@@ -86,7 +86,7 @@ export function Hoy({ alAbrir, alIr }: { alAbrir: (fichaId: string) => void; alI
       </div>
 
       {vacio && (
-        <p className="vacio" data-prueba="hoy-vacio">
+        <p className="vacio vacio-logro" data-prueba="hoy-vacio">
           {datos.siguienteRevision
             ? t.nadaUrgenteCon(numeroDeFicha(datos.siguienteRevision.numero), cuando(datos.siguienteRevision.venceEn, datos))
             : t.nadaUrgente}

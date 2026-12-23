@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { COLORES_DE_NOTA, type ColorDeNota, type Nota, type Notas as Datos, type ResultadoConvertirNota } from '../../compartido/tipos';
 import { mostrarEn, sumarDias, sumarMinutos } from '../../dominio/fechas';
 import { textoPlano } from '../../dominio/texto';
-import { nuevoId, ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
+import { consultar, nuevoId, ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
 import { Fallas } from '../componentes/Fallas';
 import { Icono } from '../componentes/Iconos';
 import { cuando, textosDeFalla } from '../formato';
@@ -77,12 +77,15 @@ function Tarjeta({ n, datos, alAbrir, alAvisar }: { n: Nota; datos: Datos; alAbr
     const r = await ordenar('archivarNota', nuevoId(), { notaId: n.id, version: n.version, archivada: si });
     if (!r.ok) falla(r); else alAvisar(si ? t.seArchivo : t.seRestauro);
   }
-  async function convertir(recordar?: { dia: string; hora: string }): Promise<void> {
+  async function convertir(para?: (m: Datos) => { dia: string; hora: string }): Promise<void> {
     setMenu(false);
+    // La hora se pregunta en este momento: la pantalla pudo llevar horas abierta.
+    let recordar: { dia: string; hora: string } | undefined;
+    if (para) { const m = await consultar<Datos>('notas', { archivadas: false }); recordar = para(m.ok ? m.datos : datos); }
     const r = await ordenar<ResultadoConvertirNota>('convertirNota', nuevoId(), { notaId: n.id, version: n.version, ...(recordar ? { recordar } : {}) });
     if (!r.ok) falla(r); else alAvisar(t.seConvirtio(numeroDeFicha(r.datos.numero)), r.datos.fichaId);
   }
-  const enUnaHora = (): { dia: string; hora: string } => { const l = mostrarEn(sumarMinutos(datos.ahora, 60), datos.zona); return { dia: l.slice(0, 10), hora: l.slice(11, 16) }; };
+  const enUnaHora = (m: Datos): { dia: string; hora: string } => { const l = mostrarEn(sumarMinutos(m.ahora, 60), m.zona); return { dia: l.slice(0, 10), hora: l.slice(11, 16) }; };
 
   return (
     <li className={`nota nota-${editando ? color : n.color}${n.fijada ? ' nota-fijada' : ''}${archivada ? ' nota-archivada' : ''}`} data-prueba="nota" data-color={n.color} data-fijada={n.fijada}>
@@ -128,8 +131,8 @@ function Tarjeta({ n, datos, alAbrir, alAvisar }: { n: Nota; datos: Datos; alAbr
             <div className="nota-menu" data-prueba="nota-menu">
               <span className="etiqueta-fuerte">{t.convertirTitulo}</span>
               <button type="button" className="boton" data-prueba="nota-a-pendiente" onClick={() => void convertir()}>{t.aPendiente}</button>
-              <button type="button" className="boton" data-prueba="nota-recordar-hora" onClick={() => void convertir(enUnaHora())}>{t.recordarEnUnaHora}</button>
-              <button type="button" className="boton" data-prueba="nota-recordar-manana" onClick={() => void convertir({ dia: sumarDias(datos.hoy, 1), hora: '09:00' })}>{t.recordarManana}</button>
+              <button type="button" className="boton" data-prueba="nota-recordar-hora" onClick={() => void convertir(enUnaHora)}>{t.recordarEnUnaHora}</button>
+              <button type="button" className="boton" data-prueba="nota-recordar-manana" onClick={() => void convertir((m) => ({ dia: sumarDias(m.hoy, 1), hora: '09:00' }))}>{t.recordarManana}</button>
             </div>
           )}
         </>
@@ -147,7 +150,8 @@ export function Notas({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
   const [archivadas, setArchivadas] = useState(false);
   const [buscar, setBuscar] = useState('');
   const [aviso, setAviso] = useState<{ texto: string; fichaId?: string } | null>(null);
-  const { datos, codigo } = useConsulta<Datos>('notas', { archivadas });
+  const { datos, codigo, recargar } = useConsulta<Datos>('notas', { archivadas });
+  useEffect(() => { const reloj = setInterval(recargar, 60_000); return () => clearInterval(reloj); }, [recargar]);
 
   if (codigo) return <div className="franja franja-roja" role="alert"><span>{textoDeError(codigo)}</span></div>;
   if (!datos) return <p className="tenue">{textos.cargando}</p>;
@@ -186,7 +190,8 @@ export function Notas({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
         </div>
       )}
       {datos.notas.length === 0 && <p className="vacio" data-prueba="notas-vacio">{archivadas ? t.sinArchivadas : t.vacio}</p>}
-      {datos.notas.length > 0 && visibles.length === 0 && <p className="vacio" data-prueba="notas-nada">{t.nada}</p>}
+      {datos.notas.length > 0 && visibles.length === 0 && <p className="vacio vacio-busqueda" data-prueba="notas-nada">{t.nada}</p>}
+      {datos.notas.length < (archivadas ? datos.archivadas : datos.activas) && <p className="ayuda" data-prueba="notas-tope">{t.tope(datos.notas.length)}</p>}
       <ul className="tablero-notas" data-prueba="notas">
         {visibles.map((n) => <Tarjeta key={`${n.id}-${n.version}`} n={n} datos={datos} alAbrir={alAbrir} alAvisar={(texto, fichaId) => setAviso({ texto, ...(fichaId ? { fichaId } : {}) })} />)}
       </ul>

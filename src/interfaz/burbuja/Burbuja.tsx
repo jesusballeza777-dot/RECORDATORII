@@ -11,6 +11,8 @@ const t = textos.burbuja;
 const CADA_MS = 20_000;               // cada cuanto se vuelve a preguntar la hora
 const HITO_MS = 20_000;               // cuanto dura a la vista "Falta 1 hora"
 const NOTA_MS = 5_000;
+const CANDADO_MS = 700;               // tras «Hecho» o «+1 h» los botones descansan: un doble clic no alcanza al siguiente pendiente
+interface Cruzado { hito: Hito; p: Proximo; min: number; otros: number }
 
 const claveDe = (p: Proximo): string => `${p.fichaId}:${p.tipo}:${p.cuando}`;
 
@@ -21,7 +23,9 @@ const claveDe = (p: Proximo): string => `${p.fichaId}:${p.tipo}:${p.cuando}`;
 export function Burbuja() {
   const { datos, recargar } = useConsulta<Proximos>('proximos');
   const [modo, setModo] = useState<ModoDeBurbuja>('normal');
-  const [hito, setHito] = useState<{ hito: Hito; p: Proximo } | null>(null);
+  const [hito, setHito] = useState<Cruzado | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const enCurso = useRef(false);
   const [nota, setNota] = useState<string | null>(null);
   const previos = useRef(new Map<string, { min: number; p: Proximo }>());
 
@@ -33,20 +37,22 @@ export function Burbuja() {
   useEffect(() => {
     if (!datos) return;
     const vistos = new Map<string, { min: number; p: Proximo }>();
-    let cruzado: { hito: Hito; p: Proximo } | null = null;
+    const cruzados: Cruzado[] = [];
     for (const p of datos.proximos) {
       const min = minutosHasta(datos.ahora, p.cuando);
       const antes = previos.current.get(claveDe(p));
-      if (antes && !p.soloDia && !cruzado) { const h = hitoCruzado(antes.min, min); if (h !== null) cruzado = { hito: h, p }; }
+      if (antes && !p.soloDia) { const h = hitoCruzado(antes.min, min); if (h !== null) cruzados.push({ hito: h, p, min, otros: 0 }); }
       vistos.set(claveDe(p), { min, p });
     }
     // Lo que ya no esta en la lista porque llego su hora: "Es ahora".
     for (const [clave, antes] of previos.current) {
-      if (!cruzado && !vistos.has(clave) && !antes.p.soloDia && antes.min > 0 && antes.p.cuando <= datos.ahora
-        && minutosHasta(antes.p.cuando, datos.ahora) <= 5) cruzado = { hito: 0, p: antes.p };
+      if (!vistos.has(clave) && !antes.p.soloDia && antes.min > 0 && antes.p.cuando <= datos.ahora
+        && minutosHasta(antes.p.cuando, datos.ahora) <= 5) cruzados.unshift({ hito: 0, p: antes.p, min: 0, otros: 0 });
     }
     previos.current = vistos;
-    if (cruzado) setHito(cruzado);
+    // Si varios cruzaron su marca a la vez se anuncia el mas cercano y se dice cuantos mas hay.
+    const primeroCruzado = cruzados[0];
+    if (primeroCruzado) setHito({ ...primeroCruzado, otros: cruzados.length - 1 });
   }, [datos]);
   useEffect(() => { if (!hito) return; const x = setTimeout(() => setHito(null), HITO_MS); return () => clearTimeout(x); }, [hito]);
   useEffect(() => { if (!nota) return; const x = setTimeout(() => setNota(null), NOTA_MS); return () => clearTimeout(x); }, [nota]);
@@ -65,6 +71,14 @@ export function Burbuja() {
   const textoDe = (p: Proximo): string => (ver ? p.texto : t.tipos[p.tipo]);
   const horaDe = (p: Proximo): string => (p.soloDia ? t.venceEl(dia(mostrarEn(sumarMinutos(p.cuando, -1), datos.zona).slice(0, 10), datos)) : cuando(p.cuando, datos));
 
+  // Un clic a la vez: mientras se guarda (y un momento despues, cuando la lista ya cambio) los botones no responden.
+  async function unaVez(hacer: () => Promise<void>): Promise<void> {
+    if (enCurso.current) return;
+    enCurso.current = true; setOcupado(true);
+    try { await hacer(); } finally { setTimeout(() => { enCurso.current = false; setOcupado(false); }, CANDADO_MS); }
+  }
+  // Si la computadora estuvo dormida y la marca quedo lejos, se dice lo que falta de verdad.
+  const tituloDelHito = (c: Cruzado): string => (c.hito - c.min > 2 ? t.viene(textos.falta(faltaDe(c.min))) : t.hitos[c.hito]!);
   async function completar(p: Proximo): Promise<void> {
     const r = await ordenar('completar', nuevoId(), { fichaId: p.fichaId, version: p.version });
     if (r.ok) setNota(t.listo(numeroDeFicha(p.numero))); else { setNota(t.noSePudo); abrir(p); }
@@ -77,8 +91,8 @@ export function Burbuja() {
 
   const aviso = hito && (
     <div className="burbuja-hito" role="status" data-prueba="burbuja-hito" data-hito={hito.hito}>
-      <strong>{t.hitos[hito.hito]}</strong>
-      <span>{numeroDeFicha(hito.p.numero)}{ver ? ` · ${hito.p.texto}` : ''}</span>
+      <strong>{tituloDelHito(hito)}</strong>
+      <span>{numeroDeFicha(hito.p.numero)}{ver ? ` · ${hito.p.texto}` : ''}{hito.otros > 0 ? ` · ${t.yOtros(hito.otros)}` : ''}</span>
     </div>
   );
 
@@ -88,7 +102,7 @@ export function Burbuja() {
         <span className="burbuja-asa" title={t.mover}><Icono nombre="mover" tamano={14} /></span>
         <button type="button" className="burbuja-mini-texto" data-prueba="burbuja-mini" onClick={() => cambiar('normal')} title={t.agrandar}>
           {hito
-            ? <span data-prueba="burbuja-hito" data-hito={hito.hito}><strong>{t.hitos[hito.hito]}</strong> · {numeroDeFicha(hito.p.numero)}</span>
+            ? <span data-prueba="burbuja-hito" data-hito={hito.hito}><strong>{tituloDelHito(hito)}</strong> · {numeroDeFicha(hito.p.numero)}</span>
             : primero && min !== null
               ? <span><strong data-prueba="burbuja-falta">{textos.falta(faltaDe(min))}</strong> · {numeroDeFicha(primero.numero)}</span>
               : <span>{t.vacioCorto}</span>}
@@ -123,9 +137,9 @@ export function Burbuja() {
             <span className="burbuja-cuando"><strong data-prueba="burbuja-falta">{textos.falta(faltaDe(min))}</strong> · {horaDe(primero)}</span>
           </div>
           <div className="burbuja-acciones">
-            <button type="button" className="burbuja-accion" data-prueba="burbuja-hecho" title={t.hechoTitulo} onClick={() => void completar(primero)}><Icono nombre="listo" tamano={14} />{t.hecho}</button>
+            <button type="button" className="burbuja-accion" data-prueba="burbuja-hecho" title={t.hechoTitulo} disabled={ocupado} onClick={() => void unaVez(() => completar(primero))}><Icono nombre="listo" tamano={14} />{t.hecho}</button>
             {primero.tipo === 'recordatorio' && (
-              <button type="button" className="burbuja-accion" data-prueba="burbuja-mas-hora" title={t.masUnaHoraTitulo} onClick={() => void unaHoraMas(primero)}>{t.masUnaHora}</button>
+              <button type="button" className="burbuja-accion" data-prueba="burbuja-mas-hora" title={t.masUnaHoraTitulo} disabled={ocupado} onClick={() => void unaVez(() => unaHoraMas(primero))}>{t.masUnaHora}</button>
             )}
           </div>
         </div>

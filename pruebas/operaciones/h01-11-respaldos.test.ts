@@ -175,6 +175,12 @@ describe('H01.11 lo que no va cifrado no sale de la PC', () => {
 });
 
 describe('H01.11 respaldo automatico y aviso de 48 horas', () => {
+  it('A12 con una sola nota (sin fichas) ya hay algo que cuidar: el respaldo automatico se hace', async () => {
+    expect(await respaldos.siToca()).toBeNull();
+    ord('guardarNota', { texto: 'Dato que no quiero perder' });
+    expect((await respaldos.siToca())?.archivo).toBe('axiom-2027-01-04-0800.axbk');
+  }, 30_000);
+
   it('el primer uso del dia respalda una vez; el mismo dia ya no; al dia siguiente otra vez', async () => {
     ord('capturar', { texto: 'Una ficha', origen: 'manual' });
     expect((await respaldos.siToca())?.archivo).toBe('axiom-2027-01-04-0800.axbk');

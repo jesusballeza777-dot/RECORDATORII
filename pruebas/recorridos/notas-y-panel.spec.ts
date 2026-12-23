@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { abrirConReloj, avanzarReloj, consultar, irA, ordenar, type Programa } from './ayuda';
+import { abrirConReloj, avanzarReloj, consultar, irA, ordenar, pasarTiempo, type Programa } from './ayuda';
 
 // Notas rapidas, panel del dia y confirmaciones (rediseño de diciembre de 2026).
 const v = (p: Programa, nombre: string) => p.ventana.locator(`[data-prueba="${nombre}"]`);
@@ -160,3 +160,22 @@ test('N24 panel del dia en Hoy: saludo, avance en el anillo, lo que viene con su
     await expect(v(p, 'panel-saludo')).toHaveText('Buenas tardes');
   } finally { await p.cerrar(); }
 });
+
+test('N25 "recordármelo en 1 hora" cuenta desde el momento del clic, aunque la pantalla lleve rato abierta', async () => {
+  const p = await abrirConReloj('2027-01-04T08:00');
+  try {
+    await ordenar(p, 'guardarNota', { texto: 'Pedir la carta de crédito' });
+    await ordenar(p, 'guardarNota', { texto: 'Confirmar la entrega' });
+    await irA(p, 'notas');
+    await expect(notas(p)).toHaveCount(2);
+    // El reloj avanza sin que la pantalla se entere (como cuando se deja abierta).
+    await pasarTiempo(p, 75);
+    await notas(p).filter({ hasText: 'Pedir la carta' }).locator('[data-prueba="nota-convertir"]').click();
+    await v(p, 'nota-recordar-hora').click();
+    await expect(v(p, 'notas-aviso')).toContainText('La nota ya es el pendiente P-001.');
+    const d = await consultar<{ fichas: { id: string }[] }>(p, 'bandeja');
+    const f = await consultar<{ revisiones: { venceEn: string }[] }>(p, 'ficha', { fichaId: d.fichas[0]!.id });
+    expect(f.revisiones.map((r) => r.venceEn)).toEqual(['2027-01-04T16:15:00Z']);   // 09:15 + 1 h = 10:15 de Monterrey
+  } finally { await p.cerrar(); }
+});
+

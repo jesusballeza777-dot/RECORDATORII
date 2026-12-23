@@ -44,11 +44,17 @@ export function guardarNota(tx: Tx, e: Entrada<'guardarNota'>): ResultadoNota {
   if (claves.length === 0) return { notaId: n.id, version: n.version };  // guardar sin cambios no deja movimiento
   tx.db.prepare('UPDATE nota SET texto = ?, color = ?, fijada = ?, ficha_id = ?, version = version + 1, actualizada_en = ? WHERE id = ?')
     .run(nuevo.texto, nuevo.color, nuevo.fijada ? 1 : 0, fichaId, tx.o.ahora, n.id);
+  // El movimiento queda en la ficha a la que acompaña; si se le quita la ficha, en la que acompañaba.
+  const fichaDelMovimiento = fichaId ?? n.ficha_id;
   tx.evento({
-    tipo: 'nota', ...(fichaId ? { fichaId } : {}),
+    tipo: 'nota', ...(fichaDelMovimiento ? { fichaId: fichaDelMovimiento } : {}),
     antes: Object.fromEntries(claves.map((k) => [k, antes[k]])),
     despues: { nota_id: n.id, texto: nuevo.texto, ...Object.fromEntries(claves.map((k) => [k, nuevo[k]])) },
   });
+  // Si paso de una ficha a otra, la de origen tambien lo dice en su historial.
+  if (fichaId !== null && n.ficha_id !== null && fichaId !== n.ficha_id) {
+    tx.evento({ tipo: 'nota', fichaId: n.ficha_id, antes: { ficha: antes.ficha }, despues: { nota_id: n.id, texto: nuevo.texto, ficha: nuevo.ficha } });
+  }
   return { notaId: n.id, version: n.version + 1 };
 }
 
@@ -56,12 +62,14 @@ export function guardarNota(tx: Tx, e: Entrada<'guardarNota'>): ResultadoNota {
 export function archivarNota(tx: Tx, e: Entrada<'archivarNota'>): ResultadoNota {
   const n = notaVigente(tx, e.notaId, e.version);
   if ((n.archivada_en !== null) === e.archivada) return { notaId: n.id, version: n.version };
-  // Al archivarla deja de estar fijada: lo fijado es lo que se quiere tener a la vista.
+  // Al archivarla deja de estar fijada: lo fijado es lo que se quiere tener a la vista. Tambien eso queda escrito.
+  const soltada = e.archivada && n.fijada === 1;
   tx.db.prepare('UPDATE nota SET archivada_en = ?, fijada = CASE WHEN ? THEN 0 ELSE fijada END, version = version + 1, actualizada_en = ? WHERE id = ?')
     .run(e.archivada ? tx.o.ahora : null, e.archivada ? 1 : 0, tx.o.ahora, n.id);
   tx.evento({
     tipo: 'nota', ...(n.ficha_id ? { fichaId: n.ficha_id } : {}),
-    antes: { archivada: !e.archivada }, despues: { nota_id: n.id, texto: n.texto, archivada: e.archivada },
+    antes: { archivada: !e.archivada, ...(soltada ? { fijada: true } : {}) },
+    despues: { nota_id: n.id, texto: n.texto, archivada: e.archivada, ...(soltada ? { fijada: false } : {}) },
   });
   return { notaId: n.id, version: n.version + 1 };
 }
@@ -79,7 +87,8 @@ export function convertirNota(tx: Tx, e: Entrada<'convertirNota'>, ctx: Ctx): Re
     .run(ficha.fichaId, tx.o.ahora, tx.o.ahora, n.id);
   tx.evento({
     tipo: 'nota', fichaId: ficha.fichaId,
-    antes: { archivada: false }, despues: { nota_id: n.id, texto: n.texto, archivada: true, convertida_en: ficha.numero },
+    antes: { archivada: false, ...(n.fijada === 1 ? { fijada: true } : {}) },
+    despues: { nota_id: n.id, texto: n.texto, archivada: true, ...(n.fijada === 1 ? { fijada: false } : {}), convertida_en: ficha.numero },
   });
   return { notaId: n.id, version: n.version + 1, fichaId: ficha.fichaId, numero: ficha.numero };
 }

@@ -28,10 +28,12 @@ const comodin = (t: string): string => `%${textoPlano(t).replace(/[\\%_]/g, (c) 
 
 /**
  * Busca dentro de lo que se escribio en un movimiento (valor anterior o nuevo), no en el JSON crudo:
- * solo textos, sin identificadores ni fechas, para que "nombre" o "2027" no devuelvan todo.
+ * solo textos, sin identificadores, colores ni valores que son solo una fecha, para que "nombre" o "2027" no devuelvan todo.
+ * Un texto que empieza con una fecha ("2027-01-15 junta con...") si se busca.
  */
 const EN_VALORES = (columna: string): string => `EXISTS (SELECT 1 FROM json_tree(${columna}) j WHERE j.type = 'text'
-  AND coalesce(j.key, '') NOT LIKE '%\\_id' ESCAPE '\\' AND j.value NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'
+  AND coalesce(j.key, '') NOT LIKE '%\\_id' ESCAPE '\\' AND coalesce(j.key, '') <> 'color'
+  AND NOT (length(j.value) <= 20 AND j.value GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*')
   AND plano(j.value) LIKE ? ESCAPE '\\')`;
 
 export function consultarBitacora(

@@ -181,7 +181,8 @@ export const entradaBitacora = z.strictObject({
 }).optional();
 
 // --- Notas rapidas (decision L93) ---
-const textoDeNota = z.string().trim().min(1).max(2000);
+// Una nota necesita al menos un caracter que se vea (no solo espacios ni marcas invisibles).
+const textoDeNota = z.string().trim().min(1).max(2000).refine((t) => t.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, '') !== '');
 export const entradaGuardarNota = z.strictObject({
   notaId: id.optional(), version: version.optional(),               // sin notaId: nota nueva
   texto: textoDeNota, color: z.enum(COLORES_DE_NOTA).optional(), fijada: z.boolean().optional(),

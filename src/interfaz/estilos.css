@@ -531,7 +531,7 @@ section:focus { outline: none; }
 .titulo-pantalla { font-size: 26px; letter-spacing: -0.01em; }
 .titulo-pantalla::after { content: ''; display: block; width: 44px; height: 4px; border-radius: 4px; margin-top: 6px; background: linear-gradient(90deg, var(--azul), #5fd1ff); }
 .vacio { border-radius: 14px; text-align: center; padding: 28px 22px; }
-.vacio::before { content: '✓'; display: block; width: 38px; height: 38px; line-height: 38px; margin: 0 auto 8px; border-radius: 50%; background: var(--verde-suave); color: var(--verde); font-weight: 700; }
+.vacio-logro::before { content: '✓'; display: block; width: 38px; height: 38px; line-height: 38px; margin: 0 auto 8px; border-radius: 50%; background: var(--verde-suave); color: var(--verde); font-weight: 700; }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(199, 53, 44, 0.55); } 60% { box-shadow: 0 0 0 7px rgba(199, 53, 44, 0); } }
 
@@ -602,6 +602,10 @@ button.nota-texto:disabled { color: inherit; }
 .nota-accion[aria-pressed='true'] { color: #b3261e; }
 .nota-icono { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; }
 .nota-menu { display: grid; gap: 6px; padding-top: 6px; border-top: 1px dashed rgba(0, 0, 0, 0.16); }
+.nota-menu .etiqueta-fuerte { color: #0f2a55; }
+/* El foco se ve sobre papel claro (tambien en tema oscuro) y sobre el panel marino. */
+.nota :focus-visible, .redactor :focus-visible, .nota .color:focus-within, .redactor .color:focus-within { outline-color: #0f2a55; }
+.panel-papelitos .nota:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .nota-menu .boton, .nota-edicion .boton { background: rgba(255, 255, 255, 0.75); color: #174a9c; border-color: #1d5bbf; }
 .nota-edicion .boton-principal { background: #1d5bbf; color: #fff; }
 .nota-edicion { display: grid; gap: 8px; }

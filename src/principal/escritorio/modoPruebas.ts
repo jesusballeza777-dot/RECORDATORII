@@ -35,6 +35,8 @@ export function crearBancoDePruebas(zona: string): BancoDePruebas {
     /** Pone el reloj en una hora local ("2027-01-04T08:00") y revisa, como al reanudar la PC. */
     poner: (local: string) => enCalma(() => { desfase = desfaseDe(local); despertar(); }),
     avanzar: (minutos: number) => enCalma(() => { desfase += minutos * 60_000; despertar(); }),
+    /** El tiempo pasa sin que nadie revise ni avise a las pantallas (una ventana que se quedo abierta). */
+    pasar: (minutos: number) => enCalma(() => { desfase += minutos * 60_000; }),
     revisar: () => enCalma(() => despertar()),
     /** Lo que haria Francisco sobre el aviso de Windows. */
     pulsar: (clave: string, que: 'abrir' | 'posponer') => enCalma(() => {

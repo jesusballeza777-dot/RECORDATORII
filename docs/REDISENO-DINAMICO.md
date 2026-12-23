@@ -5,8 +5,8 @@
 
 > **En una frase:** AXIOM dejó de ser una lista seria. Ahora tiene una **burbuja flotante** que te dice
 > «tienes esto en 1 hora», **notas de colores**, un **panel del día** con tu avance, y **confirmaciones
-> animadas**. Por dentro se revisó todo, se corrigieron 16 detalles y se simularon más de 23 000 días de uso
-> sin perder un solo dato.
+> animadas**. Por dentro se revisó todo dos veces, se corrigieron 30 detalles (16 + 14) y se simularon más de
+> 46 000 días de uso sin perder un solo dato.
 
 ---
 
@@ -16,11 +16,11 @@
    LO QUE PEDISTE                              LO QUE SE HIZO                                ¿PROBADO?
  ┌──────────────────────────────┐
  │ 1. Revisar que no falte nada │ ──►  Revisión independiente: 16 hallazgos, 16 corregidos   ✔ 13 pruebas + 4 recorridos
- │ 2. Muchas simulaciones       │ ──►  Simulador: 440 historias, 130 000 acciones al azar    ✔ ningún candado roto
- │ 3. Burbuja «en 1 hora»       │ ──►  Burbuja flotante, siempre encima, 3 tamaños           ✔ 11 pruebas + 7 recorridos
- │    Notas                     │ ──►  Papelitos de colores: fijar, ligar, convertir         ✔ 8 pruebas + 4 recorridos
+ │ 2. Muchas simulaciones       │ ──►  Simulador: 800 historias, 240 000 acciones al azar    ✔ ningún candado roto
+ │ 3. Burbuja «en 1 hora»       │ ──►  Burbuja flotante, siempre encima, 3 tamaños           ✔ 11 pruebas + 9 recorridos
+ │    Notas                     │ ──►  Papelitos de colores: fijar, ligar, convertir         ✔ 13 pruebas + 5 recorridos
  │    Más visual y dinámico     │ ──►  Panel del día, iconos, movimiento, confirmaciones     ✔ 1 recorrido + fotos
- │ 4. Auditar y simular de nuevo│ ──►  Segunda revisión + simulaciones con lo nuevo          ✔ ver ESTADO.md
+ │ 4. Auditar y simular de nuevo│ ──►  Segunda revisión: 14 hallazgos, 14 corregidos         ✔ 6 pruebas + 3 recorridos
  └──────────────────────────────┘
 ```
 
@@ -43,6 +43,8 @@ Una ventana pequeña que se queda **encima de todo**, abajo a la derecha. No tie
 - **Se mueve:** arrástrala de la parte de arriba. Recuerda dónde la dejaste.
 - **Privacidad:** el ojo oculta los textos y deja solo el número (P-001), por si compartes pantalla.
 - **Se apaga con la ×** y se enciende de nuevo en *Configuración › Burbuja flotante*.
+- **A prueba de dedos rápidos:** un doble clic en **Hecho** completa solo ese pendiente, no el que sigue.
+- **Si la PC estuvo dormida,** al despertar dice lo que falta de verdad («Viene en 31 min»), no una marca vieja.
 
 **Lo que NO hace (a propósito):** no crea avisos de Windows ni cambia sus reglas. Los avisos de Windows siguen igual; la burbuja es un recordatorio extra, a la vista.
 
@@ -110,6 +112,18 @@ Una revisión independiente leyó todos los módulos. Encontró **16 detalles, n
 
 La lista completa está en `ESTADO.md` (decisiones L86 a L89).
 
+**Segunda revisión (ya con la burbuja y las notas hechas):** otros **14 detalles, ninguno grave**. Los cuatro que más importaban:
+
+| Qué pasaba | Cómo quedó |
+|---|---|
+| Un doble clic en **Hecho** de la burbuja completaba también el pendiente siguiente | Los botones descansan un instante tras cada clic |
+| Con Notas abierta desde hace rato, «recordármelo en 1 hora» contaba desde la hora vieja | La hora se pregunta en el momento del clic |
+| En tema oscuro, un rótulo del menú de la nota no se leía sobre el papel | Letra oscura fija sobre el papel |
+| La burbuja saltaba a la esquina si rozaba la barra de tareas | Se acomoda en su misma pantalla |
+
+Además: la tabla de notas ahora tiene candado en la base (no se puede borrar una nota ni por error del programa), y el
+respaldo automático ya se hace aunque solo tengas notas. Detalle en `ESTADO.md` (L99 a L101).
+
 ---
 
 ## 7. Las simulaciones
@@ -125,7 +139,7 @@ Un «simulador» inventa historias de uso: captura, mueve, cierra, reabre, pospo
 | Corrida | Tamaño | Resultado |
 |---|---|---|
 | Antes del rediseño | 400 historias × 300 acciones (23 282 días simulados, 16 584 fichas) | Ningún candado roto |
-| Con notas y burbuja | 40 historias × 300 acciones | Ningún candado roto |
+| Con notas y burbuja | 400 historias × 300 acciones (23 413 días simulados, 15 669 fichas, 8 325 avisos) | Ningún candado roto |
 | Prueba del simulador | Se rompieron 4 cosas a propósito | Las detectó las 4 |
 
 Puedes repetirlas cuando quieras: `npm run simular` (tarda unos 17 minutos).

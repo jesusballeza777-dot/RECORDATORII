@@ -89,7 +89,7 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
   return (
     <>
       <h1 className="titulo-pantalla" data-prueba="titulo-bandeja">{t.titulo(fichas.length)}</h1>
-      {fichas.length === 0 && <p className="vacio" data-prueba="bandeja-vacia">{t.vacia}</p>}
+      {fichas.length === 0 && <p className="vacio vacio-logro" data-prueba="bandeja-vacia">{t.vacia}</p>}
       {actual && (
         <div className="dos-columnas">
           <ul className="lista-fichas" aria-label={t.lista}>

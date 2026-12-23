@@ -135,6 +135,9 @@ export const ponerReloj = (p: Programa, local: string): Promise<void> =>
   p.app.evaluate((_e, l) => (globalThis as unknown as { axiomPruebas: { poner(x: string): Promise<void> } }).axiomPruebas.poner(l), local);
 export const avanzarReloj = (p: Programa, minutos: number): Promise<void> =>
   p.app.evaluate((_e, m) => (globalThis as unknown as { axiomPruebas: { avanzar(x: number): Promise<void> } }).axiomPruebas.avanzar(m), minutos);
+/** El tiempo pasa sin que el programa revise ni avise a las pantallas: lo que ve una ventana que se quedo abierta. */
+export const pasarTiempo = (p: Programa, minutos: number): Promise<void> =>
+  p.app.evaluate((_e, m) => (globalThis as unknown as { axiomPruebas: { pasar(x: number): Promise<void> } }).axiomPruebas.pasar(m), minutos);
 /** Los avisos que AXIOM le pidio mostrar a Windows, en orden. */
 export const avisosEnPC = (p: Programa): Promise<AvisoAnotado[]> =>
   p.app.evaluate(() => (globalThis as unknown as { axiomPruebas: { estado: { avisos: AvisoAnotado[] } } }).axiomPruebas.estado.avisos);

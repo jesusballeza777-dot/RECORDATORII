@@ -146,3 +146,58 @@ describe('Notas rápidas', () => {
     } finally { vieja.cerrar(); }
   });
 });
+
+describe('Notas · segunda auditoría', () => {
+  const historial = (fichaId: string) => (b.datos.consultas.ficha({ fichaId }) as DetalleFicha).historial;
+
+  it('A06 mover una nota de una ficha a otra, o soltarla, queda en el historial de las dos fichas', () => {
+    const uno = capturar('Negociar con Aceros Muestra'), dos = capturar('Cotizar con Llantas Ejemplo');
+    const { notaId } = nota('Dato del descuento', { fichaId: uno.fichaId });
+    ord('guardarNota', { notaId, version: 1, texto: 'Dato del descuento', fichaId: dos.fichaId });
+    expect(historial(uno.fichaId)[0]).toMatchObject({ tipo: 'nota', antes: { ficha: uno.numero }, despues: { nota_id: notaId, ficha: dos.numero } });
+    expect(historial(dos.fichaId)[0]).toMatchObject({ tipo: 'nota', antes: { ficha: uno.numero }, despues: { nota_id: notaId, ficha: dos.numero } });
+    ord('guardarNota', { notaId, version: 2, texto: 'Dato del descuento', fichaId: null });
+    expect(historial(dos.fichaId)[0]).toMatchObject({ tipo: 'nota', antes: { ficha: dos.numero }, despues: { nota_id: notaId, ficha: null } });
+    expect(historial(uno.fichaId).filter((e) => e.tipo === 'nota')).toHaveLength(2);     // la de origen no recibe lo que ya no es suyo
+    expect(notas().notas[0]).toMatchObject({ ficha: null, version: 3 });
+  });
+
+  it('A07 archivar o convertir una nota fijada anota tambien que dejo de estar fijada', () => {
+    const a = nota('Fijada que se archiva', { fijada: true }).notaId;
+    ord('archivarNota', { notaId: a, version: 1, archivada: true });
+    expect(bitacora().eventos[0]).toMatchObject({ antes: { archivada: false, fijada: true }, despues: { archivada: true, fijada: false } });
+    ord('archivarNota', { notaId: a, version: 2, archivada: false });
+    expect(Object.keys(bitacora().eventos[0]!.antes as object)).toEqual(['archivada']);  // al restaurar no se inventa nada
+    const c = nota('Fijada que se convierte', { fijada: true }).notaId;
+    ord<ResultadoConvertirNota>('convertirNota', { notaId: c, version: 1 });
+    expect(bitacora({ grupo: 'notas' }).eventos[0]).toMatchObject({ antes: { fijada: true }, despues: { fijada: false, archivada: true } });
+    const suelta = nota('Sin fijar').notaId;
+    ord('archivarNota', { notaId: suelta, version: 1, archivada: true });
+    expect(Object.keys(bitacora().eventos[0]!.antes as object)).toEqual(['archivada']);
+  });
+
+  it('A08 la Bitacora encuentra una nota que empieza con una fecha y no confunde el color con el texto', () => {
+    nota('2027-01-15 junta con el proveedor de balatas');
+    nota('Otra nota', { color: 'amarillo' });
+    nota('Pintar el estante de amarillo', { color: 'azul' });
+    expect(bitacora({ texto: 'balatas' }).total).toBe(1);
+    expect(bitacora({ texto: 'amarillo' }).total).toBe(1);                              // solo la que lo dice en su texto
+    expect(bitacora({ texto: '2027-01-04' }).total).toBe(0);                            // una fecha sola sigue sin devolver todo
+  });
+
+  it('A14 una nota hecha solo de marcas invisibles no se guarda', () => {
+    for (const texto of ['\u200B', ' \u200B\u200C\uFEFF ', '\u2060\n']) expect(codigoDe(() => nota(texto))).toBe('ENTRADA_INVALIDA');
+    expect(nota('a\u200Bb').version).toBe(1);
+    expect(notas().notas).toHaveLength(1);
+  });
+
+  it('A05 candados en la base: una nota no se borra, su version sube de uno en uno y no cambia de espacio', () => {
+    const { notaId } = nota('Con candado');
+    expect(() => b.db.prepare('DELETE FROM nota WHERE id = ?').run(notaId)).toThrow('NOTA_NO_SE_BORRA');
+    expect(() => b.db.prepare('UPDATE nota SET version = version + 5 WHERE id = ?').run(notaId)).toThrow('VERSION_INVALIDA');
+    expect(() => b.db.prepare("UPDATE nota SET texto = 'sin subir version' WHERE id = ?").run(notaId)).toThrow('VERSION_INVALIDA');
+    expect(() => b.db.prepare("UPDATE nota SET espacio_id = 'otro', version = version + 1 WHERE id = ?").run(notaId)).toThrow();
+    expect(notas().notas[0]).toMatchObject({ texto: 'Con candado', version: 1 });
+  });
+});
+

@@ -46,15 +46,18 @@ export function crearBurbuja(ruta: string) {
   function lugar(modo: ModoDeBurbuja): { x: number; y: number; width: number; height: number } {
     const { ancho, alto } = TAMANOS[modo];
     let derecha = estado.derecha, abajo = estado.abajo;
-    const dentro = derecha !== null && abajo !== null && screen.getAllDisplays().some(({ workArea: a }) =>
-      derecha! > a.x + 40 && derecha! <= a.x + a.width && abajo! > a.y + 40 && abajo! <= a.y + a.height);
-    if (!dentro) {
+    // Vale el lugar guardado si la ventana todavia toca alguna pantalla (pudo desconectarse un monitor).
+    const toca = derecha !== null && abajo !== null && screen.getAllDisplays().some(({ bounds: b }) =>
+      derecha! > b.x && derecha! - ancho < b.x + b.width && abajo! > b.y && abajo! - alto < b.y + b.height);
+    if (!toca) {
       const a = screen.getPrimaryDisplay().workArea;
       derecha = a.x + a.width - MARGEN; abajo = a.y + a.height - MARGEN;
     }
-    // Que no se salga por arriba ni por la izquierda de su pantalla al crecer.
-    const a = screen.getDisplayNearestPoint({ x: derecha!, y: abajo! }).workArea;
-    return { x: Math.max(a.x, derecha! - ancho), y: Math.max(a.y, abajo! - alto), width: ancho, height: alto };
+    // Se acomoda dentro del area util de su pantalla (sin pisar la barra de tareas) en vez de saltar a otra esquina.
+    const a = screen.getDisplayNearestPoint({ x: Math.round(derecha! - ancho / 2), y: Math.round(abajo! - alto / 2) }).workArea;
+    const x = Math.max(a.x, Math.min(derecha! - ancho, a.x + a.width - ancho));
+    const y = Math.max(a.y, Math.min(abajo! - alto, a.y + a.height - alto));
+    return { x, y, width: ancho, height: alto };
   }
 
   function colocar(v: BrowserWindow): void {
@@ -76,7 +79,8 @@ export function crearBurbuja(ruta: string) {
     });
     v.setMenuBarVisibility(false);
     v.setAlwaysOnTop(true, 'floating');
-    v.on('close', (e) => { if (!saliendo) { e.preventDefault(); v.hide(); } });
+    // Alt + F4 no la esconde: se apaga con su × (que lo anota en Configuracion) y se cierra al salir de AXIOM.
+    v.on('close', (e) => { if (!saliendo) e.preventDefault(); });
     v.on('move', () => {                                              // "move" existe en Windows, macOS y Linux
       if (ajustando) return;
       const b = v.getBounds();

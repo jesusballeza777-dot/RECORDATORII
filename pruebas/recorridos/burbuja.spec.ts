@@ -184,3 +184,38 @@ test('B26 la burbuja abre la ficha y la captura rapida, y no estorba a los aviso
     await expect(p.ventana.locator('[data-prueba="titulo-hoy"]')).toBeVisible();
   } finally { await p.cerrar(); }
 });
+
+test('B27 un doble clic en "Hecho" completa solo esa ficha: no alcanza a la que sigue', async () => {
+  const p = await abrir('2027-01-04T15:00');
+  try {
+    const burbuja = await burbujaDe(p);
+    const uno = await recordatorio(p, 'Llamar a Carlos', '15:30');
+    const dos = await recordatorio(p, 'Enviar lista a Laura', '16:00');
+    await expect(b(burbuja, 'burbuja-abrir')).toHaveText('Llamar a Carlos');
+    await b(burbuja, 'burbuja-hecho').dblclick();
+    await expect(b(burbuja, 'burbuja-abrir')).toHaveText('Enviar lista a Laura');
+    await expect(b(burbuja, 'burbuja-hecho')).toBeEnabled();            // el candado se suelta solo
+    const estado = async (fichaId: string) => (await consultar<{ ficha: { estado: string } }>(p, 'ficha', { fichaId })).ficha.estado;
+    expect(await estado(uno.fichaId)).toBe('completada');
+    expect(await estado(dos.fichaId)).toBe('bandeja');
+    // Lo mismo con "+1 h": dos clics seguidos lo mueven una hora, no dos.
+    await b(burbuja, 'burbuja-mas-hora').dblclick();
+    await expect(b(burbuja, 'burbuja-falta')).toHaveText('en 2 h');
+    await burbuja.waitForTimeout(900);
+    await expect(b(burbuja, 'burbuja-falta')).toHaveText('en 2 h');
+  } finally { await p.cerrar(); }
+});
+
+test('B28 si la computadora estuvo dormida, el aviso dice lo que falta de verdad; dos a la vez se cuentan', async () => {
+  const p = await abrir('2027-01-04T15:02');
+  try {
+    const burbuja = await burbujaDe(p);
+    await recordatorio(p, 'Llamar a Carlos', '17:00');
+    await recordatorio(p, 'Enviar lista a Laura', '17:10');
+    await expect(b(burbuja, 'burbuja-falta')).toHaveText('en 1 h 58 min');
+    await avanzarReloj(p, 87);                                           // de 118 a 31 minutos: la marca de 1 hora ya quedo atras
+    await expect(b(burbuja, 'burbuja-hito')).toHaveAttribute('data-hito', '60');
+    await expect(b(burbuja, 'burbuja-hito')).toContainText('Viene en 31 min');
+    await expect(b(burbuja, 'burbuja-hito')).toContainText('P-001 · Llamar a Carlos · y 1 más');
+  } finally { await p.cerrar(); }
+});

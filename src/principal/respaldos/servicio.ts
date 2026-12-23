@@ -68,6 +68,9 @@ export function crearRespaldos(o: OpcionesDeRespaldos) {
   let enCurso: Promise<ResultadoRespaldar> | null = null;
   let ultimaFalla: { codigo: string; en: string } | null = null;
 
+  const hayNotas = (): boolean => {
+    try { return o.db.prepare('SELECT 1 FROM nota LIMIT 1').get() !== undefined; } catch { return false; }
+  };
   const ultimo = (): { ruta: string; bytes: number; creado_en: string } | undefined =>
     o.db.prepare("SELECT ruta, bytes, creado_en FROM respaldo WHERE resultado = 'verificado' ORDER BY creado_en DESC, rowid DESC LIMIT 1")
       .get() as { ruta: string; bytes: number; creado_en: string } | undefined;
@@ -137,8 +140,8 @@ export function crearRespaldos(o: OpcionesDeRespaldos) {
         if (enCurso || !o.carpeta() || o.frase.leer() === null) return null;
         const m = o.momento();
         ahora = m.ahora;
-        // Una base sin fichas no tiene nada que cuidar: asi un programa recien instalado no respalda "nada".
-        if (o.db.prepare('SELECT 1 FROM ficha LIMIT 1').get() === undefined) return null;
+        // Una base sin fichas ni notas no tiene nada que cuidar: asi un programa recien instalado no respalda "nada".
+        if (o.db.prepare('SELECT 1 FROM ficha LIMIT 1').get() === undefined && !hayNotas()) return null;
         const u = ultimo();
         if (u && hoyLocal(u.creado_en, m.zona) === m.hoy) return null;
         if (ultimaFalla && horasEntre(ultimaFalla.en, m.ahora) < 1) return null;
