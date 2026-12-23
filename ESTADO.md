@@ -1,6 +1,6 @@
 # Estado de AXIOM
-Fase actual: F01            Última historia cerrada: H01.2 (parte de Linux)
-En curso: H01.3 Aviso real en Windows. Código listo; NO está cerrada: falta que Francisco vea el aviso en su PC.
+Fase actual: F01            Última historia cerrada: H01.4 Base de datos y escritura única
+H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
 
@@ -13,6 +13,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | H01.1 Proyecto base | 2026-12-23 | "H01.1 Proyecto base" |
 | H01.2 Programa en segundo plano | 2026-12-23 | "H01.2 Programa en segundo plano" |
 | H01.3 Aviso real en Windows (sin cerrar: falta la prueba en la PC) | 2026-12-23 | "H01.3 Aviso de prueba e instalador" |
+| H01.4 Base de datos y escritura única | 2026-12-23 | "H01.4 Base de datos y escritura unica" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -40,9 +41,15 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T15 ficha cerrada sin aviso | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T30 aviso atrasado con hora original | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T42 cinco fichas, un resumen | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
-| npm run revisar | Pasa en limpio: tipos, 30 pruebas y compilación | Linux, 2026-12-23 |
+| npm run revisar | Pasa en limpio: tipos, 51 pruebas y compilación | Linux, 2026-12-23 |
 | Los 18 recorridos juntos, 15 veces seguidas | Aprobado 15 de 15. Antes fallaban a veces T35 y "Capturar" por un error de las propias pruebas (pedían cosas antes de que la ventana apareciera o después de apagar el programa); corregido | Linux, Playwright, 2026-12-23 |
 | Conexiones de red al abrir el programa | 0 intentos (registro de red de Chromium) | Linux, 2026-12-23 |
+| T01 guardar una sola vez | Aprobado en reglas (Vitest) y en el programa (Playwright, por el puente) | Linux, 2026-12-23 |
+| T14 conflicto de versión | Aprobado en reglas y en el programa (por el puente). Falta la pantalla de comparación (H01.7) | Linux, 2026-12-23 |
+| T16 ficha de otro espacio | Aprobado en reglas: NO_ENCONTRADA al leer y al editar | Linux, Vitest, 2026-12-23 |
+| Candados 13.2 (historial, límite original, versión, borrado, espacio, cierre) | Aprobado 6 de 6 | Linux, Vitest, 2026-12-23 |
+| Conexión 13.3 (WAL, llaves, base más nueva, copia antes de migrar, migración fallida se deshace, datos persisten) | Aprobado 7 de 7 | Linux, Vitest, 2026-12-23 |
+| Recorrido H01.4 (5 pasos, incluye salir y volver a abrir) | Aprobado 5 de 5 | Linux, Playwright, 2026-12-23 |
 
 Sin escribir todavía (son de historias posteriores): T01, T04, T08, T09, T14, T16, T21, T25, T34,
 T36, T37, T41, T43, T44, T45, T46.
@@ -86,6 +93,10 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L14 | "Probar aviso" es una orden del escritorio (`probarAviso`), no una de las 41 operaciones del 14. No guarda nada | H01.3 va antes de la base (C2) | Respeta el contrato del puente: nombre en lista, entrada validada, identificador de operación | Se quita o se pasa a Ajustes en H01.10 |
 | L15 | `notificador.ts` copia el 21.12 con un añadido: la salida opcional `activacion`, que entrega el texto crudo de Windows | 10.5 y la plantilla 20.2 piden anotar ese texto | Ninguno en los avisos | Quitar la línea |
 | L08 | No se creó la etiqueta "antes de F01" ni un respaldo (16.2, regla 6) | El repositorio estaba vacío y aún no hay base de datos | Para volver atrás basta el primer punto de Git | No aplica |
+| L17 | La copia previa a una migración es una copia sin cifrar junto a la base (`copias-antes-de-migrar/`), verificada con `revisarBase` | 13.3 pide respaldo verificado antes de migrar, pero la frase del respaldo cifrado puede no existir todavía. La base en uso tampoco va cifrada (17.1) | Solo se crea cuando la base ya tenía datos | Borrar la carpeta a mano |
+| L18 | Al abrir una base nueva se crea el único espacio ("Principal", zona America/Monterrey) con `iniciarEspacio`, que usa `ejecutar()` pero no es una de las 41 operaciones | La especificación no dice quién crea el espacio | Un solo usuario, un solo espacio | No aplica |
+| L19 | En `ejecutar.ts` (21.9) se cambiaron los `any` por el tipo `FilaFicha` y el conflicto entrega la ficha ya convertida | CLAUDE.md pide código sin `any` | Ninguno en el comportamiento | No aplica |
+| L20 | `revisarReloj` y las demás operaciones se validan con su esquema Zod también dentro del núcleo, no solo en el puente | El programador y las pruebas no pasan por el puente | Una entrada inválida da ENTRADA_INVALIDA en cualquier camino | No aplica |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -106,5 +117,4 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-Francisco instala AXIOM y hace las pruebas de `pruebas/manual-windows.md` (T38 primero).
-No se empieza H01.4 hasta que confirme que vio el aviso con la ventana cerrada y que el clic funcionó.
+H01.5 Captura rápida: ventana pequeña siempre encima, atajo global, guardar con Enter, borrador que sobrevive a un cierre y aviso de texto repetido (T34, T44).

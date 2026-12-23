@@ -1,14 +1,21 @@
 // Contrato del puente (apartado 12.4). Lo comparten el proceso principal y la interfaz.
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
-export const CONSULTAS = ['diagnostico'] as const;
+export const CONSULTAS = ['diagnostico', 'ficha'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
  * Nombres que acepta ordenar(). 'probarAviso' es una orden de escritorio: no escribe datos,
  * por eso no cuenta entre las 41 operaciones del apartado 14 (ver ESTADO.md, decision L02).
  */
-export const OPERACIONES = ['probarAviso'] as const;
+export const ORDENES_DE_ESCRITORIO = ['probarAviso'] as const;
+export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
+
+/** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
+export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha'] as const;
+export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
+
+export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
 export type Operacion = (typeof OPERACIONES)[number];
 
 export type Respuesta<T> =
@@ -34,6 +41,9 @@ export type TipoRegistro =
 
 export interface EntradaRegistro { en: string; tipo: TipoRegistro; detalle: string | null }
 
+/** lista: abierta y migrada. danada: no paso la revision. mas_nueva: es de un AXIOM mas reciente. */
+export type EstadoBase = 'lista' | 'danada' | 'mas_nueva';
+
 export interface Diagnostico {
   version: string;
   instalado: boolean;
@@ -45,6 +55,7 @@ export interface Diagnostico {
   node: string;
   sqlite: string | null;
   errorSqlite: string | null;
+  base: EstadoBase;
   avisosSoportados: boolean;
   atajoListo: boolean;
   zona: string;
@@ -52,3 +63,40 @@ export interface Diagnostico {
 }
 
 export interface ResultadoProbarAviso { esperaSegundos: number }
+
+// --- Fichas (apartados 6, 13 y 14) ---
+
+export const ORIGENES = ['whatsapp', 'correo', 'llamada', 'junta', 'sistema360', 'manual'] as const;
+export type Origen = (typeof ORIGENES)[number];
+
+export type EstadoFicha = 'bandeja' | 'lista' | 'en_curso' | 'en_espera' | 'bloqueada'
+  | 'por_validar' | 'completada' | 'cancelada';
+
+/** Una ficha tal como la ve la interfaz. Los instantes van en UTC; los dias como AAAA-MM-DD. */
+export interface Ficha {
+  id: string; numero: number; version: number;
+  textoOriginal: string; origen: Origen;
+  titulo: string | null; resultadoEsperado: string | null; criterio: string | null;
+  estado: EstadoFicha; requiereValidacion: boolean; requiereEvidencia: boolean;
+  siguienteAccion: string | null; duracionMin: number | null; planFecha: string | null;
+  limiteTipo: 'instante' | 'dia' | null; limiteOriginal: string | null; limiteVigente: string | null;
+  resultadoReal: string | null; cerradaEn: string | null; motivoCierre: string | null;
+  archivadaEn: string | null; creadaEn: string; actualizadaEn: string;
+}
+
+/** Campos que editarFicha permite cambiar. El texto original, el estado y el limite no entran. */
+export const CAMPOS_EDITABLES = ['titulo', 'resultadoEsperado', 'criterio', 'requiereValidacion',
+  'requiereEvidencia', 'siguienteAccion', 'duracionMin', 'planFecha'] as const;
+export type CampoEditable = (typeof CAMPOS_EDITABLES)[number];
+
+export interface ReferenciaFicha { id: string; numero: number }
+export interface ResultadoCapturar { fichaId: string; numero: number; version: number; repetidas: ReferenciaFicha[] }
+export interface ResultadoFicha { fichaId: string; version: number }
+
+/** Un renglon del historial. No se edita ni se borra. */
+export interface EventoHistorial {
+  id: number; tipo: string; actor: 'francisco' | 'reloj' | 'sistema';
+  antes: unknown; despues: unknown; motivo: string | null; ocurridoEn: string;
+}
+
+export interface DetalleFicha { ficha: Ficha; historial: EventoHistorial[] }

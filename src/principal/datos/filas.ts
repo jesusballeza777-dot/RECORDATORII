@@ -1,0 +1,25 @@
+import type { Estado } from '../../dominio/estados';
+import type { Ficha, Origen } from '../../compartido/tipos';
+
+/** Renglon de la tabla ficha tal como lo guarda SQLite (apartado 21.1). */
+export interface FilaFicha {
+  id: string; espacio_id: string; numero: number; version: number;
+  texto_original: string; huella_texto: string; origen: Origen;
+  titulo: string | null; resultado_esperado: string | null; criterio: string | null;
+  estado: Estado; requiere_validacion: number; requiere_evidencia: number;
+  siguiente_accion: string | null; duracion_min: number | null; plan_fecha: string | null;
+  limite_tipo: 'instante' | 'dia' | null; limite_original: string | null; limite_vigente: string | null;
+  resultado_real: string | null; cerrada_en: string | null; motivo_cierre: string | null;
+  archivada_en: string | null; creada_en: string; actualizada_en: string;
+}
+
+/** Lo que viaja a la interfaz: mismos datos, con nombres de TypeScript y sin la huella. */
+export const aFicha = (f: FilaFicha): Ficha => ({
+  id: f.id, numero: f.numero, version: f.version, textoOriginal: f.texto_original, origen: f.origen,
+  titulo: f.titulo, resultadoEsperado: f.resultado_esperado, criterio: f.criterio, estado: f.estado,
+  requiereValidacion: f.requiere_validacion === 1, requiereEvidencia: f.requiere_evidencia === 1,
+  siguienteAccion: f.siguiente_accion, duracionMin: f.duracion_min, planFecha: f.plan_fecha,
+  limiteTipo: f.limite_tipo, limiteOriginal: f.limite_original, limiteVigente: f.limite_vigente,
+  resultadoReal: f.resultado_real, cerradaEn: f.cerrada_en, motivoCierre: f.motivo_cierre,
+  archivadaEn: f.archivada_en, creadaEn: f.creada_en, actualizadaEn: f.actualizada_en,
+});

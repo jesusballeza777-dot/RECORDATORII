@@ -13,12 +13,13 @@ export interface Programa {
   app: ElectronApplication;
   ventana: Page;
   datos: string;
-  cerrar(): Promise<void>;
+  /** conservarDatos: deja la carpeta para volver a abrir el programa con los mismos datos. */
+  cerrar(o?: { conservarDatos?: boolean }): Promise<void>;
 }
 
 /** Abre el programa compilado con una carpeta de datos nueva y vacia. */
-export async function abrirAxiom(extra: string[] = []): Promise<Programa> {
-  const datos = mkdtempSync(join(tmpdir(), 'axiom-recorrido-'));
+export async function abrirAxiom(extra: string[] = [], datosExistentes?: string): Promise<Programa> {
+  const datos = datosExistentes ?? mkdtempSync(join(tmpdir(), 'axiom-recorrido-'));
   const app = await electron.launch({
     args: argumentos(extra),
     env: { ...process.env, AXIOM_DATOS: datos } as Record<string, string>,
@@ -32,11 +33,11 @@ export async function abrirAxiom(extra: string[] = []): Promise<Programa> {
   }
   return {
     app, ventana, datos,
-    async cerrar() {
+    async cerrar(o = {}) {
       // Equivale a "Salir": termina el programa aunque la ventana este oculta.
       await app.evaluate(({ app: a }) => a.quit()).catch(() => undefined);
       await app.close().catch(() => undefined);
-      rmSync(datos, { recursive: true, force: true });
+      if (!o.conservarDatos) rmSync(datos, { recursive: true, force: true });
     },
   };
 }

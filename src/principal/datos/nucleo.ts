@@ -1,0 +1,60 @@
+import type Database from 'better-sqlite3';
+import { esquemasDeConsulta, esquemasDeOperacion, type Entrada, type EntradaConsulta } from '../../compartido/esquemas';
+import type { Consulta, OperacionDeDatos } from '../../compartido/tipos';
+import { instanteDe } from '../../dominio/fechas';
+import { catalogo } from '../operaciones';
+import { iniciarEspacio } from '../operaciones/iniciarEspacio';
+import { consultarFicha, type Lector } from './consultas';
+import { ejecutar, ErrorOperacion } from './ejecutar';
+
+/**
+ * Datos de AXIOM sin Electron: la base, su espacio y las dos unicas puertas (leer y ordenar).
+ * El proceso principal lo envuelve con el puente; las pruebas lo usan directo con reloj controlado.
+ */
+export interface Datos extends Lector {
+  ahora(): string;
+  /** Ejecuta una operacion del apartado 14 dentro de ejecutar(): atomica, idempotente y con historial. */
+  ordenar<K extends OperacionDeDatos>(nombre: K, operacionId: string, entrada: Entrada<K>): unknown;
+  consultas: { [K in ConsultaDeDatos]: (entrada: EntradaConsulta<K>) => unknown };
+}
+
+export type ConsultaDeDatos = Exclude<Consulta, 'diagnostico'>;
+
+/** SQLite ocupado o disco lleno: no se guardo nada y la pantalla conserva el texto (14.3, 17.4). */
+function traducir(e: unknown): never {
+  const codigo = (e as { code?: unknown }).code;
+  if (typeof codigo === 'string' && /^SQLITE_(BUSY|LOCKED|FULL|IOERR)/.test(codigo)) {
+    throw new ErrorOperacion('BASE_OCUPADA');
+  }
+  throw e;
+}
+
+function espacioExistente(db: Database.Database, id: string): { espacioId: string; zona: string } {
+  const e = db.prepare('SELECT zona FROM espacio WHERE id = ?').get(id) as { zona: string } | undefined;
+  if (!e) throw new ErrorOperacion('NO_ENCONTRADA');
+  return { espacioId: id, zona: e.zona };
+}
+
+export function crearDatos(db: Database.Database, reloj: () => Date, espacio?: string): Datos {
+  const ahora = (): string => instanteDe(reloj());
+  // AXIOM usa un solo espacio. El parametro existe para comprobar el aislamiento entre espacios (T16).
+  const { espacioId, zona } = espacio === undefined ? iniciarEspacio(db, ahora()) : espacioExistente(db, espacio);
+  const lector: Lector = { db, espacioId, zona };
+  return {
+    ...lector,
+    ahora,
+    ordenar(nombre, operacionId, entrada) {
+      // Se valida tambien aqui: el puente no es la unica entrada (programador, pruebas).
+      const e = esquemasDeOperacion[nombre].safeParse(entrada);
+      if (!e.success) throw new ErrorOperacion('ENTRADA_INVALIDA');
+      const aplicar = catalogo[nombre] as (tx: Parameters<typeof catalogo.capturar>[0], x: unknown, c: { zona: string }) => unknown;
+      try {
+        return ejecutar(db, { operacionId, espacioId, nombre, entrada: e.data, ahora: ahora() },
+          (tx) => aplicar(tx, e.data, { zona }));
+      } catch (error) { return traducir(error); }
+    },
+    consultas: {
+      ficha: (e) => consultarFicha(lector, esquemasDeConsulta.ficha.parse(e).fichaId),
+    },
+  };
+}

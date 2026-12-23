@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONSULTAS, OPERACIONES } from './tipos';
+import { CONSULTAS, OPERACIONES, ORIGENES } from './tipos';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
 
@@ -17,10 +17,51 @@ export const entradaProbarAviso = z.strictObject({
 });
 export type EntradaProbarAviso = z.infer<typeof entradaProbarAviso>;
 
+// --- Piezas comunes ---
+
+export const id = z.uuid();
+export const version = z.number().int().min(1);
+/** Dia como AAAA-MM-DD. Que el dia exista lo comprueba el dominio (FECHA_INVALIDA). */
+export const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** Hora de reloj local, HH:mm. */
+export const hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const textoCorto = z.string().trim().min(1).max(500);
+const textoLargo = z.string().trim().min(1).max(10_000);
+
+// --- Operaciones F01 (apartado 14.2) ---
+
+export const entradaCapturar = z.strictObject({
+  texto: textoLargo,                                  // hasta 10,000 caracteres, no vacio
+  origen: z.enum(ORIGENES),
+});
+
+export const camposEditables = z.strictObject({
+  titulo: textoCorto.nullable(),
+  resultadoEsperado: textoLargo.nullable(),
+  criterio: textoLargo.nullable(),
+  requiereValidacion: z.boolean(),
+  requiereEvidencia: z.boolean(),
+  siguienteAccion: textoCorto.nullable(),
+  duracionMin: z.number().int().min(1).max(24 * 60).nullable(),
+  planFecha: dia.nullable(),
+}).partial().refine((c) => Object.keys(c).length > 0);
+
+export const entradaEditarFicha = z.strictObject({ fichaId: id, version, campos: camposEditables });
+
+// --- Consultas ---
+
+export const entradaFicha = z.strictObject({ fichaId: id });
+
 export const esquemasDeConsulta = {
   diagnostico: entradaVacia,
+  ficha: entradaFicha,
 } as const;
 
 export const esquemasDeOperacion = {
   probarAviso: entradaProbarAviso,
+  capturar: entradaCapturar,
+  editarFicha: entradaEditarFicha,
 } as const;
+
+export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;
+export type EntradaConsulta<K extends keyof typeof esquemasDeConsulta> = z.infer<(typeof esquemasDeConsulta)[K]>;

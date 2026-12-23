@@ -8,8 +8,8 @@ const ID = '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b';
 
 function manejadores(cambios: Partial<Manejadores> = {}): Manejadores {
   return {
-    consultas: { diagnostico: () => ({ version: '0.1.0' }) },
-    operaciones: { probarAviso: (_id, entrada) => entrada },
+    consultar: () => ({ version: '0.1.0' }),
+    ordenar: (_nombre, _id, entrada) => entrada,
     ...cambios,
   };
 }
@@ -22,7 +22,7 @@ describe('puente: validacion de lo que llega de la interfaz (apartado 12.4)', ()
 
   it('rechaza nombres que no estan en la lista, sin llamar a nada', () => {
     const m = manejadores();
-    const espia = vi.spyOn(m.consultas, 'diagnostico');
+    const espia = vi.spyOn(m, 'consultar');
     expect(consultar(m, 'leerArchivo', {})).toEqual({ ok: false, codigo: 'NO_PERMITIDO' });
     expect(consultar(m, '__proto__', {})).toEqual({ ok: false, codigo: 'NO_PERMITIDO' });
     expect(ordenar(m, 'borrarTodo', ID, {})).toEqual({ ok: false, codigo: 'NO_PERMITIDO' });
@@ -51,7 +51,7 @@ describe('puente: validacion de lo que llega de la interfaz (apartado 12.4)', ()
 
   it('un error esperado regresa con su codigo', () => {
     const m = manejadores({
-      consultas: { diagnostico: () => { throw new ErrorEsperado('NO_ENCONTRADA', { id: 'x' }); } },
+      consultar: () => { throw new ErrorEsperado('NO_ENCONTRADA', { id: 'x' }); },
     });
     expect(consultar(m, 'diagnostico', undefined))
       .toEqual({ ok: false, codigo: 'NO_ENCONTRADA', detalle: { id: 'x' } });
@@ -60,7 +60,7 @@ describe('puente: validacion de lo que llega de la interfaz (apartado 12.4)', ()
   it('un error inesperado devuelve ERROR_INTERNO y no filtra su mensaje', () => {
     const registrarFalla = vi.fn();
     const m = manejadores({
-      consultas: { diagnostico: () => { throw new Error('texto privado de un proveedor'); } },
+      consultar: () => { throw new Error('texto privado de un proveedor'); },
       registrarFalla,
     });
     const r = consultar(m, 'diagnostico', undefined);

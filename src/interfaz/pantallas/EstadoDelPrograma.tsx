@@ -34,8 +34,9 @@ export function EstadoDelPrograma({ d }: { d: Diagnostico }) {
         <Fila prueba="sistema" nombre={t.sistema}
           valor={`${nombreDeSistema(d.plataforma)} ${d.sistema} · ${d.arquitectura}`} />
         <Fila prueba="herramientas" nombre={t.herramientas} valor={`${d.electron} · ${d.node}`} />
-        <Fila prueba="base" nombre={t.base} bien={d.sqlite !== null}
-          valor={d.sqlite !== null ? t.baseLista(d.sqlite) : t.baseFalla} />
+        <Fila prueba="base" nombre={t.base} bien={d.sqlite !== null && d.base === 'lista'}
+          valor={d.sqlite === null ? t.baseFalla : d.base === 'lista' ? t.baseLista(d.sqlite)
+            : d.base === 'mas_nueva' ? t.baseMasNueva : t.baseDanada} />
         <Fila prueba="avisos" nombre={t.avisos} bien={d.avisosSoportados}
           valor={d.avisosSoportados ? t.avisosListos : t.avisosNo} />
         <Fila prueba="identificador" nombre={t.identificador} valor={d.appId} />

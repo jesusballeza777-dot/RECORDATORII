@@ -50,3 +50,10 @@ export const instanteDe = (reloj: Date): string => aTextoUTC(DateTime.fromJSDate
 /** Hora local con segundos, para el registro de diagnostico. */
 export const mostrarConSegundos = (utc: string, zona: string): string =>
   DateTime.fromISO(utc, { zone: 'utc' }).setZone(zona).toFormat('HH:mm:ss');
+
+/** Un dia AAAA-MM-DD que existe en el calendario. Rechaza 2027-02-30. */
+export function diaValido(d: string): string {
+  const x = DateTime.fromISO(d, { zone: 'utc' });
+  if (!x.isValid || x.toISODate() !== d) throw new Error('FECHA_INVALIDA');
+  return d;
+}

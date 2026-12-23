@@ -14,6 +14,8 @@ export const textos = {
     sistema: 'Sistema',
     herramientas: 'Electron y Node',
     base: 'Base de datos',
+    baseDanada: 'Tiene un problema. No se modificó nada',
+    baseMasNueva: 'Es de una versión más nueva de AXIOM. Instala la versión más reciente',
     baseLista: (version: string) => `Lista (SQLite ${version})`,
     baseFalla: 'No abrió. Avisa a quien te ayuda con AXIOM.',
     avisos: 'Avisos de la computadora',

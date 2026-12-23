@@ -1,9 +1,9 @@
 import type { IpcMain } from 'electron';
-import type { z } from 'zod';
 import {
   esquemaConsulta, esquemaOperacion, esquemaOperacionId, esquemasDeConsulta, esquemasDeOperacion,
 } from '../compartido/esquemas';
 import type { Consulta, Operacion, Respuesta } from '../compartido/tipos';
+import { ErrorOperacion } from './datos/ejecutar';
 
 // Registro de canales y validacion (apartado 12.4).
 // La interfaz solo puede llamar nombres de la lista y con entradas que pasen su esquema.
@@ -18,11 +18,9 @@ export class ErrorEsperado extends Error {
 }
 
 export interface Manejadores {
-  consultas: { [K in Consulta]: (entrada: unknown) => unknown };
-  /** Cada manejador recibe su entrada ya validada por el esquema de su operacion. */
-  operaciones: {
-    [K in Operacion]: (operacionId: string, entrada: z.infer<(typeof esquemasDeOperacion)[K]>) => unknown;
-  };
+  /** Recibe un nombre de la lista y su entrada ya validada con el esquema de ese nombre. */
+  consultar(nombre: Consulta, entrada: unknown): unknown;
+  ordenar(nombre: Operacion, operacionId: string, entrada: unknown): unknown;
   /** Recibe solo el nombre del canal y el tipo de error: nunca textos ni datos del negocio. */
   registrarFalla?: (canal: string, nombre: string, error: unknown) => void;
 }
@@ -33,7 +31,9 @@ function responder<T>(m: Manejadores, canal: string, nombre: string, fn: () => T
   try {
     return { ok: true, datos: fn() };
   } catch (e) {
-    if (e instanceof ErrorEsperado) return { ok: false, codigo: e.codigo, detalle: e.detalle };
+    if (e instanceof ErrorEsperado || e instanceof ErrorOperacion) {
+      return { ok: false, codigo: e.codigo, detalle: e.detalle };
+    }
     m.registrarFalla?.(canal, nombre, e);
     return rechazo('ERROR_INTERNO');
   }
@@ -44,7 +44,7 @@ export function consultar(m: Manejadores, nombre: unknown, entrada: unknown): Re
   if (!n.success) return rechazo('NO_PERMITIDO');
   const e = esquemasDeConsulta[n.data].safeParse(entrada);
   if (!e.success) return rechazo('ENTRADA_INVALIDA');
-  return responder(m, CANAL_CONSULTAR, n.data, () => m.consultas[n.data](e.data));
+  return responder(m, CANAL_CONSULTAR, n.data, () => m.consultar(n.data, e.data));
 }
 
 export function ordenar(
@@ -55,7 +55,7 @@ export function ordenar(
   if (!id.success) return rechazo('ENTRADA_INVALIDA');
   const e = esquemasDeOperacion[n.data].safeParse(entrada);
   if (!e.success) return rechazo('ENTRADA_INVALIDA');
-  return responder(m, CANAL_ORDENAR, n.data, () => m.operaciones[n.data](id.data, e.data));
+  return responder(m, CANAL_ORDENAR, n.data, () => m.ordenar(n.data, id.data, e.data));
 }
 
 /** Quien llama: solo se atiende al marco principal de una pagina propia (archivo local). */
