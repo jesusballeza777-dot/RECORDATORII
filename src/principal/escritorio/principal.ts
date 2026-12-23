@@ -12,11 +12,14 @@ let icono: Tray | null = null;                                       // referenc
 let saliendo = false;
 let reloj: NodeJS.Timeout | null = null;
 let ciclo: () => void = () => undefined;                              // extension: ver despertar()
+let atajoEnUso: string | null = null;                                 // extension: ver cambiarAtajo()
+let alAtajo: () => void = () => undefined;
 
 export interface Nucleo {
   revisar(ahora: Date): void;                                        // crea y muestra avisos exigibles
   siguienteHecho(): number | null;                                   // ms de la proxima fecha vigilada
   cerrar(): void;
+  atajo?(): string;                                                  // extension: el atajo configurado (T44)
 }
 
 function crearVentana(oculta: boolean): BrowserWindow {
@@ -70,7 +73,8 @@ export function arrancar(crearNucleo: () => Nucleo, abrirCaptura: () => void): v
     powerMonitor.on('resume', ciclo);                                // R21
     powerMonitor.on('unlock-screen', ciclo);
 
-    const libre = globalShortcut.register('Control+Alt+A', abrirCaptura);
+    alAtajo = abrirCaptura;
+    const libre = cambiarAtajo(nucleo.atajo?.() ?? 'Control+Alt+A');
     if (!libre) console.warn('ATAJO_OCUPADO');                       // la interfaz lo informa (T44)
     app.on('before-quit', () => { saliendo = true; });
     app.on('will-quit', () => { if (reloj) clearTimeout(reloj); globalShortcut.unregisterAll(); nucleo.cerrar(); });
@@ -84,6 +88,30 @@ export const despertar = (): void => ciclo();
 
 /** Texto del icono junto al reloj. Avisa ahi cuando Windows no pudo mostrar un aviso (10.1). */
 export const rotularIcono = (texto: string): void => { icono?.setToolTip(texto); };
+
+/**
+ * Cambia el atajo de captura. Primero toma el nuevo y solo entonces suelta el anterior:
+ * si otro programa ya lo usa, devuelve false y el anterior sigue funcionando (T44).
+ */
+export function cambiarAtajo(nuevo: string): boolean {
+  if (nuevo === atajoEnUso) return true;
+  let libre = false;
+  if (!atajosOcupadosDePrueba().includes(nuevo)) {
+    try { libre = globalShortcut.register(nuevo, () => alAtajo()); } catch { libre = false; }
+  }
+  if (!libre) return false;
+  if (atajoEnUso) globalShortcut.unregister(atajoEnUso);
+  atajoEnUso = nuevo;
+  return true;
+}
+export const atajoActual = (): string | null => atajoEnUso;
+/** Solo al abrir desde el codigo: finge que otro programa usa esos atajos, para probar T44 sin otro programa. */
+const atajosOcupadosDePrueba = (): string[] =>
+  app.isPackaged ? [] : (process.env.AXIOM_ATAJOS_OCUPADOS ?? '').split(',').filter(Boolean);
+
+export const ventanaPrincipal = (): BrowserWindow | null => ventana;
+
+export const inicioConWindowsActivo = (): boolean => app.getLoginItemSettings({ args: ['--oculto'] }).openAtLogin;
 
 export const iniciarConWindows = (si: boolean): void =>
   app.setLoginItemSettings({ openAtLogin: si, args: ['--oculto'] });

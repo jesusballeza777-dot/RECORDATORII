@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F01            Última historia cerrada: H01.9 Hoy básico
+Fase actual: F01            Última historia cerrada: H01.10 Inicio con Windows y configuración (parte de Linux)
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -19,6 +19,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | H01.7 Detalle, cierre e historial | 2026-12-23 | "H01.7 Detalle, cierre e historial" |
 | H01.8 Recordatorios y programador | 2026-12-23 (falta la parte W) | "H01.8 Recordatorios y programador" |
 | H01.9 Hoy básico | 2026-12-23 | "H01.9 Hoy basico" |
+| H01.10 Inicio con Windows y configuración | 2026-12-23 (falta la parte W) | "H01.10 Inicio con Windows y configuracion" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -46,7 +47,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T15 ficha cerrada sin aviso | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T30 aviso atrasado con hora original | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T42 cinco fichas, un resumen | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
-| npm run revisar | Pasa en limpio: tipos, 114 pruebas y compilación | Linux, 2026-12-23 |
+| npm run revisar | Pasa en limpio: tipos, 125 pruebas y compilación | Linux, 2026-12-23 |
 | Los 18 recorridos juntos, 15 veces seguidas | Aprobado 15 de 15. Antes fallaban a veces T35 y "Capturar" por un error de las propias pruebas (pedían cosas antes de que la ventana apareciera o después de apagar el programa); corregido | Linux, Playwright, 2026-12-23 |
 | Conexiones de red al abrir el programa | 0 intentos (registro de red de Chromium) | Linux, 2026-12-23 |
 | T01 guardar una sola vez | Aprobado en reglas (Vitest) y en el programa (Playwright, por el puente) | Linux, 2026-12-23 |
@@ -84,6 +85,11 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Buscador por texto y número (Ctrl + K) | Aprobado en el programa | Linux, Playwright, 2026-12-23 |
 | T33 franja en Hoy | Aprobado con Windows simulado: la franja aparece con los pasos. En Windows real, sin ejecutar | Linux; falta Windows (W) |
 | Recorrido H01.9 (4 pasos) y todos los anteriores (54) | Aprobado 54 de 54, cuatro repeticiones seguidas | Linux, Playwright, 2026-12-23 |
+| T36 inicio con Windows | Parte L aprobada: el programa pide el inicio al sistema (simulado), arranca oculto y recupera lo atrasado. Reiniciar la PC, sin ejecutar | Linux; falta Windows (W) |
+| T44 atajo ocupado | Aprobado con otro programa simulado: lo informa en Hoy y en Configuración, rechaza otro ocupado sin guardar y acepta uno libre. En Windows real, sin ejecutar | Linux; falta Windows (W) |
+| Configuración: valores del documento, guardar por grupo y persistencia al reabrir | Aprobado en reglas (10 pruebas) y en el programa | Linux, 2026-12-23 |
+| Tema claro, oscuro y el de Windows | Aprobado en el programa; contraste del tema oscuro calculado: mínimo 5.7 a 1 | Linux, 2026-12-23 |
+| Recorrido H01.10 (7 pasos) y todos los anteriores (61) | Aprobado 61 de 61, tres repeticiones seguidas | Linux, Playwright, 2026-12-23 |
 
 Sin escribir todavía (son de historias posteriores): T01, T04, T08, T09, T14, T16, T21, T25, T34,
 T36, T37, T41, T43, T44, T45, T46.
@@ -99,6 +105,7 @@ T36, T37, T41, T43, T44, T45, T46.
 | T39 (W) No molestar | Ver `pruebas/manual-windows.md` | Francisco |
 | T44 (W) atajo ocupado | Se añade a `pruebas/manual-windows.md` en H01.10 | Francisco |
 | Recordatorio a 3 minutos, T38 con avisos guardados, T37 (W) y T41 (W) | Pasos en `pruebas/manual-windows.md`, sección H01.8 | Francisco |
+| T36 y T44 | Pasos en `pruebas/manual-windows.md`, sección H01.10 | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -153,6 +160,13 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L38 | "Intervén ahora" se calcula con la hora del programa, no con los avisos ya mostrados | Si Windows falla o es de noche, Hoy debe decir la verdad igual | El contador de Intervén cuenta fichas; el de Avisos cuenta avisos (una ficha puede tener dos) | No aplica |
 | L39 | AXIOM abre en Hoy. La Bandeja queda a un clic y con su contador | 11.1 define Hoy como pantalla principal | Ninguno | Cambiar INICIO en App.tsx |
 | L40 | Las órdenes del banco de pruebas esperan su turno (setImmediate) | Llegaban por el inspector a media consulta y la base respondía "ocupada". Solo pasa en pruebas | Ninguno en el programa instalado | No aplica |
+| L41 | Cada grupo de Configuración tiene su botón Guardar | Evita guardar una hora a medio escribir | Nada cambia hasta pulsarlo | No aplica |
+| L42 | Al cambiar el atajo, primero se toma el nuevo y luego se suelta el anterior. Si está ocupado responde ATAJO_OCUPADO y no guarda | T44: nunca quedarse sin atajo por un intento fallido | Ninguno | No aplica |
+| L43 | El inicio con Windows solo se registra en el programa instalado | Abierto desde el código registraría a Electron, no a AXIOM | En desarrollo la pantalla dice "Solo aplica en el programa instalado" | No aplica |
+| L44 | El tema se aplica marcando la página (data-tema), además de avisar a Windows | En Linux la regla de color del navegador no siguió al programa; la marca funciona igual en todos | Ninguno | Borrar `tema.ts` |
+| L45 | El grupo "Reglas" de Configuración (pronto pago, escalar) no aparece todavía | Son reglas de F02 y F03 | Aparece cuando existan esas funciones | No aplica |
+| L46 | Código nuevo CARPETA_NO_DISPONIBLE y consulta `acercaDe`; orden de escritorio `elegirCarpeta`; el puente acepta respuestas que tardan (promesas) | El diálogo de carpetas de Windows no responde al instante | Ninguno | No aplica |
+| L47 | "Probar aviso" está en Configuración › Avisos (como pide 11.11) y sigue también en Diagnóstico | Diagnóstico muestra junto lo que respondió Windows | Dos lugares, mismo botón | Quitar de Diagnóstico.tsx |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -173,4 +187,4 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-H01.10 Inicio con Windows y configuración: jornada, silencio, atajo configurable (T44), tema, carpeta de respaldo e inicio con Windows (T36 W).
+H01.11 Respaldo, restauración y exportación: respaldo diario cifrado con frase, conservar 14 diarios y 8 semanales, restaurar con copia previa (T21, T45) y exportar CSV y JSON.

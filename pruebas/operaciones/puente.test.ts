@@ -96,3 +96,17 @@ describe('puente: validacion de lo que llega de la interfaz (apartado 12.4)', ()
       .toEqual({ ok: false, codigo: 'NO_PERMITIDO' });
   });
 });
+
+describe('H01.10 el puente espera a las ordenes que responden despues', () => {
+  it('una orden que devuelve una promesa responde con sus datos; si falla, con su codigo', async () => {
+    const m = {
+      consultar: () => null,
+      ordenar: (nombre: string) => (nombre === 'elegirCarpeta'
+        ? Promise.resolve({ carpeta: 'C:/respaldos' })
+        : Promise.reject(new ErrorEsperado('CARPETA_NO_DISPONIBLE'))),
+    };
+    const id = '11111111-1111-4111-8111-111111111111';
+    expect(await ordenar(m, 'elegirCarpeta', id, {})).toEqual({ ok: true, datos: { carpeta: 'C:/respaldos' } });
+    expect(await ordenar(m, 'cerrarCaptura', id, {})).toMatchObject({ ok: false, codigo: 'CARPETA_NO_DISPONIBLE' });
+  });
+});

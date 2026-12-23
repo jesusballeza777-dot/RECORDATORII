@@ -16,6 +16,10 @@
   --linea: #cfd8e6;
   --fondo: #f3f6fb;
   --papel: #ffffff;
+  --barra: #0f2a55;          /* barra lateral: siempre oscura, con texto claro */
+  --sobre-azul: #ffffff;     /* texto encima de un boton azul */
+  --borde-campo: #8794aa;
+  color-scheme: light;
   font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   font-size: 15px;
   color: var(--tinta);
@@ -32,7 +36,7 @@ body { background: var(--fondo); }
 
 .barra {
   display: flex; align-items: baseline; gap: 12px;
-  background: var(--marino); color: #fff; padding: 12px 24px;
+  background: var(--barra); color: #fff; padding: 12px 24px;
 }
 .barra-nombre { font-weight: 700; letter-spacing: 0.04em; font-size: 17px; }
 .barra-version { color: #c9d6ee; font-size: 13px; }
@@ -69,7 +73,7 @@ body { background: var(--fondo); }
   background: var(--papel); color: var(--azul-oscuro);
 }
 .boton:hover { background: var(--azul-suave); }
-.boton-principal { background: var(--azul); color: #fff; }
+.boton-principal { background: var(--azul); color: var(--sobre-azul); }
 .boton-principal:hover { background: var(--azul-oscuro); }
 .boton:disabled { opacity: 0.55; cursor: default; }
 
@@ -111,7 +115,7 @@ body { background: var(--fondo); }
 /* --- Marco con barra lateral (apartado 11) --- */
 .aplicacion { display: grid; grid-template-columns: 220px 1fr; min-height: 100%; }
 .lateral {
-  background: var(--marino); color: #fff; display: flex; flex-direction: column; gap: 4px;
+  background: var(--barra); color: #fff; display: flex; flex-direction: column; gap: 4px;
   padding: 16px 12px; position: sticky; top: 0; height: 100vh;
 }
 .lateral-marca { display: flex; align-items: baseline; gap: 8px; padding: 4px 10px 14px; }
@@ -121,11 +125,11 @@ body { background: var(--fondo); }
   padding: 9px 10px; border-radius: 8px; display: flex; justify-content: space-between; gap: 8px;
 }
 .lateral-boton:hover { background: rgba(255, 255, 255, 0.1); }
-.lateral-boton[aria-current='page'] { background: #fff; color: var(--marino); font-weight: 700; }
+.lateral-boton[aria-current='page'] { background: #fff; color: #0f2a55; font-weight: 700; }
 .lateral-boton:focus-visible { outline-color: #fff; }
 .lateral-capturar {
   font: inherit; font-weight: 700; cursor: pointer; padding: 10px; border-radius: 8px;
-  border: 0; background: #fff; color: var(--marino);
+  border: 0; background: #fff; color: #0f2a55;
 }
 .lateral-capturar:hover { background: var(--azul-suave); }
 .principal { min-width: 0; }
@@ -152,7 +156,7 @@ body { background: var(--fondo); }
   background: var(--papel); color: var(--tinta); font-size: 14px;
 }
 .chip input { position: absolute; opacity: 0; width: 0; height: 0; }
-.chip-activo { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
+.chip-activo { background: var(--azul); border-color: var(--azul); color: var(--sobre-azul); font-weight: 600; }
 .chip:focus-within { outline: 3px solid var(--azul); outline-offset: 2px; }
 .captura-pie { justify-content: flex-start; }
 .captura .franja { padding: 6px 10px; }
@@ -182,7 +186,7 @@ kbd {
 .campo { display: grid; gap: 6px; }
 .campo > label, .campo > .etiqueta { font-weight: 600; color: var(--marino); }
 .entrada {
-  font: inherit; color: var(--tinta); padding: 8px 10px; border: 1px solid #8794aa; border-radius: 8px;
+  font: inherit; color: var(--tinta); padding: 8px 10px; border: 1px solid var(--borde-campo); border-radius: 8px;
   background: var(--papel); width: 100%;
 }
 textarea.entrada { resize: vertical; min-height: 70px; }
@@ -250,3 +254,65 @@ button.chip { font: inherit; font-size: 14px; }
 .motivos { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--rojo); font-weight: 600; }
 .pasos-franja { margin: 4px 0 0; padding-left: 20px; }
 section:focus { outline: none; }
+
+/* --- Tema oscuro (11.11). Lo decide Configuracion › Programa › Tema.
+   La interfaz marca <html data-tema>; la regla @media solo cubre el primer instante, antes de leer la configuracion.
+   Los dos bloques llevan los mismos colores: si cambias uno, cambia el otro. Contraste comprobado: 4.5 a 1 o mas. --- */
+:root[data-tema='oscuro'] {
+  --marino: #cfe0ff;
+  --azul: #7fb0ff;
+  --azul-oscuro: #a5c8ff;
+  --azul-suave: #1f3355;
+  --ambar: #f2bd55;
+  --ambar-suave: #3a2d10;
+  --rojo: #ff9a90;
+  --rojo-suave: #45211e;
+  --verde: #7fdaa0;
+  --verde-suave: #173524;
+  --tinta: #e8eefb;
+  --tenue: #a9b7cf;
+  --linea: #33445f;
+  --fondo: #0f1826;
+  --papel: #18243a;
+  --barra: #0a1220;
+  --sobre-azul: #0b1524;
+  --borde-campo: #5b6c88;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema]) {
+    --marino: #cfe0ff;
+    --azul: #7fb0ff;
+    --azul-oscuro: #a5c8ff;
+    --azul-suave: #1f3355;
+    --ambar: #f2bd55;
+    --ambar-suave: #3a2d10;
+    --rojo: #ff9a90;
+    --rojo-suave: #45211e;
+    --verde: #7fdaa0;
+    --verde-suave: #173524;
+    --tinta: #e8eefb;
+    --tenue: #a9b7cf;
+    --linea: #33445f;
+    --fondo: #0f1826;
+    --papel: #18243a;
+    --barra: #0a1220;
+    --sobre-azul: #0b1524;
+    --borde-campo: #5b6c88;
+    color-scheme: dark;
+  }
+}
+
+/* --- Configuracion (11.11) --- */
+.ayuda { color: var(--tenue); font-size: 14px; margin: 0; }
+.opcion { display: grid; gap: 4px; }
+.pie-grupo { display: flex; align-items: center; gap: 12px; }
+.lista-dias { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.lista-dias li { display: flex; align-items: center; gap: 6px; background: var(--azul-suave); border-radius: 999px; padding: 4px 6px 4px 12px; }
+.boton-mini { font: inherit; cursor: pointer; border: 0; background: none; color: var(--azul); font-weight: 700; padding: 0 6px; }
+.datos-acerca { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.datos-acerca dt { color: var(--tenue); }
+.datos-acerca dd { margin: 0; overflow-wrap: anywhere; }
+.etiqueta-fuerte { font-weight: 600; color: var(--marino); }
+.ruta { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 13px; overflow-wrap: anywhere; }
+.tarjeta > .tarjeta { margin-top: 16px; }

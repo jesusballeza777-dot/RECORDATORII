@@ -27,19 +27,27 @@ export interface Manejadores {
 
 const rechazo = (codigo: string): Respuesta<never> => ({ ok: false, codigo });
 
-function responder<T>(m: Manejadores, canal: string, nombre: string, fn: () => T): Respuesta<T> {
-  try {
-    return { ok: true, datos: fn() };
-  } catch (e) {
+/** Lo que responde el puente. Las ordenes que esperan a Windows (elegir carpeta) responden con una promesa. */
+export type Contestacion = Respuesta<unknown> | Promise<Respuesta<unknown>>;
+
+function responder(m: Manejadores, canal: string, nombre: string, fn: () => unknown): Contestacion {
+  const falla = (e: unknown): Respuesta<never> => {
     if (e instanceof ErrorEsperado || e instanceof ErrorOperacion) {
       return { ok: false, codigo: e.codigo, detalle: e.detalle };
     }
     m.registrarFalla?.(canal, nombre, e);
     return rechazo('ERROR_INTERNO');
+  };
+  try {
+    const datos = fn();
+    if (datos instanceof Promise) return datos.then((d: unknown) => ({ ok: true as const, datos: d }), falla);
+    return { ok: true, datos };
+  } catch (e) {
+    return falla(e);
   }
 }
 
-export function consultar(m: Manejadores, nombre: unknown, entrada: unknown): Respuesta<unknown> {
+export function consultar(m: Manejadores, nombre: unknown, entrada: unknown): Contestacion {
   const n = esquemaConsulta.safeParse(nombre);
   if (!n.success) return rechazo('NO_PERMITIDO');
   const e = esquemasDeConsulta[n.data].safeParse(entrada);
@@ -48,7 +56,7 @@ export function consultar(m: Manejadores, nombre: unknown, entrada: unknown): Re
 }
 
 export function ordenar(
-  m: Manejadores, nombre: unknown, operacionId: unknown, entrada: unknown): Respuesta<unknown> {
+  m: Manejadores, nombre: unknown, operacionId: unknown, entrada: unknown): Contestacion {
   const n = esquemaOperacion.safeParse(nombre);
   if (!n.success) return rechazo('NO_PERMITIDO');
   const id = esquemaOperacionId.safeParse(operacionId);

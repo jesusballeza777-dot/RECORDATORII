@@ -32,3 +32,11 @@ export const CONFIGURACION_INICIAL: Configuracion = {
   jornada: { dias: [1, 2, 3, 4, 5], inicio: '09:00', fin: '18:00', reservaMin: 60, inhabiles: [] },
   respaldo: { carpeta: null },
 };
+
+const aMinutos = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+/** Jornada util: duracion menos la reserva. De 09:00 a 18:00 con 60 de comida son 480 minutos (11.11). */
+export const minutosUtiles = (j: ConfigJornada): number => Math.max(0, aMinutos(j.fin) - aMinutos(j.inicio) - j.reservaMin);
+
+/** "Control+Alt+A" como se lee en el teclado: "Ctrl + Alt + A". */
+export const atajoLegible = (atajo: string): string =>
+  atajo.split('+').map((t) => (t === 'Control' ? 'Ctrl' : t === 'Shift' ? 'Mayús' : t)).join(' + ');

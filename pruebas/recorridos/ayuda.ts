@@ -112,8 +112,9 @@ export function consultar<T>(p: Programa, nombre: string, entrada?: unknown): Pr
 export interface AvisoAnotado { avisoIds: string[]; fichaId: string | null; numero: string; motivos: string[]; atrasado: boolean; titulo?: string }
 
 /** Abre AXIOM con reloj controlado. Empieza el lunes 4 de enero de 2027 a las 08:00 de Monterrey. */
-export async function abrirConReloj(inicio = '2027-01-04T08:00', extra: string[] = [], datosExistentes?: string): Promise<Programa> {
-  const p = await abrirAxiom(extra, datosExistentes, { AXIOM_PRUEBAS: '1' });
+export async function abrirConReloj(
+  inicio = '2027-01-04T08:00', extra: string[] = [], datosExistentes?: string, entorno: Record<string, string> = {}): Promise<Programa> {
+  const p = await abrirAxiom(extra, datosExistentes, { AXIOM_PRUEBAS: '1', ...entorno });
   await ponerReloj(p, inicio);
   return p;
 }
@@ -157,3 +158,12 @@ export async function reabrir(datos: string, extra: string[] = [], entorno: Reco
   }
   throw ultimo;
 }
+
+/** Lo que "Windows" contestaria en el programa instalado: inicio de sesion y carpeta elegida en el dialogo. */
+export const simulacion = (p: Programa): Promise<{ inicioConWindows: boolean | null; carpetaElegida: string | null }> =>
+  p.app.evaluate(() => (globalThis as unknown as { axiomPruebas: { estado: { simulacion: { inicioConWindows: boolean | null; carpetaElegida: string | null } } } })
+    .axiomPruebas.estado.simulacion);
+export const elegirEnDialogo = (p: Programa, carpeta: string | null): Promise<void> =>
+  p.app.evaluate((_e, c) => {
+    (globalThis as unknown as { axiomPruebas: { estado: { simulacion: { carpetaElegida: string | null } } } }).axiomPruebas.estado.simulacion.carpetaElegida = c;
+  }, carpeta);

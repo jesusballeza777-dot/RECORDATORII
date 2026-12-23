@@ -74,7 +74,7 @@ Revisa en este orden y anota lo que encuentres:
 
 ## H01.8 Recordatorios reales
 
-El aviso de prueba ahora está en **Diagnóstico** (barra azul de la izquierda). Estas pruebas usan avisos de verdad,
+El aviso de prueba está en **Configuración › Avisos** y también en **Diagnóstico** (barra azul de la izquierda). Estas pruebas usan avisos de verdad,
 guardados en el programa. Usa textos inventados.
 
 ### Recordatorio a 3 minutos con la ventana cerrada (puerta de la historia H01.8)
@@ -119,5 +119,29 @@ Copia en el chat lo que aparezca en Diagnóstico › "Lo que respondió Windows"
 - Cinco recordatorios a la misma hora: debe salir **un** aviso "AXIOM: varios pendientes".
 - Deja un aviso sin atender y enciende la PC al día siguiente después de las 9:00: debe salir **un** "AXIOM: buenos días" y ninguno más ese día.
 
+## H01.10 Inicio con Windows y configuración
+
+### T36 · Inicio con Windows
+| Paso | Qué hacer | Qué debe pasar | Resultado real |
+|---|---|---|---|
+| 1 | En AXIOM abre **Configuración** › Programa | "Abrir AXIOM al encender la computadora" está marcado y abajo dice "Windows lo tiene activado." | |
+| 2 | Pon un recordatorio para dentro de 5 minutos | | |
+| 3 | Reinicia la PC (menú Inicio › Reiniciar) y entra a tu sesión. No abras AXIOM | El icono de AXIOM aparece junto al reloj sin que se abra ninguna ventana | |
+| 4 | Espera a que pase la hora del recordatorio (si ya pasó, espera un minuto) | Aparece el aviso; si la hora ya había pasado dice "· atrasado" | |
+| 5 | Desmarca la casilla, pulsa **Guardar** y reinicia otra vez | AXIOM ya **no** arranca solo. Vuelve a marcarla al terminar | |
+
+### T44 · Atajo ocupado
+| Paso | Qué hacer | Qué debe pasar | Resultado real |
+|---|---|---|---|
+| 1 | Si tienes otro programa que use **Ctrl + Alt + A** (por ejemplo, la captura de pantalla de algún chat), ábrelo primero. Después clic derecho en el icono de AXIOM › **Salir** y vuelve a abrir AXIOM | En **Hoy** aparece una franja: "Otro programa usa Ctrl + Alt + A…" | |
+| 2 | Pulsa **Elegir otro atajo** | Se abre Configuración | |
+| 3 | En "Atajo para capturar" elige otra tecla (por ejemplo Q) y pulsa **Guardar** | Dice "En uso: Ctrl + Alt + Q" y la franja desaparece | |
+| 4 | Pulsa **Ctrl + Alt + Q** desde otro programa | Se abre la ventana pequeña de captura | |
+
+Si no tienes ningún programa que ocupe el atajo, haz solo los pasos 3 y 4 y anota "sin programa para ocuparlo".
+
+### Tema
+En Configuración › Programa › Tema elige **Oscuro** y pulsa Guardar: toda la ventana cambia a fondo oscuro. Elige **El de Windows** para que siga a Windows.
+
 ## Todavía no tocan (historias posteriores)
-T36 inicio con Windows (H01.10) · T43 actualizar y desinstalar (H01.12) · T44 atajo ocupado (H01.10).
+T43 actualizar y desinstalar (H01.12).

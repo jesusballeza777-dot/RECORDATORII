@@ -11,13 +11,16 @@ export interface BancoDePruebas {
   mostrar(a: AvisoPC, s: Salidas): void;
   retirar(fichaId: string): void;
   conectar(despertar: () => void): void;
+  /** Lo que en el programa instalado contesta Windows: inicio de sesion y el dialogo de carpetas. */
+  simulacion: { inicioConWindows: boolean | null; carpetaElegida: string | null };
 }
 
 export function crearBancoDePruebas(zona: string): BancoDePruebas {
   let desfase = 0;                                              // ms sumados al reloj real
   let salidas: Salidas | null = null;
   let despertar: () => void = () => undefined;
-  const estado = { avisos: [] as AvisoPC[], retirados: [] as string[], fallar: false };
+  const simulacion = { inicioConWindows: null as boolean | null, carpetaElegida: null as string | null };
+  const estado = { avisos: [] as AvisoPC[], retirados: [] as string[], fallar: false, simulacion };
   const reloj = (): Date => new Date(Date.now() + desfase);
 
   // Las ordenes de la prueba llegan por el inspector y pueden caer a media consulta de la base.
@@ -47,5 +50,6 @@ export function crearBancoDePruebas(zona: string): BancoDePruebas {
     },
     retirar(fichaId) { estado.retirados.push(fichaId); },
     conectar(fn) { despertar = fn; },
+    simulacion,
   };
 }

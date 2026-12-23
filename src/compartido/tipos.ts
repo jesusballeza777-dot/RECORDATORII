@@ -2,7 +2,7 @@
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
-  'avisos', 'configuracion', 'momento', 'hoy'] as const;
+  'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -11,7 +11,7 @@ export type Consulta = (typeof CONSULTAS)[number];
  */
 /** Ordenes que mueven ventanas o archivos de trabajo. No escriben en la base. */
 export const ORDENES_DE_ESCRITORIO = ['probarAviso', 'abrirCaptura', 'cerrarCaptura', 'guardarBorrador',
-  'abrirFicha'] as const;
+  'abrirFicha', 'elegirCarpeta'] as const;
 export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
@@ -63,6 +63,7 @@ export interface Diagnostico {
   base: EstadoBase;
   avisosSoportados: boolean;
   atajoListo: boolean;
+  atajo: string;                 // el que esta en uso o el que se pidio, formato de Electron
   zona: string;
   registro: EntradaRegistro[];
 }
@@ -120,7 +121,10 @@ export interface AvisoActivo {
   atrasado: boolean; canalPc: 'sin_intentar' | 'enviado' | 'fallido' | 'agrupado';
 }
 /** fallidos: avisos que Windows no acepto. La pantalla Hoy lo dice y el icono lo marca. */
-export interface CentroDeAvisos extends Momento { avisos: AvisoActivo[]; fallidos: number }
+export interface CentroDeAvisos extends Momento {
+  avisos: AvisoActivo[]; fallidos: number;
+  ultimoEnviado: string | null;           // ultimo aviso que Windows acepto (Configuracion › Acerca de)
+}
 
 export interface DetalleFicha {
   ahora: string; hoy: string; zona: string;
@@ -175,3 +179,14 @@ export interface Hoy extends Momento {
   bandeja: number; avisos: number; avisosFallidos: number;
   siguienteRevision: { fichaId: string; numero: number; venceEn: string } | null;
 }
+
+/** Configuracion › Acerca de y estado real de lo que depende de Windows (11.11). */
+export interface AcercaDe extends Momento {
+  version: string;
+  rutaDeLaBase: string;
+  atajoPedido: string;
+  atajoEnUso: string | null;              // null: otro programa lo usa (T44)
+  inicioConWindows: boolean | null;       // null: no aplica (abierto desde el codigo)
+  ultimoAvisoEnviado: string | null;
+}
+export interface ResultadoElegirCarpeta { carpeta: string | null }

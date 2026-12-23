@@ -151,6 +151,7 @@ export const esquemasDeConsulta = {
   configuracion: entradaVacia,
   momento: entradaVacia,
   hoy: entradaVacia,
+  acercaDe: entradaVacia,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -159,6 +160,7 @@ export const esquemasDeOperacion = {
   cerrarCaptura: entradaVacia,
   guardarBorrador: entradaGuardarBorrador,
   abrirFicha: entradaAbrirFicha,
+  elegirCarpeta: entradaVacia,
   capturar: entradaCapturar,
   editarFicha: entradaEditarFicha,
   moverEstado: entradaMoverEstado,

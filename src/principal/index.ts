@@ -6,14 +6,16 @@ import type { Cambio, EstadoBase, OrdenDeEscritorio } from '../compartido/tipos'
 import { abrirBase } from './datos/conexion';
 import { ErrorOperacion } from './datos/ejecutar';
 import { crearDatos, type Datos } from './datos/nucleo';
-import type { CentroDeAvisos } from '../compartido/tipos';
+import type { CentroDeAvisos, Momento } from '../compartido/tipos';
+import { CONFIGURACION_INICIAL, type Configuracion } from '../dominio/configuracion';
 import { numeroDeFicha, textos } from '../interfaz/textos';
 import { crearBorrador } from './escritorio/borrador';
 import { crearCaptura } from './escritorio/captura';
+import { crearAjustes, leerAcercaDe } from './escritorio/ajustes';
 import { leerDiagnostico } from './escritorio/diagnostico';
 import { crearBancoDePruebas, type BancoDePruebas } from './escritorio/modoPruebas';
 import { atenderActivaciones, mostrarEnPC, retirarDePC, type Salidas } from './escritorio/notificador';
-import { arrancar, despertar, mostrarVentana, rotularIcono, type Nucleo } from './escritorio/principal';
+import { arrancar, despertar, mostrarVentana, rotularIcono, ventanaPrincipal, type Nucleo } from './escritorio/principal';
 import { crearPruebaDeAviso, FICHA_DE_PRUEBA } from './escritorio/pruebaAviso';
 import { crearRegistro } from './escritorio/registro';
 import { crearProgramador, type Programador } from './programador/programador';
@@ -92,6 +94,12 @@ function crearNucleo(): Nucleo {
     return datos;
   };
 
+  // H01.10: lo que la configuracion cambia fuera de la base (atajo, tema, inicio con Windows).
+  const ajustes = crearAjustes(banco?.simulacion ?? null);
+  const configuracion = (): Configuracion =>
+    datos ? datos.consultas.configuracion(undefined) as Configuracion : CONFIGURACION_INICIAL;
+  ajustes.aplicar(configuracion());
+
   /** Ordenes que mueven ventanas o archivos de trabajo. Ninguna escribe en la base. */
   const escritorio: { [K in OrdenDeEscritorio]: (operacionId: string, e: Entrada<K>) => unknown } = {
     probarAviso: (operacionId, e) => prueba.probar(operacionId, e.esperaSegundos),
@@ -103,19 +111,39 @@ function crearNucleo(): Nucleo {
       avisarCambio({ fichas: [e.fichaId], vistas: ['ir:ficha'] });
       return null;
     },
+    elegirCarpeta: () => ajustes.elegirCarpeta(ventanaPrincipal()),
   };
   const esDeEscritorio = (n: string): n is OrdenDeEscritorio => n in escritorio;
 
   registrarPuente(ipcMain, {
     consultar: (nombre, entrada) => {
       // Con el banco de pruebas, "Windows" es simulado y siempre acepta avisos.
-      if (nombre === 'diagnostico') return banco ? { ...leerDiagnostico(registro, estado), avisosSoportados: true } : leerDiagnostico(registro, estado);
+      if (nombre === 'diagnostico') {
+        const d = leerDiagnostico(registro, estado, configuracion().programa.atajo);
+        return banco ? { ...d, avisosSoportados: true } : d;
+      }
+      if (nombre === 'acercaDe') {
+        const d = conDatos();
+        return leerAcercaDe({
+          ...(d.consultas.momento(undefined) as Momento),
+          rutaDeLaBase: join(app.getPath('userData'), 'axiom.db'),
+          atajoPedido: configuracion().programa.atajo,
+          inicioConWindows: ajustes.inicioConWindows(),
+          ultimoAvisoEnviado: (d.consultas.avisos(undefined) as CentroDeAvisos).ultimoEnviado,
+        });
+      }
       if (nombre === 'borrador') return borrador.leer();
       return conDatos().consultas[nombre](entrada as never);
     },
     ordenar: (nombre, operacionId, entrada) => {
       if (esDeEscritorio(nombre)) return escritorio[nombre](operacionId, entrada as never);
+      // Lo que puede fallar fuera de la base (atajo ocupado, carpeta sin permiso) se prueba antes de guardar.
+      if (nombre === 'guardarConfiguracion') {
+        const e = entrada as { clave: string; valor: unknown };
+        ajustes.comprobar(e.clave, e.valor);
+      }
       const resultado = conDatos().ordenar(nombre, operacionId, entrada as never);
+      if (nombre === 'guardarConfiguracion') ajustes.aplicar(configuracion());
       // Despues de confirmar la transaccion: las pantallas vuelven a consultar (12.5)
       // y el programador revisa: lo guardado pudo crear, mover o resolver un aviso.
       avisarCambio({ fichas: [], vistas: ['*'] });
@@ -163,6 +191,7 @@ function crearNucleo(): Nucleo {
     },
     siguienteHecho: () => { try { return programador?.siguienteHecho() ?? null; } catch { return null; } },
     cerrar: () => { datos?.db.close(); },
+    atajo: () => configuracion().programa.atajo,
   };
 }
 

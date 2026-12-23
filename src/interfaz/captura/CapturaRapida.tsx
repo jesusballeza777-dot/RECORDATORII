@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ORIGENES, type Borrador, type FichaResumen, type Momento, type Origen, type ResultadoCapturar } from '../../compartido/tipos';
+import {
+  ORIGENES, type Borrador, type Diagnostico, type FichaResumen, type Momento, type Origen, type ResultadoCapturar,
+} from '../../compartido/tipos';
+import { atajoLegible } from '../../dominio/configuracion';
 import { horaLocal, sumarDias } from '../../dominio/fechas';
 import { alCambiar, consultar, nuevoId, ordenar } from '../api';
 import { ElegirCuando, type Cuando } from '../componentes/ElegirCuando';
@@ -35,8 +38,10 @@ export function CapturaRapida() {
   const [recordar, setRecordar] = useState<Recordar>('no');
   const [otra, setOtra] = useState<Cuando>({ dia: '', hora: '' });
   const [momento, setMomento] = useState<Momento | null>(null);
+  const [atajo, setAtajo] = useState('');
   const pedirMomento = useCallback(() => {
     void consultar<Momento>('momento').then((r) => { if (r.ok) setMomento(r.datos); });
+    void consultar<Diagnostico>('diagnostico').then((r) => { if (r.ok) setAtajo(r.datos.atajoListo ? atajoLegible(r.datos.atajo) : ''); });
   }, []);
 
   // Al abrir no pega solo (11.2): solo recupera lo que quedo a medio escribir.
@@ -102,7 +107,7 @@ export function CapturaRapida() {
       onSubmit={(e) => { e.preventDefault(); void guardar(estado.fase === 'repetido'); }}>
       <div className="captura-cabeza">
         <h1>{t.titulo}</h1>
-        <span className="tenue sin-margen">{t.atajo}</span>
+        <span className="tenue sin-margen" data-prueba="captura-atajo">{atajo}</span>
       </div>
       <label className="oculto-visual" htmlFor="captura-texto">{t.texto}</label>
       <textarea id="captura-texto" ref={area} className="captura-texto" value={texto} maxLength={10_000}

@@ -1,0 +1,240 @@
+import { useState } from 'react';
+import type { AcercaDe, ResultadoElegirCarpeta } from '../../compartido/tipos';
+import { atajoLegible, minutosUtiles, type ConfigPrograma, type Configuracion as Datos } from '../../dominio/configuracion';
+import { ordenar, nuevoId, useConsulta } from '../api';
+import { Casilla, PieDeGrupo, useGrupo } from '../configuracion/Grupo';
+import { cuando, diaCompleto } from '../formato';
+import { textoDeError, textos } from '../textos';
+import { PruebaDeAviso } from './PruebaDeAviso';
+
+const t = textos.configuracion;
+const TECLAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...Array.from({ length: 12 }, (_, i) => `F${i + 1}`)];
+const MODIFICADORES = [['Control', 'Ctrl'], ['Alt', 'Alt'], ['Shift', 'Mayús']] as const;
+
+function Avisos({ c, soportado }: { c: Datos; soportado: boolean }) {
+  const g = useGrupo('avisos', c.avisos);
+  const a = t.avisos;
+  return (
+    <section className="tarjeta" aria-labelledby="cfg-avisos">
+      <h2 id="cfg-avisos">{a.titulo}</h2>
+      <form className="formulario" onSubmit={(e) => { e.preventDefault(); void g.guardar(); }}>
+        <Casilla id="cfg-mostrar-titulo" texto={a.mostrarTitulo} ayuda={a.mostrarTituloAyuda}
+          valor={g.valor.mostrarTitulo} alCambiar={(v) => g.cambiar({ mostrarTitulo: v })} />
+        <div className="opcion">
+          <span className="etiqueta-fuerte">{a.silencio}</span>
+          <div className="fila-campos">
+            <div className="campo">
+              <label htmlFor="cfg-silencio-desde">{a.desde}</label>
+              <input id="cfg-silencio-desde" type="time" className="entrada entrada-hora" required value={g.valor.silencioDesde}
+                data-prueba="cfg-silencio-desde" onChange={(e) => g.cambiar({ silencioDesde: e.target.value })} />
+            </div>
+            <div className="campo">
+              <label htmlFor="cfg-silencio-hasta">{a.hasta}</label>
+              <input id="cfg-silencio-hasta" type="time" className="entrada entrada-hora" required value={g.valor.silencioHasta}
+                data-prueba="cfg-silencio-hasta" onChange={(e) => g.cambiar({ silencioHasta: e.target.value })} />
+            </div>
+          </div>
+          <p className="ayuda">{a.silencioAyuda}</p>
+        </div>
+        <Casilla id="cfg-repaso" texto={a.repaso} ayuda={a.repasoAyuda} valor={g.valor.repasoManana} alCambiar={(v) => g.cambiar({ repasoManana: v })} />
+        <PieDeGrupo id="avisos" {...g} />
+      </form>
+      <PruebaDeAviso soportado={soportado} />
+    </section>
+  );
+}
+
+function Programa({ c, acerca }: { c: Datos; acerca: AcercaDe }) {
+  const g = useGrupo('programa', c.programa);
+  const p = t.programa;
+  const partes = g.valor.atajo.split('+');
+  const tecla = partes[partes.length - 1]!;
+  const tiene = (m: string): boolean => partes.includes(m);
+  const armar = (mods: string[], k: string): string => [...MODIFICADORES.map(([m]) => m).filter((m) => mods.includes(m)), k].join('+');
+  const alternar = (m: string): void => {
+    const mods = partes.slice(0, -1);
+    g.cambiar({ atajo: armar(tiene(m) ? mods.filter((x) => x !== m) : [...mods, m], tecla) });
+  };
+  const ocupado = acerca.atajoEnUso === null;
+  return (
+    <section className="tarjeta" aria-labelledby="cfg-programa">
+      <h2 id="cfg-programa">{p.titulo}</h2>
+      <form className="formulario" onSubmit={(e) => {
+        e.preventDefault();
+        void g.guardar(() => (tiene('Control') || tiene('Alt') ? null : p.atajoFalta));
+      }}>
+        <div className="opcion">
+          <Casilla id="cfg-inicio" texto={p.inicio} ayuda={p.inicioAyuda} valor={g.valor.iniciarConWindows} alCambiar={(v) => g.cambiar({ iniciarConWindows: v })} />
+          <p className="ayuda" data-prueba="cfg-inicio-real">
+            {acerca.inicioConWindows === null ? p.inicioNoAplica : p.inicioReal(acerca.inicioConWindows)}
+          </p>
+        </div>
+        <div className="opcion">
+          <span className="etiqueta-fuerte">{p.atajo}</span>
+          {ocupado && (
+            <div className="franja franja-ambar" role="alert" data-prueba="cfg-atajo-ocupado">
+              <span>{p.atajoOcupado(atajoLegible(acerca.atajoPedido))}</span>
+            </div>
+          )}
+          <div className="fila-campos">
+            {MODIFICADORES.map(([m, nombre]) => (
+              <label key={m} className="casilla">
+                <input type="checkbox" checked={tiene(m)} onChange={() => alternar(m)} data-prueba={`cfg-atajo-${m}`} />
+                <span>{nombre}</span>
+              </label>
+            ))}
+            <label className="casilla">
+              <span>{p.tecla}</span>
+              <select className="entrada entrada-corta" value={tecla} data-prueba="cfg-atajo-tecla"
+                onChange={(e) => g.cambiar({ atajo: armar(partes.slice(0, -1), e.target.value) })}>
+                {TECLAS.map((k) => <option key={k} value={k}>{k}</option>)}
+              </select>
+            </label>
+          </div>
+          <p className="ayuda">
+            {p.atajoAyuda}{' '}
+            {acerca.atajoEnUso && <span data-prueba="cfg-atajo-en-uso">{p.atajoEnUso(atajoLegible(acerca.atajoEnUso))}</span>}
+          </p>
+        </div>
+        <fieldset className="chips" data-prueba="cfg-tema">
+          <legend className="etiqueta-chips">{p.tema}:</legend>
+          {(Object.keys(p.temas) as ConfigPrograma['tema'][]).map((tema) => (
+            <label key={tema} className={`chip${g.valor.tema === tema ? ' chip-activo' : ''}`}>
+              <input type="radio" name="tema" value={tema} checked={g.valor.tema === tema} onChange={() => g.cambiar({ tema })} />
+              {p.temas[tema]}
+            </label>
+          ))}
+        </fieldset>
+        <PieDeGrupo id="programa" {...g} />
+      </form>
+    </section>
+  );
+}
+
+function Jornada({ c, hoy }: { c: Datos; hoy: string }) {
+  const g = useGrupo('jornada', c.jornada);
+  const [nuevo, setNuevo] = useState('');
+  const j = t.jornada;
+  const alternarDia = (d: number): void =>
+    g.cambiar({ dias: (g.valor.dias.includes(d) ? g.valor.dias.filter((x) => x !== d) : [...g.valor.dias, d]).sort((a, b) => a - b) });
+  return (
+    <section className="tarjeta" aria-labelledby="cfg-jornada">
+      <h2 id="cfg-jornada">{j.titulo}</h2>
+      <form className="formulario" onSubmit={(e) => {
+        e.preventDefault();
+        void g.guardar(() => (g.valor.inicio < g.valor.fin ? null : j.horario));
+      }}>
+        <div className="opcion">
+          <span className="etiqueta-fuerte">{j.dias}</span>
+          <div className="fila-campos">
+            {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+              <label key={d} className="casilla">
+                <input type="checkbox" checked={g.valor.dias.includes(d)} onChange={() => alternarDia(d)} data-prueba={`cfg-dia-${d}`} />
+                <span>{j.nombres[d]}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="fila-campos">
+          <div className="campo">
+            <label htmlFor="cfg-inicio-jornada">{j.inicio}</label>
+            <input id="cfg-inicio-jornada" type="time" className="entrada entrada-hora" required value={g.valor.inicio}
+              data-prueba="cfg-jornada-inicio" onChange={(e) => g.cambiar({ inicio: e.target.value })} />
+          </div>
+          <div className="campo">
+            <label htmlFor="cfg-fin-jornada">{j.fin}</label>
+            <input id="cfg-fin-jornada" type="time" className="entrada entrada-hora" required value={g.valor.fin}
+              data-prueba="cfg-jornada-fin" onChange={(e) => g.cambiar({ fin: e.target.value })} />
+          </div>
+          <div className="campo">
+            <label htmlFor="cfg-reserva">{j.reserva}</label>
+            <input id="cfg-reserva" type="number" min={0} max={600} step={5} className="entrada entrada-corta" required value={g.valor.reservaMin}
+              data-prueba="cfg-jornada-reserva" onChange={(e) => g.cambiar({ reservaMin: Math.round(Number(e.target.value)) })} />
+          </div>
+        </div>
+        <p className="ayuda" data-prueba="cfg-jornada-util">{j.util(minutosUtiles(g.valor))}</p>
+        <div className="opcion">
+          <span className="etiqueta-fuerte">{j.inhabiles}</span>
+          {g.valor.inhabiles.length === 0 && <p className="ayuda">{j.sinInhabiles}</p>}
+          <ul className="lista-dias" data-prueba="cfg-inhabiles">
+            {g.valor.inhabiles.map((d) => (
+              <li key={d}>
+                <span>{diaCompleto(d)}</span>
+                <button type="button" className="boton-mini" aria-label={j.quitar(diaCompleto(d))}
+                  onClick={() => g.cambiar({ inhabiles: g.valor.inhabiles.filter((x) => x !== d) })}>×</button>
+              </li>
+            ))}
+          </ul>
+          <div className="botones">
+            <input type="date" className="entrada entrada-fecha" value={nuevo} min={hoy.slice(0, 4) + '-01-01'} max="2100-12-31" aria-label={j.inhabiles}
+              data-prueba="cfg-inhabil-dia" onChange={(e) => setNuevo(e.target.value)} />
+            <button type="button" className="boton" disabled={!nuevo || g.valor.inhabiles.includes(nuevo)} data-prueba="cfg-inhabil-agregar"
+              onClick={() => { g.cambiar({ inhabiles: [...g.valor.inhabiles, nuevo].sort() }); setNuevo(''); }}>{j.agregar}</button>
+          </div>
+        </div>
+        <PieDeGrupo id="jornada" {...g} />
+      </form>
+    </section>
+  );
+}
+
+function DatosDelPrograma({ c }: { c: Datos }) {
+  const g = useGrupo('respaldo', c.respaldo);
+  const d = t.datos;
+  async function elegir(): Promise<void> {
+    const r = await ordenar<ResultadoElegirCarpeta>('elegirCarpeta', nuevoId(), {});
+    if (r.ok && r.datos.carpeta) g.cambiar({ carpeta: r.datos.carpeta });
+  }
+  return (
+    <section className="tarjeta" aria-labelledby="cfg-datos">
+      <h2 id="cfg-datos">{d.titulo}</h2>
+      <form className="formulario" onSubmit={(e) => { e.preventDefault(); void g.guardar(); }}>
+        <div className="opcion">
+          <span className="etiqueta-fuerte">{d.carpeta}</span>
+          {g.valor.carpeta
+            ? <p className="sin-margen ruta" data-prueba="cfg-carpeta">{g.valor.carpeta}</p>
+            : <p className="ayuda" data-prueba="cfg-sin-carpeta">{d.sinCarpeta}</p>}
+          <div className="botones">
+            <button type="button" className="boton" onClick={() => void elegir()} data-prueba="cfg-carpeta-elegir">{d.elegir}</button>
+            {g.valor.carpeta && <button type="button" className="boton" onClick={() => g.cambiar({ carpeta: null })}>{d.quitar}</button>}
+          </div>
+        </div>
+        <PieDeGrupo id="respaldo" {...g} />
+      </form>
+    </section>
+  );
+}
+
+function Acerca({ a }: { a: AcercaDe }) {
+  const x = t.acerca;
+  return (
+    <section className="tarjeta" aria-labelledby="cfg-acerca">
+      <h2 id="cfg-acerca">{x.titulo}</h2>
+      <dl className="datos-acerca" data-prueba="cfg-acerca-datos">
+        <dt>{x.version}</dt><dd>{a.version}</dd>
+        <dt>{x.base}</dt><dd className="ruta">{a.rutaDeLaBase}</dd>
+        <dt>{x.ultimoAviso}</dt><dd data-prueba="cfg-ultimo-aviso">{a.ultimoAvisoEnviado ? cuando(a.ultimoAvisoEnviado, a) : x.nunca}</dd>
+      </dl>
+    </section>
+  );
+}
+
+/** Configuracion (11.11). Cada grupo tiene su boton Guardar. */
+export function Configuracion() {
+  const c = useConsulta<Datos>('configuracion');
+  const acerca = useConsulta<AcercaDe>('acercaDe');
+  const d = useConsulta<{ avisosSoportados: boolean }>('diagnostico');
+  const codigo = c.codigo ?? acerca.codigo;
+  if (codigo) return <div className="franja franja-roja" role="alert"><span>{textoDeError(codigo)}</span></div>;
+  if (!c.datos || !acerca.datos) return <p className="tenue">{textos.cargando}</p>;
+  return (
+    <>
+      <h1 className="titulo-pantalla" data-prueba="titulo-configuracion">{t.titulo}</h1>
+      <Avisos c={c.datos} soportado={d.datos?.avisosSoportados ?? false} />
+      <Programa c={c.datos} acerca={acerca.datos} />
+      <Jornada c={c.datos} hoy={acerca.datos.hoy} />
+      <DatosDelPrograma c={c.datos} />
+      <Acerca a={acerca.datos} />
+    </>
+  );
+}

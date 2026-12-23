@@ -23,7 +23,7 @@ export const textos = {
     avisosListos: 'Esta computadora puede mostrarlos',
     avisosNo: 'Esta computadora no puede mostrarlos',
     identificador: 'Identificador para Windows',
-    atajo: 'Atajo Ctrl + Alt + A',
+    atajo: (a: string) => `Atajo ${a}`,
     atajoListo: 'Listo para capturar',
     atajoOcupado: 'Otro programa lo está usando',
     bien: 'Bien',
@@ -96,6 +96,7 @@ export const textos = {
   nav: {
     capturar: '+ Capturar',
     hoy: 'Hoy',
+    configuracion: 'Configuración',
     avisos: 'Avisos',
     bandeja: 'Bandeja',
     abiertas: 'Pendientes',
@@ -115,7 +116,6 @@ export const textos = {
 
   captura: {
     titulo: 'Capturar',
-    atajo: 'Ctrl + Alt + A',
     texto: 'Texto del pendiente',
     ejemplo: 'Pega o escribe el pendiente. Enter guarda; Mayús + Enter agrega un renglón.',
     origen: 'De dónde llegó',
@@ -130,6 +130,61 @@ export const textos = {
   },
 
   fechas: { hoy: 'Hoy', manana: 'Mañana', dia: 'Día', hora: 'Hora' },
+
+  configuracion: {
+    titulo: 'Configuración',
+    guardar: 'Guardar',
+    guardado: 'Guardado',
+    avisos: {
+      titulo: 'Avisos',
+      mostrarTitulo: 'Mostrar el título de la ficha en el aviso',
+      mostrarTituloAyuda: 'Apagado, el aviso solo dice el número (P-041). Así nadie más lee de qué trata.',
+      silencio: 'Silencio',
+      silencioAyuda: 'En ese horario los avisos se guardan y salen al terminar. No se mueve ninguna fecha.',
+      desde: 'Desde', hasta: 'Hasta',
+      repaso: 'Repaso de la mañana',
+      repasoAyuda: 'Un solo aviso al empezar tu jornada con lo que sigue sin atender.',
+    },
+    programa: {
+      titulo: 'Programa',
+      inicio: 'Abrir AXIOM al encender la computadora',
+      inicioAyuda: 'Arranca oculto, junto al reloj, y te muestra lo atrasado.',
+      inicioReal: (si: boolean) => (si ? 'Windows lo tiene activado.' : 'Windows lo tiene desactivado.'),
+      inicioNoAplica: 'Solo aplica en el programa instalado.',
+      atajo: 'Atajo para capturar',
+      atajoAyuda: 'Funciona desde cualquier programa. Usa al menos Ctrl o Alt.',
+      tecla: 'Tecla',
+      atajoEnUso: (a: string) => `En uso: ${a}`,
+      atajoOcupado: (a: string) => `Otro programa usa ${a}. Elige otro atajo y guarda.`,
+      atajoFalta: 'Elige Ctrl o Alt además de la tecla.',
+      tema: 'Tema',
+      temas: { claro: 'Claro', oscuro: 'Oscuro', sistema: 'El de Windows' },
+    },
+    jornada: {
+      titulo: 'Jornada',
+      dias: 'Días laborales',
+      nombres: { 1: 'Lun', 2: 'Mar', 3: 'Mié', 4: 'Jue', 5: 'Vie', 6: 'Sáb', 7: 'Dom' } as Record<number, string>,
+      inicio: 'Entrada', fin: 'Salida',
+      reserva: 'Comida y pausas (minutos)',
+      util: (min: number) => `Jornada útil: ${min} minutos`,
+      inhabiles: 'Días inhábiles',
+      sinInhabiles: 'Ninguno.',
+      agregar: 'Agregar día',
+      quitar: (d: string) => `Quitar ${d}`,
+      horario: 'La salida debe ser después de la entrada.',
+    },
+    datos: {
+      titulo: 'Datos',
+      carpeta: 'Carpeta de respaldo',
+      sinCarpeta: 'Sin elegir. Si puedes, elige una carpeta fuera de esta computadora (USB o carpeta permitida por la empresa).',
+      elegir: 'Elegir carpeta…',
+      quitar: 'Quitar',
+    },
+    acerca: {
+      titulo: 'Acerca de',
+      version: 'Versión', base: 'Base de datos', ultimoAviso: 'Último aviso enviado', nunca: 'Ninguno todavía',
+    },
+  },
 
   buscador: {
     etiqueta: 'Buscar fichas',
@@ -146,6 +201,8 @@ export const textos = {
     nadaUrgenteCon: (numero: string, cuando: string) => `Nada urgente. Tu siguiente revisión es ${numero}, ${cuando}.`,
     limiteEn: (d: string) => `Límite en ${d}`,
     sigue: (accion: string) => `Sigue: ${accion}`,
+    atajoOcupado: (a: string) => `Otro programa usa ${a}. El atajo para capturar no funciona.`,
+    elegirAtajo: 'Elegir otro atajo',
     sinAvisos: {
       titulo: 'Windows no está mostrando los avisos de AXIOM.',
       pasos: [
@@ -357,7 +414,8 @@ const TEXTO_POR_CODIGO: Record<string, string> = {
   FRASE_INCORRECTA_O_ARCHIVO_DANADO: 'La frase no abre este respaldo o el archivo está dañado.',
   RESPALDO_INVALIDO: 'La frase no abre este respaldo o el archivo está dañado.',
   RELACIONES_ROTAS: 'La frase no abre este respaldo o el archivo está dañado.',
-  ATAJO_OCUPADO: 'Otro programa usa Ctrl + Alt + A.',
+  ATAJO_OCUPADO: 'Otro programa ya usa ese atajo. Elige otro.',
+  CARPETA_NO_DISPONIBLE: 'No se puede guardar en esa carpeta. Elige otra.',
   ENTRADA_INVALIDA: 'Revisa lo que escribiste: falta un dato o no tiene el formato esperado.',
   FECHA_PASADA: 'Esa hora ya pasó. Elige una hora futura.',
   FICHA_CERRADA: 'Esta ficha está cerrada. Reábrela para seguir.',

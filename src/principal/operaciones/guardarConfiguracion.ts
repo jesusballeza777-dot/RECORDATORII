@@ -1,8 +1,11 @@
 import type { Entrada } from '../../compartido/esquemas';
+import { diaValido } from '../../dominio/fechas';
 import type { Tx } from '../datos/ejecutar';
 
 /** guardarConfiguracion (14.2): una clave con su esquema. El programa vuelve a calcular despues. */
 export function guardarConfiguracion(tx: Tx, e: Entrada<'guardarConfiguracion'>): { clave: string } {
+  // Un dia inhabil que no existe (30 de febrero) responde FECHA_INVALIDA, como cualquier otra fecha.
+  if (e.clave === 'jornada') e.valor.inhabiles.forEach((d) => diaValido(d));
   const anterior = tx.db.prepare('SELECT valor FROM configuracion WHERE espacio_id = ? AND clave = ?')
     .pluck().get(tx.o.espacioId, e.clave) as string | undefined;
   tx.db.prepare(`INSERT INTO configuracion (espacio_id, clave, valor) VALUES (?,?,?)

@@ -1,15 +1,15 @@
-import { app, globalShortcut, Notification } from 'electron';
+import { app, Notification } from 'electron';
 import { arch, release } from 'node:os';
 import type { Diagnostico, EstadoBase } from '../../compartido/tipos';
 import { versionDeSqlite } from '../datos/comprobacion';
-import { APP_ID } from './principal';
+import { APP_ID, atajoActual } from './principal';
 import type { Registro } from './registro';
 
 export const ATAJO_CAPTURA = 'Control+Alt+A';
 export const ZONA_DEL_ESPACIO = 'America/Monterrey';
 
 /** Consulta "diagnostico": versiones, soporte de avisos y lo que respondio Windows. Sin datos del negocio. */
-export function leerDiagnostico(registro: Registro, base: EstadoBase): Diagnostico {
+export function leerDiagnostico(registro: Registro, base: EstadoBase, atajoPedido: string = ATAJO_CAPTURA): Diagnostico {
   let sqlite: string | null = null;
   let errorSqlite: string | null = null;
   try {
@@ -30,7 +30,8 @@ export function leerDiagnostico(registro: Registro, base: EstadoBase): Diagnosti
     errorSqlite,
     base,
     avisosSoportados: Notification.isSupported(),
-    atajoListo: globalShortcut.isRegistered(ATAJO_CAPTURA),
+    atajoListo: atajoActual() !== null,
+    atajo: atajoActual() ?? atajoPedido,
     zona: ZONA_DEL_ESPACIO,
     registro: registro.leer(),
   };

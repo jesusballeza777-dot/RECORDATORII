@@ -1,3 +1,4 @@
+import { atajoLegible } from '../../dominio/configuracion';
 import type { ReactNode } from 'react';
 import type { Diagnostico } from '../../compartido/tipos';
 import { nombreDeSistema, textos } from '../textos';
@@ -40,7 +41,7 @@ export function EstadoDelPrograma({ d }: { d: Diagnostico }) {
         <Fila prueba="avisos" nombre={t.avisos} bien={d.avisosSoportados}
           valor={d.avisosSoportados ? t.avisosListos : t.avisosNo} />
         <Fila prueba="identificador" nombre={t.identificador} valor={d.appId} />
-        <Fila prueba="atajo" nombre={t.atajo} bien={d.atajoListo}
+        <Fila prueba="atajo" nombre={t.atajo(atajoLegible(d.atajo))} bien={d.atajoListo}
           valor={d.atajoListo ? t.atajoListo : t.atajoOcupado} />
       </dl>
     </section>

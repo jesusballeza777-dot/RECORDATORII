@@ -86,7 +86,9 @@ export function leerAvisos(l: Lector, fichaId?: string): AvisoActivo[] {
 
 export function consultarAvisos(l: Lector, ahora: string): CentroDeAvisos {
   const avisos = leerAvisos(l);
-  return { ...momento(l, ahora), avisos, fallidos: avisos.filter((a) => a.canalPc === 'fallido').length };
+  const ultimoEnviado = l.db.prepare(`SELECT MAX(a.mostrado_en) FROM aviso a JOIN ficha f ON f.id = a.ficha_id
+    WHERE f.espacio_id = ? AND a.canal_pc IN ('enviado', 'agrupado')`).pluck().get(l.espacioId) as string | null;
+  return { ...momento(l, ahora), avisos, fallidos: avisos.filter((a) => a.canalPc === 'fallido').length, ultimoEnviado };
 }
 
 const comodin = (t: string): string => `%${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;

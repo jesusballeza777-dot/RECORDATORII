@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react';
 import type { Diagnostico, FichaResumen, Hoy as Datos } from '../../compartido/tipos';
 import { useConsulta } from '../api';
 import { cuando, dia, diaCompleto, duracion } from '../formato';
+import { atajoLegible } from '../../dominio/configuracion';
 import { horaLocal } from '../../dominio/fechas';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const t = textos.hoy;
-type Destino = 'avisos' | 'bandeja' | 'diagnostico';
+type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion';
 const mayuscula = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Hoy (11.1): primero lo que pide intervenir, despues lo planeado. Cada contador abre su lista exacta. */
@@ -56,6 +57,13 @@ export function Hoy({ alAbrir, alIr }: { alAbrir: (fichaId: string) => void; alI
             <ol className="pasos-franja">{t.sinAvisos.pasos.map((p) => <li key={p}>{p}</li>)}</ol>
           </div>
           <button type="button" className="boton" onClick={() => alIr('diagnostico')}>{t.sinAvisos.boton}</button>
+        </div>
+      )}
+
+      {diagnostico.datos && !diagnostico.datos.atajoListo && (
+        <div className="franja franja-ambar" role="alert" data-prueba="franja-atajo">
+          <span>{t.atajoOcupado(atajoLegible(diagnostico.datos.atajo))}</span>
+          <button type="button" className="boton" onClick={() => alIr('configuracion')} data-prueba="franja-atajo-boton">{t.elegirAtajo}</button>
         </div>
       )}
 
