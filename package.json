@@ -1,0 +1,41 @@
+{
+  "name": "axiom",
+  "productName": "AXIOM",
+  "version": "0.1.0",
+  "description": "Seguimiento de pendientes y proveedores con avisos en la PC",
+  "author": "AXIOM",
+  "private": true,
+  "main": "dist/principal/index.js",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "electron-vite build && electron .",
+    "tipos": "tsc --noEmit",
+    "probar": "vitest run",
+    "compilar": "electron-vite build",
+    "recorridos": "electron-vite build && playwright test",
+    "revisar": "npm run tipos && npm run probar && npm run compilar",
+    "instalador": "npm run compilar && electron-builder --win --x64 --config electron-builder.yml"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "luxon": "3.7.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/luxon": "3.7.6",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}

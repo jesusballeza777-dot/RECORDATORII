@@ -1,0 +1,9 @@
+node_modules/
+dist/
+salida/
+resultados-recorridos/
+*.log
+
+# La especificacion trae nombre y empresa, y este repositorio es publico.
+# No se sube hasta que Francisco lo confirme (ver ESTADO.md).
+docs/AXIOM.pdf
