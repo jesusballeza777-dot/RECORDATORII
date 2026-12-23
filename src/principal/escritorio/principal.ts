@@ -1,0 +1,80 @@
+// Codigo de referencia del apartado 21.11. Cambios respecto al PDF:
+//  - la ruta del import de dominio (este archivo vive en src/principal/escritorio/);
+//  - devTools apagado en el programa instalado (apartado 12.6).
+// Las rutas con __dirname parten de dist/principal/, que es donde queda compilado.
+import { app, BrowserWindow, Menu, Tray, globalShortcut, nativeImage, powerMonitor } from 'electron';
+import { join } from 'node:path';
+import { proximaEspera } from '../../dominio/avisos';
+
+export const APP_ID = 'mx.axiom.escritorio';                         // igual a appId del instalador
+let ventana: BrowserWindow | null = null;
+let icono: Tray | null = null;                                       // referencia global: no se pierde
+let saliendo = false;
+let reloj: NodeJS.Timeout | null = null;
+
+export interface Nucleo {
+  revisar(ahora: Date): void;                                        // crea y muestra avisos exigibles
+  siguienteHecho(): number | null;                                   // ms de la proxima fecha vigilada
+  cerrar(): void;
+}
+
+function crearVentana(oculta: boolean): BrowserWindow {
+  const v = new BrowserWindow({
+    width: 1280, height: 800, minWidth: 960, minHeight: 640, show: false, title: 'AXIOM',
+    webPreferences: {
+      preload: join(__dirname, '../puente/index.js'),
+      contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true,
+      devTools: !app.isPackaged,
+    },
+  });
+  v.once('ready-to-show', () => { if (!oculta) v.show(); });
+  v.on('close', (e) => { if (!saliendo) { e.preventDefault(); v.hide(); } });   // R20
+  v.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  v.webContents.on('will-navigate', (e) => e.preventDefault());
+  void v.loadFile(join(__dirname, '../interfaz/index.html'));
+  return v;
+}
+
+export function mostrarVentana(): void {
+  if (!ventana) return;
+  if (ventana.isMinimized()) ventana.restore();
+  ventana.show(); ventana.focus();
+}
+
+export function arrancar(crearNucleo: () => Nucleo, abrirCaptura: () => void): void {
+  if (!app.requestSingleInstanceLock()) { app.quit(); return; }      // T40
+  app.setAppUserModelId(APP_ID);
+  app.on('second-instance', mostrarVentana);
+  app.on('window-all-closed', () => { /* sigue en segundo plano */ });
+
+  void app.whenReady().then(() => {
+    const nucleo = crearNucleo();
+    ventana = crearVentana(process.argv.includes('--oculto'));
+    icono = new Tray(nativeImage.createFromPath(join(__dirname, '../../recursos/icono.png')));
+    icono.setToolTip('AXIOM');
+    icono.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Abrir AXIOM', click: mostrarVentana },
+      { label: 'Capturar', click: abrirCaptura },
+      { type: 'separator' },
+      { label: 'Salir (sin avisos hasta volver a abrir)', click: () => { saliendo = true; app.quit(); } },
+    ]));
+    icono.on('click', mostrarVentana);
+
+    const ciclo = () => {
+      if (reloj) clearTimeout(reloj);
+      try { nucleo.revisar(new Date()); }
+      finally { reloj = setTimeout(ciclo, proximaEspera(Date.now(), nucleo.siguienteHecho())); }
+    };
+    ciclo();                                                         // recupera lo atrasado al abrir
+    powerMonitor.on('resume', ciclo);                                // R21
+    powerMonitor.on('unlock-screen', ciclo);
+
+    const libre = globalShortcut.register('Control+Alt+A', abrirCaptura);
+    if (!libre) console.warn('ATAJO_OCUPADO');                       // la interfaz lo informa (T44)
+    app.on('before-quit', () => { saliendo = true; });
+    app.on('will-quit', () => { if (reloj) clearTimeout(reloj); globalShortcut.unregisterAll(); nucleo.cerrar(); });
+  });
+}
+
+export const iniciarConWindows = (si: boolean): void =>
+  app.setLoginItemSettings({ openAtLogin: si, args: ['--oculto'] });

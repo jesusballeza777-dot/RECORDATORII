@@ -47,6 +47,7 @@ body { background: var(--fondo); }
 }
 .tarjeta h2 { margin: 0 0 4px; font-size: 17px; color: var(--marino); }
 .tenue { color: var(--tenue); margin: 0 0 12px; }
+.sin-margen { margin: 0; }
 
 .lista-filas { margin: 0; }
 .fila {

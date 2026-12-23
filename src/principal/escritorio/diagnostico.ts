@@ -2,9 +2,9 @@ import { app, globalShortcut, Notification } from 'electron';
 import { arch, release } from 'node:os';
 import type { Diagnostico } from '../../compartido/tipos';
 import { versionDeSqlite } from '../datos/comprobacion';
+import { APP_ID } from './principal';
 import type { Registro } from './registro';
 
-export const APP_ID = 'mx.axiom.escritorio';
 export const ATAJO_CAPTURA = 'Control+Alt+A';
 export const ZONA_DEL_ESPACIO = 'America/Monterrey';
 

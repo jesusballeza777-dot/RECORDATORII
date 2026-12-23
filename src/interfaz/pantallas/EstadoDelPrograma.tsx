@@ -38,6 +38,8 @@ export function EstadoDelPrograma({ d }: { d: Diagnostico }) {
           valor={d.sqlite !== null ? t.baseLista(d.sqlite) : t.baseFalla} />
         <Fila prueba="avisos" nombre={t.avisos} bien={d.avisosSoportados}
           valor={d.avisosSoportados ? t.avisosListos : t.avisosNo} />
+        <Fila prueba="atajo" nombre={t.atajo} bien={d.atajoListo}
+          valor={d.atajoListo ? t.atajoListo : t.atajoOcupado} />
       </dl>
     </section>
   );

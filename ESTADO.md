@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F01            Última historia cerrada: H01.1 Proyecto base
+Fase actual: F01            Última historia cerrada: H01.2 Programa en segundo plano (parte de Linux; falta la de Windows)
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
 
@@ -10,6 +10,7 @@ avisos solo se pueden comprobar en la PC con Windows de Francisco.
 | Historia | Fecha | Punto de Git |
 |---|---|---|
 | H01.1 Proyecto base | 2026-12-23 | "H01.1 Proyecto base" |
+| H01.2 Programa en segundo plano | 2026-12-23 | "H01.2 Programa en segundo plano" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -17,6 +18,9 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Id | Resultado real | Dónde se ejecutó |
 |---|---|---|
 | Recorrido H01.1 (7 pasos) | Aprobado 7 de 7 | Linux, Playwright contra el programa compilado, 2026-12-23 |
+| T35 cerrar con la X no apaga; Salir sí | Aprobado en Linux (L). Falta Windows (W) | Linux, Playwright, 2026-12-23 |
+| T40 instancia única | Aprobado en Linux (L). Falta Windows (W) | Linux, Playwright, 2026-12-23 |
+| Recorrido H01.2 (arranque oculto, atajo, Capturar) | Aprobado 3 de 3 | Linux, Playwright, 2026-12-23 |
 | Puente 12.4 (8 pruebas) | Aprobado 8 de 8 | Linux, Vitest |
 | T10 límite exacto | Aprobado solo en dominio. Falta en el programa (H01.7) | Linux, Vitest |
 | T11 límite de día completo | Aprobado solo en dominio. Falta en el programa (H01.7) | Linux, Vitest |
@@ -32,6 +36,8 @@ T36, T37, T41, T43, T44, T45, T46.
 | Id | Pasos | Quién |
 |---|---|---|
 | D07 versión de Windows | Tecla Windows + R, escribir `winver`, Enter. Anotar edición y versión | Francisco |
+| T35 (W) | Ver `pruebas/manual-windows.md` | Francisco |
+| T40 (W) | Ver `pruebas/manual-windows.md` | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. Se llena en H01.3 con lo que muestre la PC de Francisco.
@@ -46,6 +52,9 @@ Sin datos todavía. Se llena en H01.3 con lo que muestre la PC de Francisco.
 | L05 | `npm run dev` compila y abre el programa, sin recarga en caliente | La política de contenido (12.6) y `loadFile` del código de referencia funcionan igual que en el instalado | Hay que volver a ejecutar `npm run dev` tras cada cambio | Cambiar el comando en `package.json` |
 | L06 | En desarrollo los datos viven en `%APPDATA%\AXIOM-desarrollo`; en pruebas, en una carpeta temporal | 12.8 pide base ficticia separada | El programa instalado nunca comparte datos con desarrollo | Editar `src/principal/index.ts` |
 | L07 | `docs/AXIOM.pdf` está en la carpeta pero NO se sube a GitHub (`.gitignore`) | El repositorio es público y el PDF trae nombre y empresa | Una copia nueva del repositorio no trae el PDF: hay que ponerlo a mano en `docs/` | Quitar la línea de `.gitignore` si Francisco lo aprueba |
+| L09 | El icono es provisional: una A blanca sobre azul marino con un punto ámbar (`recursos/icono.svg`) | La especificación no trae icono | Se ve en el reloj, la ventana y el instalador | Sustituir los tres archivos de `recursos/` |
+| L10 | El menú "Capturar" y el atajo Ctrl+Alt+A solo muestran la ventana con un mensaje | `principal.ts` (21.11) ya los registra, pero la captura rápida es de H01.5 | Ninguno en datos | Se reemplaza en H01.5 |
+| L11 | No se compila better-sqlite3: la versión 13.2.0 ya trae binarios listos para Windows, Linux y Mac | Comprobado al instalar: carpeta `prebuilds/` con `win32-x64.node` | No hace falta Visual Studio en la PC | No aplica |
 | L08 | No se creó la etiqueta "antes de F01" ni un respaldo (16.2, regla 6) | El repositorio estaba vacío y aún no hay base de datos | Para volver atrás basta el primer punto de Git | No aplica |
 
 ## Contradicciones encontradas en la especificación
@@ -58,7 +67,6 @@ Sin datos todavía. Se llena en H01.3 con lo que muestre la PC de Francisco.
 | C5 | R07 está marcada F01, pero su prueba T03 y su historia H03.5 son de F03 | En F01 solo aplica "posponer aviso" |
 | C6 | El comentario de `aviso.clave` en 21.1 dice "+ version"; 10.2 y `avisos.ts` no usan versión | 10.2. Se revisa en H01.4 |
 | C7 | El orden de prioridad del 1.2 no menciona los apartados 10, 12, 20 ni 21 | Supuesto: el texto manda sobre el código de referencia |
-| C8 | 12.2 dice que better-sqlite3 necesita compilarse para Electron; la versión 13.2.0 ya trae binarios listos para Windows, Linux y Mac | No hace falta compilar ni instalar Visual Studio |
 
 ## Riesgos abiertos
 - El aviso real de Windows sigue sin probarse. Es el mayor riesgo de F01 (H01.3).
@@ -68,5 +76,5 @@ Sin datos todavía. Se llena en H01.3 con lo que muestre la PC de Francisco.
 - `npm audit` reporta 10 avisos (5 moderados, 5 altos) en herramientas de desarrollo. Sin revisar.
 
 ## Siguiente paso exacto
-H01.2 Programa en segundo plano: partir de `principal.ts` (21.11), icono junto al reloj, cerrar con
-la X sin apagar, instancia única y menú Abrir / Capturar / Salir. Pruebas T35 y T40.
+H01.3 Aviso real en Windows: `notificador.ts` (21.12), botón "Probar aviso", instalador NSIS por
+usuario y prueba en la PC de Francisco. Pruebas T33, T38 y T39 (todas W).

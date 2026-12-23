@@ -1,10 +1,13 @@
 import { app, BrowserWindow, ipcMain, Menu, session } from 'electron';
 import { join } from 'node:path';
+import type { Cambio } from '../compartido/tipos';
 import { leerDiagnostico } from './escritorio/diagnostico';
+import { arrancar, mostrarVentana, type Nucleo } from './escritorio/principal';
 import { crearRegistro } from './escritorio/registro';
-import { ErrorEsperado, registrarPuente } from './puente';
+import { CANAL_CAMBIO, ErrorEsperado, registrarPuente } from './puente';
 
-// Arranque de AXIOM. H01.1: una ventana segura que muestra el diagnostico.
+// Arranque de AXIOM (apartado 12.3). La ventana, el icono junto al reloj, la instancia unica
+// y el ciclo del programador vienen de escritorio/principal.ts (apartado 21.11).
 
 // En desarrollo y en pruebas los datos viven aparte de los del programa instalado (12.8).
 if (!app.isPackaged) {
@@ -16,9 +19,17 @@ if (!app.isPackaged) {
 app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('disable-background-networking');
 
-const registro = crearRegistro();
+/** Avisa a la interfaz que algo cambio para que vuelva a consultar (12.4). */
+function avisarCambio(cambio: Cambio): void {
+  for (const v of BrowserWindow.getAllWindows()) {
+    if (!v.isDestroyed()) v.webContents.send(CANAL_CAMBIO, cambio);
+  }
+}
 
-void app.whenReady().then(() => {
+const registro = crearRegistro(() => avisarCambio({ fichas: [], vistas: ['diagnostico'] }));
+
+/** Se llama una vez, cuando Electron esta listo y antes de crear la ventana. */
+function crearNucleo(): Nucleo {
   // Seguridad (12.6): sin permisos del navegador y sin menu con herramientas de desarrollo.
   session.defaultSession.setPermissionRequestHandler((_contenido, _permiso, responder) => responder(false));
   if (app.isPackaged) Menu.setApplicationMenu(null);
@@ -30,18 +41,15 @@ void app.whenReady().then(() => {
       console.error('ERROR_INTERNO', canal, nombre, error instanceof Error ? error.name : 'Error'),
   });
 
-  const ventana = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 960, minHeight: 640, show: false, title: 'AXIOM',
-    webPreferences: {
-      preload: join(__dirname, '../puente/index.js'),
-      contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true,
-      devTools: !app.isPackaged,
-    },
-  });
-  ventana.once('ready-to-show', () => ventana.show());
-  ventana.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  ventana.webContents.on('will-navigate', (e) => e.preventDefault());
-  void ventana.loadFile(join(__dirname, '../interfaz/index.html'));
-});
+  // El programador ya despierta cada 60 s como maximo, pero aun no hay base de datos:
+  // revisar() se llena en H01.8.
+  return { revisar: () => {}, siguienteHecho: () => null, cerrar: () => {} };
+}
 
-app.on('window-all-closed', () => app.quit());
+/** Menu "Capturar" y atajo Ctrl+Alt+A. La ventana de captura rapida llega en H01.5. */
+function abrirCaptura(): void {
+  mostrarVentana();
+  avisarCambio({ fichas: [], vistas: ['captura'] });
+}
+
+arrancar(crearNucleo, abrirCaptura);

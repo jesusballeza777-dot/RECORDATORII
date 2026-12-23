@@ -19,8 +19,22 @@ export const textos = {
     avisos: 'Avisos de la computadora',
     avisosListos: 'Esta computadora puede mostrarlos',
     avisosNo: 'Esta computadora no puede mostrarlos',
+    atajo: 'Atajo Ctrl + Alt + A',
+    atajoListo: 'Listo para capturar',
+    atajoOcupado: 'Otro programa lo está usando',
     bien: 'Bien',
     revisar: 'Revisar',
+  },
+
+  segundoPlano: {
+    titulo: 'AXIOM sigue abierto aunque cierres esta ventana',
+    ayuda: 'Al cerrar con la X, el programa se queda junto al reloj para poder avisarte. '
+      + 'Para apagarlo de verdad, haz clic derecho en su icono y elige Salir.',
+  },
+
+  captura: {
+    pendiente: 'La captura rápida todavía no está lista. Llega en un paso posterior.',
+    cerrar: 'Entendido',
   },
 
   errores: {
