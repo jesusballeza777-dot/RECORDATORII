@@ -1,4 +1,4 @@
-import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
+import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -25,6 +25,11 @@ export async function abrirAxiom(extra: string[] = []): Promise<Programa> {
   });
   const ventana = await app.firstWindow();
   await ventana.waitForLoadState('domcontentloaded');
+  // Una persona no puede pulsar la X antes de ver la ventana: las pruebas tampoco.
+  if (!extra.includes('--oculto')) {
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]?.isVisible() ?? false)).toBe(true);
+  }
   return {
     app, ventana, datos,
     async cerrar() {

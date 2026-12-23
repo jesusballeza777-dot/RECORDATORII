@@ -79,3 +79,29 @@ body { background: var(--fondo); }
 .franja-roja { background: var(--rojo-suave); border-color: var(--rojo); color: var(--rojo); }
 .franja-ambar { background: var(--ambar-suave); border-color: var(--ambar); color: var(--ambar); }
 .franja-azul { background: var(--azul-suave); border-color: var(--azul); color: var(--marino); }
+
+.pasos { margin: 0 0 16px; padding-left: 22px; display: grid; gap: 6px; }
+.pasos li::marker { color: var(--azul-oscuro); font-weight: 700; }
+.botones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.estado-pedido { margin: 14px 0 0; }
+
+.bitacora { list-style: none; margin: 0 0 14px; padding: 0; border-left: 3px solid var(--azul); }
+.bitacora li { padding: 7px 0 7px 14px; display: grid; grid-template-columns: 78px 1fr; gap: 10px; }
+.bitacora li + li { border-top: 1px solid var(--linea); }
+.bitacora time { color: var(--tenue); font-variant-numeric: tabular-nums; }
+.bitacora .rojo { color: var(--rojo); font-weight: 600; }
+.bitacora .verde { color: var(--verde); font-weight: 600; }
+.crudo {
+  display: block; margin-top: 3px; font-family: Consolas, 'Cascadia Mono', monospace; font-size: 13px;
+  color: var(--tinta); background: var(--fondo); border: 1px solid var(--linea); border-radius: 6px;
+  padding: 4px 8px; overflow-wrap: anywhere; user-select: text;
+}
+.para-copiar { display: grid; gap: 6px; margin-bottom: 12px; color: var(--tenue); font-size: 13px; }
+.para-copiar textarea {
+  font-family: Consolas, 'Cascadia Mono', monospace; font-size: 13px; color: var(--tinta);
+  width: 100%; min-height: 96px; resize: vertical; padding: 8px;
+  border: 1px solid var(--linea); border-radius: 8px; background: var(--fondo);
+}
+
+.tarjeta > .franja { margin-bottom: 12px; }
+.tarjeta > .estado-pedido { margin: 14px 0 0; }

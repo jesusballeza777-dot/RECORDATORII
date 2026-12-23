@@ -29,9 +29,6 @@ export function leerDiagnostico(registro: Registro): Diagnostico {
     sqlite,
     errorSqlite,
     avisosSoportados: Notification.isSupported(),
-    // La especificacion (21.12) usa Notification.remove en Windows, pero los tipos de
-    // Electron 45.8.2 la marcan solo para Mac. Aqui se comprueba en la PC real.
-    quitarAvisoDisponible: typeof Notification.remove === 'function',
     atajoListo: globalShortcut.isRegistered(ATAJO_CAPTURA),
     zona: ZONA_DEL_ESPACIO,
     registro: registro.leer(),

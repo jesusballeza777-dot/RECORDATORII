@@ -1,4 +1,5 @@
 import type { IpcMain } from 'electron';
+import type { z } from 'zod';
 import {
   esquemaConsulta, esquemaOperacion, esquemaOperacionId, esquemasDeConsulta, esquemasDeOperacion,
 } from '../compartido/esquemas';
@@ -18,7 +19,10 @@ export class ErrorEsperado extends Error {
 
 export interface Manejadores {
   consultas: { [K in Consulta]: (entrada: unknown) => unknown };
-  operaciones: { [K in Operacion]: (operacionId: string, entrada: unknown) => unknown };
+  /** Cada manejador recibe su entrada ya validada por el esquema de su operacion. */
+  operaciones: {
+    [K in Operacion]: (operacionId: string, entrada: z.infer<(typeof esquemasDeOperacion)[K]>) => unknown;
+  };
   /** Recibe solo el nombre del canal y el tipo de error: nunca textos ni datos del negocio. */
   registrarFalla?: (canal: string, nombre: string, error: unknown) => void;
 }

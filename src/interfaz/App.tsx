@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Diagnostico } from '../compartido/tipos';
 import { EstadoDelPrograma } from './pantallas/EstadoDelPrograma';
+import { PruebaDeAviso } from './pantallas/PruebaDeAviso';
+import { RespuestaDeWindows } from './pantallas/RespuestaDeWindows';
 import { textoDeError, textos } from './textos';
 
 export function App() {
@@ -50,6 +52,8 @@ export function App() {
           </div>
         )}
         {!diagnostico && !error && <p className="tenue">{textos.cargando}</p>}
+        {diagnostico && <PruebaDeAviso soportado={diagnostico.avisosSoportados} />}
+        {diagnostico && <RespuestaDeWindows registro={diagnostico.registro} zona={diagnostico.zona} />}
         {diagnostico && <EstadoDelPrograma d={diagnostico} />}
         <section className="tarjeta" aria-labelledby="titulo-segundo-plano">
           <h2 id="titulo-segundo-plano">{textos.segundoPlano.titulo}</h2>

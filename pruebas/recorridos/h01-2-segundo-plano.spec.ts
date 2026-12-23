@@ -26,10 +26,13 @@ test('T35 (L) cerrar con la X no termina el programa; Salir si lo termina', asyn
     expect(p.app.process().exitCode).toBeNull();
 
     // "Salir" del menu del icono llama a app.quit(): ahora si termina.
-    const terminado = new Promise<void>((listo) => p.app.process().once('exit', () => listo()));
-    await p.app.evaluate(({ app }) => app.quit());
+    const proceso = p.app.process();               // se guarda antes: al apagarse ya no se puede pedir
+    const terminado = new Promise<void>((listo) => proceso.once('exit', () => listo()));
+    // Se pide un instante despues, para que el programa alcance a contestar esta llamada
+    // antes de apagarse (si no, la prueba falla a veces aunque el programa este bien).
+    await p.app.evaluate(({ app }) => { setTimeout(() => app.quit(), 100); });
     await terminado;
-    expect(p.app.process().exitCode).toBe(0);
+    expect(proceso.exitCode).toBe(0);
   } finally {
     await p.cerrar();
   }

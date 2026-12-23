@@ -64,3 +64,16 @@ test('H01.1 los datos de prueba viven aparte de los del programa instalado', asy
   const ruta = await p.app.evaluate(({ app }) => app.getPath('userData'));
   expect(ruta).toBe(p.datos);
 });
+
+test('H01.1 el corrector de Chromium esta apagado: no baja diccionarios de internet', async () => {
+  const p = await abrirAxiom();
+  try {
+    const estado = await p.app.evaluate(({ session }) => ({
+      activo: session.defaultSession.isSpellCheckerEnabled(),
+      idiomas: session.defaultSession.getSpellCheckerLanguages(),
+    }));
+    expect(estado).toEqual({ activo: false, idiomas: [] });
+  } finally {
+    await p.cerrar();
+  }
+});

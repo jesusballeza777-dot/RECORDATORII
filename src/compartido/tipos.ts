@@ -46,7 +46,6 @@ export interface Diagnostico {
   sqlite: string | null;
   errorSqlite: string | null;
   avisosSoportados: boolean;
-  quitarAvisoDisponible: boolean;
   atajoListo: boolean;
   zona: string;
   registro: EntradaRegistro[];

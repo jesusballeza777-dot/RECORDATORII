@@ -1,0 +1,56 @@
+# Genera el instalador de AXIOM en un Windows real y corre ahi las pruebas automaticas.
+# Motivo: el instalador NSIS no se puede terminar desde Linux (ESTADO.md, decision L12).
+# No publica nada: el instalador queda como archivo descargable de esta ejecucion, 14 dias.
+name: Instalador de Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**', main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instalador-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  instalador:
+    name: Generar instalador
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run instalador
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AXIOM-instalador
+          path: salida/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  pruebas:
+    name: Pruebas en Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Versiones
+        run: |
+          node -v
+          npm -v
+          git --version
+          cmd /c ver
+      - run: npm run revisar
+      - run: npx playwright test --trace off

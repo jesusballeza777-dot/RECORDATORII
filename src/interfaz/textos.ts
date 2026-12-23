@@ -19,6 +19,7 @@ export const textos = {
     avisos: 'Avisos de la computadora',
     avisosListos: 'Esta computadora puede mostrarlos',
     avisosNo: 'Esta computadora no puede mostrarlos',
+    identificador: 'Identificador para Windows',
     atajo: 'Atajo Ctrl + Alt + A',
     atajoListo: 'Listo para capturar',
     atajoOcupado: 'Otro programa lo está usando',
@@ -30,6 +31,47 @@ export const textos = {
     titulo: 'AXIOM sigue abierto aunque cierres esta ventana',
     ayuda: 'Al cerrar con la X, el programa se queda junto al reloj para poder avisarte. '
       + 'Para apagarlo de verdad, haz clic derecho en su icono y elige Salir.',
+  },
+
+  /** Lo que dice el aviso de prueba. Sin montos, nombres ni condiciones (10.3). */
+  avisoDePrueba: {
+    numero: 'P-000',
+    motivos: ['Aviso de prueba de AXIOM', 'Si lo ves, los avisos funcionan.'],
+  },
+
+  prueba: {
+    titulo: 'Prueba de aviso',
+    ayuda: 'Comprueba que Windows te muestra los avisos de AXIOM aunque esta ventana esté cerrada.',
+    pasos: [
+      'Pulsa «Probar en 10 segundos».',
+      'Cierra esta ventana con la X.',
+      'Espera el aviso junto al reloj. Dirá «P-000» y «Aviso de prueba de AXIOM».',
+      'Haz clic en el aviso. Esta ventana debe volver a aparecer.',
+    ],
+    en10: 'Probar en 10 segundos',
+    ahora: 'Probar aviso ahora',
+    pedidoEn10: 'Listo. El aviso llegará en 10 segundos: cierra esta ventana con la X y espera.',
+    pedidoAhora: 'Listo. El aviso debe aparecer junto al reloj en este momento.',
+    sinSoporte: 'Esta computadora no puede mostrar avisos. '
+      + 'En Windows abre Configuración › Sistema › Notificaciones y activa AXIOM.',
+    fallo: 'No se pudo pedir el aviso. Vuelve a intentarlo.',
+  },
+
+  respuesta: {
+    titulo: 'Lo que respondió Windows',
+    ayuda: 'Aquí se anota cada paso del aviso de prueba. Lo más reciente va arriba.',
+    vacio: 'Todavía no has pedido ningún aviso de prueba.',
+    copiar: 'Copiar todo',
+    copiado: 'Copiado. Ya puedes pegarlo.',
+    paraCopiar: 'Texto para copiar',
+    tipos: {
+      solicitado: 'Pediste un aviso de prueba',
+      enviado: 'Windows aceptó el aviso',
+      fallido: 'Windows no mostró el aviso',
+      abrir: 'Clic en el aviso o en «Abrir»',
+      posponer: 'Clic en «Posponer 15 min» (por ahora solo se anota)',
+      activacion: 'Texto que entregó Windows',
+    },
   },
 
   captura: {

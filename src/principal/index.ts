@@ -1,10 +1,13 @@
 import { app, BrowserWindow, ipcMain, Menu, session } from 'electron';
 import { join } from 'node:path';
 import type { Cambio } from '../compartido/tipos';
+import { textos } from '../interfaz/textos';
 import { leerDiagnostico } from './escritorio/diagnostico';
+import { atenderActivaciones, mostrarEnPC } from './escritorio/notificador';
 import { arrancar, mostrarVentana, type Nucleo } from './escritorio/principal';
+import { crearPruebaDeAviso } from './escritorio/pruebaAviso';
 import { crearRegistro } from './escritorio/registro';
-import { CANAL_CAMBIO, ErrorEsperado, registrarPuente } from './puente';
+import { CANAL_CAMBIO, registrarPuente } from './puente';
 
 // Arranque de AXIOM (apartado 12.3). La ventana, el icono junto al reloj, la instancia unica
 // y el ciclo del programador vienen de escritorio/principal.ts (apartado 21.11).
@@ -28,15 +31,26 @@ function avisarCambio(cambio: Cambio): void {
 
 const registro = crearRegistro(() => avisarCambio({ fichas: [], vistas: ['diagnostico'] }));
 
+// H01.3: aviso de prueba por el mismo camino que usaran los avisos reales (21.12).
+const prueba = crearPruebaDeAviso({
+  registro, mostrar: mostrarEnPC, abrirVentana: mostrarVentana, textos: textos.avisoDePrueba,
+});
+
 /** Se llama una vez, cuando Electron esta listo y antes de crear la ventana. */
 function crearNucleo(): Nucleo {
   // Seguridad (12.6): sin permisos del navegador y sin menu con herramientas de desarrollo.
   session.defaultSession.setPermissionRequestHandler((_contenido, _permiso, responder) => responder(false));
   if (app.isPackaged) Menu.setApplicationMenu(null);
+  // Sin corrector ortografico de Chromium: baja su diccionario de internet (decision L03).
+  session.defaultSession.setSpellCheckerEnabled(false);
+  session.defaultSession.setSpellCheckerLanguages([]);
+
+  // Clic en un aviso viejo o con el programa cerrado (10.5). Va despues de app.whenReady().
+  atenderActivaciones(prueba.salidas);
 
   registrarPuente(ipcMain, {
     consultas: { diagnostico: () => leerDiagnostico(registro) },
-    operaciones: { probarAviso: () => { throw new ErrorEsperado('NO_DISPONIBLE'); } },
+    operaciones: { probarAviso: (operacionId, entrada) => prueba.probar(operacionId, entrada.esperaSegundos) },
     registrarFalla: (canal, nombre, error) =>
       console.error('ERROR_INTERNO', canal, nombre, error instanceof Error ? error.name : 'Error'),
   });

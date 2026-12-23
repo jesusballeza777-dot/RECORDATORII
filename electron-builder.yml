@@ -1,0 +1,27 @@
+# Instalador de AXIOM (apartado 12.7).
+appId: mx.axiom.escritorio        # no cambiar nunca
+productName: AXIOM
+directories: { output: salida, buildResources: recursos }
+files:
+  - dist/**
+  - sql/**
+  - recursos/**
+  - package.json
+  # De better-sqlite3 solo viaja el binario de Windows de 64 bits (ahorra unos 25 MB).
+  - "!node_modules/better-sqlite3/{src,deps}/**"
+  - "!node_modules/better-sqlite3/binding.gyp"
+  - "!node_modules/better-sqlite3/prebuilds/{darwin,linux,linuxmusl}-*.node"
+  - "!node_modules/better-sqlite3/prebuilds/win32-arm64.node"
+asarUnpack: ["**/*.node"]
+# better-sqlite3 13.2.0 ya trae su binario para Windows (prebuilds/win32-x64.node):
+# no hay que compilarlo ni instalar Visual Studio. Ver ESTADO.md, decision L11.
+npmRebuild: false
+win: { target: [{ target: nsis, arch: [x64] }], icon: recursos/icono.ico }
+nsis:
+  oneClick: true
+  perMachine: false               # sin permisos de administrador
+  createStartMenuShortcut: true   # necesario para los avisos
+  createDesktopShortcut: true
+  shortcutName: AXIOM
+  deleteAppDataOnUninstall: false # conserva los datos
+publish: null
