@@ -204,7 +204,8 @@ function Principal() {
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
           {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} {...(vista.mensajeDe ? { mensajeDe: vista.mensajeDe } : {})} alVolver={() => setVista(vista.desde)} alAbrirProveedor={abrirProveedor} alAbrirFicha={abrirFicha}
-            alIrAlPlan={(d) => setVista({ nombre: 'plan', plan: d.tipo === 'proyecto' ? { pestana: 'proyectos', proyectoId: d.id } : { pestana: 'objetivos', objetivoId: d.objetivoId ?? d.id } })} />}
+            alIrAlPlan={(d) => setVista({ nombre: 'plan', plan: d.tipo === 'proyecto' ? { pestana: 'proyectos', proyectoId: d.id } : { pestana: 'objetivos', objetivoId: d.objetivoId ?? d.id } })}
+            alIrADecision={(lugar) => setVista({ nombre: 'plan', plan: { pestana: 'decisiones', ...lugar } })} />}
         </div>
       </main>
       <Tostadas />

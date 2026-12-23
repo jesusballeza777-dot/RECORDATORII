@@ -5,6 +5,7 @@ import { contarFichas, proyectoCerrado, type CuentaDeFichas, type SituacionDePro
 import { leerFicha, type Lector } from './consultas';
 import { ErrorOperacion } from './ejecutar';
 import { aResumen, type FilaFicha } from './filas';
+import { decisionesDe } from './decisiones';
 import { hayPlan, historialDelPlan } from './plan';
 
 // Proyectos y vinculos de las fichas con el plan (F04, H04.4). Solo lee.
@@ -110,7 +111,7 @@ export function consultarProyectos(l: Lector, ahora: string): Proyectos {
 export function consultarProyecto(l: Lector, id: string, ahora: string): ProyectoDetalle {
   const hoy = hoyLocal(ahora, l.zona);
   const r = resumirProyecto(l, proyectoDelEspacio(l.db, l.espacioId, id), hoy);
-  return { ahora, hoy, zona: l.zona, proyecto: r.proyecto, fichas: r.fichas, historial: historialDelPlan(l, 'proyecto_id', id) };
+  return { ahora, hoy, zona: l.zona, proyecto: r.proyecto, fichas: r.fichas, decisiones: decisionesDe(l, 'proyecto_id', id, hoy), historial: historialDelPlan(l, 'proyecto_id', id) };
 }
 
 interface FilaDestino { tipo: TipoDeDestino; id: string; nombre: string; de: string | null; objetivo_id: string | null; vigente: number }

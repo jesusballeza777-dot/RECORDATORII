@@ -1201,3 +1201,26 @@ button.nota-texto:disabled { color: inherit; }
 .plan-ficha .tenue, .pertenece-renglon .tenue { margin: 0; }
 .pertenece-lista { margin: 10px 0; }
 .pertenece-forma { margin-top: 10px; }
+
+/* Plan: decisiones (H04.5) */
+.plan-decisiones { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; margin-top: 10px; }
+.plan-decision { display: flex; flex-direction: column; gap: 6px; text-align: left; cursor: pointer; border-left: 5px solid var(--azul); font: inherit; color: inherit; }
+.plan-decision:hover, .plan-decision:focus-visible { box-shadow: 0 6px 18px rgba(16, 42, 86, 0.14); }
+.plan-decision.plan-tono-rojo { border-left-color: var(--rojo); }
+.plan-decision.plan-tono-ambar { border-left-color: var(--ambar); }
+.plan-decision.plan-tono-verde { border-left-color: var(--verde); }
+.plan-decision-cabeza { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.plan-decision-cabeza .tenue, .plan-decision .tenue { margin: 0; font-size: 13px; }
+.plan-decision-texto { font-weight: 600; font-size: 16px; color: var(--marino); }
+.plan-datos-largos dd { white-space: pre-wrap; }
+.plan-valoraciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-valoracion { border-width: 2px; }
+.plan-valoracion-elegida.plan-valoracion-verde { background: var(--verde-suave); border-color: var(--verde); color: var(--verde); }
+.plan-valoracion-elegida.plan-valoracion-ambar { background: var(--ambar-suave); border-color: var(--ambar); color: var(--ambar); }
+.plan-valoracion-elegida.plan-valoracion-rojo { background: var(--rojo-suave); border-color: var(--rojo); color: var(--rojo); }
+.plan-evaluacion { border-left: 5px solid var(--verde); display: flex; flex-direction: column; gap: 6px; }
+.plan-evaluacion.plan-tono-ambar { border-left-color: var(--ambar); }
+.plan-evaluacion.plan-tono-rojo { border-left-color: var(--rojo); }
+.plan-evaluacion h2 { display: flex; gap: 10px; align-items: center; margin: 0; }
+.ficha-recuerda { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.plan .cabeza-ficha .botones { flex-shrink: 0; flex-wrap: nowrap; }

@@ -9,6 +9,7 @@ import { Anillo, Icono } from '../componentes/Iconos';
 import { cuando, diaCompleto, diaCorto, textosDeFalla } from '../formato';
 import { renglonesDeEvento, tituloDeEvento } from '../ficha/Historial';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
+import { DecisionesDelPlan } from './PlanTarjetaDeDecision';
 
 const t = textos.plan, tp = t.proyectos, tf = tp.fichas;
 const TONO: Record<SituacionDeProyecto, string> = { activo: 'azul', en_pausa: 'ambar', terminado: 'verde', cancelado: 'gris' };
@@ -194,8 +195,9 @@ function FormaDeProyecto({ actual, alGuardar, alCancelar }: { actual?: ProyectoR
 type Pedido = { situacion: 'en_pausa' | 'cancelado' | 'terminado' } | null;
 
 /** Un proyecto abierto: qué busca, cómo va, sus fichas en lista o en tablero, y todo lo que le ha pasado. */
-export function Proyecto({ proyectoId, alVolver, alAbrirFicha, alAbrirObjetivo }: {
+export function Proyecto({ proyectoId, alVolver, alAbrirFicha, alAbrirObjetivo, alAbrirDecision }: {
   proyectoId: string; alVolver: () => void; alAbrirFicha: (fichaId: string) => void; alAbrirObjetivo: (objetivoId: string) => void;
+  alAbrirDecision: (decisionId: string) => void;
 }) {
   const { datos, codigo } = useConsulta<ProyectoDetalle>('proyecto', { proyectoId });
   const [editando, setEditando] = useState(false);
@@ -303,6 +305,8 @@ export function Proyecto({ proyectoId, alVolver, alAbrirFicha, alAbrirObjetivo }
         {datos.fichas.length === 0 ? <p className="vacio" data-prueba="proyecto-sin-fichas">{tf.vacio}</p>
           : modo === 'lista' ? <FichasDelPlan fichas={datos.fichas} alAbrir={alAbrirFicha} conLlegada={false} /> : <Tablero fichas={datos.fichas} alAbrir={alAbrirFicha} />}
       </section>
+
+      <DecisionesDelPlan decisiones={datos.decisiones} ayuda={t.decisiones.enPlan.ayudaProyecto} alAbrir={alAbrirDecision} />
 
       <HistorialDelPlan historial={datos.historial} momento={datos} prueba="proyecto-historial" />
     </section>

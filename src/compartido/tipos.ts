@@ -1,11 +1,12 @@
 // Contrato del puente (apartado 12.4). Lo comparten el proceso principal y la interfaz.
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
+import type { MomentoDeDecision, Valoracion } from '../dominio/decisiones';
 import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
-  'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha'] as const;
+  'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -33,7 +34,8 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'marcarRequisito', 'empezarPiloto', 'anotarJornada',
   // F04 · Plan, proyectos, decisiones y resumen semanal
   'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo', 'guardarHitos', 'aceptarHito', 'reabrirHito',
-  'crearProyecto', 'editarProyecto', 'cambiarSituacionDeProyecto', 'vincularFicha', 'desvincularFicha'] as const;
+  'crearProyecto', 'editarProyecto', 'cambiarSituacionDeProyecto', 'vincularFicha', 'desvincularFicha',
+  'registrarDecision', 'editarDecision', 'evaluarDecision'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -696,6 +698,8 @@ export interface ObjetivoDetalle extends Momento {
   fichas: FichaDelPlan[];
   /** Los proyectos que le sirven. */
   proyectos: ProyectoResumen[];
+  /** Las decisiones que se tomaron por este objetivo. */
+  decisiones: DecisionResumen[];
   historial: EventoHistorial[];
 }
 export interface Plan extends Momento {
@@ -735,8 +739,35 @@ export interface Proyectos extends Momento {
   /** Terminados y cancelados. */
   cerrados: ProyectoResumen[];
 }
-export interface ProyectoDetalle extends Momento { proyecto: ProyectoResumen; fichas: FichaDelPlan[]; historial: EventoHistorial[] }
+export interface ProyectoDetalle extends Momento { proyecto: ProyectoResumen; fichas: FichaDelPlan[]; decisiones: DecisionResumen[]; historial: EventoHistorial[] }
 /** «Pertenece a» de una ficha: sus vinculos vivos y a donde mas se puede ligar. */
 export interface VinculosDeFicha { disponible: boolean; vinculos: DestinoDePlan[]; opciones: DestinoDePlan[] }
 export interface ResultadoProyecto { proyectoId: string; version: number; cambio: boolean }
 export interface ResultadoVinculo { fichaId: string; cambio: boolean }
+
+/** F04 (H04.5): una decision con su dia de evaluacion. momento y dias dicen si ya toca (dias: cuantos faltan; negativo = atraso). */
+export interface DecisionResumen {
+  id: string; version: number; numero: number; problema: string; alternativas: string | null; decision: string; razon: string; resultadoEsperado: string | null;
+  tomadaEl: string; evaluarEl: string;
+  /** La evaluacion: las tres cosas llegan juntas. */
+  valoracion: Valoracion | null; aprendizaje: string | null; evaluadaEn: string | null;
+  momento: MomentoDeDecision; dias: number;
+  /** La ficha que recuerda evaluarla. abierta: todavia no se completa ni se cancela. */
+  recordatorio: { id: string; numero: number; estado: EstadoFicha; abierta: boolean } | null;
+  /** La ficha donde nacio la decision, si nacio en una. */
+  sobreFicha: { id: string; numero: number; titulo: string } | null;
+  objetivo: { id: string; nombre: string } | null;
+  proyecto: { id: string; nombre: string } | null;
+}
+export interface Decisiones extends Momento {
+  disponible: boolean;
+  /** Sin evaluar: la que toca antes, arriba. */
+  pendientes: DecisionResumen[];
+  /** Ya evaluadas: la mas reciente, arriba. */
+  evaluadas: DecisionResumen[];
+}
+export interface DecisionDetalle extends Momento { decision: DecisionResumen; historial: EventoHistorial[] }
+/** Lo que una ficha tiene que ver con las decisiones: la que recuerda evaluar y las que nacieron en ella. */
+export interface DecisionesDeFicha { disponible: boolean; recuerda: DecisionResumen | null; nacidas: DecisionResumen[] }
+/** fichaId: la ficha-recordatorio. fichaCerrada: al evaluar, el recordatorio quedo completado. */
+export interface ResultadoDecision { decisionId: string; numero: number; version: number; cambio: boolean; fichaId: string | null; fichaCerrada: boolean }

@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda, CierreDelDia, CreditoDelAnio, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, VinculosDeFicha } from '../../src/compartido/tipos';
+import type { Agenda, CierreDelDia, CreditoDelAnio, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
@@ -91,6 +91,7 @@ export interface Resumen {
   objetivosCreados: number; objetivosCambiados: number; objetivosArchivados: number; objetivosRegresados: number; lecturasAnotadas: number; lecturasCorregidas: number;
   hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
+  decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
@@ -156,6 +157,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   let objetivosCreados = 0, objetivosCambiados = 0, objetivosArchivados = 0, objetivosRegresados = 0, lecturasAnotadas = 0, lecturasCorregidas = 0;
   let hitosVistos = 0, hitosGuardados = 0, hitosAceptados = 0, hitosReabiertos = 0;
   let proyectosVistos = 0, vinculosVistos = 0, proyectosCreados = 0, proyectosCambiados = 0, situacionesDeProyecto = 0, vinculosPuestos = 0, vinculosQuitados = 0;
+  let decisionesVistas = 0, evaluadasVistas = 0, decisionesRegistradas = 0, decisionesCambiadas = 0, decisionesEvaluadas = 0;
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
   let pilotoAntes = { terminadas: '', omitidos: 0 };
@@ -516,6 +518,24 @@ export function simular(semilla: number, pasos: number): Resumen {
           OR proyecto_id IN (SELECT id FROM proyecto WHERE objetivo_id = @id AND situacion <> 'cancelado'))`, o.id);
         if (!mismaCuenta(o.fichas, n)) falla(paso, `el objetivo «${o.nombre}» dice ${JSON.stringify(o.fichas)} fichas y la base dice ${JSON.stringify(n)}`);
       }
+      // Decisiones (H04.5): ninguna desaparece; «Decisiones» muestra las que hay, cada una en su lista y en su momento;
+      // cada una dejó su renglón al registrarse y al evaluarse; y su recordatorio es una ficha que existe.
+      const decisionesEnBase = cuenta('SELECT COUNT(*) FROM decision'), evaluadasEnBase = cuenta('SELECT COUNT(*) FROM decision WHERE evaluada_en IS NOT NULL');
+      if (decisionesEnBase < decisionesVistas) falla(paso, 'desapareció una decisión');
+      if (evaluadasEnBase < evaluadasVistas) falla(paso, 'una decisión evaluada dejó de estarlo');
+      decisionesVistas = decisionesEnBase; evaluadasVistas = evaluadasEnBase;
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'decision' AND json_extract(despues, '$.accion') = 'registrada'") !== decisionesEnBase) falla(paso, 'una decisión no dejó su renglón al registrarse (o dejó dos)');
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'decision' AND json_extract(despues, '$.accion') = 'evaluada'") !== evaluadasEnBase) falla(paso, 'una evaluación no dejó su renglón (o dejó dos)');
+      if (cuenta('SELECT COUNT(*) FROM decision d WHERE d.ficha_id IS NULL OR NOT EXISTS (SELECT 1 FROM ficha f WHERE f.id = d.ficha_id)') !== 0) falla(paso, 'una decisión se quedó sin la ficha que la recuerda');
+      const dc = leerPantalla<Decisiones>('decisiones', () => datos.consultas.decisiones(undefined));
+      if (!dc.disponible || dc.pendientes.length !== decisionesEnBase - evaluadasEnBase || dc.evaluadas.length !== evaluadasEnBase) falla(paso, `«Decisiones» muestra ${dc.pendientes.length} por evaluar y ${dc.evaluadas.length} evaluadas; hay ${decisionesEnBase - evaluadasEnBase} y ${evaluadasEnBase}`);
+      for (const [i, d] of dc.pendientes.entries()) {
+        if (d.evaluadaEn !== null || d.valoracion !== null || d.aprendizaje !== null) falla(paso, 'una decisión por evaluar trae evaluación');
+        if (d.momento !== (d.evaluarEl <= dc.hoy ? 'toca' : d.dias <= 7 ? 'pronto' : 'a_tiempo')) falla(paso, `la decisión ${d.numero} se evalúa el ${d.evaluarEl}, hoy es ${dc.hoy} y dice «${d.momento}»`);
+        if (i > 0 && dc.pendientes[i - 1]!.evaluarEl > d.evaluarEl) falla(paso, 'las decisiones por evaluar no van de la que toca antes a la que toca después');
+        if (d.recordatorio === null) falla(paso, `la decisión ${d.numero} no dice qué ficha la recuerda`);
+      }
+      if (dc.evaluadas.some((d) => d.momento !== 'evaluada' || d.valoracion === null || !d.aprendizaje)) falla(paso, 'una decisión evaluada no trae cómo salió y qué se aprendió');
       // «Pertenece a» de la última ficha vinculada dice exactamente sus vínculos vivos (sin los de hitos quitados) y no ofrece lo que ya tiene.
       const ultimaVinculada = db.prepare('SELECT ficha_id FROM vinculo_plan ORDER BY rowid DESC LIMIT 1').pluck().get() as string | undefined;
       if (ultimaVinculada) {
@@ -1216,6 +1236,55 @@ export function simular(semilla: number, pasos: number): Resumen {
         }
       }
       if (todasLasFichas() !== antesF) falla(paso, 'una orden de proyectos o de vínculos cambió una ficha');
+    } else if (u > 72 && u <= 75) {
+      // Decisiones (H04.5): registrar (a veces sin un texto, con fechas que no se pueden o ligada a algo que no existe), cambiar
+      // (a veces el día de evaluar, a veces una ya evaluada o con versión vieja) y evaluar (a veces sin decir qué se aprendió).
+      const decs = db.prepare('SELECT id, version, evaluada_en, ficha_id FROM decision ORDER BY rowid').all() as { id: string; version: number; evaluada_en: string | null; ficha_id: string }[];
+      const objs = db.prepare('SELECT id FROM objetivo ORDER BY rowid').pluck().all() as string[], proys = db.prepare('SELECT id FROM proyecto ORDER BY rowid').pluck().all() as string[];
+      const fichasAntes = cuenta('SELECT COUNT(*) FROM ficha'), revisionesAntes = cuenta('SELECT COUNT(*) FROM revision'), decisionesAntes = cuenta('SELECT COUNT(*) FROM decision');
+      const textoDe = (que: string): string => `${que} ${r.uno(PALABRAS)} ${r.entero(1, 99)}`;
+      const w = r.entero(1, 10);
+      if (decs.length === 0 || w <= 4) {
+        const evaluarEl = dia(-3, 45);
+        const x = ordenar(paso, 'registrarDecision', {
+          problema: r.si(0.94) ? textoDe('Problema') : '  ', decision: r.si(0.95) ? textoDe('Decidir') : '', razon: r.si(0.95) ? textoDe('Porque') : ' ',
+          ...(r.si(0.4) ? { alternativas: textoDe('O bien') } : {}), ...(r.si(0.3) ? { resultadoEsperado: textoDe('Que pase') } : {}),
+          ...(r.si(0.3) ? { tomadaEl: dia(-25, 2) } : {}), evaluarEl,
+          ...(objs.length > 0 && r.si(0.3) ? { objetivoId: r.si(0.93) ? r.uno(objs) : r.uuid() } : {}), ...(proys.length > 0 && r.si(0.3) ? { proyectoId: r.si(0.93) ? r.uno(proys) : r.uuid() } : {}),
+          ...(lista.length > 0 && r.si(0.3) ? { sobreFichaId: r.si(0.93) ? r.uno(lista).id : r.uuid() } : {}),
+        });
+        const nuevas = [cuenta('SELECT COUNT(*) FROM decision') - decisionesAntes, cuenta('SELECT COUNT(*) FROM ficha') - fichasAntes, cuenta('SELECT COUNT(*) FROM revision') - revisionesAntes];
+        if (x.ok) {
+          decisionesRegistradas += 1;
+          if (nuevas.join() !== '1,1,1') falla(paso, `registrar una decisión creó ${nuevas.join()} (decisión, ficha, revisión) y debía crear 1,1,1`);
+          const rec = db.prepare(`SELECT f.estado, f.plan_fecha, (SELECT COUNT(*) FROM revision v WHERE v.ficha_id = f.id AND v.motivo = 'manual' AND v.estado = 'activa') AS activas
+            FROM ficha f WHERE f.id = ?`).get((x.resultado as { fichaId: string }).fichaId) as { estado: string; plan_fecha: string | null; activas: number } | undefined;
+          if (!rec || rec.estado !== 'lista' || rec.plan_fecha !== evaluarEl || rec.activas !== 1) falla(paso, `el recordatorio de la decisión nació mal: ${JSON.stringify(rec)}`);
+        } else if (nuevas.join() !== '0,0,0') falla(paso, `una decisión rechazada dejó ${nuevas.join()} (decisión, ficha, revisión)`);
+      } else if (w <= 7) {
+        const d = r.uno(decs), viejo = r.si(0.08);
+        const x = ordenar(paso, 'editarDecision', {
+          decisionId: r.si(0.97) ? d.id : r.uuid(), version: viejo ? d.version + 1 : d.version, ...(r.si(0.5) ? { evaluarEl: dia(-3, 55) } : {}),
+          ...(r.si(0.4) ? { decision: r.si(0.95) ? textoDe('Decidir') : ' ' } : {}), ...(r.si(0.3) ? { razon: textoDe('Porque') } : {}), ...(r.si(0.2) ? { alternativas: r.si(0.3) ? null : textoDe('O bien') } : {}),
+          ...(r.si(0.2) ? { proyectoId: proys.length > 0 && r.si(0.7) ? r.uno(proys) : null } : {}),
+        });
+        if (x.ok) {
+          const res = x.resultado as { version: number; cambio: boolean };
+          if (viejo || d.evaluada_en !== null) falla(paso, 'se cambió una decisión ya evaluada o con una versión que no era la suya');
+          if (res.version !== d.version + (res.cambio ? 1 : 0)) falla(paso, `cambiar una decisión la dejó en la versión ${res.version} y estaba en la ${d.version}`);
+          if (res.cambio) decisionesCambiadas += 1;
+        } else if (cuenta('SELECT COUNT(*) FROM ficha') !== fichasAntes) falla(paso, 'un cambio rechazado a una decisión creó una ficha');
+      } else {
+        const d = r.uno(decs), viejo = r.si(0.08);
+        const x = ordenar(paso, 'evaluarDecision', { decisionId: d.id, version: viejo ? d.version + 1 : d.version, valoracion: r.uno(['funciono', 'a_medias', 'no_funciono']), aprendizaje: r.si(0.9) ? textoDe('Aprendí') : '  ' });
+        if (x.ok) {
+          if (viejo || d.evaluada_en !== null) falla(paso, 'se evaluó una decisión ya evaluada o con una versión que no era la suya');
+          decisionesEvaluadas += 1;
+          const estado = db.prepare('SELECT estado FROM ficha WHERE id = ?').pluck().get(d.ficha_id) as string;
+          if ((x.resultado as { fichaCerrada: boolean }).fichaCerrada && estado !== 'completada') falla(paso, `evaluar dijo que cerró el recordatorio y quedó ${estado}`);
+        }
+        if (cuenta('SELECT COUNT(*) FROM ficha') !== fichasAntes) falla(paso, 'evaluar una decisión creó una ficha');
+      }
     } else if (u > 42 && u <= 46) {
       // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
       const hoyP = hoyLocal(datos.ahora(), datos.zona), fechaP = r.si(0.12) ? dia(-2, 3) : hoyP;
@@ -1509,6 +1578,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       objetivosCreados, objetivosCambiados, objetivosArchivados, objetivosRegresados, lecturasAnotadas, lecturasCorregidas,
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
+      decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

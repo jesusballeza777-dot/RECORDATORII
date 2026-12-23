@@ -8,8 +8,10 @@ import { Anillo, Icono } from '../componentes/Iconos';
 import { cuando, diaCompleto, diaCorto, textosDeFalla } from '../formato';
 import { renglonesDeEvento, tituloDeEvento } from '../ficha/Historial';
 import { textoDeError, textos } from '../textos';
+import { Decision, Decisiones } from './PlanDecisiones';
 import { Hitos } from './PlanHitos';
 import { FichasDelPlan, HistorialDelPlan, Proyecto, Proyectos, TarjetaDeProyecto } from './PlanProyectos';
+import { DecisionesDelPlan } from './PlanTarjetaDeDecision';
 
 const t = textos.plan, to = t.objetivos;
 const valor = (v: number | null, unidad: UnidadDeObjetivo): string => (v === null ? to.sinDatos : valorDeObjetivoLegible(v, unidad));
@@ -21,22 +23,30 @@ const plazo = (o: ObjetivoResumen): string => (o.diasAlCorte >= 0 ? to.faltanDia
 
 interface Sugerencia { nombre: string; indicador: string; razon: string; fuente: FuenteDeObjetivo; unidad: UnidadDeObjetivo; corte: string }
 
-export const PESTANAS_DEL_PLAN = ['objetivos', 'proyectos'] as const;
+export const PESTANAS_DEL_PLAN = ['objetivos', 'proyectos', 'decisiones'] as const;
 export type PestanaDelPlan = (typeof PESTANAS_DEL_PLAN)[number];
 /** En qué parte del plan está Francisco. Lo guarda la aplicación: al volver de una ficha regresa al mismo lugar. */
-export interface LugarDelPlan { pestana?: PestanaDelPlan; objetivoId?: string; proyectoId?: string }
+export interface LugarDelPlan {
+  pestana?: PestanaDelPlan; objetivoId?: string; proyectoId?: string; decisionId?: string;
+  /** Se va a registrar una decisión que nace en esta ficha. */
+  sobreFichaId?: string;
+}
 
-/** Plan (F04): las metas del año, los proyectos y cómo van. Las demás pestañas (decisiones, resumen) llegan con sus historias. */
+/** Plan (F04): las metas del año, los proyectos, las decisiones y cómo van. El resumen semanal llega con su historia. */
 export function Plan({ lugar, alCambiar, alIr, alAbrir }: {
   lugar: LugarDelPlan; alCambiar: (lugar: LugarDelPlan) => void; alIr: (seccion: 'credito') => void; alAbrir: (fichaId: string) => void;
 }) {
   const abrirProyecto = (proyectoId: string): void => alCambiar({ pestana: 'proyectos', proyectoId });
   const abrirObjetivo = (objetivoId: string): void => alCambiar({ pestana: 'objetivos', objetivoId });
+  const abrirDecision = (decisionId: string): void => alCambiar({ pestana: 'decisiones', decisionId });
   if (lugar.objetivoId) {
-    return <Objetivo key={lugar.objetivoId} objetivoId={lugar.objetivoId} alVolver={() => alCambiar({ pestana: 'objetivos' })} alIr={alIr} alAbrirFicha={alAbrir} alAbrirProyecto={abrirProyecto} />;
+    return <Objetivo key={lugar.objetivoId} objetivoId={lugar.objetivoId} alVolver={() => alCambiar({ pestana: 'objetivos' })} alIr={alIr} alAbrirFicha={alAbrir} alAbrirProyecto={abrirProyecto} alAbrirDecision={abrirDecision} />;
   }
   if (lugar.proyectoId) {
-    return <Proyecto key={lugar.proyectoId} proyectoId={lugar.proyectoId} alVolver={() => alCambiar({ pestana: 'proyectos' })} alAbrirFicha={alAbrir} alAbrirObjetivo={abrirObjetivo} />;
+    return <Proyecto key={lugar.proyectoId} proyectoId={lugar.proyectoId} alVolver={() => alCambiar({ pestana: 'proyectos' })} alAbrirFicha={alAbrir} alAbrirObjetivo={abrirObjetivo} alAbrirDecision={abrirDecision} />;
+  }
+  if (lugar.decisionId) {
+    return <Decision key={lugar.decisionId} decisionId={lugar.decisionId} alVolver={() => alCambiar({ pestana: 'decisiones' })} alAbrirFicha={alAbrir} alAbrirObjetivo={abrirObjetivo} alAbrirProyecto={abrirProyecto} />;
   }
   const pestana = lugar.pestana ?? 'objetivos';
   return (
@@ -47,7 +57,8 @@ export function Plan({ lugar, alCambiar, alIr, alAbrir }: {
             data-prueba={`plan-pestana-${p}`} onClick={() => alCambiar({ pestana: p })}>{t.pestanas[p]}</button>
         ))}
       </div>
-      {pestana === 'objetivos' ? <Objetivos alAbrir={abrirObjetivo} /> : <Proyectos alAbrir={abrirProyecto} />}
+      {pestana === 'objetivos' ? <Objetivos alAbrir={abrirObjetivo} /> : pestana === 'proyectos' ? <Proyectos alAbrir={abrirProyecto} />
+        : <Decisiones alAbrir={abrirDecision} sobreFichaId={lugar.sobreFichaId} alSoltarFicha={() => { if (lugar.sobreFichaId) alCambiar({ pestana: 'decisiones' }); }} />}
     </div>
   );
 }
@@ -237,8 +248,9 @@ function FormaDeObjetivo({ hoy, sugerencia, hayCredito, actual, alGuardar, alCan
 }
 
 /** Un objetivo abierto: de dónde parte, dónde va y a dónde debe llegar; de dónde sale el número; y todo lo que le ha pasado. */
-function Objetivo({ objetivoId, alVolver, alIr, alAbrirFicha, alAbrirProyecto }: {
+function Objetivo({ objetivoId, alVolver, alIr, alAbrirFicha, alAbrirProyecto, alAbrirDecision }: {
   objetivoId: string; alVolver: () => void; alIr: (seccion: 'credito') => void; alAbrirFicha: (fichaId: string) => void; alAbrirProyecto: (proyectoId: string) => void;
+  alAbrirDecision: (decisionId: string) => void;
 }) {
   const { datos, codigo } = useConsulta<ObjetivoDetalle>('objetivo', { objetivoId });
   const [editando, setEditando] = useState(false);
@@ -361,6 +373,8 @@ function Objetivo({ objetivoId, alVolver, alIr, alAbrirFicha, alAbrirProyecto }:
           </div>
         </section>
       )}
+
+      <DecisionesDelPlan decisiones={datos.decisiones} ayuda={t.decisiones.enPlan.ayudaObjetivo} alAbrir={alAbrirDecision} />
 
       <HistorialDelPlan historial={datos.historial} momento={datos} prueba="objetivo-historial" />
     </section>

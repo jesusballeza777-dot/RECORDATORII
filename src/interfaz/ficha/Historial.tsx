@@ -2,6 +2,7 @@ import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen, Unida
 import { pesosDe } from '../../dominio/condiciones';
 import { atajoLegible } from '../../dominio/configuracion';
 import { conUnDecimal } from '../../dominio/credito';
+import { folioDeDecision, recortar } from '../../dominio/decisiones';
 import { UNIDADES_DE_OBJETIVO, valorDeObjetivoLegible, type UnidadDeObjetivo } from '../../dominio/plan';
 import { lecturasDe } from '../../dominio/solicitudes';
 import { ambasHoras, cantidadDeCondicion, cuando, cuandoCompleto, dia, diaCompleto, diaCorto } from '../formato';
@@ -28,7 +29,7 @@ function valor(campo: string, v: unknown, m: Momento): string {
   return `«${String(v)}»`;
 }
 
-const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id', 'solicitud_id', 'contacto_id', 'contacto', 'gestion_id', 'promesa_id', 'entrega_id', 'por_cierre', 'otra_vez', 'promesa_resultado', 'por', 'al_momento', 'revision_id']);
+const OCULTOS = new Set(['decision_id', 'decision', 'limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id', 'solicitud_id', 'contacto_id', 'contacto', 'gestion_id', 'promesa_id', 'entrega_id', 'por_cierre', 'otra_vez', 'promesa_resultado', 'por', 'al_momento', 'revision_id']);
 /** Lo que se liga a la ficha se dice con su nombre; el identificador nunca se muestra. */
 const LIGAS: [id: string, nombre: string][] = [['proveedor_id', 'proveedor'], ['taller_id', 'taller']];
 /** Se leen en este orden: primero con quien, luego en que etapa y para que taller. */
@@ -313,6 +314,32 @@ const tituloDeVinculo = (d: Mapa): string => {
   return d.destino === 'hito' ? grupo.hito(nombre, String(d.de ?? '')) : d.destino === 'objetivo' ? grupo.objetivo(nombre) : grupo.proyecto(nombre);
 };
 
+/** Decisiones (H04.5). */
+const tpd = textos.plan.decisiones.evento;
+function renglonesDeDecision(antes: Mapa, despues: Mapa): string[] {
+  const campos = tpd.campos as Record<string, string>;
+  const v = (c: string, x: unknown): string => (x === null || x === undefined || x === '' ? tpd.vacio : (c === 'tomada_el' || c === 'evaluar_el') && typeof x === 'string' ? diaCompleto(x) : `«${String(x)}»`);
+  const ficha = (n: unknown): string => numeroDeFicha(Number(n));
+  if (despues.accion === 'registrada') return [
+    ...Object.keys(campos).filter((c) => c !== 'decision' && despues[c] !== null && despues[c] !== undefined).map((c) => `${campos[c]}: ${v(c, despues[c])}`),
+    ...(typeof despues.recordatorio === 'number' ? [tpd.recordatorio(ficha(despues.recordatorio))] : []),
+  ];
+  if (despues.accion === 'editada') return [
+    ...Object.keys(campos).filter((c) => c in antes).map((c) => `${campos[c]}: ${v(c, antes[c])} → ${v(c, despues[c])}`),
+    ...(typeof despues.recordatorio === 'number' ? [tpd.recordatorioNuevo(ficha(despues.recordatorio))] : []),
+  ];
+  return [
+    ...(typeof despues.aprendizaje === 'string' ? [tpd.aprendizaje(despues.aprendizaje)] : []),
+    ...(typeof despues.dias === 'number' ? [tpd.enSuDia(despues.dias)] : []),
+    ...(typeof despues.recordatorio === 'number' ? [despues.recordatorio_cerrado === true ? tpd.recordatorioCerrado(ficha(despues.recordatorio)) : tpd.recordatorioAbierto(ficha(despues.recordatorio))] : []),
+  ];
+}
+const tituloDeDecision = (d: Mapa): string => {
+  const folio = folioDeDecision(Number(d.numero));
+  if (d.accion === 'evaluada') return tpd.evaluada(folio, (textos.plan.decisiones.valoracion as Record<string, string>)[String(d.valoracion)] ?? '');
+  return d.accion === 'registrada' ? tpd.registrada(folio, recortar(String(d.decision ?? ''))) : tpd.editada(folio);
+};
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
@@ -330,6 +357,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'hitos') return renglonesDeHitos(despues);
   if (e.tipo === 'hito') return renglonesDeHito(antes, despues);
   if (e.tipo === 'proyecto') return renglonesDeProyecto(antes, despues);
+  if (e.tipo === 'decision') return renglonesDeDecision(antes, despues);
   if (e.tipo === 'vinculo_plan') return typeof despues.numero === 'number' ? [tpv.ficha(numeroDeFicha(despues.numero))] : [];
   if (e.tipo === 'capturada') {
     return [
@@ -424,6 +452,9 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
 }
 
 export function tituloDeEvento(e: EventoHistorial): string {
+  if (e.tipo === 'decision') return tituloDeDecision(mapa(e.despues));
+  if (e.tipo === 'capturada' && typeof mapa(e.despues).decision === 'string') return tpd.recordatorioCreado(String(mapa(e.despues).decision));
+  if (e.tipo === 'revision' && mapa(e.despues).por === 'decision') return tpd.revision(String(mapa(e.despues).decision ?? ''));
   if (e.tipo === 'capturada' && typeof mapa(e.despues).rutina === 'string') return textos.rutinas.evento.creadaPor(String(mapa(e.despues).rutina));
   if (e.tipo === 'capturada') return textos.ficha.capturadaDesde(textos.origenes[mapa(e.despues).origen as Origen] ?? '');
   if (e.tipo === 'rutina') return (textos.rutinas.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.rutina;

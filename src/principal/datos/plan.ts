@@ -5,6 +5,7 @@ import { avanceDeObjetivo, avancePorHitos, faltaParaLaMeta, lecturaVigente, situ
 import type { Lector } from './consultas';
 import { consultarCredito } from './credito';
 import { ErrorOperacion } from './ejecutar';
+import { decisionesDe } from './decisiones';
 import { cuentaDe, fichasDe, fichasPorHito, llegadasAObjetivo, proyectosDeObjetivo } from './proyectos';
 
 // Plan maestro (F04). Solo lee. El objetivo de credito no guarda numeros propios: los toma de «Credito» (H04.2).
@@ -103,5 +104,6 @@ export function historialDelPlan(l: Lector, campo: 'objetivo_id' | 'proyecto_id'
 export function consultarObjetivo(l: Lector, id: string, ahora: string): ObjetivoDetalle {
   const hoy = hoyLocal(ahora, l.zona);
   const r = resumir(l, objetivoDelEspacio(l.db, l.espacioId, id), ahora, hoy);
-  return { ahora, hoy, zona: l.zona, objetivo: r.objetivo, lecturas: r.lecturas, meses: r.meses, hitos: r.hitos, fichas: r.fichas, proyectos: proyectosDeObjetivo(l, id, hoy), historial: historialDelPlan(l, 'objetivo_id', id) };
+  return { ahora, hoy, zona: l.zona, objetivo: r.objetivo, lecturas: r.lecturas, meses: r.meses, hitos: r.hitos, fichas: r.fichas, proyectos: proyectosDeObjetivo(l, id, hoy),
+    decisiones: decisionesDe(l, 'objetivo_id', id, hoy), historial: historialDelPlan(l, 'objetivo_id', id) };
 }

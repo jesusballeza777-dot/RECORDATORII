@@ -13,6 +13,7 @@ import { Limite } from '../ficha/Limite';
 import { Recordatorio } from '../ficha/Recordatorio';
 import { Solicitudes } from '../ficha/Solicitudes';
 import { Tarea360 } from '../ficha/Tarea360';
+import { DecisionesDeFicha, RecordatorioDeDecision, type LugarDeDecision } from '../ficha/DecisionesDeFicha';
 import { PerteneceA, type DestinoEnElPlan } from '../ficha/PerteneceA';
 import { Vinculo } from '../ficha/Vinculo';
 import { Icono } from '../componentes/Iconos';
@@ -25,9 +26,9 @@ const COLOR: Record<string, string> = {
 };
 
 /** Detalle de ficha (11.4). El texto original y el historial no se editan. */
-export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor, alAbrirFicha, alIrAlPlan }: {
+export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor, alAbrirFicha, alIrAlPlan, alIrADecision }: {
   fichaId: string; mensajeDe?: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string, etapa?: ClaveDeEtapa) => void; alAbrirFicha: (fichaId: string) => void;
-  alIrAlPlan: (destino: DestinoEnElPlan) => void;
+  alIrAlPlan: (destino: DestinoEnElPlan) => void; alIrADecision: (lugar: LugarDeDecision) => void;
 }) {
   const { datos, codigo, recargar } = useConsulta<DetalleFicha>('ficha', { fichaId });
   const [focoEvidencia, setFocoEvidencia] = useState(0);
@@ -46,6 +47,7 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
             <h1>{numeroDeFicha(datos.ficha.numero)}{datos.ficha.titulo ? ` · ${datos.ficha.titulo}` : ''}</h1>
             <span className={`marca ${COLOR[datos.ficha.estado] ?? ''}`} data-prueba="estado-ficha">{textos.estados[datos.ficha.estado]}</span>
           </div>
+          <RecordatorioDeDecision fichaId={fichaId} alIr={alIrADecision} />
           {datos.rutina && (
             <p className="tenue sin-margen de-rutina" data-prueba="de-rutina">
               <Icono nombre="repetir" tamano={14} /> {textos.rutinas.enFicha(datos.rutina.titulo, dia(datos.rutina.fecha, datos))}
@@ -93,6 +95,7 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
               <Definicion ficha={datos.ficha} />
               <Vinculo d={datos} alAbrirProveedor={alAbrirProveedor} />
               <PerteneceA fichaId={fichaId} alIr={alIrAlPlan} />
+              <DecisionesDeFicha fichaId={fichaId} alIr={alIrADecision} />
               <Dependencias d={datos} alAbrir={alAbrirFicha} />
               <Limite d={datos} />
               <Evidencias d={datos} pedirFoco={focoEvidencia} />

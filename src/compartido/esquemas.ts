@@ -12,6 +12,7 @@ import { FRECUENCIAS, REGLAS_DE_INHABIL } from '../dominio/rutinas';
 import { DE_QUIEN } from '../dominio/solicitudes';
 import { ETAPAS } from '../dominio/expediente';
 import { FUENTES_DE_OBJETIVO, UNIDADES_DE_OBJETIVO } from '../dominio/plan';
+import { VALORACIONES } from '../dominio/decisiones';
 import { SITUACIONES_DE_PROYECTO } from '../dominio/proyectos';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
@@ -386,6 +387,9 @@ export const esquemasDeConsulta = {
   proyectos: entradaVacia,
   proyecto: z.strictObject({ proyectoId: id }),
   vinculosDeFicha: z.strictObject({ fichaId: id }),
+  decisiones: entradaVacia,
+  decision: z.strictObject({ decisionId: id }),
+  decisionesDeFicha: z.strictObject({ fichaId: id }),
 } as const;
 
 /** Piloto (H03.10). Los requisitos del 17.1 los marca Francisco; AXIOM no los comprueba. */
@@ -429,6 +433,19 @@ export const entradaCambiarSituacionDeProyecto = z.strictObject({ proyectoId: id
 const destinoDePlan = z.strictObject({ tipo: z.enum(TIPOS_DE_DESTINO), id });
 export const entradaVincularFicha = z.strictObject({ fichaId: id, destino: destinoDePlan });
 export const entradaDesvincularFicha = z.strictObject({ fichaId: id, destino: destinoDePlan });
+
+// F04 (H04.5): decisiones. Los textos pueden llegar vacios: la regla dice cual falta. Sin tomadaEl, es hoy.
+const textoDeDecision = z.string().max(2000);
+export const entradaRegistrarDecision = z.strictObject({
+  problema: textoDeDecision, alternativas: opcionalLargo, decision: textoDeDecision, razon: textoDeDecision, resultadoEsperado: opcionalLargo,
+  tomadaEl: dia.nullish(), evaluarEl: dia, objetivoId: id.nullish(), proyectoId: id.nullish(), sobreFichaId: id.nullish(),
+});
+/** Lo que no llega, se queda como esta; null lo deja vacio. */
+export const entradaEditarDecision = z.strictObject({
+  decisionId: id, version, problema: textoDeDecision.optional(), alternativas: opcionalLargo, decision: textoDeDecision.optional(), razon: textoDeDecision.optional(),
+  resultadoEsperado: opcionalLargo, tomadaEl: dia.optional(), evaluarEl: dia.optional(), objetivoId: id.nullish(), proyectoId: id.nullish(),
+});
+export const entradaEvaluarDecision = z.strictObject({ decisionId: id, version, valoracion: z.enum(VALORACIONES), aprendizaje: z.string().max(4000) });
 
 export const esquemasDeOperacion = {
   probarAviso: entradaProbarAviso,
@@ -482,6 +499,9 @@ export const esquemasDeOperacion = {
   cambiarSituacionDeProyecto: entradaCambiarSituacionDeProyecto,
   vincularFicha: entradaVincularFicha,
   desvincularFicha: entradaDesvincularFicha,
+  registrarDecision: entradaRegistrarDecision,
+  editarDecision: entradaEditarDecision,
+  evaluarDecision: entradaEvaluarDecision,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

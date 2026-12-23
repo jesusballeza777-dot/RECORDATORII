@@ -796,3 +796,26 @@ Tiempo: 10 minutos. Usa datos ficticios. Necesitas un objetivo con hitos (el de 
 | 15 | «Volver a los proyectos» | «No hay proyectos abiertos.» y un enlace «Ver terminados y cancelados · 1» | |
 | 16 | Abre una de las dos fichas que seguían abiertas | Sigue como estaba (terminar el proyecto no la tocó). Su historial dice «Se vinculó al proyecto…» | |
 | 17 | Cierra AXIOM por completo y ábrelo otra vez | Todo sigue igual | |
+
+## H04.5 Decisiones con fecha de evaluación
+
+Tiempo: 10 minutos. Usa datos ficticios. Necesitas una ficha capturada (Ctrl + Alt + A) con un problema inventado, por ejemplo «El proveedor de prueba pide pago de contado».
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre esa ficha (Ctrl + K y parte de su texto). Baja a «Decisiones» y pulsa «+ Registrar una decisión sobre esta ficha» | Se abre «Plan · Decisiones» con la forma «Nueva decisión» y una franja verde: «Nace en la ficha P-… · …» | |
+| 2 | Pulsa «Guardar decisión» sin escribir nada | En rojo: «Elige el día para evaluar cómo salió.» | |
+| 3 | En «Día para evaluar cómo salió» pon el día de **hoy** y guarda | En rojo: lo que falta escribir (problema, decisión y por qué) | |
+| 4 | Escribe el problema, qué decidiste y por qué. Guarda | En rojo: «El día de evaluar debe ser después del día en que se decidió.» | |
+| 5 | Cambia el día de evaluar a **mañana** y guarda | «Decisión D-001 guardada. La ficha P-… te recordará evaluarla.» Aparece su tarjeta: «Toca pronto · Toca mañana» | |
+| 6 | Pulsa la tarjeta. Abajo, en «La recuerda la ficha», pulsa el folio | Una ficha nueva en estado «Lista»: «Evaluar la decisión D-001: …». Arriba, una franja ámbar: «Esta ficha recuerda evaluar la decisión D-001.» | |
+| 7 | Alt + A (Agenda) y avanza al día de mañana | La ficha-recordatorio «Evaluar la decisión D-001…» está entre lo planeado para ese día | |
+| 8 | Regresa a la decisión (Alt + O › «Decisiones» › su tarjeta). Pulsa «Cambiar», mueve el día de evaluar una semana y guarda | «Cambios guardados.» El historial dice «Se evalúa el: … → …» y la ficha-recordatorio cambió de día | |
+| 9 | Pulsa «Evaluar ahora» y luego «Guardar evaluación» sin elegir | En rojo: «Elige cómo salió.» | |
+| 10 | Elige «Funcionó a medias» y guarda sin escribir | En rojo: «Escribe qué aprendiste.» | |
+| 11 | Escribe qué aprendiste y guarda | «Evaluación guardada. Su recordatorio quedó completado.» Ya no hay botones «Cambiar» ni «Evaluar ahora» | |
+| 12 | Mira «La recuerda la ficha» | El folio con «Completada» | |
+| 13 | «Volver a las decisiones» | «No hay decisiones por evaluar.» y un enlace «Ver las ya evaluadas · 1 decisión» | |
+| 14 | Abre la ficha del paso 1 | En «Decisiones»: «D-001 · …». Su historial dice «Registraste la decisión D-001…» y «Evaluaste la decisión D-001: Funcionó a medias» | |
+| 15 | **Aviso en la PC** (solo se puede probar esperando): registra otra decisión con evaluación para mañana y deja AXIOM abierto o en la bandeja. Mañana, a la hora en que empieza tu jornada (09:00 si no la cambiaste) | Llega el aviso de Windows de esa ficha. En «Decisiones» su tarjeta dice «Ya toca evaluarla · Toca evaluarla hoy» | |
+| 16 | Cierra AXIOM por completo y ábrelo otra vez | Todo sigue igual | |
