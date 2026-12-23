@@ -89,6 +89,7 @@ test('H02.8 en pantalla: agrupar por proveedor o por persona, «Sin promesa», �
   try {
     const v = p.ventana;
     // Vacía: lo dice claro y el menú no muestra número.
+    await expect(v.locator('[data-prueba="nav-seguimiento"]')).toBeVisible();   // el atajo vale cuando la pantalla ya esta dibujada
     await v.keyboard.press('Alt+s');
     await expect(v.locator('[data-prueba="titulo-seguimiento"]')).toBeVisible();
     await expect(v.locator('[data-prueba="seguimiento-vacio"]')).toContainText('No esperas nada de nadie');

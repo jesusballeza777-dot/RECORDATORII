@@ -27,10 +27,11 @@ export function consultarProximos(l: Lector, ahora: string): Proximos {
     lista.push({ fichaId: f.id, numero: f.numero, version: f.version, texto: textoDe(f), tipo, cuando, soloDia });
   };
 
-  const revisiones = l.db.prepare(`SELECT r.vence_en AS cuando, f.id, f.numero, f.version, f.titulo, f.texto_original
+  const revisiones = l.db.prepare(`SELECT r.vence_en AS cuando, r.motivo, f.id, f.numero, f.version, f.titulo, f.texto_original
     FROM revision r JOIN ficha f ON f.id = r.ficha_id
-    WHERE f.espacio_id = ? AND ${ABIERTA} AND r.estado = 'activa' AND r.vence_en > ? AND r.vence_en <= ?`).all(l.espacioId, ahora, hasta) as Fila[];
-  for (const r of revisiones) agregar(r, 'recordatorio', r.cuando, false);
+    WHERE f.espacio_id = ? AND ${ABIERTA} AND r.estado = 'activa' AND r.vence_en > ? AND r.vence_en <= ?`).all(l.espacioId, ahora, hasta) as (Fila & { motivo: string })[];
+  // El «volver a preguntar» de una solicitud y la revision de un bloqueo no son recordatorios propios: tienen su forma en la ficha.
+  for (const r of revisiones) agregar(r, r.motivo === 'seguimiento' || r.motivo === 'bloqueo' ? 'seguimiento' : 'recordatorio', r.cuando, false);
 
   const promesas = l.db.prepare(`SELECT p.vence_en AS cuando, f.id, f.numero, f.version, f.titulo, f.texto_original
     FROM promesa p JOIN solicitud s ON s.id = p.solicitud_id JOIN ficha f ON f.id = s.ficha_id

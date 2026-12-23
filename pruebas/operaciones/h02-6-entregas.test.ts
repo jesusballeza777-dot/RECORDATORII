@@ -244,7 +244,10 @@ describe('H02.6 entregas (14.2; 5.3 y 5.4)', () => {
     ord('completar', { fichaId: dos.f, version: version(dos.f), resultado: 'Con la de Caro bastó' });
     const e = detalle(dos.f);
     expect(e.ficha.estado).toBe('completada');
-    expect(e.solicitudes.map((x) => [x.contacto, x.estado, x.promesas[0]!.resultado])).toEqual([['Caro', 'descartada', 'incumplida'], ['Dani', 'descartada', 'incumplida']]);
+    // Lo que ya había llegado se da por aceptado: con eso se cerró (5.3). A quien no entregó ya no se le espera.
+    expect(e.solicitudes.map((x) => [x.contacto, x.estado, x.promesas[0]!.resultado])).toEqual([['Caro', 'aceptada', 'incumplida'], ['Dani', 'descartada', 'incumplida']]);
+    expect(e.solicitudes[0]!.entregas).toMatchObject([{ numero: 1, resultado: 'aceptada', revisadaEn: '2027-01-08T00:00:00Z' }]);
+    expect(e.historial.find((x) => x.tipo === 'entrega_aceptada')!.despues).toMatchObject({ contacto: 'Caro', numero: 1, por_cierre: true });
     expect(contar("promesa WHERE resultado = 'vigente'")).toBe(0);
   });
 

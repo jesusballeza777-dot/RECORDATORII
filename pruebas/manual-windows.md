@@ -434,7 +434,7 @@ Antes de empezar: en «Proveedores» da de alta «Suspensiones Ejemplo» con una
 | 3 | +2 min | Abre la ficha en «Pendientes» y ponle límite **hora 0 + 30 minutos** | Estado «En espera». Promesa 1 «Vigente». Se ve el límite | |
 | 4 | +4 min | No toques nada. Puedes cerrar la ventana de AXIOM (sigue junto al reloj) | **Aviso de Windows**: «P-001 · Toca dar seguimiento» | |
 | 5 | +5 min | Haz clic en el aviso. En la ficha pulsa «Registrar gestión», elige «Dijo «recibido»», escribe «Aún en preparación» y vuelve a preguntar a la **hora 0 + 8 minutos** | Sigue «En espera». La campana queda en 0 y el aviso desaparece del centro de Windows | |
-| 6 | +9 min | Espera | **Un solo aviso de Windows** de P-001 con dos renglones: «No llegó lo prometido» y «Toca dar seguimiento». En la ficha, Promesa 1 dice «Incumplida» | |
+| 6 | +8 min | Mira la pantalla justo a esa hora (la promesa y el «volver a preguntar» caen en el mismo minuto) | **Un solo aviso de Windows** de P-001 con dos renglones: «No llegó lo prometido» y «Toca dar seguimiento». Si salen dos avisos seguidos (primero uno de un renglón y luego otro de dos), anótalo: es una falla. En la ficha, Promesa 1 dice «Incumplida» | |
 | 7 | +10 min | «Registrar gestión», elige «Dio fecha», promesa nueva para **hora 0 + 16 minutos** y pulsa «A la hora prometida» para volver a preguntar | Hay dos promesas: la 2 «Vigente» y la 1 «Incumplida» (no se borró). Campana en 0 | |
 | 8 | +13 min | «Registrar entrega»: «Carta de crédito sin flete» | Estado **«Por validar»**. Promesa 2 «Cumplida» | |
 | 9 | +14 min | «Devolver»: en qué faltó escribe «falta flete» y pon promesa nueva para **hora 0 + 22 minutos** | Vuelve a «En espera». La Entrega 1 sigue a la vista, «Devuelta», con «Faltó: falta flete». Promesa 3 «Vigente» | |
@@ -443,4 +443,17 @@ Antes de empezar: en «Proveedores» da de alta «Suspensiones Ejemplo» con una
 | 12 | +21 min | Abre «Avisos», «Hoy» y «Seguimiento» | Campana en 0. Nada en «Intervén ahora». Seguimiento dice «No esperas nada de nadie» | |
 | 13 | +31 min | Espera a que pase la hora del límite | **No llega ningún aviso más.** En total Windows mostró dos | |
 
-Cuenta final, mirando la ficha en «Archivo»: 1 ficha; cerrada a tiempo; 2 gestiones; 3 promesas (incumplida, cumplida, cumplida); 2 entregas (devuelta, aceptada); 0 avisos; nada pendiente de revisar. Si algún número no coincide, anótalo aquí: ____________
+Cuenta final, mirando la ficha en «Archivo»: 1 ficha; cerrada a tiempo; 2 gestiones; 3 promesas (incumplida, cumplida, cumplida); 2 entregas (devuelta, aceptada); 0 avisos; nada pendiente de revisar. Si algún número no coincide, anótalo aquí: _______
+
+## H02.10 Lo que corrigió la auditoría de la fase
+
+Tiempo: 10 minutos. Son cinco cosas que encontró la revisión independiente y ya se corrigieron; en automático pasan todas. Usa datos ficticios.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Crea una ficha, pídesela a alguien («Pedir a alguien») y luego pulsa «Lo hago yo». Escribe qué sigue y **deja la fecha vacía**. Guarda | No se guarda. Dice «Elige cuándo lo harás o cuándo lo revisarás.» y la ficha sigue «En espera» | |
+| 2 | Pulsa «Hoy» en la fecha y guarda. Después, en la persona, pulsa «Ya no esperar» y escribe un motivo | La ficha queda en «Lista» y **aparece en «Hoy»** (no se pierde) | |
+| 3 | Con la burbuja flotante a la vista, pídele algo a alguien con «volver a preguntar» dentro de una hora | La burbuja dice «Dar seguimiento · P-…» y **no** trae los botones «+1 h» ni «Hecho». Al tocar el texto se abre la ficha | |
+| 4 | Liga una ficha a un proveedor y a la etapa «Crédito» (tarjeta «Proveedor»), y complétala | Arriba de la ficha completada aparece «¿Con esto se logró «Crédito» con …?» y el botón «Ver la etapa», que abre el expediente en esa etapa. La etapa no cambia sola | |
+| 5 | Registra dos veces «No contestó» a una persona; luego «Registrar entrega» y «Devolver» | Antes de la entrega dice «2 sin respuesta» y propone escalar. Después de devolver, la cuenta vuelve a 0 y ya no propone escalar | |
+_____

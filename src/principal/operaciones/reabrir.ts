@@ -17,7 +17,7 @@ export function reabrir(tx: Tx, e: Entrada<'reabrir'>): ResultadoFicha {
   const siguienteAccion = e.siguienteAccion?.trim() || null;
   const planFecha = e.planFecha ? conCodigo(() => diaValido(e.planFecha!)) : null;
   // La accion y la fecha anteriores no cuentan: al reabrir se decide de nuevo que sigue y cuando.
-  exigir(f.estado, 'lista', contextoDe(tx, f, { motivo, siguienteAccion, planFecha, tieneRevisionActiva: false }));
+  exigir(f.estado, 'lista', contextoDe(tx, f, { motivo, siguienteAccion, planFecha, tieneRevisionActiva: false, tieneRecordatorio: false }));
   const nueva = cambiarFicha(tx, f, 'reabierta', {
     estado: 'lista', siguiente_accion: siguienteAccion, plan_fecha: planFecha,
     cerrada_en: null, motivo_cierre: null, resultado_real: null, archivada_en: null,

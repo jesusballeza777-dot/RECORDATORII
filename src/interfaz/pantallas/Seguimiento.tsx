@@ -3,7 +3,7 @@ import type { FilaDeSeguimiento, PestanaDeSeguimiento, Seguimiento as Datos } fr
 import { esInstante } from '../../dominio/fechas';
 import { PESTANAS_DE_SEGUIMIENTO } from '../../dominio/seguimiento';
 import { useConsulta } from '../api';
-import { cuando, dia } from '../formato';
+import { cuando, cuandoCompleto, dia } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const t = textos.seguimiento;
@@ -91,16 +91,16 @@ export function Seguimiento({ vista, alCambiar, alAbrir }: {
                         {f.motivos.length > 0 && (
                           <div className="motivos" data-prueba="seg-motivos">
                             {f.motivos.map((m) => (
-                              <span key={m.motivo + m.desde}>{textos.avisosPC.motivos[m.motivo]} ({esInstante(m.desde) ? cuando(m.desde, datos) : dia(m.desde, datos)})</span>
+                              <span key={m.motivo + m.desde} title={esInstante(m.desde) ? cuandoCompleto(m.desde, datos) : undefined}>{textos.avisosPC.motivos[m.motivo]} ({esInstante(m.desde) ? cuando(m.desde, datos) : dia(m.desde, datos)})</span>
                             ))}
                           </div>
                         )}
                       </td>
                       <td data-prueba="seg-prometio">
-                        {f.promesa ? <span className="sin-corte">{cuando(f.promesa.venceEn, datos)}</span> : <span className="tenue sin-margen">{t.sinPromesa}</span>}
+                        {f.promesa ? <span className="sin-corte" title={cuandoCompleto(f.promesa.venceEn, datos)}>{cuando(f.promesa.venceEn, datos)}</span> : <span className="tenue sin-margen">{t.sinPromesa}</span>}
                         {f.promesa?.incumplida && <span className="marca marca-rojo">{t.incumplida}</span>}
                       </td>
-                      <td data-prueba="seg-volver" className="sin-corte">{f.volverEn ? cuando(f.volverEn, datos) : <span className="tenue sin-margen">{t.sinFecha}</span>}</td>
+                      <td data-prueba="seg-volver" className="sin-corte" title={f.volverEn ? cuandoCompleto(f.volverEn, datos) : undefined}>{f.volverEn ? cuando(f.volverEn, datos) : <span className="tenue sin-margen">{t.sinFecha}</span>}</td>
                       <td data-prueba="seg-sin-respuesta">
                         {f.tipo === 'bloqueo' ? <span className="tenue sin-margen">{t.noAplica}</span> : f.sinRespuesta}
                         {f.escalar && <span className="marca marca-ambar" data-prueba="seg-escalar">{t.escalar}</span>}

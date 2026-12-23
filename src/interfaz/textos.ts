@@ -2,6 +2,11 @@
 
 export const textos = {
   programa: 'AXIOM',
+  /** R19: la misma hora dicha en las dos zonas, «17:00 en Cancún = 16:00 en Monterrey». */
+  dosHoras: {
+    lado: (hora: string, dia: string | null, ciudad: string) => `${hora}${dia ? ` del ${dia}` : ''} en ${ciudad}`,
+    iguales: (alla: string, aqui: string) => `${alla} = ${aqui}`,
+  },
   cargando: 'Cargando…',
   reintentar: 'Reintentar',
   cancelar: 'Cancelar',
@@ -528,7 +533,7 @@ export const textos = {
   burbuja: {
     ventana: 'AXIOM · Lo que viene',
     titulo: 'Lo que viene',
-    tipos: { recordatorio: 'Recordatorio', limite: 'Límite', pospuesto: 'Aviso pospuesto', promesa: 'Te lo prometieron' },
+    tipos: { recordatorio: 'Recordatorio', limite: 'Límite', pospuesto: 'Aviso pospuesto', promesa: 'Te lo prometieron', seguimiento: 'Dar seguimiento' },
     hitos: { 120: 'Faltan 2 horas', 60: 'Falta 1 hora', 30: 'Faltan 30 minutos', 15: 'Faltan 15 minutos', 5: 'Faltan 5 minutos', 0: 'Es ahora' } as Record<number, string>,
     viene: (falta: string) => `Viene ${falta}`,
     yOtros: (n: number) => (n === 1 ? 'y 1 más' : `y ${n} más`),
@@ -917,6 +922,7 @@ export const textos = {
       aceptada: (numero: number, nombre: string) => `Entrega ${numero} de ${nombre} aceptada`,
       descartada: (nombre: string) => `Ya no se espera a ${nombre}`,
       porCierre: 'La ficha se cerró',
+      alCompletar: 'Al completar la ficha',
       otraVez: 'Se le pidió otra vez',
     },
   },
@@ -976,6 +982,11 @@ export const textos = {
     textoOriginal: 'Texto original',
     capturadaDesde: (origen: string) => `Capturada desde ${origen}`,
     cerrada: (cuando: string) => `Cerrada ${cuando}`,
+    etapa: {
+      titulo: (etapa: string, proveedor: string) => `¿Con esto se logró «${etapa}» con ${proveedor}?`,
+      ayuda: 'Esta ficha era de esa etapa y la etapa sigue sin resolverse. Si ya quedó, márcala como lograda en el expediente.',
+      ir: 'Ver la etapa',
+    },
   },
 
   fichas: {

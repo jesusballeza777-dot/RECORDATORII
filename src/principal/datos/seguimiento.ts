@@ -1,6 +1,6 @@
 import type { FilaDeSeguimiento, Seguimiento } from '../../compartido/tipos';
 import { hechosExigibles } from '../../dominio/avisos';
-import { sinRespuestaSeguidas, sugiereEscalar, type Respuesta } from '../../dominio/gestiones';
+import { respuestasDesde, sinRespuestaSeguidas, sugiereEscalar, type Respuesta } from '../../dominio/gestiones';
 import { estaVencido } from '../../dominio/fechas';
 import { instanteMasProximo, pestanaDeSeguimiento, PESTANAS_DE_SEGUIMIENTO, type PestanaDeSeguimiento } from '../../dominio/seguimiento';
 import { momento, type Lector } from './consultas';
@@ -38,8 +38,11 @@ export function leerSeguimiento(l: Lector, ahora: string): { filas: FilaDeSeguim
   const revisiones = l.db.prepare(`SELECT r.id, r.ficha_id, r.solicitud_id, r.motivo, r.vence_en FROM revision r JOIN ficha f ON f.id = r.ficha_id
     WHERE f.espacio_id = ? AND r.estado = 'activa' AND (r.solicitud_id IS NOT NULL OR r.motivo = 'bloqueo')`).all(l.espacioId) as
     { id: string; ficha_id: string; solicitud_id: string | null; motivo: string; vence_en: string }[];
-  const gestiones = l.db.prepare(`SELECT g.solicitud_id, g.respuesta FROM gestion g JOIN ficha f ON f.id = g.ficha_id
-    WHERE f.espacio_id = ? AND g.solicitud_id IS NOT NULL ORDER BY g.ocurrida_en, g.rowid`).all(l.espacioId) as { solicitud_id: string; respuesta: Respuesta }[];
+  const gestiones = l.db.prepare(`SELECT g.solicitud_id, g.respuesta, g.ocurrida_en FROM gestion g JOIN ficha f ON f.id = g.ficha_id
+    WHERE f.espacio_id = ? AND g.solicitud_id IS NOT NULL ORDER BY g.ocurrida_en, g.rowid`).all(l.espacioId) as { solicitud_id: string; respuesta: Respuesta; ocurrida_en: string }[];
+  // Lo ultimo que entrego cada persona: las gestiones anteriores ya no cuentan como «sin respuesta».
+  const ultimaEntrega = new Map((l.db.prepare('SELECT solicitud_id, MAX(recibida_en) AS en FROM entrega GROUP BY solicitud_id').all() as { solicitud_id: string; en: string }[])
+    .map((x) => [x.solicitud_id, x.en]));
 
   const filas: (FilaDeSeguimiento & { orden: string })[] = [];
   const motivosDe = (f: FilaFicha, promesa: { id: string; venceEn: string } | null, revision: { id: string; venceEn: string } | null) =>
@@ -58,7 +61,8 @@ export function leerSeguimiento(l: Lector, ahora: string): { filas: FilaDeSeguim
     // La promesa cuenta para «vencido» mientras se vigila: vigente, o incumplida cuyo aviso sigue sin atender.
     const promesaEn = p && vigiladas.has(p.id) ? p.vence_en : null;
     const revisionEn = r?.vence_en ?? null;
-    const suyas = gestiones.filter((g) => g.solicitud_id === e.solicitud_id).map((g) => g.respuesta);
+    const suyas = respuestasDesde(gestiones.filter((g) => g.solicitud_id === e.solicitud_id).map((g) => ({ respuesta: g.respuesta, ocurridaEn: g.ocurrida_en })),
+      ultimaEntrega.get(e.solicitud_id) ?? null);
     filas.push({
       clave: e.solicitud_id, tipo: 'solicitud', ficha: fichaDe(e),
       pestana: pestanaDeSeguimiento({ porRevisar, promesaEn, revisionEn, limiteVencido: limiteVencido(e) }, ahora, l.zona),

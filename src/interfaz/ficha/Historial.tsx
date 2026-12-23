@@ -163,7 +163,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
     }
     return r;
   }
-  if (e.tipo === 'entrega_aceptada') return [];
+  if (e.tipo === 'entrega_aceptada') return despues.por_cierre === true ? [textos.entrega.evento.alCompletar] : [];
   if (e.tipo === 'solicitud_descartada') {
     return despues.por_cierre === true ? [textos.entrega.evento.porCierre] : typeof despues.motivo === 'string' ? [despues.motivo] : [];
   }

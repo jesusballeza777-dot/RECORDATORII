@@ -197,6 +197,18 @@ export function simular(semilla: number, pasos: number): Resumen {
     const minimoDeMas = cuenta(`SELECT COUNT(*) FROM ficha f WHERE f.minimo_respuestas > 1
       AND f.minimo_respuestas > (SELECT COUNT(*) FROM solicitud s WHERE s.ficha_id = f.id)`);
     if (minimoDeMas > 0) falla(paso, `${minimoDeMas} fichas piden más respuestas que personas`);
+    // Y mientras la ficha espera o valida, tampoco pasa de las personas que siguen contando (las descartadas ya no).
+    const minimoInalcanzable = cuenta(`SELECT COUNT(*) FROM ficha f WHERE f.estado IN ('en_espera', 'por_validar') AND f.minimo_respuestas > 1
+      AND f.minimo_respuestas > (SELECT COUNT(*) FROM solicitud s WHERE s.ficha_id = f.id AND s.estado <> 'descartada')`);
+    if (minimoInalcanzable > 0) falla(paso, `${minimoInalcanzable} fichas esperan más respuestas que personas les quedan`);
+    // 6.3: una ficha en Lista tiene su propio día de plan o su propio recordatorio; el seguimiento de una solicitud no cuenta.
+    const listaSinFecha = cuenta(`SELECT COUNT(*) FROM ficha f WHERE f.estado = 'lista' AND f.plan_fecha IS NULL
+      AND NOT EXISTS (SELECT 1 FROM revision r WHERE r.ficha_id = f.id AND r.estado = 'activa' AND r.motivo NOT IN ('bloqueo', 'seguimiento'))`);
+    if (listaSinFecha > 0) falla(paso, `${listaSinFecha} fichas en Lista quedaron sin fecha ni recordatorio propio`);
+    // 5.3: al completar, lo recibido queda aceptado; ninguna ficha cerrada conserva solicitudes vivas.
+    const vivasEnCerradas = cuenta(`SELECT COUNT(*) FROM solicitud s JOIN ficha f ON f.id = s.ficha_id
+      WHERE f.estado IN ('completada', 'cancelada') AND s.estado IN ('abierta', 'recibida')`);
+    if (vivasEnCerradas > 0) falla(paso, `${vivasEnCerradas} solicitudes siguen vivas en fichas cerradas`);
 
     // R05: cada promesa incumplida se anota una sola vez, y solo si de verdad paso su hora; la renegociada, antes de su hora.
     const incumplidas = cuenta("SELECT COUNT(*) FROM promesa WHERE resultado = 'incumplida'");
@@ -426,10 +438,11 @@ export function simular(semilla: number, pasos: number): Resumen {
         AND NOT EXISTS (SELECT 1 FROM revision r WHERE r.solicitud_id = s.id AND r.estado = 'activa')`, f.id);
       if (sinRevision > 0) falla(paso, `P-${f.numero} tiene ${sinRevision} solicitudes recién hechas sin fecha para volver a preguntar`);
       // R19: al guardarse, la promesa lleva la zona en que se dijo: la del espacio o la de su contacto en ese momento.
-      // (Si el contacto cambia de zona despues, la promesa conserva la suya: el instante no se mueve.)
+      // (Si el contacto cambia de zona despues, la promesa conserva la suya: el instante no se mueve. Por eso solo se miran
+      // las promesas de este paso: al volver a pedirle a alguien, sus promesas anteriores siguen con la zona de entonces.)
       const zonaAjena = cuenta(`SELECT COUNT(*) FROM promesa p JOIN solicitud s ON s.id = p.solicitud_id JOIN contacto c ON c.id = s.contacto_id
         JOIN ficha f ON f.id = s.ficha_id JOIN espacio e ON e.id = f.espacio_id
-        WHERE s.ficha_id = ? AND s.creada_en = (SELECT MAX(creada_en) FROM solicitud WHERE ficha_id = s.ficha_id) AND p.zona_acordada NOT IN (c.zona, e.zona)`, f.id);
+        WHERE s.ficha_id = ? AND s.creada_en = (SELECT MAX(creada_en) FROM solicitud WHERE ficha_id = s.ficha_id) AND p.creada_en = ? AND p.zona_acordada NOT IN (c.zona, e.zona)`, f.id, datos.ahora());
       if (zonaAjena > 0) falla(paso, `${zonaAjena} promesas de P-${f.numero} guardan una zona que no es la del contacto ni la del espacio`);
     }
     };

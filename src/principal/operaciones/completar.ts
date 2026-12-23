@@ -36,7 +36,7 @@ export function completar(tx: Tx, e: Entrada<'completar'>, ctx: Ctx): ResultadoC
   const nueva = cambiarFicha(tx, f, 'completada',
     { estado: 'completada', cerrada_en: tx.o.ahora, resultado_real: e.resultado || null },
     puntual === null ? undefined : puntual ? 'puntual' : 'tarde');
-  cerrarSolicitudes(tx, nueva);
+  cerrarSolicitudes(tx, nueva, 'completada');
   invalidarPendientes(tx, f.id);
   const liberadas = liberarDependientes(tx, nueva, 'completada');
   return { fichaId: nueva.id, version: nueva.version, puntual, liberadas };

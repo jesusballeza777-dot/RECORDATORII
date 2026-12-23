@@ -1,5 +1,6 @@
 import type { Entrada } from '../../compartido/esquemas';
 import type { ResultadoSolicitar } from '../../compartido/tipos';
+import { minimoAlcanzable } from '../../dominio/entregas';
 import { estaCerrada, TRANSICIONES } from '../../dominio/estados';
 import { faltantesSolicitar, horaAcordada, minimoValido, type HoraAcordada } from '../../dominio/solicitudes';
 import { cambiarFicha, ErrorOperacion, fichaVigente, nuevoId, type Tx } from '../datos/ejecutar';
@@ -56,7 +57,9 @@ export function solicitar(tx: Tx, e: Entrada<'solicitar'>, ctx: Ctx): ResultadoS
   const reabiertasAceptadas = personas.filter((x) => x.anterior !== null
     && tx.db.prepare("SELECT 1 FROM solicitud WHERE id = ? AND estado = 'aceptada'").get(x.anterior) !== undefined).length;
   const abiertas = enPie + personas.length - reabiertasAceptadas;
-  const minimo = e.minimo ?? f.minimo_respuestas ?? 1;
+  // Sin decirlo, vale el minimo que ya tenia la ficha, hasta donde alcancen las personas: al reabrir una ficha
+  // que pedia dos respuestas se le puede volver a pedir a una sola.
+  const minimo = e.minimo ?? minimoAlcanzable(f.minimo_respuestas ?? 1, abiertas);
   if (!minimoValido(minimo, abiertas)) throw new ErrorOperacion('MINIMO_INVALIDO', { abiertas });
 
   // La ficha: En espera, el mínimo y, si no tenía proveedor y todos son del mismo, ese proveedor.

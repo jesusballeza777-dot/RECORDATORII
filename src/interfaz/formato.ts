@@ -22,8 +22,8 @@ interface Lectura { dia: string; hora: string }
  */
 export function ambasHoras(l: { aqui: Lectura; alla: Lectura }, zonaAqui: string, zonaAlla: string): string {
   const otroDia = l.aqui.dia !== l.alla.dia;
-  const lado = (x: Lectura, zona: string): string => `${x.hora}${otroDia ? ` del ${textoDeDia(x.dia)}` : ''} en ${ciudadDe(zona)}`;
-  return `${lado(l.alla, zonaAlla)} = ${lado(l.aqui, zonaAqui)}`;
+  const lado = (x: Lectura, zona: string): string => textos.dosHoras.lado(x.hora, otroDia ? textoDeDia(x.dia) : null, ciudadDe(zona));
+  return textos.dosHoras.iguales(lado(l.alla, zonaAlla), lado(l.aqui, zonaAqui));
 }
 
 /** Lo que falta para un cambio de estado, cada cosa en su renglon (el codigo nunca se muestra). */

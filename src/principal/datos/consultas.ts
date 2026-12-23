@@ -2,12 +2,12 @@ import type Database from 'better-sqlite3';
 import type {
   AvisoActivo, Bandeja, CentroDeAvisos, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen,
   EntregaDeSolicitud, EstadoDeSolicitud, FilaDeIntervenir, GestionDeSolicitud, GrupoDeFichas, Hoy, ListaDeFichas, Momento, PersonaParaPedir, Personas, ResultadoDePromesa,
-  BloqueoDeFicha, RevisionActiva, SolicitudDeFicha, VinculoDeFicha,
+  BloqueoDeFicha, RevisionActiva, SituacionDeEtapa, SolicitudDeFicha, VinculoDeFicha,
 } from '../../compartido/tipos';
 import { hechosExigibles } from '../../dominio/avisos';
 import { horasEntre } from '../../dominio/fechas';
 import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
-import { sinRespuestaSeguidas, sugiereEscalar } from '../../dominio/gestiones';
+import { respuestasDesde, sinRespuestaSeguidas, sugiereEscalar } from '../../dominio/gestiones';
 import { lecturasDe } from '../../dominio/solicitudes';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
 import { textoPlano } from '../../dominio/texto';
@@ -77,6 +77,10 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
     avisos: leerAvisos(l, fichaId),
     notas: notasDeFicha(l, fichaId),
     proveedor: f.proveedor_id ? nombreDe(l, 'proveedor', f.proveedor_id) : null,
+    etapa: f.proveedor_id && f.etapa_clave ? {
+      clave: f.etapa_clave,
+      situacion: (l.db.prepare('SELECT situacion FROM etapa WHERE proveedor_id = ? AND clave = ?').pluck().get(f.proveedor_id, f.etapa_clave) as SituacionDeEtapa | undefined) ?? 'sin_iniciar',
+    } : null,
     taller: f.taller_id ? (({ id, nombre }) => ({ id, nombre }))(nombreDe(l, 'taller', f.taller_id)) : null,
     solicitudes: leerSolicitudes(l, fichaId, ahora),
     minimoRespuestas: f.minimo_respuestas ?? 1,
@@ -141,6 +145,8 @@ export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): Soli
   return filas.map((s) => {
     const r = revisiones.find((x) => x.solicitud_id === s.id);
     const suyas = gestiones.filter((g) => g.solicitud_id === s.id);
+    const ultimaEntrega = entregas.filter((x) => x.solicitud_id === s.id).reduce<string | null>((m, x) => (m === null || x.recibida_en > m ? x.recibida_en : m), null);
+    const respuestas = respuestasDesde(suyas.map((g) => ({ respuesta: g.respuesta, ocurridaEn: g.ocurrida_en })), ultimaEntrega);
     return {
       id: s.id, contactoId: s.contacto_id, contacto: s.contacto, puesto: s.puesto, zona: s.zona, medio: s.medio,
       proveedor: s.proveedor_id && s.proveedor ? { id: s.proveedor_id, nombre: s.proveedor } : null,
@@ -155,7 +161,7 @@ export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): Soli
         id: x.id, numero: x.numero, descripcion: x.descripcion, resultado: x.resultado, motivo: x.motivo, recibidaEn: x.recibida_en, revisadaEn: x.revisada_en,
       })),
       gestiones: suyas.map((g) => ({ id: g.id, medio: g.medio, respuesta: g.respuesta, resumen: g.resumen, ocurridaEn: g.ocurrida_en })).reverse(),
-      sinRespuesta: sinRespuestaSeguidas(suyas.map((g) => g.respuesta)), escalar: s.estado === 'abierta' && sugiereEscalar(suyas.map((g) => g.respuesta)),
+      sinRespuesta: sinRespuestaSeguidas(respuestas), escalar: s.estado === 'abierta' && sugiereEscalar(respuestas),
     };
   });
 }

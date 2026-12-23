@@ -12,7 +12,7 @@ export function cancelar(tx: Tx, e: Entrada<'cancelar'>): ResultadoFicha {
   exigir(f.estado, 'cancelada', contextoDe(tx, f, { motivo }));
   const nueva = cambiarFicha(tx, f, 'cancelada',
     { estado: 'cancelada', cerrada_en: tx.o.ahora, motivo_cierre: motivo, ...(f.estado === 'bloqueada' ? { bloqueo_causa: null, bloqueo_responsable: null } : {}) }, motivo ?? undefined);
-  cerrarSolicitudes(tx, nueva);
+  cerrarSolicitudes(tx, nueva, 'cancelada');
   liberarDependientes(tx, nueva, 'cancelada');
   invalidarPendientes(tx, f.id);
   return { fichaId: nueva.id, version: nueva.version };

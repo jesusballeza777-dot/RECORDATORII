@@ -68,8 +68,9 @@ function acomodar(tx: Tx, f: FilaFicha, cambios: Partial<FilaFicha> = {}): FilaF
   let destino: Estado = f.estado;
   if (f.estado === 'en_espera' || f.estado === 'por_validar') {
     const s = situacionDeEspera(cuentaDe(tx, { ...f, ...cambios }));
-    if (s === 'sin_pendientes') throw new ErrorOperacion('ULTIMA_SOLICITUD');
-    destino = s;
+    // Por validar por trabajo propio (su evidencia): ya no espera a nadie y puede soltar a la ultima persona.
+    if (s !== 'sin_pendientes') destino = s;
+    else if (f.estado !== 'por_validar' || !contextoDe(tx, f).tieneEvidencia) throw new ErrorOperacion('ULTIMA_SOLICITUD');
   }
   if (destino === f.estado) return Object.keys(cambios).length > 0 ? cambiarFicha(tx, f, 'editada', cambios) : f;
   // Volver a En espera exige lo de siempre: alguien pendiente y su fecha para volver a preguntar (R02).
@@ -217,10 +218,24 @@ export function descartarSolicitud(tx: Tx, e: Entrada<'descartarSolicitud'>): Re
   return { fichaId: nueva.id, version: nueva.version };
 }
 
-/** Al cerrar la ficha (R08) ya no se espera a nadie: las solicitudes sin resolver quedan descartadas, con su promesa anotada. */
-export function cerrarSolicitudes(tx: Tx, f: FilaFicha): void {
+/**
+ * Al cerrar la ficha (R08) ya no se espera a nadie: las solicitudes sin resolver quedan descartadas, con su promesa anotada.
+ * Al completar (5.3), lo que ya habia llegado y estaba por revisar se da por aceptado: con eso se cerro. Al cancelar no.
+ */
+export function cerrarSolicitudes(tx: Tx, f: FilaFicha, como: 'completada' | 'cancelada'): void {
   if (!('minimo_respuestas' in f)) return;                      // base anterior a los proveedores
-  const vivas = tx.db.prepare(`SELECT s.id, c.nombre AS contacto FROM solicitud s JOIN contacto c ON c.id = s.contacto_id
-    WHERE s.ficha_id = ? AND s.estado IN ('abierta', 'recibida') ORDER BY s.creada_en, s.rowid`).all(f.id) as { id: string; contacto: string }[];
-  for (const s of vivas) descartar(tx, f, s, null, true);
+  const vivas = tx.db.prepare(`SELECT s.id, s.estado, c.nombre AS contacto FROM solicitud s JOIN contacto c ON c.id = s.contacto_id
+    WHERE s.ficha_id = ? AND s.estado IN ('abierta', 'recibida') ORDER BY s.creada_en, s.rowid`).all(f.id) as { id: string; estado: 'abierta' | 'recibida'; contacto: string }[];
+  const porRevisar = tx.db.prepare("SELECT id, numero FROM entrega WHERE solicitud_id = ? AND resultado = 'por_revisar' ORDER BY numero");
+  for (const s of vivas) {
+    const entregas = como === 'completada' && s.estado === 'recibida' ? porRevisar.all(s.id) as { id: string; numero: number }[] : [];
+    if (entregas.length === 0) { descartar(tx, f, s, null, true); continue; }
+    tx.db.prepare("UPDATE solicitud SET estado = 'aceptada' WHERE id = ?").run(s.id);
+    retirarSeguimiento(tx, f.id, s.id, 'atendida');
+    for (const e of entregas) {
+      tx.db.prepare("UPDATE entrega SET resultado = 'aceptada', revisada_en = ? WHERE id = ?").run(tx.o.ahora, e.id);
+      // La version ya la subio el cierre: aqui solo queda anotado.
+      tx.evento({ fichaId: f.id, tipo: 'entrega_aceptada', despues: { entrega_id: e.id, solicitud_id: s.id, contacto: s.contacto, numero: e.numero, por_cierre: true } });
+    }
+  }
 }

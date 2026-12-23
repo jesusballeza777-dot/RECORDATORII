@@ -159,8 +159,9 @@ export function consultarTablero(l: Lector, ahora: string): Tablero {
     const situaciones = Object.fromEntries(ETAPAS.map((c) => [c, suyas.find((e) => e.clave === c)?.situacion ?? 'sin_iniciar'])) as Record<ClaveDeEtapa, SituacionDeEtapa>;
     const donde = columnasDe(situaciones);
     for (const clave of donde) {
-      // Las fichas de esa etapa; las que no dicen etapa cuentan en la primera columna donde aparece el proveedor.
-      const fichas = abiertas.filter((f) => f.proveedor_id === p.id && (f.etapa_clave === clave || (f.etapa_clave === null && clave === donde[0])));
+      // Las fichas de esa etapa; las que no dicen etapa, o dicen una que no es columna del proveedor, cuentan en la primera donde aparece.
+      const fichas = abiertas.filter((f) => f.proveedor_id === p.id
+        && (f.etapa_clave === clave || (clave === donde[0] && (f.etapa_clave === null || !donde.includes(f.etapa_clave)))));
       const paraSenal: FichaEnTablero[] = fichas.map((f) => ({
         estado: f.estado, revision: f.revision,
         limite: f.limite_tipo !== null && f.limite_vigente !== null ? { tipo: f.limite_tipo, valor: f.limite_vigente } : null,

@@ -26,6 +26,13 @@ export function sinRespuestaSeguidas(respuestas: readonly Respuesta[]): number {
   return n;
 }
 
+/**
+ * Las respuestas que cuentan para «sin respuesta»: solo las gestiones posteriores a lo ultimo que esa persona entrego.
+ * Quien ya entrego algo si respondio, aunque su entrega se haya devuelto.
+ */
+export const respuestasDesde = (gestiones: readonly { respuesta: Respuesta; ocurridaEn: string }[], ultimaEntregaEn: string | null): Respuesta[] =>
+  gestiones.filter((g) => ultimaEntregaEn === null || g.ocurridaEn > ultimaEntregaEn).map((g) => g.respuesta);
+
 export const sugiereEscalar = (respuestas: readonly Respuesta[]): boolean =>
   sinRespuestaSeguidas(respuestas) >= GESTIONES_PARA_ESCALAR;
 

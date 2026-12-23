@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { DetalleFicha } from '../../compartido/tipos';
+import type { ClaveDeEtapa, DetalleFicha } from '../../compartido/tipos';
+import { estaResuelta } from '../../dominio/etapas';
 import { useConsulta } from '../api';
 import { Acciones } from '../ficha/Acciones';
 import { Bloqueo, Dependencias } from '../ficha/Bloqueo';
@@ -21,7 +22,7 @@ const COLOR: Record<string, string> = {
 
 /** Detalle de ficha (11.4). El texto original y el historial no se editan. */
 export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor, alAbrirFicha }: {
-  fichaId: string; mensajeDe?: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string) => void; alAbrirFicha: (fichaId: string) => void;
+  fichaId: string; mensajeDe?: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string, etapa?: ClaveDeEtapa) => void; alAbrirFicha: (fichaId: string) => void;
 }) {
   const { datos, codigo, recargar } = useConsulta<DetalleFicha>('ficha', { fichaId });
   const [focoEvidencia, setFocoEvidencia] = useState(0);
@@ -45,6 +46,19 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
               {datos.ficha.resultadoReal ? ` · ${datos.ficha.resultadoReal}` : ''}
               {datos.ficha.motivoCierre ? ` · ${datos.ficha.motivoCierre}` : ''}
             </p>
+          )}
+          {/* 5.3: al completar se propone marcar lograda la etapa del proveedor. Solo se propone: la decide Francisco en el expediente. */}
+          {datos.ficha.estado === 'completada' && datos.proveedor && datos.etapa && !estaResuelta(datos.etapa.situacion) && (
+            <div className="franja franja-azul" role="status" data-prueba="proponer-etapa">
+              <div>
+                <strong>{t.etapa.titulo(textos.proveedores.etapas.claves[datos.etapa.clave], datos.proveedor.nombre)}</strong>
+                <p className="sin-margen">{t.etapa.ayuda}</p>
+                <div className="botones">
+                  <button type="button" className="boton boton-principal" data-prueba="proponer-etapa-ir"
+                    onClick={() => alAbrirProveedor(datos.proveedor!.id, datos.etapa!.clave)}>{t.etapa.ir}</button>
+                </div>
+              </div>
+            </div>
           )}
           <div className="dos-columnas">
             <div className="columna">

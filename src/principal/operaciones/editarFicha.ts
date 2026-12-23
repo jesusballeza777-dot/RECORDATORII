@@ -39,7 +39,9 @@ export function editarFicha(tx: Tx, e: Entrada<'editarFicha'>): ResultadoFicha {
     const faltan: string[] = [];
     if (cambios.siguiente_accion === null) faltan.push('FALTA_SIGUIENTE_ACCION');
     if (cambios.plan_fecha === null) {
-      const { n } = tx.db.prepare("SELECT COUNT(*) AS n FROM revision WHERE ficha_id = ? AND estado = 'activa'").get(f.id) as { n: number };
+      // Lo que la sigue trayendo a la vista sin fecha: un recordatorio propio, o el seguimiento o el bloqueo mientras este En espera, Por validar o Bloqueada.
+      const propias = f.estado === 'en_espera' || f.estado === 'por_validar' ? "motivo <> 'bloqueo'" : f.estado === 'bloqueada' ? '1 = 1' : "motivo NOT IN ('bloqueo', 'seguimiento')";
+      const { n } = tx.db.prepare(`SELECT COUNT(*) AS n FROM revision WHERE ficha_id = ? AND estado = 'activa' AND ${propias}`).get(f.id) as { n: number };
       if (n === 0) faltan.push('FALTA_FECHA');
     }
     if (faltan.length > 0) throw new ErrorOperacion(faltan[0]!, { faltantes: faltan });

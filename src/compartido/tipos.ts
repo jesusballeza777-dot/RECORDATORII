@@ -160,6 +160,8 @@ export interface DetalleFicha {
   notas: Nota[];
   /** F02: el proveedor y el taller de la ficha, con su nombre. */
   proveedor: { id: string; nombre: string; activo: boolean } | null;
+  /** La etapa del proveedor a la que pertenece la ficha y como va: al completar se propone marcarla lograda (5.3). */
+  etapa: { clave: ClaveDeEtapa; situacion: SituacionDeEtapa } | null;
   taller: { id: string; nombre: string } | null;
   /** F02 (R02, R14): a quién se le pidió, qué prometió y cuántas respuestas hacen falta. */
   solicitudes: SolicitudDeFicha[];
@@ -420,7 +422,8 @@ export interface ResultadoGuardarTaller { tallerId: string }
 /** recordatorio: una revision puesta a mano; limite: vence la ficha; pospuesto: un aviso que vuelve a salir. */
 export interface Proximo {
   fichaId: string; numero: number; version: number; texto: string;
-  tipo: 'recordatorio' | 'limite' | 'pospuesto' | 'promesa';
+  /** 'seguimiento' = volver a preguntar a alguien o revisar un bloqueo: no se mueve ni se da por hecho desde la burbuja. */
+  tipo: 'recordatorio' | 'limite' | 'pospuesto' | 'promesa' | 'seguimiento';
   cuando: string;                         // instante UTC
   soloDia: boolean;                       // limite por dia: vence al terminar ese dia
 }

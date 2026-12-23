@@ -4,7 +4,7 @@ import { agruparParaPC, enSilencio, finDelSilencio, tocaRepaso } from '../../dom
 import { aMilisegundos, horaLocal, hoyLocal, inicioDelDia, proximaHoraLocal } from '../../dominio/fechas';
 import { leerConfiguracion, leerDato } from '../datos/configuracion';
 import type { Datos } from '../datos/nucleo';
-import { hechosSinAviso, proximoInstante } from '../datos/vigilancia';
+import { hechosSinAviso, promesasVigiladas, proximoInstante } from '../datos/vigilancia';
 import type { AvisoPC, Salidas } from '../escritorio/notificador';
 
 // Programador de avisos (apartados 10.1 y 10.6).
@@ -174,7 +174,10 @@ export function crearProgramador(p: PiezasDelProgramador) {
     }
     const cfg = leerConfiguracion(db, espacioId);
     if (!enSilencio(ahora, zona, cfg.avisos.silencioDesde, cfg.avisos.silencioHasta)) {
-      const nuevos = porMostrar(ahora);
+      // Una promesa se incumple un segundo despues de su hora. Si en ese mismo segundo la ficha ya tiene algo que avisar
+      // (lo comun: «volver a preguntar a la hora prometida»), su aviso espera ese segundo y sale uno solo con los dos renglones (7.4).
+      const enPuerta = new Set([...promesasVigiladas(datos)].filter(([, ps]) => ps.some((x) => x.venceEn === ahora)).map(([fichaId]) => fichaId));
+      const nuevos = porMostrar(ahora).filter((a) => !enPuerta.has(a.ficha_id));
       const hoy = hoyLocal(ahora, zona);
       const ultimo = leerDato<{ dia: string }>(db, espacioId, DATO_REPASO)?.dia ?? null;
       const reglas = { activo: cfg.avisos.repasoManana, dias: cfg.jornada.dias, inhabiles: cfg.jornada.inhabiles, inicio: cfg.jornada.inicio };

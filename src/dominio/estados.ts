@@ -20,6 +20,8 @@ export interface Contexto {
   siguienteAccion?: string | null;
   planFecha?: string | null;
   tieneRevisionActiva?: boolean;
+  /** Extension de AXIOM: un recordatorio propio de la ficha (no el seguimiento de una solicitud ni la revision de un bloqueo). */
+  tieneRecordatorio?: boolean;
   tieneSolicitud?: boolean;
   bloqueoCausa?: string | null;
   bloqueoResponsable?: string | null;
@@ -39,7 +41,8 @@ export function faltantes(de: Estado, a: Estado, c: Contexto): string[] {
 
   if (a === 'lista') {
     falta(c.siguienteAccion, 'FALTA_SIGUIENTE_ACCION');
-    falta(c.planFecha || c.tieneRevisionActiva, 'FALTA_FECHA');
+    // 6.3: Lista necesita su propia fecha. El «volver a preguntar» de una solicitud no cuenta: se va cuando esa persona entrega o se descarta.
+    falta(c.planFecha || (c.tieneRecordatorio ?? c.tieneRevisionActiva), 'FALTA_FECHA');
     if (reapertura) falta(c.motivo, 'FALTA_MOTIVO');
   }
   if (a === 'en_espera') {
