@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda, CierreDelDia, CreditoDelAnio, EstadoDelPiloto, ResultadosDelDia } from '../../src/compartido/tipos';
+import type { Agenda, CierreDelDia, CreditoDelAnio, EstadoDelPiloto, Plan, ResultadosDelDia } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
@@ -87,6 +87,7 @@ export interface Resumen {
   cambiosDeResultados: number; diasConResultados: number;
   cierres: number; decisionesDeCierre: number; cierresRechazados: number;
   mediciones: number; correcciones: number; metasFijadas: number;
+  objetivosCreados: number; objetivosCambiados: number; objetivosArchivados: number; objetivosRegresados: number; lecturasAnotadas: number; lecturasCorregidas: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
@@ -147,6 +148,9 @@ export function simular(semilla: number, pasos: number): Resumen {
   let decisionesGuardadas = 0, cierresRechazados = 0;
   const medicionesVistas = new Map<string, string>();           // mes#version → lo guardado, que no cambia
   let mediciones = 0, correcciones = 0, metasFijadas = 0;
+  const objetivosVistos = new Map<string, string>();            // objetivo → lo que nunca cambia de él
+  const lecturasVistas = new Map<string, string>();             // objetivo#numero → lo anotado, que no cambia
+  let objetivosCreados = 0, objetivosCambiados = 0, objetivosArchivados = 0, objetivosRegresados = 0, lecturasAnotadas = 0, lecturasCorregidas = 0;
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
   let pilotoAntes = { terminadas: '', omitidos: 0 };
@@ -423,6 +427,48 @@ export function simular(semilla: number, pasos: number): Resumen {
       if ((cr.resumen.avancePb === null) !== (sumas.t === 0)) falla(paso, '«Sin datos» no coincide con que no haya compras');
       if (cr.resumen.situacion === 'alcanzable' && (cr.resumen.ritmoPb === null || cr.resumen.ritmoPb < 0 || cr.resumen.ritmoPb > 10_000)) falla(paso, `dice «alcanzable» con un ritmo de ${String(cr.resumen.ritmoPb)}`);
       if (cr.meses.some((m, i) => m.versiones[0]?.version !== m.version || m.versiones.length !== m.version || (i > 0 && cr.meses[i - 1]!.mes >= m.mes))) falla(paso, 'la tabla de crédito no muestra la versión vigente o no está en orden');
+      // Objetivos (H04.2): un objetivo no desaparece ni cambia de forma de medir o de unidad; un valor anotado no cambia ni se borra
+      // y sus números van de 1 en 1; la pantalla muestra todos, cada uno una vez, con un avance que sí es un porcentaje; el de
+      // crédito dice lo mismo que «Crédito» y el que se anota a mano, su valor más reciente.
+      for (const o of db.prepare('SELECT id, fuente, unidad, creado_en FROM objetivo').all() as { id: string }[]) {
+        const dicho = JSON.stringify(o), previo = objetivosVistos.get(o.id);
+        if (previo !== undefined && previo !== dicho) falla(paso, `el objetivo ${o.id} cambió su forma de medir, su unidad o su fecha de creación`);
+        objetivosVistos.set(o.id, dicho);
+      }
+      if (cuenta('SELECT COUNT(*) FROM objetivo') !== objetivosVistos.size) falla(paso, 'desapareció un objetivo');
+      for (const l of db.prepare('SELECT objetivo_id, numero, fecha, valor, nota, registrada_en FROM lectura_objetivo').all() as { objetivo_id: string; numero: number }[]) {
+        const clave = `${l.objetivo_id}#${l.numero}`, dicho = JSON.stringify(l), previa = lecturasVistas.get(clave);
+        if (previa !== undefined && previa !== dicho) falla(paso, `el valor anotado ${clave} cambió después de guardarse`);
+        lecturasVistas.set(clave, dicho);
+      }
+      if (cuenta('SELECT COUNT(*) FROM lectura_objetivo') !== lecturasVistas.size) falla(paso, 'desapareció un valor anotado de un objetivo');
+      if (cuenta('SELECT COUNT(*) FROM (SELECT objetivo_id FROM lectura_objetivo GROUP BY objetivo_id HAVING MAX(numero) <> COUNT(*) OR MIN(numero) <> 1)') > 0) falla(paso, 'los valores anotados de un objetivo tienen huecos');
+      if (cuenta("SELECT COUNT(*) FROM lectura_objetivo l JOIN objetivo o ON o.id = l.objetivo_id WHERE o.fuente <> 'manual'") > 0) falla(paso, 'un objetivo que no se anota a mano tiene valores anotados');
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'lectura_objetivo'") !== lecturasVistas.size) falla(paso, 'un valor anotado no dejó su renglón en el historial (o dejó dos)');
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'objetivo' AND json_extract(despues, '$.accion') = 'creado'") !== objetivosVistos.size) falla(paso, 'un objetivo no tiene su renglón de «creado»');
+      const pl = leerPantalla<Plan>('objetivos', () => datos.consultas.objetivos(undefined));
+      const enPantalla = [...pl.objetivos, ...pl.archivados];
+      if (!pl.disponible || enPantalla.length !== objetivosVistos.size || new Set(enPantalla.map((o) => o.id)).size !== enPantalla.length) falla(paso, `el Plan muestra ${enPantalla.length} objetivos y hay ${objetivosVistos.size}`);
+      if (pl.objetivos.some((o) => o.archivadoEn !== null) || pl.archivados.some((o) => o.archivadoEn === null)) falla(paso, 'un objetivo archivado sale entre los vivos, o al revés');
+      if (new Set(pl.objetivos.map((o) => nombreNormalizado(o.nombre))).size !== pl.objetivos.length) falla(paso, 'hay dos objetivos vivos con el mismo nombre');
+      const deCredito = pl.objetivos.filter((o) => o.fuente === 'credito').map((o) => o.anio);
+      if (new Set(deCredito).size !== deCredito.length) falla(paso, 'hay dos objetivos de crédito vivos para el mismo año');
+      for (const o of enPantalla) {
+        if (o.avancePb !== null && (!Number.isInteger(o.avancePb) || o.avancePb < 0 || o.avancePb > 10_000)) falla(paso, `el avance del objetivo «${o.nombre}» (${o.avancePb}) no es un porcentaje`);
+        if ((o.situacion === 'logrado') !== (o.avancePb === 10_000)) falla(paso, `el objetivo «${o.nombre}» dice «${o.situacion}» con avance ${String(o.avancePb)}`);
+        if (o.situacion === 'sin_datos' && (o.avancePb !== null || o.diasAlCorte < 0)) falla(paso, `el objetivo «${o.nombre}» dice «sin datos» y no debería`);
+        if (o.fuente === 'manual') {
+          const vale = db.prepare('SELECT fecha, valor FROM lectura_objetivo WHERE objetivo_id = ? ORDER BY fecha DESC, numero DESC LIMIT 1').get(o.id) as { fecha: string; valor: number } | undefined;
+          if ((vale?.valor ?? null) !== o.actual || (vale?.fecha ?? null) !== o.actualDe) falla(paso, `el objetivo «${o.nombre}» muestra ${String(o.actual)} y su valor más reciente es ${String(vale?.valor)}`);
+          if (o.base === null || o.meta === null || o.meta === o.base) falla(paso, `el objetivo «${o.nombre}» se guardó sin partida, sin meta o con la meta igual a la partida`);
+        }
+        if (o.fuente === 'credito') {
+          if (o.anio === null || o.unidad !== 'porcentaje') falla(paso, `el objetivo de crédito «${o.nombre}» no tiene año o no es un porcentaje`);
+          const suyo = leerPantalla<CreditoDelAnio>('credito', () => datos.consultas.credito({ anio: o.anio ?? undefined }));
+          if (o.actual !== suyo.resumen.avancePb || o.meta !== suyo.meta.objetivoPb || o.actualDe !== suyo.resumen.ultimoMes) falla(paso, `el objetivo «${o.nombre}» muestra ${String(o.actual)} de ${String(o.meta)} y «Crédito» dice ${String(suyo.resumen.avancePb)} de ${suyo.meta.objetivoPb}`);
+        }
+        if (o.fuente === 'hitos' && (o.base !== 0 || o.meta !== 10_000 || o.unidad !== 'porcentaje')) falla(paso, `el objetivo por hitos «${o.nombre}» no va de 0 a 100 %`);
+      }
     }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
     const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
@@ -937,6 +983,71 @@ export function simular(semilla: number, pasos: number): Resumen {
       if (x.ok && (x.resultado as { cambio: boolean }).cambio) cambiosDePiloto += 1;
       if (todasLasFichas() !== antesF) falla(paso, 'una orden del piloto cambió una ficha');
       if ((!x.ok || !(x.resultado as { cambio: boolean }).cambio) && guardado() !== antesP) falla(paso, 'una orden del piloto rechazada o repetida dejó algo guardado');
+    } else if (u > 58 && u <= 63) {
+      // Objetivos (H04.2): crear (a veces sin nombre, sin meta, con la meta igual a la partida, repetidos o con una fecha que no
+      // existe), cambiar, anotar valores (a veces de mañana, de otra unidad o en uno que no se anota a mano), archivar y regresar.
+      // Nunca tocan una ficha ni una medición de crédito.
+      const todasLasFichas = (): string => JSON.stringify(db.prepare('SELECT * FROM ficha ORDER BY numero').raw().all());
+      const medidas = (): string => JSON.stringify(db.prepare('SELECT * FROM medicion_credito ORDER BY mes, version').raw().all());
+      const antesF = todasLasFichas(), antesM = medidas();
+      const hoyO = hoyLocal(datos.ahora(), datos.zona), anioO = Number(hoyO.slice(0, 4));
+      const losObjetivos = db.prepare('SELECT id, version, nombre, unidad, fuente, base, meta, archivado_en FROM objetivo ORDER BY rowid').all() as
+        { id: string; version: number; nombre: string; unidad: 'porcentaje' | 'cantidad' | 'dinero'; fuente: string; base: number | null; meta: number | null; archivado_en: string | null }[];
+      const tope = { porcentaje: 10_000, cantidad: 500, dinero: 5_000_000_00 } as const;
+      const v = r.entero(1, 10);
+      if (losObjetivos.length === 0 || v <= 3) {
+        const unidad = r.uno(['cantidad', 'porcentaje', 'dinero'] as const);
+        const x = ordenar(paso, 'crearObjetivo', {
+          nombre: r.si(0.9) ? `${r.uno(['Meta', 'Objetivo', 'Reto'])} ${r.uno(PALABRAS)} ${r.entero(1, 9)}` : '   ',
+          indicador: r.si(0.93) ? `Cuenta de ${r.uno(PALABRAS)}` : ' ',
+          unidad, fuente: r.uno(['manual', 'manual', 'manual', 'credito', 'hitos']),
+          ...(r.si(0.5) ? { razon: r.si(0.8) ? `Para ${r.uno(PALABRAS)}` : null } : {}),
+          ...(r.si(0.6) ? { base: r.si(0.9) ? r.entero(0, tope[unidad]) : tope[unidad] * 1_000_000 } : {}),
+          ...(r.si(0.9) ? { meta: r.si(0.92) ? r.entero(0, tope[unidad]) : r.uno([null, 10_001]) } : {}),
+          corte: r.si(0.92) ? `${anioO + r.entero(0, 1)}-${String(r.entero(1, 12)).padStart(2, '0')}-${String(r.entero(1, 28)).padStart(2, '0')}` : r.uno([`${anioO}-02-30`, '1999-12-31', '2150-01-01']),
+        });
+        if (x.ok) objetivosCreados += 1;
+      } else {
+        // Los valores se anotan casi siempre donde sí se puede (a mano y sin archivar) y, a menudo, sobre un día que ya tiene valor: eso es corregir.
+        const anotables = losObjetivos.filter((x) => x.fuente === 'manual' && x.archivado_en === null);
+        const o = v > 3 && v <= 7 && anotables.length > 0 && r.si(0.85) ? r.uno(anotables) : r.uno(losObjetivos), viejo = r.si(0.08);
+        if (v <= 7) {
+          const lecturas = cuenta('SELECT COUNT(*) FROM lectura_objetivo WHERE objetivo_id = ?', o.id);
+          const yaAnotado = db.prepare('SELECT fecha FROM lectura_objetivo WHERE objetivo_id = ? ORDER BY numero DESC LIMIT 1').pluck().get(o.id) as string | undefined;
+          const x = ordenar(paso, 'registrarLectura', {
+            objetivoId: r.si(0.95) ? o.id : r.uuid(), fecha: r.si(0.9) ? (yaAnotado !== undefined && r.si(0.45) ? yaAnotado : sumarDias(hoyO, r.si(0.5) ? 0 : -r.entero(0, 20))) : r.uno([sumarDias(hoyO, 1), '2027-02-30']),
+            valor: r.si(0.93) ? r.entero(0, tope[o.unidad]) : 10_000_000_000_000_000, ...(r.si(0.4) ? { nota: `Según ${r.uno(PALABRAS)}` } : {}),
+          });
+          if (x.ok) {
+            const res = x.resultado as { numero: number; nueva: boolean; corrige: boolean };
+            if (res.nueva ? res.numero !== lecturas + 1 : res.numero > lecturas) falla(paso, `el valor anotado quedó con el número ${res.numero} y había ${lecturas}`);
+            if (o.fuente !== 'manual' || o.archivado_en !== null) falla(paso, 'se anotó un valor en un objetivo archivado o que no se anota a mano');
+            if (res.nueva) { lecturasAnotadas += 1; if (res.corrige) lecturasCorregidas += 1; }
+          }
+        } else if (v <= 8) {
+          const x = ordenar(paso, 'editarObjetivo', {
+            objetivoId: o.id, version: viejo ? o.version + 1 : o.version,
+            ...(r.si(0.3) ? { nombre: r.si(0.85) ? `${r.uno(['Meta', 'Objetivo', 'Reto'])} ${r.uno(PALABRAS)} ${r.entero(1, 9)}` : ' ' } : {}),
+            ...(r.si(0.5) ? { meta: r.si(0.9) ? r.entero(0, tope[o.unidad]) : o.base } : {}),
+            ...(r.si(0.3) ? { base: r.si(0.8) ? r.entero(0, tope[o.unidad]) : null } : {}),
+            ...(r.si(0.3) ? { corte: r.si(0.9) ? sumarDias(hoyO, r.entero(-30, 400)) : '2027-02-30' } : {}),
+            ...(r.si(0.2) ? { razon: r.si(0.7) ? `Para ${r.uno(PALABRAS)}` : null } : {}),
+          });
+          if (x.ok) {
+            const res = x.resultado as { version: number; cambio: boolean };
+            if (res.version !== o.version + (res.cambio ? 1 : 0)) falla(paso, `el objetivo quedó en la versión ${res.version} y estaba en la ${o.version}`);
+            if (viejo || o.archivado_en !== null) falla(paso, 'se cambió un objetivo archivado o con una versión que no era la suya');
+            if (res.cambio) objetivosCambiados += 1;
+          } else if (viejo && x.codigo !== 'CONFLICTO_VERSION' && x.codigo !== 'OBJETIVO_ARCHIVADO') falla(paso, `cambiar un objetivo con otra versión respondió ${x.codigo ?? ''}`);
+        } else {
+          const archivar = o.archivado_en === null ? r.si(0.85) : r.si(0.4);
+          const x = ordenar(paso, 'archivarObjetivo', { objetivoId: o.id, version: viejo ? o.version + 1 : o.version, archivar });
+          if (x.ok && (x.resultado as { cambio: boolean }).cambio) { if (archivar) objetivosArchivados += 1; else objetivosRegresados += 1; }
+          if (x.ok && (x.resultado as { cambio: boolean }).cambio !== (archivar !== (o.archivado_en !== null))) falla(paso, 'archivar o regresar un objetivo dijo que cambió cuando no, o al revés');
+        }
+      }
+      if (todasLasFichas() !== antesF) falla(paso, 'una orden de objetivos cambió una ficha');
+      if (medidas() !== antesM) falla(paso, 'una orden de objetivos cambió una medición de crédito');
     } else if (u > 42 && u <= 46) {
       // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
       const hoyP = hoyLocal(datos.ahora(), datos.zona), fechaP = r.si(0.12) ? dia(-2, 3) : hoyP;
@@ -1227,6 +1338,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       cambiosDeResultados: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'prioridades'"), diasConResultados: cuenta('SELECT COUNT(DISTINCT fecha) FROM prioridad_dia'),
       cierres: cuenta('SELECT COUNT(*) FROM cierre_diario'), decisionesDeCierre: decisionesGuardadas, cierresRechazados,
       mediciones, correcciones, metasFijadas,
+      objetivosCreados, objetivosCambiados, objetivosArchivados, objetivosRegresados, lecturasAnotadas, lecturasCorregidas,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

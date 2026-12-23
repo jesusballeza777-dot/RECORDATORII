@@ -62,6 +62,10 @@ export function diaValido(d: string): string {
 export const sumarDias = (d: string, n: number): string =>
   DateTime.fromISO(d, { zone: 'utc' }).plus({ days: n }).toISODate()!;
 
+/** Dias de calendario de un dia a otro (AAAA-MM-DD). Negativo si el segundo ya paso. */
+export const diasDeUnDiaAOtro = (desde: string, hasta: string): number =>
+  Math.round(DateTime.fromISO(hasta, { zone: 'utc' }).diff(DateTime.fromISO(desde, { zone: 'utc' }), 'days').days);
+
 /** Dias de calendario completos entre dos instantes, vistos en la zona del espacio. */
 export const diasEntre = (desdeUTC: string, hastaUTC: string): number =>
   Math.floor(DateTime.fromISO(hastaUTC, { zone: 'utc' }).diff(DateTime.fromISO(desdeUTC, { zone: 'utc' }), 'days').days);

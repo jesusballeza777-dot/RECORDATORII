@@ -722,3 +722,29 @@ Tiempo: 12 minutos. Usa datos ficticios. Son las correcciones que salieron de la
 | 14 | Elige el lunes de la próxima semana y «Empezar piloto» | El resumen de arriba dice «Empieza el (lunes)», no «Jornada 0 de 10» | |
 
 Lo que no se puede ver a mano: que un seguimiento que se te pasó un día siga contando aunque lo pospongas al día siguiente, y que pedir lo mismo a dos personas a la misma hora no cuente como «aviso duplicado». Eso lo comprueban las pruebas automáticas PL11 y PL12.
+
+## H04.2 Objetivos
+
+Tiempo: 9 minutos. Usa datos ficticios. Es la primera pantalla de la fase F04: entra con «Plan» en el menú o con Alt + O.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Pulsa Alt + O | Título «Plan · Objetivos». Si no hay objetivos: «Todavía no hay objetivos. Empieza con una de las tres metas de 2027:» y tres tarjetas | |
+| 2 | En la tarjeta «70 % de compras a crédito en (año)» pulsa «Usar esta» | La forma ya viene llena, con «Se toma de Crédito» elegido. No pide meta ni valores | |
+| 3 | Pulsa «Guardar objetivo» | «Objetivo guardado.» y una tarjeta con anillo. Si no has anotado compras en «Crédito», dice «Sin datos» | |
+| 4 | Ve a «Crédito» y registra un mes: compras 300,000 y a crédito 90,000, con su fuente. Regresa a «Plan» | La tarjeta ya dice **30.0%** y «Dato de (mes)». No tuviste que escribirlo otra vez | |
+| 5 | Pulsa la tarjeta | Tres cifras: «Partida», «Hoy» y «Meta» (70.0%), una barra y, debajo, «De dónde sale el número» con la tabla de meses que anotaste en «Crédito» | |
+| 6 | Pulsa «Cambiar», escribe 30 en «Punto de partida (opcional)» y «Guardar cambios» | «Cambios guardados.» «Partida» dice 30.0% y en «Historial» aparece «Partida: sin dato → 30.0%» | |
+| 7 | Pulsa «Ir a Crédito», cambia el objetivo del año a 80 y guarda. Regresa a «Plan» | La tarjeta dice «meta 80.0%»: la meta se cambia en «Crédito», no aquí. (Regrésala a 70 al terminar) | |
+| 8 | «+ Nuevo objetivo». Nombre «Buenas negociaciones», qué se mide «Contratos firmados», deja «Se anota a mano» y «Cantidad». Pulsa «Guardar objetivo» sin meta | En rojo: «Escribe la meta: a qué número hay que llegar.» | |
+| 9 | Escribe 12 en «Meta» y guarda | Otra tarjeta, «Sin datos», «Se anota a mano» | |
+| 10 | «+ Nuevo objetivo» con el mismo nombre en MAYÚSCULAS, cualquier meta, y guarda | En rojo: «Ya tienes un objetivo con ese nombre.» Pulsa «Cancelar» | |
+| 11 | Abre «Buenas negociaciones». En «Anotar cómo va» escribe 3 y una nota. Pulsa «Anotar» | «Valor anotado.» «Hoy» dice 3 y «25.0% del camino». «Meta» dice «Falta: 9» | |
+| 12 | Escribe 4 con el mismo día y pulsa «Anotar» | «Corregido. El valor anterior quedó en la lista.» En «Valores anotados» el 4 dice «vale» y el 3 queda tachado con «corregido» | |
+| 13 | Pulsa «Cambiar», pon la meta en 8 y guarda | «Hoy» dice «50.0% del camino». En «Historial»: «Meta: 12 → 8» | |
+| 14 | Pulsa «Archivar» | «Objetivo archivado. Sigue en «Ver archivados».» Ya no hay botón «Cambiar» ni forma para anotar | |
+| 15 | «Volver a los objetivos» › «Ver archivados · 1 objetivo archivado» › abre el objetivo › «Regresar a los objetivos» | «El objetivo regresó a la lista.» con sus dos valores anotados | |
+| 16 | Cierra AXIOM por completo y ábrelo otra vez. Alt + O | Los dos objetivos siguen, con los mismos números | |
+| 17 | «Bitácora» › «Plan» | Renglones «Creaste el objetivo…», «Cambiaste el objetivo…», «Archivaste…», «Regresaste…» y «…: 4 al (día)» | |
+
+Lo que esta historia todavía no hace (llega con las siguientes): hitos con peso (H04.3), proyectos con sus fichas (H04.4), decisiones (H04.5) y el resumen semanal (H04.6). Un objetivo «Avanza por hitos» se puede crear, pero se queda en «Sin datos» hasta H04.3.

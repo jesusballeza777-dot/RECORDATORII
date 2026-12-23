@@ -2,6 +2,7 @@ import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen, Unida
 import { pesosDe } from '../../dominio/condiciones';
 import { atajoLegible } from '../../dominio/configuracion';
 import { conUnDecimal } from '../../dominio/credito';
+import { UNIDADES_DE_OBJETIVO, valorDeObjetivoLegible, type UnidadDeObjetivo } from '../../dominio/plan';
 import { lecturasDe } from '../../dominio/solicitudes';
 import { ambasHoras, cantidadDeCondicion, cuando, cuandoCompleto, dia, diaCompleto, diaCorto } from '../formato';
 import { numeroDeFicha, textos } from '../textos';
@@ -248,6 +249,35 @@ function renglonesDePiloto(antes: Mapa, despues: Mapa): string[] {
   ];
 }
 
+/** El plan (F04): que cambio de un objetivo, con cada valor en su unidad, y los valores que se van anotando. */
+const tpl = textos.plan.objetivos;
+function valorDePlan(campo: string, v: unknown, unidad: UnidadDeObjetivo | null): string {
+  if (v === null || v === undefined || v === '') return tpl.evento.vacio;
+  if ((campo === 'base' || campo === 'meta') && typeof v === 'number' && unidad) return valorDeObjetivoLegible(v, unidad);
+  if (campo === 'corte' && typeof v === 'string') return diaCompleto(v);
+  if (campo === 'fuente') return (tpl.fuentes as Record<string, string>)[String(v)] ?? String(v);
+  if (campo === 'unidad') return (tpl.unidades as Record<string, string>)[String(v)] ?? String(v);
+  return `«${String(v)}»`;
+}
+const unidadDe = (d: Mapa): UnidadDeObjetivo | null => ((UNIDADES_DE_OBJETIVO as readonly string[]).includes(String(d.unidad)) ? d.unidad as UnidadDeObjetivo : null);
+function renglonesDeObjetivo(antes: Mapa, despues: Mapa): string[] {
+  const unidad = unidadDe(despues), campos = tpl.evento.campos as Record<string, string>;
+  if (despues.accion === 'creado') {
+    return Object.keys(campos).filter((c) => c !== 'nombre' && c !== 'unidad' && despues[c] !== null && despues[c] !== undefined)
+      .map((c) => `${campos[c]}: ${valorDePlan(c, despues[c], unidad)}`);
+  }
+  if (despues.accion !== 'editado') return [];
+  return Object.keys(campos).filter((c) => c in antes).map((c) => `${campos[c]}: ${valorDePlan(c, antes[c], unidad)} → ${valorDePlan(c, despues[c], unidad)}`);
+}
+function renglonesDeLectura(antes: Mapa, despues: Mapa): string[] {
+  const unidad = unidadDe(despues);
+  const v = (x: unknown): string => (typeof x === 'number' && unidad ? valorDeObjetivoLegible(x, unidad) : String(x ?? ''));
+  return [
+    ...(typeof despues.corrige === 'number' ? [tpl.evento.corrige(v(despues.corrige))] : typeof antes.valor === 'number' && typeof antes.fecha === 'string' ? [tpl.evento.antes(v(antes.valor), diaCompleto(antes.fecha))] : []),
+    ...(typeof despues.nota === 'string' && despues.nota !== '' ? [`«${despues.nota}»`] : []),
+  ];
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
@@ -260,6 +290,8 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'meta_credito') return renglonesDeMeta(antes, despues);
   if (e.tipo === 'vista') return renglonesDeVista(antes, despues);
   if (e.tipo === 'piloto') return renglonesDePiloto(antes, despues);
+  if (e.tipo === 'objetivo') return renglonesDeObjetivo(antes, despues);
+  if (e.tipo === 'lectura_objetivo') return renglonesDeLectura(antes, despues);
   if (e.tipo === 'capturada') {
     return [
       ...(typeof despues.rutina === 'string' && typeof despues.fecha === 'string' ? [textos.rutinas.evento.toca(valor('plan_fecha', despues.fecha, m))] : []),
@@ -358,6 +390,14 @@ export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'rutina') return (textos.rutinas.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.rutina;
   if (e.tipo === 'bloque') return (textos.agenda.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.bloque;
   if (e.tipo === 'nota') return tituloDeNota(e.antes, mapa(e.despues));
+  if (e.tipo === 'objetivo') {
+    const d = mapa(e.despues), accion = (tpl.evento as unknown as Record<string, unknown>)[String(d.accion)];
+    return typeof accion === 'function' ? (accion as (n: string) => string)(String(d.nombre ?? '')) : t.tipos.objetivo;
+  }
+  if (e.tipo === 'lectura_objetivo') {
+    const d = mapa(e.despues), unidad = unidadDe(d);
+    return tpl.evento.lectura(String(d.nombre ?? ''), typeof d.valor === 'number' && unidad ? valorDeObjetivoLegible(d.valor, unidad) : String(d.valor ?? ''), diaCompleto(String(d.fecha ?? '')));
+  }
   // El recordatorio de una solicitud dice a quien hay que volver a preguntarle.
   if (e.tipo === 'revision' && typeof mapa(e.despues).contacto === 'string') return textos.solicitudes.evento.volver(String(mapa(e.despues).contacto));
   // La revision que pone el pronto pago (R17) dice de donde sale; si la movio un cambio de calendario, tambien.

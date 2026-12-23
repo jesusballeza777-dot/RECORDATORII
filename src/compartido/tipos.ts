@@ -4,7 +4,8 @@ import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
+  'objetivos', 'objetivo'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -29,7 +30,9 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   // F03 · 360, agenda, cierre del dia y credito
   'ligar360', 'registrarFolio360', 'fijarProntoPago', 'crearSerie', 'editarSerie', 'terminarSerie', 'generarOcurrencias',
   'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada', 'registrarMedicion', 'fijarMeta', 'guardarVista', 'quitarVista',
-  'marcarRequisito', 'empezarPiloto', 'anotarJornada'] as const;
+  'marcarRequisito', 'empezarPiloto', 'anotarJornada',
+  // F04 · Plan, proyectos, decisiones y resumen semanal
+  'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -434,7 +437,7 @@ export interface FilaDeSeguimiento {
 }
 export interface Seguimiento extends Momento { filas: FilaDeSeguimiento[]; cuentas: Record<PestanaDeSeguimiento, number> }
 /** Bitacora: el historial de todas las fichas en una sola linea de tiempo. */
-export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos', 'seguimiento', 'proveedores', 'notas'] as const;
+export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos', 'seguimiento', 'proveedores', 'notas', 'plan'] as const;
 export type GrupoDeBitacora = (typeof GRUPOS_DE_BITACORA)[number];
 export interface EventoDeBitacora extends EventoHistorial {
   /** null: el evento es del programa (por ejemplo, un cambio de configuracion). */
@@ -652,3 +655,41 @@ export interface EstadoDelPiloto extends Momento {
   resumen: import('../dominio/piloto').ResumenDelPiloto;
 }
 export interface ResultadoPiloto { cambio: boolean }
+
+// --- F04 · Plan maestro (H04.2): objetivos con su indicador ---
+export type UnidadDeObjetivo = import('../dominio/plan').UnidadDeObjetivo;
+export type FuenteDeObjetivo = import('../dominio/plan').FuenteDeObjetivo;
+export type SituacionDeObjetivo = import('../dominio/plan').SituacionDeObjetivo;
+/** Un objetivo con lo que ya se sabe de el. Valores en la unidad del objetivo: puntos base, enteros o centavos. */
+export interface ObjetivoResumen {
+  id: string; version: number; nombre: string; razon: string | null; indicador: string;
+  unidad: UnidadDeObjetivo; fuente: FuenteDeObjetivo; fuenteNota: string | null;
+  /** base: punto de partida. meta: en el de credito llega de «Credito» (metaFijada dice si Francisco ya la fijo). */
+  base: number | null; meta: number | null; metaFijada: boolean;
+  /** El valor de hoy y de cuando es: el dia de la lectura (AAAA-MM-DD) o el ultimo mes medido (AAAA-MM). null: sin datos. */
+  actual: number | null; actualDe: string | null;
+  /** Cuanto del camino se lleva, de 0 a 10000. */
+  avancePb: number | null; faltaParaLaMeta: number | null; situacion: SituacionDeObjetivo;
+  corte: string; diasAlCorte: number; anio: number | null;
+  archivadoEn: string | null; creadoEn: string;
+}
+export interface LecturaDeObjetivo { numero: number; fecha: string; valor: number; nota: string | null; registradaEn: string; vigente: boolean }
+/** Un mes de «Credito» visto desde su objetivo: la medicion original, sin volver a capturarla. */
+export interface MesDeObjetivo { mes: string; version: number; totalCentavos: number; creditoCentavos: number; acumuladoPb: number | null }
+export interface ObjetivoDetalle extends Momento {
+  objetivo: ObjetivoResumen;
+  /** Solo en un objetivo «manual»: de la mas reciente a la mas vieja. */
+  lecturas: LecturaDeObjetivo[];
+  /** Solo en el de credito. */
+  meses: MesDeObjetivo[];
+  historial: EventoHistorial[];
+}
+export interface Plan extends Momento {
+  /** false: la base todavia no tiene las tablas de F04. */
+  disponible: boolean;
+  objetivos: ObjetivoResumen[];
+  archivados: ObjetivoResumen[];
+}
+export interface ResultadoObjetivo { objetivoId: string; version: number; cambio: boolean }
+/** corrige: ese dia ya tenia un valor y este lo sustituye (el anterior queda en la lista). */
+export interface ResultadoLectura { objetivoId: string; numero: number; nueva: boolean; corrige: boolean }

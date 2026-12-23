@@ -11,6 +11,7 @@ import { TIPOS_DE_BLOQUE } from '../dominio/agenda';
 import { FRECUENCIAS, REGLAS_DE_INHABIL } from '../dominio/rutinas';
 import { DE_QUIEN } from '../dominio/solicitudes';
 import { ETAPAS } from '../dominio/expediente';
+import { FUENTES_DE_OBJETIVO, UNIDADES_DE_OBJETIVO } from '../dominio/plan';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
 
@@ -379,6 +380,8 @@ export const esquemasDeConsulta = {
   cierre: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
   credito: z.union([z.undefined(), z.null(), z.strictObject({ anio: z.number().int().optional() })]),
   piloto: entradaVacia,
+  objetivos: entradaVacia,
+  objetivo: z.strictObject({ objetivoId: id }),
 } as const;
 
 /** Piloto (H03.10). Los requisitos del 17.1 los marca Francisco; AXIOM no los comprueba. */
@@ -387,6 +390,21 @@ export const entradaMarcarRequisito = z.strictObject({ requisito: z.enum(REQUISI
 export const entradaEmpezarPiloto = z.strictObject({ inicio: dia.nullable() });
 /** Los minutos llegan sin tope aqui para que la regla responda MINUTOS_INVALIDOS. */
 export const entradaAnotarJornada = z.strictObject({ fecha: dia, revisionMin: z.number().int().nullish(), nota: z.string().max(500).nullish() });
+
+// --- F04 · Plan maestro (H04.2). Los textos llegan sin recortar aqui para que la regla responda que falta. ---
+const valorDeObjetivo = z.number().int();
+export const entradaCrearObjetivo = z.strictObject({
+  nombre: z.string().max(200), razon: opcionalLargo, indicador: z.string().max(500),
+  unidad: z.enum(UNIDADES_DE_OBJETIVO), fuente: z.enum(FUENTES_DE_OBJETIVO), fuenteNota: opcionalCorto,
+  base: valorDeObjetivo.nullish(), meta: valorDeObjetivo.nullish(), corte: dia,
+});
+/** Lo que no viene no se toca; null borra (razon, nota de la fuente, punto de partida). */
+export const entradaEditarObjetivo = z.strictObject({
+  objetivoId: id, version, nombre: z.string().max(200).optional(), razon: opcionalLargo, indicador: z.string().max(500).optional(),
+  fuenteNota: opcionalCorto, base: valorDeObjetivo.nullish(), meta: valorDeObjetivo.nullish(), corte: dia.optional(),
+});
+export const entradaRegistrarLectura = z.strictObject({ objetivoId: id, fecha: dia, valor: valorDeObjetivo, nota: opcionalCorto });
+export const entradaArchivarObjetivo = z.strictObject({ objetivoId: id, version, archivar: z.boolean() });
 
 export const esquemasDeOperacion = {
   probarAviso: entradaProbarAviso,
@@ -428,6 +446,10 @@ export const esquemasDeOperacion = {
   marcarRequisito: entradaMarcarRequisito,
   empezarPiloto: entradaEmpezarPiloto,
   anotarJornada: entradaAnotarJornada,
+  crearObjetivo: entradaCrearObjetivo,
+  editarObjetivo: entradaEditarObjetivo,
+  registrarLectura: entradaRegistrarLectura,
+  archivarObjetivo: entradaArchivarObjetivo,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

@@ -1,0 +1,111 @@
+import type { Entrada } from '../../compartido/esquemas';
+import type { ResultadoLectura, ResultadoObjetivo } from '../../compartido/tipos';
+import { ANIO_MAXIMO, ANIO_MINIMO } from '../../dominio/credito';
+import { hoyLocal } from '../../dominio/fechas';
+import { faltaEnLectura, faltaEnObjetivo, lecturaVigente, objetivoLimpio, type DatosDeObjetivo } from '../../dominio/plan';
+import { nombreNormalizado } from '../../dominio/texto';
+import { ErrorOperacion, nuevoId, type Tx } from '../datos/ejecutar';
+import { hayPlan, objetivoDelEspacio, type FilaObjetivo } from '../datos/plan';
+import type { Ctx } from './comun';
+
+// Plan maestro (F04, H04.2): objetivos con indicador, punto de partida, meta, corte y fuente.
+// Nada se borra: un objetivo se archiva, y una lectura corregida queda debajo de la nueva.
+
+const texto = (t: string | null | undefined): string | null => (t === null || t === undefined || t.trim() === '' ? null : t.trim());
+
+function objetivoVigente(tx: Tx, id: string, version: number): FilaObjetivo {
+  const f = objetivoDelEspacio(tx.db, tx.o.espacioId, id);
+  if (f.version !== version) throw new ErrorOperacion('CONFLICTO_VERSION');
+  return f;
+}
+
+/** Lo que valida la regla y, ademas, lo que solo sabe la base: nombre sin repetir y un solo objetivo de credito por año. */
+function exigirObjetivo(tx: Tx, o: DatosDeObjetivo, propio: string | null): void {
+  const faltas = faltaEnObjetivo(o);
+  if (faltas.length > 0) throw new ErrorOperacion(faltas[0]!, { faltantes: faltas });
+  if (o.fuente === 'credito' && (o.anio === null || o.anio < ANIO_MINIMO || o.anio > ANIO_MAXIMO)) throw new ErrorOperacion('ANIO_INVALIDO');
+  const repetido = tx.db.prepare('SELECT id FROM objetivo WHERE espacio_id = ? AND nombre_norm = ? AND archivado_en IS NULL AND id <> ?')
+    .get(tx.o.espacioId, nombreNormalizado(o.nombre), propio ?? '') as { id: string } | undefined;
+  if (repetido) throw new ErrorOperacion('OBJETIVO_REPETIDO');
+  if (o.fuente === 'credito') {
+    const otro = tx.db.prepare("SELECT id FROM objetivo WHERE espacio_id = ? AND fuente = 'credito' AND anio = ? AND archivado_en IS NULL AND id <> ?")
+      .get(tx.o.espacioId, o.anio, propio ?? '') as { id: string } | undefined;
+    if (otro) throw new ErrorOperacion('YA_HAY_OBJETIVO_DE_CREDITO');
+  }
+}
+
+const paraElHistorial = (o: DatosDeObjetivo, razon: string | null, fuenteNota: string | null): Record<string, unknown> =>
+  ({ nombre: o.nombre, razon, indicador: o.indicador, unidad: o.unidad, fuente: o.fuente, fuente_nota: fuenteNota, base: o.base, meta: o.meta, corte: o.corte });
+
+/** crearObjetivo: una meta con su indicador. El de credito no pide numeros: los toma de «Credito». */
+export function crearObjetivo(tx: Tx, e: Entrada<'crearObjetivo'>): ResultadoObjetivo {
+  if (!hayPlan(tx.db)) throw new ErrorOperacion('NO_ENCONTRADA');
+  const o = objetivoLimpio({ nombre: e.nombre, indicador: e.indicador, unidad: e.unidad, fuente: e.fuente, base: e.base ?? null, meta: e.meta ?? null, corte: e.corte, anio: null });
+  exigirObjetivo(tx, o, null);
+  const id = nuevoId(), razon = texto(e.razon), fuenteNota = texto(e.fuenteNota);
+  tx.db.prepare(`INSERT INTO objetivo (id, espacio_id, nombre, nombre_norm, razon, indicador, unidad, fuente, fuente_nota, base, meta, anio, corte, creado_en, actualizado_en)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(id, tx.o.espacioId, o.nombre, nombreNormalizado(o.nombre), razon, o.indicador, o.unidad, o.fuente, fuenteNota, o.base, o.meta, o.anio, o.corte, tx.o.ahora, tx.o.ahora);
+  tx.evento({ tipo: 'objetivo', despues: { accion: 'creado', objetivo_id: id, ...paraElHistorial(o, razon, fuenteNota) } });
+  return { objetivoId: id, version: 1, cambio: true };
+}
+
+/** editarObjetivo: cambia lo que llega. La fuente y la unidad no cambian: las lecturas ya anotadas dejarian de significar lo mismo. */
+export function editarObjetivo(tx: Tx, e: Entrada<'editarObjetivo'>): ResultadoObjetivo {
+  const f = objetivoVigente(tx, e.objetivoId, e.version);
+  if (f.archivado_en !== null) throw new ErrorOperacion('OBJETIVO_ARCHIVADO');
+  // La meta de credito vive en «Credito»: aqui no se escribe otra.
+  if (f.fuente === 'credito' && e.meta !== undefined && e.meta !== null) throw new ErrorOperacion('META_SE_CAMBIA_EN_CREDITO');
+  const o = objetivoLimpio({
+    nombre: e.nombre ?? f.nombre, indicador: e.indicador ?? f.indicador, unidad: f.unidad, fuente: f.fuente,
+    base: e.base === undefined ? f.base : e.base, meta: e.meta === undefined || e.meta === null ? f.meta : e.meta, corte: e.corte ?? f.corte, anio: f.anio,
+  });
+  exigirObjetivo(tx, o, f.id);
+  const razon = e.razon === undefined ? f.razon : texto(e.razon), fuenteNota = e.fuenteNota === undefined ? f.fuente_nota : texto(e.fuenteNota);
+  const antes = paraElHistorial({ nombre: f.nombre, indicador: f.indicador, unidad: f.unidad, fuente: f.fuente, base: f.base, meta: f.meta, corte: f.corte, anio: f.anio }, f.razon, f.fuente_nota);
+  const despues = paraElHistorial(o, razon, fuenteNota);
+  const cambiados = Object.keys(despues).filter((k) => despues[k] !== antes[k]);
+  if (cambiados.length === 0) return { objetivoId: f.id, version: f.version, cambio: false };
+  tx.db.prepare(`UPDATE objetivo SET nombre = ?, nombre_norm = ?, razon = ?, indicador = ?, fuente_nota = ?, base = ?, meta = ?, anio = ?, corte = ?, version = ?, actualizado_en = ? WHERE id = ?`)
+    .run(o.nombre, nombreNormalizado(o.nombre), razon, o.indicador, fuenteNota, o.base, o.meta, o.anio, o.corte, f.version + 1, tx.o.ahora, f.id);
+  const solo = (m: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(cambiados.map((k) => [k, m[k]]));
+  tx.evento({ tipo: 'objetivo', antes: solo(antes), despues: { accion: 'editado', objetivo_id: f.id, nombre: o.nombre, unidad: o.unidad, ...solo(despues) } });
+  return { objetivoId: f.id, version: f.version + 1, cambio: true };
+}
+
+/**
+ * registrarLectura: el valor del indicador en un dia, para un objetivo que se mide a mano.
+ * Corregir un dia no borra lo anterior: agrega otra lectura y esa es la que vale. Anotar lo mismo no escribe nada.
+ */
+export function registrarLectura(tx: Tx, e: Entrada<'registrarLectura'>, ctx: Ctx): ResultadoLectura {
+  const f = objetivoDelEspacio(tx.db, tx.o.espacioId, e.objetivoId);
+  if (f.archivado_en !== null) throw new ErrorOperacion('OBJETIVO_ARCHIVADO');
+  if (f.fuente !== 'manual') throw new ErrorOperacion(f.fuente === 'credito' ? 'LECTURA_EN_OBJETIVO_DE_CREDITO' : 'LECTURA_EN_OBJETIVO_DE_HITOS');
+  const faltas = faltaEnLectura(e, f.unidad, hoyLocal(tx.o.ahora, ctx.zona));
+  if (faltas.length > 0) throw new ErrorOperacion(faltas[0]!, { faltantes: faltas });
+  const nota = texto(e.nota);
+  const todas = tx.db.prepare('SELECT numero, fecha, valor, nota FROM lectura_objetivo WHERE objetivo_id = ?').all(f.id) as { numero: number; fecha: string; valor: number; nota: string | null }[];
+  const delDia = lecturaVigente(todas.filter((x) => x.fecha === e.fecha));
+  if (delDia && delDia.valor === e.valor && delDia.nota === nota) return { objetivoId: f.id, numero: delDia.numero, nueva: false, corrige: false };
+  const antes = lecturaVigente(todas);
+  const numero = todas.reduce((m, x) => Math.max(m, x.numero), 0) + 1;
+  tx.db.prepare('INSERT INTO lectura_objetivo (objetivo_id, numero, fecha, valor, nota, registrada_en) VALUES (?,?,?,?,?,?)').run(f.id, numero, e.fecha, e.valor, nota, tx.o.ahora);
+  tx.evento({
+    tipo: 'lectura_objetivo',
+    antes: antes ? { fecha: antes.fecha, valor: antes.valor } : undefined,
+    despues: { objetivo_id: f.id, nombre: f.nombre, unidad: f.unidad, numero, fecha: e.fecha, valor: e.valor, nota, ...(delDia ? { corrige: delDia.valor } : {}) },
+  });
+  return { objetivoId: f.id, numero, nueva: true, corrige: delDia !== null };
+}
+
+/** archivarObjetivo: lo saca de la vista sin borrarlo; se puede regresar si su nombre sigue libre. */
+export function archivarObjetivo(tx: Tx, e: Entrada<'archivarObjetivo'>): ResultadoObjetivo {
+  const f = objetivoVigente(tx, e.objetivoId, e.version);
+  if ((f.archivado_en !== null) === e.archivar) return { objetivoId: f.id, version: f.version, cambio: false };
+  if (!e.archivar) {
+    exigirObjetivo(tx, { nombre: f.nombre, indicador: f.indicador, unidad: f.unidad, fuente: f.fuente, base: f.base, meta: f.meta, corte: f.corte, anio: f.anio }, f.id);
+  }
+  tx.db.prepare('UPDATE objetivo SET archivado_en = ?, version = ?, actualizado_en = ? WHERE id = ?').run(e.archivar ? tx.o.ahora : null, f.version + 1, tx.o.ahora, f.id);
+  tx.evento({ tipo: 'objetivo', despues: { accion: e.archivar ? 'archivado' : 'restaurado', objetivo_id: f.id, nombre: f.nombre } });
+  return { objetivoId: f.id, version: f.version + 1, cambio: true };
+}
