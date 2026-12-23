@@ -421,4 +421,26 @@ Tiempo: 8 minutos. Con un proveedor y una persona de ejemplo. No se ha visto en 
 | 11 | Registra una entrega, pulsa «Devolver», escribe qué faltó («falta flete») y guarda. Pulsa «Mensaje» | El texto ahora dice «Revisé lo que me enviaste de … y no está completo. Falta: falta flete.» | |
 | 12 | Con una persona que esté en otra ciudad con otra hora (por ejemplo Cancún), pide algo con promesa y abre «Mensaje» | La hora va en la de esa persona y lo dice: «a las 18:00 (hora de Cancún)» | |
 
-Nota: el caso completo P-041, de principio a fin, es la historia siguiente, H02.10.
+## H02.10 El caso P-041 a mano, con avisos reales (prueba T22)
+
+Tiempo: 35 minutos, casi todo de espera. Es el caso del apartado 7.4 del documento, con los días convertidos en minutos para que quepa en una sentada. **Anota la hora en que empiezas**: aquí se llama «la hora 0». En automático ya pasó (15 pasos, 2 avisos y todos los conteos); falta verlo con los avisos de Windows de verdad.
+
+Antes de empezar: en «Proveedores» da de alta «Suspensiones Ejemplo» con una persona, «Carlos» (datos ficticios).
+
+| Paso | Cuándo | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|---|
+| 1 | Hora 0 | Pulsa Ctrl + Alt + A, escribe «Pedir carta a Carlos» y Enter | La ventanita se cierra. En «Bandeja» hay 1 | |
+| 2 | +1 min | En la Bandeja pulsa **2**. Elige a Carlos, marca «Prometió para…» **hora 0 + 8 minutos**, escribe «Carta de crédito con plazo, límite y flete» y en «¿Cuándo vuelves a preguntar?» pon **hora 0 + 4 minutos**. Guarda | La Bandeja queda vacía | |
+| 3 | +2 min | Abre la ficha en «Pendientes» y ponle límite **hora 0 + 30 minutos** | Estado «En espera». Promesa 1 «Vigente». Se ve el límite | |
+| 4 | +4 min | No toques nada. Puedes cerrar la ventana de AXIOM (sigue junto al reloj) | **Aviso de Windows**: «P-001 · Toca dar seguimiento» | |
+| 5 | +5 min | Haz clic en el aviso. En la ficha pulsa «Registrar gestión», elige «Dijo «recibido»», escribe «Aún en preparación» y vuelve a preguntar a la **hora 0 + 8 minutos** | Sigue «En espera». La campana queda en 0 y el aviso desaparece del centro de Windows | |
+| 6 | +9 min | Espera | **Un solo aviso de Windows** de P-001 con dos renglones: «No llegó lo prometido» y «Toca dar seguimiento». En la ficha, Promesa 1 dice «Incumplida» | |
+| 7 | +10 min | «Registrar gestión», elige «Dio fecha», promesa nueva para **hora 0 + 16 minutos** y pulsa «A la hora prometida» para volver a preguntar | Hay dos promesas: la 2 «Vigente» y la 1 «Incumplida» (no se borró). Campana en 0 | |
+| 8 | +13 min | «Registrar entrega»: «Carta de crédito sin flete» | Estado **«Por validar»**. Promesa 2 «Cumplida» | |
+| 9 | +14 min | «Devolver»: en qué faltó escribe «falta flete» y pon promesa nueva para **hora 0 + 22 minutos** | Vuelve a «En espera». La Entrega 1 sigue a la vista, «Devuelta», con «Faltó: falta flete». Promesa 3 «Vigente» | |
+| 10 | +18 min | «Registrar entrega»: «Carta corregida, con flete». Luego «Aceptar», escribe «Obtener autorización de Finanzas» y guarda | Estado **«Lista»**. Promesa 3 «Cumplida». Entrega 2 «Aceptada» | |
+| 11 | +20 min | En «Evidencias» escribe «Autorización de Finanzas» y pulsa «Agregar». Luego «Completar», escribe cómo quedó y confirma | Estado **«Completada»**. En el Historial: «Completada · a tiempo» | |
+| 12 | +21 min | Abre «Avisos», «Hoy» y «Seguimiento» | Campana en 0. Nada en «Intervén ahora». Seguimiento dice «No esperas nada de nadie» | |
+| 13 | +31 min | Espera a que pase la hora del límite | **No llega ningún aviso más.** En total Windows mostró dos | |
+
+Cuenta final, mirando la ficha en «Archivo»: 1 ficha; cerrada a tiempo; 2 gestiones; 3 promesas (incumplida, cumplida, cumplida); 2 entregas (devuelta, aceptada); 0 avisos; nada pendiente de revisar. Si algún número no coincide, anótalo aquí: ____________

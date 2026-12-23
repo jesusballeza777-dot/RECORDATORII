@@ -213,6 +213,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | H02.9 dominio (MS01–MS05): qué caso aplica (primera vez, sin respuesta, promesa en pie, promesa incumplida, falta algo), tono sugerido, promesas que ya no cuentan y fechas dichas completas en la zona pedida | Aprobado, 5 de 5 | Linux, 2026-12-23 |
 | Recorrido H02.9 (2): texto exacto del mensaje; no lleva número de ficha, nota de gestión, texto original ni puesto; tono firme y cordial; lo copiado es idéntico a lo que se ve (también editado); restablecer; sin texto no copia; la ficha queda idéntica (versión, historial y gestiones); «Ya lo mandé» abre la gestión; desde Seguimiento; promesa incumplida; entrega devuelta con promesa nueva; hora de Cancún; sin botón cuando ya llegó | Aprobado, 2 de 2 | Linux, 2026-12-23 |
 | Total al cerrar H02.9 | Vitest 365 de 365; recorridos 116 de 116, tres veces seguidas; simulaciones 60×300 sin faltas (9 652 guardados, 6 867 rechazos); `npm run revisar` correcto | Linux, 2026-12-23 |
+| T22 caso P-041 completo (7.4), base vacía y reloj controlado | Aprobado en automático, dos veces: con operaciones (cada uno de los 15 pasos del mapa 4 deja lo que dice el mapa) y **en pantalla sobre el programa construido** (captura rápida, tecla 2, formas de gestión, entrega, devolver, aceptar, evidencia y completar). Conteo final: 1 ficha; 1 cierre puntual; 2 gestiones; 3 promesas (incumplida, cumplida, cumplida); 2 entregas (devuelta, aceptada); 0 avisos y 0 revisiones activas. En todo el caso Windows recibe exactamente 2 avisos (mié 10:00 y jue 17:01, este con dos renglones) y ninguno después. Falta a mano en Windows | Linux, 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
@@ -242,6 +243,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | H02.7 en Windows (incluye T13 a mano, y que el aviso de Windows llega al cerrar la previa y se retira al reanudar) | Sección «H02.7 Bloqueos y dependencias» de `pruebas/manual-windows.md` (16 pasos, 10 minutos) | Francisco |
 | H02.8 en Windows (incluye T23 a mano: un solo aviso de Windows y una sola fila con tres motivos) | Sección «H02.8 Seguimiento» de `pruebas/manual-windows.md`, 15 pasos | Francisco |
 | H02.9 en Windows (pegar en el Bloc de notas lo copiado y confirmar que nada se envía) | Sección «H02.9 Mensaje sugerido» de `pruebas/manual-windows.md`, 12 pasos | Francisco |
+| T22 a mano: P-041 con avisos reales de Windows (días convertidos en minutos) | Sección «H02.10 El caso P-041 a mano» de `pruebas/manual-windows.md`, 13 pasos, 35 minutos | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -409,6 +411,9 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L151 | Si la persona está en otra zona, las horas del mensaje van en su hora y lo dicen: «a las 18:00 (hora de Cancún)» | R19: quien lo lee está allá; una hora sin zona se malentiende | Límite y promesa se convierten a su zona | Quitar `horaDe` |
 | L152 | Copiar no guarda nada: ni gestión, ni evento en el historial. Después de copiar aparece «Ya lo mandé: registrar gestión» | AXIOM no puede saber si el mensaje se mandó; anotar una gestión que no ocurrió falsearía el historial y «Sin respuesta» | Francisco registra la gestión con un clic si de verdad lo mandó | Llamar a `registrarGestion` al copiar (no recomendado) |
 | L153 | El botón «Mensaje» está en la ficha y en Seguimiento, no en los renglones de Hoy | El dibujo 11.1 muestra «Registrar gestión · Mensaje · Abrir» en Hoy, pero el renglón de Hoy es un solo botón que abre la ficha (H01.9) y una ficha puede esperar a varias personas; los contadores de Hoy llevan a Seguimiento, donde hay un «Mensaje» por persona | Desde Hoy son dos clics | Agregar botones por renglón en `Hoy.tsx` |
+| L154 | T22 se prueba en dos niveles: operaciones (Vitest) y pantalla sobre el programa construido (Playwright). El catálogo (proveedor y contacto) se prepara por el puente; todo lo que hace Francisco en el caso se hace en pantalla | 18.1: «una prueba solo cuenta como aprobada cuando se ejecuta sobre el programa construido» | Dos archivos: `h02-10-p041.test.ts` y `h02-10-p041.spec.ts` | Borrar uno de los dos |
+| L155 | «1 cierre puntual» se mide como ficha Completada con hora de cierre menor o igual a su límite original, y el evento «Completada · a tiempo» en el historial | El conteo de 7.4 no dice cómo medirlo; el límite original es el que cuenta (regla: el límite original no cambia) | P-041 cierra 12:15 con límite 13:00 | Cambiar la comprobación en las dos pruebas |
+| L156 | La guía a mano de P-041 convierte los días en minutos (35 minutos en total) | Con los tiempos reales del caso (lunes a viernes) la prueba tomaría cinco días; lo que se quiere ver son los avisos reales de Windows en cada momento | Francisco puede repetirla con días reales cuando quiera | Cambiar la sección del manual |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
