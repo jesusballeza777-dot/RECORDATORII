@@ -29,6 +29,7 @@ export function capturar(tx: Tx, e: Entrada<'capturar'>, ctx: Ctx): ResultadoCap
   tx.db.prepare(`INSERT INTO ficha (${columnas}) VALUES (${valores.map(() => '?').join(',')})`).run(...valores);
   tx.evento({ fichaId, tipo: 'capturada', despues: {
     origen: e.origen, numero,
+    ...(e.segundos === undefined ? {} : { captura_s: e.segundos }),          // H03.10: medida del piloto (16.6)
     ...(proveedor ? { proveedor_id: proveedor.id, proveedor: proveedor.nombre, ...(e.etapaClave ? { etapa_clave: e.etapaClave } : {}) } : {}),
   } });
   // "Recordarme" (11.2): la revision nace con la ficha, en la misma operacion.

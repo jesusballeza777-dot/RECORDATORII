@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CreditoDelAnio, MesDeCredito, ResultadoFijarMeta, ResultadoMedicion } from '../../compartido/tipos';
 import { aCentavos, aPuntosBase, pesosDe, porcentajeDe } from '../../dominio/condiciones';
-import { ANIO_MAXIMO, ANIO_MINIMO, conUnDecimal, mesesDelAnio } from '../../dominio/credito';
+import { ANIO_MAXIMO, ANIO_MINIMO, conUnDecimal, mesesDelAnio, puntosBase } from '../../dominio/credito';
 import { ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
 import { Icono } from '../componentes/Iconos';
 import { GraficaDeCredito } from '../credito/GraficaDeCredito';
@@ -141,7 +141,7 @@ function FormaDeMes({ datos, mesInicial, alGuardar, alCancelar }: { datos: Credi
     setTotal(vigente ? pesosDe(vigente.totalCentavos) : ''); setCredito(vigente ? pesosDe(vigente.creditoCentavos) : ''); setFuente(vigente?.fuente ?? ''); setFallas([]);
   }, [mes, vigente?.version]);
   const tc = aCentavos(total), cc = aCentavos(credito);
-  const vista = tc !== null && cc !== null && tc > 0 && cc <= tc ? `${conUnDecimal(Math.round((cc * 10_000) / tc))}%` : null;
+  const vista = tc !== null && cc !== null && tc > 0 && cc <= tc ? `${conUnDecimal(puntosBase(cc, tc) ?? 0)}%` : null;
 
   if (posibles.length === 0) return <section className="tarjeta" data-prueba="credito-forma-mes"><h2>{f.titulo}</h2><p className="tenue sin-margen" data-prueba="credito-anio-futuro">{f.anioFuturo}</p></section>;
   async function guardar(): Promise<void> {

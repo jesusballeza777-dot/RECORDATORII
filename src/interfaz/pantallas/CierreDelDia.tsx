@@ -22,7 +22,9 @@ function paraEnviar(d: DecisionGuardada): Record<string, unknown> {
  * (salir conserva el avance) y «Terminar cierre» las aplica todas juntas o ninguna.
  */
 export function CierreDelDia({ alAbrir, alVolver }: { alAbrir: (fichaId: string) => void; alVolver: () => void }) {
-  const { datos, codigo } = useConsulta<Datos>('cierre');
+  // Sin elegir, es el cierre de hoy. Si el de un dia anterior quedo a medias, se puede pasar a terminarlo y regresar.
+  const [otroDia, setOtroDia] = useState<string | null>(null);
+  const { datos, codigo } = useConsulta<Datos>('cierre', otroDia ? { fecha: otroDia } : undefined);
   const personas = useConsulta<Personas>('personas');
   const [abierta, setAbierta] = useState<Abierta | null>(null);
   const [fallasDe, setFallasDe] = useState<{ fichaId: string; textos: string[] } | null>(null);
@@ -34,6 +36,24 @@ export function CierreDelDia({ alAbrir, alVolver }: { alAbrir: (fichaId: string)
   if (!datos) return <p className="tenue">{textos.cargando}</p>;
   const volver = <button type="button" className="boton-enlace" data-prueba="cierre-volver" onClick={alVolver}>{t.volver}</button>;
   if (!datos.disponible) return <><p className="tenue" data-prueba="cierre-no-disponible">{t.noDisponible}</p>{volver}</>;
+  const deOtroDia = datos.fecha !== datos.hoy;
+  const cambiarDeDia = (fecha: string | null): void => { setOtroDia(fecha); setAbierta(null); setFallas([]); setFallasDe(null); };
+  const avisoDeDia = (
+    <>
+      {deOtroDia && (
+        <div className="franja" data-prueba="cierre-otro-dia">
+          <span>{t.otroDia(diaCompleto(datos.fecha))}</span>
+          <button type="button" className="boton-enlace" data-prueba="cierre-ir-a-hoy" onClick={() => cambiarDeDia(null)}>{t.irAHoy}</button>
+        </div>
+      )}
+      {datos.aMedias && (
+        <div className="franja franja-ambar" data-prueba="cierre-a-medias" role="status">
+          <span>{t.aMedias(diaCompleto(datos.aMedias.fecha), datos.aMedias.decididas)}</span>
+          <button type="button" className="boton-enlace" data-prueba="cierre-retomar" onClick={() => cambiarDeDia(datos.aMedias!.fecha)}>{t.retomar}</button>
+        </div>
+      )}
+    </>
+  );
 
   if (datos.cerrado) {
     const f = datos.cerrado.foto, r = resumenDeFoto(f);
@@ -49,6 +69,7 @@ export function CierreDelDia({ alAbrir, alVolver }: { alAbrir: (fichaId: string)
           <h1 className="titulo-pantalla" data-prueba="cierre-titulo">{t.cerrado.titulo(diaCompleto(datos.fecha))}</h1>
           {volver}
         </div>
+        {avisoDeDia}
         <div className="tarjeta cierre-resumen" data-prueba="cierre-resumen">
           <p className="sin-margen"><Icono nombre="listo" tamano={16} /> {t.cerrado.cuando(cuando(datos.cerrado.cerradoEn, datos))}</p>
           {r.resultados > 0 && <p className="sin-margen" data-prueba="cierre-resumen-resultados">{t.cerrado.resultados(r.logrados, r.resultados)}</p>}
@@ -66,7 +87,8 @@ export function CierreDelDia({ alAbrir, alVolver }: { alAbrir: (fichaId: string)
   }
 
   const total = datos.fichas.length, faltan = total - datos.decididas;
-  const manana = sumarDias(datos.fecha, 1);
+  // El primer dia al que se puede mandar algo: el siguiente al que se cierra y nunca uno que ya paso.
+  const manana = deOtroDia ? datos.hoy : sumarDias(datos.fecha, 1);
 
   async function decidir(f: FichaEnCierre, decision: Record<string, unknown> | null): Promise<boolean> {
     setFallas([]); setFallasDe(null);
@@ -104,7 +126,8 @@ export function CierreDelDia({ alAbrir, alVolver }: { alAbrir: (fichaId: string)
   const dicho = (d: DecisionGuardada): string => (
     d.tipo === 'reprogramar' ? t.decidida.reprogramar(diaCorto(d.planFecha)) : d.tipo === 'delegar' ? t.decidida.delegar(d.contacto ?? '') : t.decidida[d.tipo]);
   const contexto = (f: FichaEnCierre): string => (
-    f.motivo === 'atrasada' && f.planFecha ? t.motivos.atrasada(dia(f.planFecha, datos)) : f.motivo === 'atrasada' ? t.motivos.planeada : t.motivos[f.motivo]);
+    f.motivo === 'atrasada' && f.planFecha ? t.motivos.atrasada(dia(f.planFecha, datos)) : f.motivo === 'atrasada' ? t.motivos.planeada
+      : deOtroDia && f.motivo !== 'bandeja' ? t.motivosDeOtroDia[f.motivo] : t.motivos[f.motivo]);
 
   return (
     <section className="cierre" data-prueba="cierre" data-cerrado="no">
@@ -115,8 +138,9 @@ export function CierreDelDia({ alAbrir, alVolver }: { alAbrir: (fichaId: string)
       <div className="medidor" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={datos.decididas} aria-label={t.avance(datos.decididas, total)}>
         <span style={{ width: `${total === 0 ? 100 : Math.round((datos.decididas / total) * 100)}%` }} />
       </div>
+      {avisoDeDia}
       <p className="tenue sin-margen">{total === 0 ? '' : t.ayuda}</p>
-      {datos.hechas.length > 0 && <p className="texto-verde sin-margen" data-prueba="cierre-hechas"><Icono nombre="listo" tamano={15} /> {t.hechas(datos.hechas.length)}</p>}
+      {datos.hechas.length > 0 && <p className="texto-verde sin-margen" data-prueba="cierre-hechas"><Icono nombre="listo" tamano={15} /> {deOtroDia ? t.hechasEseDia(datos.hechas.length) : t.hechas(datos.hechas.length)}</p>}
       {total === 0 && <p className="vacio vacio-logro" data-prueba="cierre-vacio">{t.vacio}</p>}
 
       <ul className="cierre-lista" data-prueba="cierre-lista">

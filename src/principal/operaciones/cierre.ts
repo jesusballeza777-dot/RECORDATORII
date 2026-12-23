@@ -37,6 +37,8 @@ function aplicar(tx: Tx, f: FilaFicha, d: Decision, fecha: string, ctx: Ctx): { 
       if (!d.planFecha) throw new ErrorOperacion('FALTA_FECHA');
       const a = conCodigo(() => diaValido(d.planFecha!));
       if (a <= fecha) throw new ErrorOperacion('REPROGRAMAR_A_OTRO_DIA');
+      // Al cerrar un dia atrasado (el lunes, ya en viernes) no se manda la ficha a un dia que tambien paso: naceria atrasada.
+      if (a < hoyLocal(tx.o.ahora, ctx.zona)) throw new ErrorOperacion('REPROGRAMAR_A_DIA_PASADO');
       editarFicha(tx, { ...ficha, campos: { planFecha: a } });
       return { a };
     }

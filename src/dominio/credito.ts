@@ -46,7 +46,15 @@ export interface FilaDeCredito extends MedicionVigente {
   /** Credito acumulado entre total acumulado hasta ese mes. null: todavia no hay compras. */
   acumuladoPb: number | null;
 }
-const pb = (parte: number, todo: number): number | null => (todo > 0 ? Math.round((parte * 10_000) / todo) : null);
+/**
+ * Parte entre todo, en puntos base. Se TRUNCA a la centesima (no se redondea) y con enteros exactos: asi el decimal que se
+ * muestra (conUnDecimal) es el redondeo del valor real. Redondear dos veces hacia que 42.949 % se viera como 43.0 %.
+ */
+export function puntosBase(parte: number, todo: number): number | null {
+  if (!(todo > 0) || !Number.isSafeInteger(parte) || !Number.isSafeInteger(todo)) return null;
+  return Number((BigInt(parte) * 10_000n) / BigInt(todo));
+}
+const pb = puntosBase;
 
 /** La tabla del año: cada mes medido con su porcentaje y el acumulado hasta ahi. */
 export function tablaDeCredito(mediciones: readonly MedicionVigente[]): FilaDeCredito[] {
@@ -93,7 +101,10 @@ export function resumenDeCredito(filas: readonly FilaDeCredito[], meta: { objeti
   const r = avanceCredito({ total, credito, estimadoAnual: anual, objetivoPb: meta.objetivoPb });
   const falta = anual === null ? null : Math.max(0, Math.ceil((meta.objetivoPb * anual) / 10_000) - credito);
   return {
-    ...base, situacion: r.situacion, ritmoPb: r.ritmo === null ? null : Math.round(r.ritmo * 10_000), anualCentavos: anual,
+    ...base, situacion: r.situacion, anualCentavos: anual,
+    // El mismo ritmo de avanceCredito, con enteros: (objetivo × anual − credito) ÷ (anual − total), truncado a la centesima.
+    ritmoPb: r.ritmo === null || anual === null ? null : r.ritmo <= 0 ? 0
+      : Number((BigInt(meta.objetivoPb) * BigInt(anual) - BigInt(credito) * 10_000n) / BigInt(anual - total)),
     porComprarCentavos: anual === null ? null : Math.max(0, anual - total), faltaACreditoCentavos: falta,
   };
 }

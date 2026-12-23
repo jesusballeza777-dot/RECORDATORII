@@ -269,4 +269,61 @@ describe('H03.7 cierre del día', () => {
     expect(codigoDe(() => ord('cerrarJornada', { fecha: LUNES, decisiones: [] }))).toBe('NO_ENCONTRADA');
     expect(codigoDe(() => ord('decidirEnCierre', { fecha: LUNES, fichaId: f, version: 1, decision: { tipo: 'dejar' } }))).toBe('NO_ENCONTRADA');
   });
+
+  it('CD12 un cierre que quedó a medias se puede retomar al día siguiente: su avance sigue ahí y se avisa en el cierre de hoy', () => {
+    const a = ficha('Uno'), c = ficha('Dos'), d = ficha('Tres');
+    decidir(a, { tipo: 'reprogramar', planFecha: MARTES });
+    decidir(c, { tipo: 'dejar' });
+    expect(cierre().aMedias).toBeNull();                               // el de hoy no se anuncia a sí mismo
+    // Martes: nadie terminó el cierre del lunes. El de hoy lo dice y el del lunes conserva sus dos decisiones.
+    b.reloj.poner('2027-01-05T09:00');
+    expect(cierre()).toMatchObject({ fecha: MARTES, aMedias: { fecha: LUNES, decididas: 2 }, decididas: 0 });
+    expect(cierre(LUNES)).toMatchObject({ fecha: LUNES, decididas: 2, aMedias: null });
+    expect(cierre(LUNES).fichas.map((f) => f.decision?.tipo ?? null)).toEqual(['reprogramar', 'dejar', null]);
+    decidir(d, { tipo: 'completar', resultado: 'Hecha' }, LUNES);
+    const r = terminar(LUNES);
+    expect(r.resumen).toMatchObject({ movido: 1, abierto: 1 });
+    expect(detalle(a).ficha.planFecha).toBe(MARTES);
+    expect(cierre()).toMatchObject({ fecha: MARTES, aMedias: null });  // ya no hay nada a medias
+    expect(cierre(LUNES).cerrado).not.toBeNull();
+    // Pasada una semana ya no se recuerda (el avance sigue guardado, solo deja de anunciarse).
+    const e = ficha('Cuatro', MARTES);
+    decidir(e, { tipo: 'dejar' }, MARTES);
+    b.reloj.poner('2027-01-12T09:00');
+    expect(cierre().aMedias).toEqual({ fecha: MARTES, decididas: 1 });
+    b.reloj.poner('2027-01-13T09:00');
+    expect(cierre().aMedias).toBeNull();
+    expect(cierre(MARTES).decididas).toBeGreaterThan(0);
+  });
+
+  it('CD13 al cerrar un día atrasado no se manda nada a un día que ya pasó; los resultados de un día cerrado no se cambian', () => {
+    const a = ficha('Uno'), c = ficha('Dos');
+    ord('fijarPrioridades', { fecha: LUNES, fichas: [a] });
+    decidir(a, { tipo: 'reprogramar', planFecha: MARTES });            // el lunes, «para el martes» es válido
+    // Miércoles: el martes ya pasó. La decisión guardada ya no aplica y se vuelve a pedir; decidirla igual se rechaza.
+    b.reloj.poner('2027-01-06T09:00');
+    expect(cierre(LUNES).fichas.map((f) => f.decision?.tipo ?? null)).toEqual([null, null]);
+    expect(codigoDe(() => decidir(a, { tipo: 'reprogramar', planFecha: MARTES }, LUNES))).toBe('REPROGRAMAR_A_DIA_PASADO');
+    expect(codigoDe(() => decidir(a, { tipo: 'reprogramar', planFecha: LUNES }, LUNES))).toBe('REPROGRAMAR_A_OTRO_DIA');
+    // Y si alguien manda el cierre completo con esa fecha, no se aplica nada.
+    const antes = todo();
+    const rechazo = detalleDe(() => ord('cerrarJornada', { fecha: LUNES, decisiones: [
+      { fichaId: a, version: version(a), decision: { tipo: 'reprogramar', planFecha: MARTES } }, { fichaId: c, version: version(c), decision: { tipo: 'dejar' } }] }));
+    expect(rechazo).toMatchObject({ codigo: 'REPROGRAMAR_A_DIA_PASADO', ficha: 1 });
+    expect(todo()).toBe(antes);
+    decidir(a, { tipo: 'reprogramar', planFecha: '2027-01-06' }, LUNES);   // a hoy sí se puede
+    decidir(c, { tipo: 'dejar' }, LUNES);
+    terminar(LUNES);
+    expect(detalle(a).ficha.planFecha).toBe('2027-01-06');
+    // Hoy (miércoles) se eligen resultados, se cierra el día y ya no se pueden cambiar: la foto es lo que vale.
+    ord('fijarPrioridades', { fecha: '2027-01-06', fichas: [a] });
+    for (const f of cierre().fichas) decidir(f.fichaId, { tipo: 'dejar' }, '2027-01-06');
+    const foto = terminar('2027-01-06').foto;
+    const guardado = todo();
+    expect(codigoDe(() => ord('fijarPrioridades', { fecha: '2027-01-06', fichas: [c] }))).toBe('RESULTADOS_DE_DIA_CERRADO');
+    expect(codigoDe(() => ord('fijarPrioridades', { fecha: '2027-01-06', fichas: [] }))).toBe('RESULTADOS_DE_DIA_CERRADO');
+    expect(todo()).toBe(guardado);
+    expect(foto.resultados).toEqual([{ orden: 1, numero: 1, titulo: 'Uno', lograda: false }]);
+    ord('fijarPrioridades', { fecha: '2027-01-07', fichas: [c] });       // los de mañana siguen abiertos
+  });
 });

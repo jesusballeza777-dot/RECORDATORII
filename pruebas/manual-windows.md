@@ -673,3 +673,52 @@ Antes de empezar necesitas al menos dos proveedores con pendientes (por ejemplo 
 | 17 | Cierra AXIOM por completo y ábrelo otra vez. Ve a «Pendientes» | La vista «Frenos en espera» sigue ahí; la lista empieza sin filtro | |
 | 18 | Pulsa la × junto a la vista y luego «Sí, quitar» | La vista desaparece. Las fichas siguen igual | |
 | 19 | «Bitácora» › «Cambios» | Renglones «Vista guardada»: «Guardaste la vista «Frenos en espera» en Pendientes» con su filtro, y «Quitaste la vista…» | |
+
+## H03.10 Preparar el piloto
+
+Tiempo: 8 minutos. Usa datos ficticios. La pantalla «Piloto» junta tres cosas: la lista de lo que hace falta antes de usar datos reales, las diez jornadas de prueba y las seis medidas con su meta. La guía completa está en `docs/PILOTO.md` y la guía de uso de una página en `docs/GUIA-DE-USO.md`.
+
+Así se ve: `docs/imagenes/h03-10-piloto.png`. Al anotar una jornada: `docs/imagenes/h03-10-jornada.png`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Pulsa `Alt + P` (o «Piloto», al final del menú) | Título «Piloto de diez jornadas» y la tarjeta «Antes de usar datos reales» con siete casillas sin marcar y, en ámbar, «Faltan los 7 puntos. Mientras tanto, usa solo datos ficticios.» | |
+| 2 | Marca «El disco está cifrado y la sesión pide contraseña» | La franja dice «Faltan 6 puntos…» y bajo la casilla aparece «Lo marcaste hoy…» con la hora | |
+| 3 | Abre «Qué sí y qué nunca se guarda en AXIOM» | Dos listas: «Sí, con autorización» y «Nunca» (cuentas, contraseñas, identificaciones, facturas completas) | |
+| 4 | En «Las diez jornadas» deja el día de hoy y pulsa «Empezar piloto» | Diez cuadros numerados con su fecha, sin sábados ni domingos. El de hoy tiene borde azul; los que no han llegado se ven apagados | |
+| 5 | Pulsa `Ctrl + Alt + A`, escribe «Prueba de captura» y Enter | Al volver a «Piloto», el cuadro de hoy está en verde con ✓ y dice «1 captura». En «Lo que se mide», «Tiempo de captura» muestra unos segundos y «Cumple» | |
+| 6 | Toca el cuadro de hoy | Se abre «Jornada 1 · (fecha)» con lo que AXIOM midió y dos campos | |
+| 7 | Escribe «mucho» en los minutos y pulsa «Guardar» | En rojo: «Escribe los minutos con un número entero, de 0 a 600.» | |
+| 8 | Escribe 4, en la nota «La Bandeja tenía mucho» y «Guardar» | El cuadro de hoy dice «1 captura · 4 min» y «Revisión de la mañana» muestra «4 min» | |
+| 9 | Mira las seis medidas | Cada una dice su meta, cómo se mide y cómo va. Omitidos, duplicados y perdidas en 0 | |
+| 10 | Toca un cuadro apagado (un día que no ha llegado) | No hace nada | |
+| 11 | Pulsa «Cambiar el inicio», elige una fecha de hace seis meses y «Guardar» | En rojo: «Elige un día de inicio cercano: no más de un mes atrás ni dos meses adelante.» Pulsa «Cancelar» | |
+| 12 | Abre «Guía de uso en una página» | Los seis momentos del día, de «Al abrir la PC» a «15 minutos antes de salir» | |
+| 13 | «Bitácora» › «Cambios» | Renglones «Piloto»: «Marcaste como listo: …», «El piloto empieza el …» y «Anotaste la jornada del …» con «Revisión de la mañana: 4 min» | |
+| 14 | Abre la ficha «Prueba de captura» y mira su historial | El renglón de captura dice «Capturada en … segundos» | |
+| 15 | Cierra AXIOM por completo y ábrelo otra vez. Ve a «Piloto» | Todo sigue: la casilla marcada, las diez jornadas y lo anotado | |
+
+Lo que esta sección no puede probar por ti: los siete puntos de la lista son cosas que haces fuera de AXIOM (autorización, cifrado del disco, respaldo en otro lugar). AXIOM solo guarda que tú los diste por hechos.
+
+## Auditoría de F03: lo que se corrigió
+
+Tiempo: 12 minutos. Usa datos ficticios. Son las correcciones que salieron de la revisión independiente de la fase F03. Cada bloque se puede probar por separado.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Captura «Prueba de cierre uno» y «Prueba de cierre dos», clasifícalas a «Lista» con plan para hoy. En «Hoy» pulsa «Cerrar el día» | «Cerrar (hoy) · 0 de 2 decididas» | |
+| 2 | En la primera pulsa «Dejar visible». No termines el cierre. Cierra AXIOM por completo | — | |
+| 3 | Al día siguiente (o cambia la fecha de la PC al día siguiente y abre AXIOM), entra a «Cerrar el día» | En ámbar: «El cierre del (día anterior) quedó a medias: 1 decisión guardada.» y el botón «Terminar ese cierre» | |
+| 4 | Pulsa «Terminar ese cierre» | El título cambia al día anterior, dice «Estás cerrando un día anterior: …» y la primera ficha sigue con «Queda visible» | |
+| 5 | En la segunda pulsa «Reprogramar» | La fecha propuesta es **hoy**, no un día que ya pasó | |
+| 6 | Guarda y pulsa «Terminar cierre» | «Día cerrado · (día anterior)». Con «Ir al cierre de hoy» regresas y ya no aparece el aviso ámbar | |
+| 7 | En «Hoy» elige un resultado del día, cierra el día de hoy y luego intenta cambiar el resultado | En rojo: «Ese día ya se cerró: sus resultados quedaron guardados en el cierre.» | |
+| 8 | En «Agenda» › «Rutinas» crea «Corte semanal», cada semana, el día de la semana de pasado mañana, «Pasa al día hábil siguiente» | Aparece su pendiente planeado para pasado mañana | |
+| 9 | En «Configuración» › «Jornada» marca pasado mañana como día inhábil y guarda | El pendiente «Corte semanal» ahora está planeado para el siguiente día de trabajo, y en su historial hay un renglón con el cambio de día | |
+| 10 | Quita ese día inhábil y guarda | El pendiente regresa a pasado mañana | |
+| 11 | Crea una tarea de 120 minutos planeada para hoy. En «Agenda» dale un bloque de 1 hora hoy y otro de 1 hora el viernes | Hoy **no** dice «60 min sin lugar»: las dos horas ya tienen horario | |
+| 12 | En «Crédito» registra un mes con compras 1,000,000.00 y a crédito 429,490.00 | El porcentaje del mes dice **42.9 %** (antes decía 43.0 %) | |
+| 13 | En «Piloto», borra la fecha de «Primer día del piloto» y pulsa «Empezar piloto» | En rojo: «Elige el día en que empiezas.» | |
+| 14 | Elige el lunes de la próxima semana y «Empezar piloto» | El resumen de arriba dice «Empieza el (lunes)», no «Jornada 0 de 10» | |
+
+Lo que no se puede ver a mano: que un seguimiento que se te pasó un día siga contando aunque lo pospongas al día siguiente, y que pedir lo mismo a dos personas a la misma hora no cuente como «aviso duplicado». Eso lo comprueban las pruebas automáticas PL11 y PL12.

@@ -6,6 +6,7 @@ import { DIAS_DE_ANTICIPACION, faltantesDeRutina, planDe, tocaEn, type ReglaDeRu
 import { ErrorOperacion, cambiarFicha, huellaTexto, nuevoId, type Tx } from '../datos/ejecutar';
 import type { FilaFicha } from '../datos/filas';
 import { calendarioDelEspacio, hayRutinas, ocurrenciasQueFaltan, reglaDe, seriesActivas, type FilaSerie } from '../datos/rutinas';
+import { textos } from '../../interfaz/textos';
 import { cancelarFicha } from './cancelar';
 import { conCodigo, type Ctx } from './comun';
 
@@ -14,7 +15,7 @@ import { conCodigo, type Ctx } from './comun';
 // cambiar la rutina; terminar la detiene. Nada de lo ya hecho o ya tocado por Francisco se cambia.
 
 /** Las operaciones que solo mueven rutinas: una ficha que solo ellas han tocado sigue «intacta». */
-const DE_RUTINA = ['crearSerie', 'editarSerie', 'generarOcurrencias'];
+const DE_RUTINA = ['crearSerie', 'editarSerie', 'generarOcurrencias', 'guardarConfiguracion'];
 
 function serieDelEspacio(tx: Tx, id: string): FilaSerie {
   if (!hayRutinas(tx.db)) throw new ErrorOperacion('NO_ENCONTRADA');
@@ -117,6 +118,26 @@ export function editarSerie(tx: Tx, e: Entrada<'editarSerie'>, ctx: Ctx): Result
   }
   const fichas = generarDe(tx, serieDelEspacio(tx, s.id), hoy, sumarDias(hoy, DIAS_DE_ANTICIPACION), c);
   return { serieId: s.id, creadas: fichas.length, fichas: [...movidas, ...fichas], canceladas };
+}
+
+/**
+ * «Cambiar un dia inhabil recalcula lo futuro» (H03.1): al guardar la jornada, las fichas futuras de las rutinas que nadie
+ * ha tocado siguen al calendario nuevo. Cambian de dia planeado segun la regla de la rutina; la de una rutina diaria cuyo dia
+ * dejo de trabajarse se cancela con su motivo (queda en Archivo). Lo de hoy, lo pasado y lo que Francisco ya movio no se toca.
+ */
+export function recalcularRutinas(tx: Tx, ctx: Ctx): { movidas: number; canceladas: number } {
+  if (!hayRutinas(tx.db)) return { movidas: 0, canceladas: 0 };
+  const hoy = hoyLocal(tx.o.ahora, ctx.zona), c = calendarioDelEspacio(tx.db, tx.o.espacioId);
+  let movidas = 0, canceladas = 0;
+  for (const s of seriesActivas({ db: tx.db, espacioId: tx.o.espacioId, zona: ctx.zona })) {
+    const regla = reglaDe(s);
+    for (const f of futurasIntactas(tx, s.id, hoy)) {
+      if (!tocaEn(regla, f.fecha_de_rutina, c)) { cancelarFicha(tx, f, textos.rutinas.motivoDiaSinTrabajo); canceladas += 1; continue; }
+      const plan = planDe(regla, f.fecha_de_rutina, c);
+      if (plan !== f.plan_fecha && plan >= hoy) { cambiarFicha(tx, f, 'editada', { plan_fecha: plan }); movidas += 1; }
+    }
+  }
+  return { movidas, canceladas };
 }
 
 /** terminarSerie: la rutina deja de crear fichas. Las futuras que nadie ha tocado se cancelan con su motivo; lo demas se queda. */

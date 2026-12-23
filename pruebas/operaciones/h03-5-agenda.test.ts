@@ -234,4 +234,23 @@ describe('H03.5 agenda y capacidad', () => {
     const f = ord<ResultadoCapturar>('capturar', { texto: 'Algo', origen: 'manual' }).fichaId;
     expect(detalle(f).bloques).toEqual([]);
   });
+
+  it('AG19 «hoy empiezo y el viernes termino»: una tarea con bloques en dos días no cuenta su tiempo dos veces', () => {
+    const f = ficha('Armar el comparativo de llantas', LUNES, 120);
+    bloque({ tipo: 'trabajo', fichaId: f, fecha: LUNES, inicio: '10:00', fin: '11:00' });
+    expect(agenda(LUNES).capacidad).toMatchObject({ conHorario: 60, sinLugar: 60, planeados: 120 });   // todavía falta apartar una hora
+    bloque({ tipo: 'trabajo', fichaId: f, fecha: VIERNES, inicio: '09:00', fin: '10:00' });
+    expect(detalle(f).ficha.planFecha).toBe(LUNES);                                                     // el bloque posterior no mueve el día planeado (AG10)
+    // Las dos horas ya tienen lugar: una el lunes y otra el viernes. Antes el lunes seguía diciendo «60 sin lugar» (180 en total).
+    expect(agenda(LUNES).capacidad).toMatchObject({ conHorario: 60, sinLugar: 0, planeados: 60 });
+    expect(agenda(LUNES).sinHorario).toEqual([]);
+    expect(agenda(VIERNES).capacidad).toMatchObject({ conHorario: 60, sinLugar: 0, planeados: 60 });
+    const semana = agenda(LUNES).semana;
+    expect(semana.reduce((s, d) => s + d.planeados, 0)).toBe(120);
+    // Si el bloque del viernes se queda corto, el lunes vuelve a decir lo que falta.
+    const g = ficha('Revisar garantías', LUNES, 90);
+    bloque({ tipo: 'trabajo', fichaId: g, fecha: MARTES, inicio: '09:00', fin: '09:30' });
+    expect(agenda(LUNES).capacidad).toMatchObject({ conHorario: 60, sinLugar: 60, planeados: 120 });
+    expect(agenda(LUNES).sinHorario.map((x) => x.faltaMin)).toEqual([60]);
+  });
 });

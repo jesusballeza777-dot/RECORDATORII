@@ -12,6 +12,7 @@ import { consultarProximos } from './proximos';
 import { consultarAgenda } from './agenda';
 import { consultarCierre } from './cierre';
 import { consultarCredito } from './credito';
+import { consultarPiloto } from './piloto';
 import { consultarResultados } from './prioridades';
 import { consultarRutinas } from './rutinas';
 import { consultarSeguimiento } from './seguimiento';
@@ -63,12 +64,23 @@ export function crearDatos(db: Database.Database, reloj: () => Date, espacio?: s
       if (!e.success) throw new ErrorOperacion('ENTRADA_INVALIDA');
       const aplicar = catalogo[nombre] as (tx: Parameters<typeof catalogo.capturar>[0], x: unknown, c: { zona: string }) => unknown;
       try {
-        return ejecutar(db, { operacionId, espacioId, nombre, entrada: e.data, ahora: ahora() },
+        return ejecutar(db, { operacionId, espacioId, nombre, entrada: e.data, ahora: ahora(), identidad: sinMedidas(nombre, e.data) },
           (tx) => aplicar(tx, e.data, { zona }));
       } catch (error) { return traducir(error); }
     },
     consultas: consultasDe(lector, ahora),
   };
+}
+
+/**
+ * Una medida que acompaña a la orden no la vuelve otra orden. Los segundos que tardo una captura (piloto, 16.6) se miden en la
+ * ventana: si el programa se cierra justo despues de guardar, el reintento llega sin ellos y debe responder la misma ficha (14.3).
+ */
+const MEDIDAS: Partial<Record<string, readonly string[]>> = { capturar: ['segundos'] };
+function sinMedidas(nombre: string, entrada: unknown): unknown {
+  const aparte = MEDIDAS[nombre];
+  if (!aparte || typeof entrada !== 'object' || entrada === null) return undefined;
+  return Object.fromEntries(Object.entries(entrada).filter(([clave]) => !aparte.includes(clave)));
 }
 
 function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
@@ -94,6 +106,7 @@ function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
     resultados: (e) => consultarResultados(lector, ahora(), esquemasDeConsulta.resultados.parse(e)?.fecha),
     cierre: (e) => consultarCierre(lector, ahora(), esquemasDeConsulta.cierre.parse(e)?.fecha),
     credito: (e) => consultarCredito(lector, ahora(), esquemasDeConsulta.credito.parse(e)?.anio),
+    piloto: () => consultarPiloto(lector, ahora()),
   };
 }
 

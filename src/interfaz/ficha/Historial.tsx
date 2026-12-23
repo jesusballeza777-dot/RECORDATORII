@@ -3,7 +3,7 @@ import { pesosDe } from '../../dominio/condiciones';
 import { atajoLegible } from '../../dominio/configuracion';
 import { conUnDecimal } from '../../dominio/credito';
 import { lecturasDe } from '../../dominio/solicitudes';
-import { ambasHoras, cantidadDeCondicion, cuando, cuandoCompleto, dia, diaCorto } from '../formato';
+import { ambasHoras, cantidadDeCondicion, cuando, cuandoCompleto, dia, diaCompleto, diaCorto } from '../formato';
 import { numeroDeFicha, textos } from '../textos';
 
 const t = textos.historial;
@@ -226,6 +226,28 @@ function renglonesDeVista(antes: Mapa, despues: Mapa): string[] {
   return [te.guardada(nombre, lista(despues)), dicho(despues)];
 }
 
+/** El piloto (H03.10): qué punto se marcó, cuándo empieza o qué se anotó de una jornada. */
+function renglonesDePiloto(antes: Mapa, despues: Mapa): string[] {
+  const te = textos.piloto.evento;
+  if (despues.accion === 'requisito') {
+    const nombre = (textos.piloto.requisitos.nombres as Record<string, string>)[String(despues.requisito)] ?? String(despues.requisito);
+    return [despues.cumplido === true ? te.requisitoListo(nombre) : te.requisitoQuitado(nombre)];
+  }
+  if (despues.accion === 'inicio') {
+    const jornadas = Array.isArray(despues.jornadas) ? (despues.jornadas as unknown[]).map(String) : [];
+    return [
+      typeof despues.inicio === 'string' ? te.inicio(diaCompleto(despues.inicio)) : te.sinInicio,
+      ...(jornadas.length > 0 ? [te.termina(diaCompleto(jornadas[jornadas.length - 1]!))] : []),
+      ...(typeof antes.inicio === 'string' ? [te.inicioAntes(diaCompleto(antes.inicio))] : []),
+    ];
+  }
+  return [
+    te.jornada(diaCompleto(String(despues.fecha ?? ''))),
+    typeof despues.revision_min === 'number' ? te.revision(despues.revision_min) : te.sinRevision,
+    ...(typeof despues.nota === 'string' && despues.nota !== '' ? [`«${despues.nota}»`] : []),
+  ];
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
@@ -237,11 +259,13 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'medicion_credito') return renglonesDeMedicion(antes, despues);
   if (e.tipo === 'meta_credito') return renglonesDeMeta(antes, despues);
   if (e.tipo === 'vista') return renglonesDeVista(antes, despues);
+  if (e.tipo === 'piloto') return renglonesDePiloto(antes, despues);
   if (e.tipo === 'capturada') {
     return [
       ...(typeof despues.rutina === 'string' && typeof despues.fecha === 'string' ? [textos.rutinas.evento.toca(valor('plan_fecha', despues.fecha, m))] : []),
       ...(typeof despues.proveedor === 'string' ? [`${t.campos.proveedor}: «${despues.proveedor}»`] : []),
       ...(typeof despues.etapa_clave === 'string' ? [`${t.campos.etapa_clave}: ${valor('etapa_clave', despues.etapa_clave, m)}`] : []),
+      ...(typeof despues.captura_s === 'number' ? [textos.piloto.evento.capturaEn(despues.captura_s)] : []),
     ];
   }
   if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];

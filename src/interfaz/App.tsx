@@ -17,6 +17,7 @@ import { escribiendo } from './formato';
 import { Bitacora } from './pantallas/Bitacora';
 import { CierreDelDia } from './pantallas/CierreDelDia';
 import { Credito } from './pantallas/Credito';
+import { Piloto } from './pantallas/Piloto';
 import { useTema } from './tema';
 import { Avisos } from './pantallas/Avisos';
 import { Bandeja } from './pantallas/Bandeja';
@@ -34,9 +35,9 @@ import { textos } from './textos';
 /** Las pantallas del menu, en su orden. Alt + 1 abre la primera, Alt + 2 la segunda... */
 // El orden fija Alt + 1 … Alt + 9. Notas llego despues: va con Alt + N para no mover los numeros ya aprendidos.
 // Seguimiento (H02.8) tambien llego despues: Alt + S. Agenda (H03.4): Alt + A.
-const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas', 'seguimiento', 'agenda', 'credito'] as const;
+const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas', 'seguimiento', 'agenda', 'credito', 'piloto'] as const;
 type Seccion = (typeof MENU)[number] | 'rescate' | 'cierre';
-const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : MENU[i] === 'agenda' ? 'Alt + A' : MENU[i] === 'credito' ? 'Alt + C' : `Alt + ${i + 1}`);
+const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : MENU[i] === 'agenda' ? 'Alt + A' : MENU[i] === 'credito' ? 'Alt + C' : MENU[i] === 'piloto' ? 'Alt + P' : `Alt + ${i + 1}`);
 export type Vista =
   | { nombre: Seccion; seguimiento?: VistaDeSeguimiento }
   | { nombre: 'ficha'; fichaId: string; desde: Vista; mensajeDe?: string }
@@ -94,6 +95,7 @@ function Principal() {
         if (e.key.toLowerCase() === 's' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'seguimiento' }); return; }
         if (e.key.toLowerCase() === 'a' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'agenda' }); return; }
         if (e.key.toLowerCase() === 'c' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'credito' }); return; }
+        if (e.key.toLowerCase() === 'p' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'piloto' }); return; }
         const destino = MENU[Number(e.key) - 1];
         if (destino && /^[1-9]$/.test(e.key) && !sinLectura) { e.preventDefault(); setVista({ nombre: destino }); }
         return;
@@ -153,6 +155,7 @@ function Principal() {
           {boton('bitacora', textos.nav.bitacora)}
           {boton('configuracion', textos.nav.configuracion)}
           {boton('diagnostico', textos.nav.diagnostico)}
+          {boton('piloto', textos.nav.piloto)}
         </nav>
         <button type="button" className="lateral-capturar" data-prueba="nav-capturar"
           onClick={() => void ordenar('abrirCaptura', nuevoId())}>
@@ -191,6 +194,7 @@ function Principal() {
           {vista.nombre === 'notas' && <Notas alAbrir={abrirFicha} />}
           {vista.nombre === 'agenda' && <Agenda alAbrir={abrirFicha} />}
           {vista.nombre === 'credito' && <Credito />}
+          {vista.nombre === 'piloto' && <Piloto />}
           {vista.nombre === 'cierre' && <CierreDelDia alAbrir={abrirFicha} alVolver={() => setVista({ nombre: 'hoy' })} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}

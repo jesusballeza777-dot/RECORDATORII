@@ -70,8 +70,10 @@ export function crearProgramador(p: PiezasDelProgramador) {
     .all(espacioId, inicioDeHoy) as Fila[];
 
   function marcarMostrados(ids: string[], ahora: string): void {
-    const marcar = db.prepare("UPDATE aviso SET estado = 'mostrado', mostrado_en = ?, canal_pc = 'sin_intentar' WHERE id = ?");
-    db.transaction(() => { for (const id of ids) marcar.run(ahora, id); }).immediate();
+    // primera_vez_en se escribe una sola vez: un aviso pospuesto que vuelve a salir conserva el dia en que salio primero.
+    const marcar = db.prepare(`UPDATE aviso SET estado = 'mostrado', mostrado_en = ?, primera_vez_en = COALESCE(primera_vez_en, ?),
+      canal_pc = 'sin_intentar' WHERE id = ?`);
+    db.transaction(() => { for (const id of ids) marcar.run(ahora, ahora, id); }).immediate();
   }
 
   const salidas: Salidas = {

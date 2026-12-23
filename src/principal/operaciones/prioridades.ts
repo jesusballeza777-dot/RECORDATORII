@@ -4,6 +4,7 @@ import { estaCerrada } from '../../dominio/estados';
 import { diaValido, hoyLocal } from '../../dominio/fechas';
 import { cambioDePrioridades, faltaEnPrioridades } from '../../dominio/prioridades';
 import { ErrorOperacion, fichaDelEspacio, type Tx } from '../datos/ejecutar';
+import { cierreGuardado } from '../datos/cierre';
 import { hayPrioridades, prioridadesDe } from '../datos/prioridades';
 import { conCodigo, type Ctx } from './comun';
 
@@ -11,7 +12,7 @@ import { conCodigo, type Ctx } from './comun';
  * fijarPrioridades (14.2): los resultados de un dia, hasta tres fichas abiertas distintas, en orden.
  * La lista que llega reemplaza a la del dia. Cambiarla deja registro: como estaba y como quedo.
  * - Lo que entra debe estar abierto y ya clasificado. Lo que ya estaba puede haberse cerrado: se queda (se logro) o se quita.
- * - Solo de hoy en adelante: los resultados de un dia que ya paso no se reescriben.
+ * - Solo de hoy en adelante: los resultados de un dia que ya paso no se reescriben. Los de un dia ya cerrado, tampoco.
  * - No toca las fichas: ni su dia planeado, ni su estado, ni su version.
  */
 export function fijarPrioridades(tx: Tx, e: Entrada<'fijarPrioridades'>, ctx: Ctx): ResultadoPrioridades {
@@ -20,6 +21,8 @@ export function fijarPrioridades(tx: Tx, e: Entrada<'fijarPrioridades'>, ctx: Ct
   const falta = faltaEnPrioridades(e.fichas);
   if (falta) throw new ErrorOperacion(falta);
   if (fecha < hoyLocal(tx.o.ahora, ctx.zona)) throw new ErrorOperacion('RESULTADOS_DE_DIA_PASADO');
+  // Un dia cerrado ya tiene su foto, con los resultados y cuales se lograron: cambiarlos despues la contradiria.
+  if (cierreGuardado(tx.db, tx.o.espacioId, fecha)) throw new ErrorOperacion('RESULTADOS_DE_DIA_CERRADO');
   const antes = prioridadesDe(tx.db, tx.o.espacioId, fecha);
   const cambio = cambioDePrioridades(antes, e.fichas);
   if (cambio.igual) return { fecha, fichas: antes };

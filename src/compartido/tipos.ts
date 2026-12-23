@@ -4,7 +4,7 @@ import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -28,7 +28,8 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'guardarNota', 'archivarNota', 'convertirNota',
   // F03 · 360, agenda, cierre del dia y credito
   'ligar360', 'registrarFolio360', 'fijarProntoPago', 'crearSerie', 'editarSerie', 'terminarSerie', 'generarOcurrencias',
-  'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada', 'registrarMedicion', 'fijarMeta', 'guardarVista', 'quitarVista'] as const;
+  'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada', 'registrarMedicion', 'fijarMeta', 'guardarVista', 'quitarVista',
+  'marcarRequisito', 'empezarPiloto', 'anotarJornada'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -382,6 +383,8 @@ export interface CierreDelDia extends Momento {
   fichas: FichaEnCierre[];                  // lo que pide decision, en orden; vacio si el dia ya se cerro
   decididas: number;
   hechas: { fichaId: string; numero: number; titulo: string }[];   // completadas ese dia
+  /** Otro dia reciente, anterior a hoy, cuyo cierre se empezo y no se termino: su avance sigue guardado (11.9). */
+  aMedias: { fecha: string; decididas: number } | null;
 }
 export interface ResultadoDecidir { fecha: string; fichaId: string; decididas: number; total: number }
 export interface ResumenDeCierre { hecho: number; movido: number; delegado: number; cancelado: number; abierto: number; resultados: number; logrados: number }
@@ -634,3 +637,18 @@ export interface CreditoDelAnio {
 }
 export interface ResultadoMedicion { mes: string; version: number; nueva: boolean }
 export interface ResultadoFijarMeta { anio: number; objetivoPb: number; estimadoCentavos: number | null; cambio: boolean }
+
+/** Piloto (H03.10): una de las diez jornadas. llego: ese dia ya empezo. medianaS: mediana de segundos de captura de ese dia. */
+export interface JornadaDePiloto {
+  fecha: string; llego: boolean; esHoy: boolean; usada: boolean;
+  capturas: number; medianaS: number | null; revisionMin: number | null; nota: string | null;
+}
+/** La lista del 17.1 (lo marca Francisco), las jornadas y las seis medidas del 16.6. */
+export interface EstadoDelPiloto extends Momento {
+  requisitos: { requisito: import('../dominio/piloto').Requisito; desde: string | null }[];
+  faltan: number;
+  inicio: string | null;
+  jornadas: JornadaDePiloto[];
+  resumen: import('../dominio/piloto').ResumenDelPiloto;
+}
+export interface ResultadoPiloto { cambio: boolean }

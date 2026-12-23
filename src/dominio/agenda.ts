@@ -12,7 +12,11 @@ export interface BloqueDelDia extends Tramo {
   cuenta: boolean;
 }
 /** Una ficha planeada para ese dia. duracionMin null = sin duracion. */
-export interface PlaneadaDelDia { fichaId: string; duracionMin: number | null }
+export interface PlaneadaDelDia {
+  fichaId: string; duracionMin: number | null;
+  /** Minutos de esta ficha que ya tienen bloque de trabajo en OTROS dias: ese tiempo no vuelve a pedirse aqui. */
+  enOtrosDias?: number;
+}
 
 export interface CapacidadDelDia {
   utiles: number; ocupado: number; reserva: number; disponibles: number;
@@ -29,7 +33,8 @@ export const ventanaDe = (j: Pick<ConfigJornada, 'inicio' | 'fin'>): Tramo => ({
  * Capacidad de un dia (15.2). Disponible = jornada util − ocupado (juntas y tiempo ocupado dentro de la jornada, sin contar
  * dos veces lo encimado) − reserva. En un dia sin trabajo no hay nada disponible.
  * Lo planeado: cada bloque de trabajo cuenta su tiempo; una ficha del dia cuenta ademas los minutos de su duracion que
- * todavia no tienen bloque («sin lugar»). Una ficha sin duracion y sin bloque se cuenta aparte.
+ * todavia no tienen bloque («sin lugar»), ni aqui ni en otro dia: «hoy empiezo y el viernes termino» no se cuenta dos veces.
+ * Una ficha sin duracion y sin bloque se cuenta aparte.
  * Nada se mueve: solo se dice cuanto sobra (T17).
  */
 export function capacidadDelDia(j: Horario, laboral: boolean, bloques: readonly BloqueDelDia[], planeadas: readonly PlaneadaDelDia[]):
@@ -41,7 +46,7 @@ export function capacidadDelDia(j: Horario, laboral: boolean, bloques: readonly 
   for (const b of trabajo) if (b.fichaId) enBloques.set(b.fichaId, (enBloques.get(b.fichaId) ?? 0) + (b.fin - b.inicio));
   const reparto: RepartoDeFicha[] = planeadas.map((p) => {
     const ya = enBloques.get(p.fichaId) ?? 0;
-    return { fichaId: p.fichaId, duracionMin: p.duracionMin, enBloques: ya, falta: p.duracionMin === null ? (ya > 0 ? 0 : null) : Math.max(0, p.duracionMin - ya) };
+    return { fichaId: p.fichaId, duracionMin: p.duracionMin, enBloques: ya, falta: p.duracionMin === null ? (ya > 0 ? 0 : null) : Math.max(0, p.duracionMin - ya - (p.enOtrosDias ?? 0)) };
   });
   const conHorario = trabajo.reduce((s, b) => s + (b.fin - b.inicio), 0);
   const sinLugar = reparto.reduce((s, x) => s + (x.falta ?? 0), 0);

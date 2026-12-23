@@ -7,7 +7,8 @@ import { aFicha, type FilaFicha } from './filas';
 export class ErrorOperacion extends Error {
   constructor(public codigo: string, public detalle?: unknown) { super(codigo); }
 }
-export interface Orden { operacionId: string; espacioId: string; nombre: string; entrada: unknown; ahora: string }
+/** identidad: lo que hace que dos envios sean «la misma orden». Si falta, es la entrada completa. */
+export interface Orden { operacionId: string; espacioId: string; nombre: string; entrada: unknown; ahora: string; identidad?: unknown }
 export interface Tx { db: Database.Database; o: Orden; evento(e: {
   fichaId?: string; tipo: string; actor?: 'francisco' | 'reloj' | 'sistema';
   antes?: unknown; despues?: unknown; motivo?: string }): void }
@@ -20,7 +21,7 @@ export const huellaTexto = (t: string) =>
 
 /** Unica puerta de escritura: idempotente, atomica y con historial. */
 export function ejecutar<T>(db: Database.Database, o: Orden, fn: (tx: Tx) => T): T {
-  const huella = sha(JSON.stringify([o.nombre, o.entrada]));
+  const huella = sha(JSON.stringify([o.nombre, o.identidad ?? o.entrada]));
   return db.transaction((): T => {
     const previa = db.prepare('SELECT huella, resultado FROM operacion WHERE id = ? AND espacio_id = ?')
       .get(o.operacionId, o.espacioId) as { huella: string; resultado: string } | undefined;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avanceCredito } from '../../src/dominio/calculos';
-import { conUnDecimal, faltaEnMedicion, faltaEnMeta, mesValido, mesesDelAnio, resumenDeCredito, tablaDeCredito } from '../../src/dominio/credito';
+import { conUnDecimal, faltaEnMedicion, faltaEnMeta, mesValido, mesesDelAnio, puntosBase, resumenDeCredito, tablaDeCredito } from '../../src/dominio/credito';
 
 // H03.8 · Compras a crédito (15.1, 21.8). Dinero en centavos; porcentajes en puntos base. Datos ficticios (18.3).
 const P = 100;                                                     // un peso en centavos
@@ -89,5 +89,25 @@ describe('H03.8 reglas del crédito', () => {
     expect(meta({ objetivoPb: 10_001 })).toEqual(['OBJETIVO_INVALIDO']);
     expect(meta({ estimadoCentavos: 0 })).toEqual(['ESTIMADO_INVALIDO']);
     expect(meta({ anio: 1999, objetivoPb: 70.5 })).toEqual(['ANIO_INVALIDO', 'OBJETIVO_INVALIDO']);
+  });
+
+  it('CR12 el decimal que se muestra es el redondeo del valor real: no se redondea dos veces', () => {
+    const visto = (credito: number, total: number): string => conUnDecimal(puntosBase(credito, total)!);
+    // 42.949 % es 42.9 %. Redondeado antes a la centésima (42.95) y luego a la décima se veía 43.0 %.
+    expect(visto(429_490 * P, 1_000_000 * P)).toBe('42.9');
+    expect(visto(429_500 * P, 1_000_000 * P)).toBe('43.0');
+    expect(visto(429_499 * P, 1_000_000 * P)).toBe('42.9');
+    expect(visto(699_499 * P, 1_000_000 * P)).toBe('69.9');           // 69.9499 % no es «70.0 %»: la meta no está alcanzada
+    expect([visto(1, 3), visto(2, 3), visto(1, 1), visto(0, 5)]).toEqual(['33.3', '66.7', '100.0', '0.0']);
+    expect(puntosBase(5, 0)).toBeNull();
+    // Con las cantidades más grandes que el programa acepta la cuenta sigue siendo exacta (enteros, sin decimales flotantes).
+    const tope = 100_000_000_000_00;
+    expect(puntosBase(tope - 1, tope)).toBe(9999);
+    expect(puntosBase(tope, tope)).toBe(10_000);
+    // El ritmo necesario también: 79.3499 % se ve 79.3 % y 79.35 %, 79.4 %.
+    const ritmo = (credito: number): string => conUnDecimal(resumenDeCredito(tablaDeCredito([{ mes: '2027-01', version: 1, totalCentavos: 0, creditoCentavos: 0 },
+      { mes: '2027-02', version: 1, totalCentavos: 1_000_000, creditoCentavos: credito }]), { objetivoPb: 8000, estimadoCentavos: 2_000_000 }, 2027).ritmoPb!);
+    expect(ritmo(806_501)).toBe('79.3');                              // (1,600,000 − 806,501) ÷ 1,000,000 = 79.3499 %
+    expect(ritmo(806_500)).toBe('79.4');                              // 79.35 %
   });
 });

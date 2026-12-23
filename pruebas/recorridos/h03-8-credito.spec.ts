@@ -14,6 +14,7 @@ test('T31 (programa) con el ejemplo del documento, Crédito muestra avance 42.0%
   try {
     const v = p.ventana;
     // Se llega con el menú o con Alt + C. Sin nada registrado: «Sin datos» y se pide el estimado.
+    await expect(x(v, 'nav-credito')).toBeVisible();                 // el atajo vale cuando la pantalla ya está dibujada
     await v.keyboard.press('Alt+c');
     await expect(x(v, 'credito-titulo')).toHaveText('Compras a crédito 2027 · sin mediciones');
     await expect(x(v, 'nav-credito')).toHaveAttribute('aria-current', 'page');

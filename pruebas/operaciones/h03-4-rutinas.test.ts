@@ -223,4 +223,44 @@ describe('H03.4 rutinas', () => {
       expect((vieja.datos.consultas.ficha({ fichaId: f }) as DetalleFicha).rutina).toBeNull();
     } finally { vieja.cerrar(); }
   });
+
+  it('RU16 cambiar un día inhábil mueve las fichas de rutina que ya existían; las tocadas y las de hoy se quedan', () => {
+    const jornada = (inhabiles: string[]) => ord('guardarConfiguracion', { clave: 'jornada', valor: { ...CONFIGURACION_INICIAL.jornada, inhabiles, nombres: Object.fromEntries(inhabiles.map((d) => [d, 'Asueto'])) } });
+    const semanal = (inhabil: string, dia = 5) => ord<ResultadoSerie>('crearSerie', { titulo: `Corte (${inhabil})`, frecuencia: 'semanal', diasSemana: [dia], inicia: '2027-01-04', inhabil }).serieId;
+    const sigue = semanal('siguiente'), antes = semanal('anterior'), queda = semanal('respetar'), tocada = semanal('siguiente');
+    const diaria = ord<ResultadoSerie>('crearSerie', { titulo: 'Revisar pagos del día', frecuencia: 'diaria', inicia: '2027-01-04' }).serieId;
+    const plan = (serieId: string) => fichasDe(serieId).map((f) => [f.fecha, f.plan, f.estado]);
+    expect(plan(sigue)).toEqual([['2027-01-08', '2027-01-08', 'lista']]);
+    // Francisco ya movió una a mano: esa no la toca el calendario.
+    const suya = fichasDe(tocada)[0]!;
+    ord('editarFicha', { fichaId: suya.id, version: detalle(suya.id).ficha.version, campos: { planFecha: '2027-01-07' } });
+    const eventos = contar(b.db, 'evento');
+    jornada(['2027-01-08']);                                                         // el viernes 8 ya no se trabaja
+    expect(plan(sigue)).toEqual([['2027-01-08', '2027-01-11', 'lista']]);             // pasa al lunes
+    expect(plan(antes)).toEqual([['2027-01-08', '2027-01-07', 'lista']]);             // pasa al jueves
+    expect(plan(queda)).toEqual([['2027-01-08', '2027-01-08', 'lista']]);             // se queda en su fecha
+    expect(plan(tocada)).toEqual([['2027-01-08', '2027-01-07', 'lista']]);            // donde él la puso
+    // La diaria es «cada día de trabajo»: la del viernes se cancela con su motivo; las demás siguen.
+    const delViernes = fichasDe(diaria).find((f) => f.fecha === '2027-01-08')!;
+    expect(delViernes.estado).toBe('cancelada');
+    expect(detalle(delViernes.id).ficha.motivoCierre).toBe('Ese día dejó de ser de trabajo');
+    expect(fichasDe(diaria).filter((f) => f.estado === 'cancelada')).toHaveLength(1);
+    expect(fichasDe(diaria).find((f) => f.fecha === '2027-01-04')!.estado).toBe('lista');   // la de hoy no se toca
+    // Cada cambio deja su renglón en el historial de la ficha; lo que dice «Próximas» coincide con la ficha.
+    expect(contar(b.db, 'evento')).toBe(eventos + 1 + 3);                             // configuración + dos movidas + una cancelada
+    expect(rutinas().activas.find((r) => r.id === sigue)!.proximas[0]).toMatchObject({ fecha: '2027-01-08', plan: '2027-01-11' });
+    // Guardar otra vez lo mismo no mueve nada; regresar el día devuelve las fichas a su fecha (la cancelada se queda cancelada).
+    const quieto = contar(b.db, 'evento');
+    jornada(['2027-01-08']);
+    expect(contar(b.db, 'evento')).toBe(quieto + 1);                                  // solo el renglón de la configuración: ninguna ficha se movió
+    jornada([]);
+    expect(plan(sigue)).toEqual([['2027-01-08', '2027-01-08', 'lista']]);
+    expect(plan(antes)).toEqual([['2027-01-08', '2027-01-08', 'lista']]);
+    expect(plan(tocada)).toEqual([['2027-01-08', '2027-01-07', 'lista']]);
+    expect(fichasDe(diaria).find((f) => f.fecha === '2027-01-08')!.estado).toBe('cancelada');
+    // Editar la rutina después sigue reconociendo como intactas las que movió el calendario.
+    jornada(['2027-01-08']);
+    ord('editarSerie', { serieId: sigue, titulo: 'Corte semanal', frecuencia: 'semanal', diasSemana: [5], inhabil: 'anterior', motivo: MOTIVO });
+    expect(fichasDe(sigue).map((f) => [f.plan, f.titulo])).toEqual([['2027-01-07', 'Corte semanal']]);
+  });
 });

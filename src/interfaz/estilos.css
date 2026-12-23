@@ -1039,3 +1039,55 @@ button.nota-texto:disabled { color: inherit; }
 .filtros-rotulo { font-size: 12px; color: var(--tenue); margin-right: 2px; }
 .filtro-nombre { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; }
 .filtro-nombre .entrada { padding: 5px 8px; font-size: 14px; width: 240px; max-width: 100%; }
+
+/* ---------- H03.10 · Piloto ---------- */
+.piloto { display: grid; gap: 14px; max-width: 980px; }
+.piloto > .tenue { margin: 0; }
+.piloto-lista { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; }
+.piloto-lista .casilla { align-items: flex-start; }
+.piloto-lista .casilla input { margin-top: 2px; flex: none; }
+.piloto-como { display: block; font-weight: 400; font-size: 13px; margin-top: 2px; }
+.piloto-accion { color: var(--rojo); font-weight: 600; }
+.piloto-marcado { color: var(--verde); margin-top: 0; }
+.piloto-lista .piloto-como.tenue { margin: 2px 0 0; }
+.piloto-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.piloto-paso {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.piloto-paso:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgb(0 0 0 / 0.08); }
+.piloto-paso strong { color: var(--marino); }
+.piloto-paso-rojo { border-color: var(--rojo); }
+@media (max-width: 860px) { .piloto-resumen { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .piloto-paso { transition: none; } }
+.piloto-detalle > summary { cursor: pointer; color: var(--azul); margin-top: 10px; }
+.tarjeta.piloto-detalle > summary { margin-top: 0; color: var(--marino); }
+.piloto-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.piloto-dos ul, .piloto-guia { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.piloto-dias { list-style: none; margin: 12px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; }
+.piloto-dia {
+  width: 100%; min-height: 92px; padding: 8px 4px; display: grid; gap: 2px; justify-items: center; align-content: start;
+  border: 1px solid var(--linea); border-radius: 12px; background: var(--papel); color: inherit; font: inherit; cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.piloto-dia:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 14px rgb(0 0 0 / 0.08); }
+.piloto-dia:disabled { cursor: default; opacity: 0.55; border-style: dashed; }
+.piloto-dia-numero { font-size: 12px; color: var(--tenue); }
+.piloto-dia-fecha { font-weight: 600; font-size: 13px; }
+.piloto-dia-marca { font-size: 18px; line-height: 1; min-height: 18px; }
+.piloto-dia-dato { font-size: 11px; color: var(--tenue); text-align: center; }
+.piloto-dia-usada { border-color: var(--verde); background: var(--verde-suave); }
+.piloto-dia-usada .piloto-dia-marca { color: var(--verde); }
+.piloto-dia-sin_uso { border-color: var(--rojo); background: var(--rojo-suave); }
+.piloto-dia-sin_uso .piloto-dia-marca { color: var(--rojo); }
+.piloto-dia-hoy { border-color: var(--azul); border-width: 2px; }
+.piloto-dia-abierto { outline: 2px solid var(--azul); outline-offset: 2px; }
+.piloto-forma { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linea); max-width: 560px; }
+.piloto-forma .campo > span { font-weight: 600; color: var(--marino); }
+.tabla-piloto { width: 100%; border-collapse: collapse; }
+.tabla-piloto th, .tabla-piloto td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.tabla-piloto thead th { font-size: 13px; color: var(--tenue); font-weight: 600; }
+.tabla-piloto tbody th { font-weight: 600; }
+.tabla-piloto td { white-space: nowrap; }
+@media (max-width: 860px) { .piloto-dias { grid-template-columns: repeat(5, minmax(0, 1fr)); } .piloto-dos { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .piloto-dia { transition: none; } }

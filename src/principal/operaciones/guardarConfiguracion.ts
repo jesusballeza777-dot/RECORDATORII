@@ -4,6 +4,7 @@ import { hayDiasInhabiles, leerConfiguracion } from '../datos/configuracion';
 import type { Tx } from '../datos/ejecutar';
 import { conCodigo, type Ctx } from './comun';
 import { recalcularProntoPago } from './prontoPago';
+import { recalcularRutinas } from './series';
 
 /** guardarConfiguracion (14.2): una clave con su esquema. El programa vuelve a calcular despues. */
 export function guardarConfiguracion(tx: Tx, e: Entrada<'guardarConfiguracion'>, ctx: Ctx): { clave: string } {
@@ -41,5 +42,7 @@ export function guardarConfiguracion(tx: Tx, e: Entrada<'guardarConfiguracion'>,
   if ((e.clave === 'jornada' || e.clave === 'reglas') && hayDiasInhabiles(tx.db)) {
     recalcularProntoPago(tx, leerConfiguracion(tx.db, tx.o.espacioId), ctx);
   }
+  // Y las fichas futuras de las rutinas que nadie ha tocado: su dia planeado sigue al calendario nuevo.
+  if (e.clave === 'jornada') recalcularRutinas(tx, ctx);
   return { clave: e.clave };
 }

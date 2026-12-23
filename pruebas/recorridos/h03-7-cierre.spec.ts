@@ -179,3 +179,60 @@ test('CD11 (programa) un día sin nada abierto se cierra de un toque; la burbuja
     await expect(x(b, 'burbuja-hoy')).toBeVisible();
   } finally { await p.cerrar(); }
 });
+
+test('CD14 (programa) un cierre que quedó a medias se retoma al día siguiente desde la misma pantalla; no deja mandar nada a un día que ya pasó', async () => {
+  let p = await abrirConReloj('2027-01-07T17:50');
+  try {
+    let v = p.ventana;
+    const p1 = await ficha(p, 'Requisitos de crédito de Suspensiones Ejemplo', JUEVES);
+    const p2 = await ficha(p, 'Comparar cotizaciones de Llantas Muestra', JUEVES);
+    await ficha(p, 'Condiciones de crédito de Frenos Prueba', JUEVES);
+    await x(v, 'cerrar-dia').click();
+    await expect(x(v, 'cierre-a-medias')).toHaveCount(0);
+    // Jueves: dos de tres decisiones y se cierra AXIOM sin terminar.
+    await x(v, 'cierre-reprogramar-1').click();
+    await expect(x(v, 'cierre-fecha')).toHaveValue(VIERNES);
+    await x(v, 'cierre-guardar').click();
+    await expect(x(v, 'cierre-dicho-1')).toHaveText('Reprogramada: vie 8 ene');
+    await x(v, 'cierre-dejar-2').click();
+    await expect(x(v, 'cierre-avance')).toHaveText('2 de 3 decididas');
+    await p.cerrar({ conservarDatos: true });
+
+    // Lunes 11: el viernes ya pasó. El cierre de hoy avisa del jueves a medias y lleva a terminarlo.
+    p = await reabrir(p.datos, [], { AXIOM_PRUEBAS: '1', AXIOM_RELOJ: '2027-01-11T09:00', AXIOM_SIN_BURBUJA: '1' });
+    v = p.ventana;
+    await x(v, 'cerrar-dia').click();
+    await expect(x(v, 'cierre-titulo')).toContainText('Cerrar lunes 11 de enero de 2027');
+    await expect(x(v, 'cierre-a-medias')).toContainText('El cierre del jueves 7 de enero de 2027 quedó a medias: 2 decisiones guardadas.');
+    await expect(x(v, 'cierre-otro-dia')).toHaveCount(0);
+    await x(v, 'cierre-retomar').click();
+    await expect(x(v, 'cierre-titulo')).toContainText('Cerrar jueves 7 de enero de 2027');
+    await expect(x(v, 'cierre-otro-dia')).toContainText('Estás cerrando un día anterior: jueves 7 de enero de 2027.');
+    await expect(x(v, 'cierre-a-medias')).toHaveCount(0);
+    // «Reprogramada al viernes 8» ya no aplica (ese día pasó): se vuelve a pedir. «Queda visible» sigue guardada.
+    await expect(x(v, 'cierre-avance')).toHaveText('1 de 3 decididas');
+    await expect(x(v, 'cierre-dicho-2')).toHaveText('Queda visible');
+    await expect(x(v, 'cierre-dicho-1')).toHaveCount(0);
+    await expect(x(v, 'cierre-contexto-1')).toContainText('Planeado para ese día');
+    // Al reprogramar se propone hoy, no «el día siguiente al jueves».
+    await x(v, 'cierre-reprogramar-1').click();
+    await expect(x(v, 'cierre-fecha')).toHaveValue('2027-01-11');
+    await x(v, 'cierre-fecha').fill(VIERNES);
+    await x(v, 'cierre-guardar').click();
+    await expect(x(v, 'cierre-fallas-1')).toContainText('Ese día ya pasó. Elige hoy o un día posterior.');
+    await x(v, 'cierre-fecha').fill('2027-01-12');
+    await x(v, 'cierre-guardar').click();
+    await expect(x(v, 'cierre-dicho-1')).toHaveText('Reprogramada: mar 12 ene');
+    await x(v, 'cierre-dejar-3').click();
+    await x(v, 'cierre-terminar').click();
+    await expect(x(v, 'cierre-titulo')).toHaveText('Día cerrado · jueves 7 de enero de 2027');
+    await expect(x(v, 'cierre-resumen-movido')).toHaveAttribute('data-cuenta', '1');
+    expect((await deLaBase(p, p1)).planFecha).toBe('2027-01-12');
+    expect((await deLaBase(p, p2)).planFecha).toBe(JUEVES);                          // «dejar visible» no le cambia la fecha (R09)
+    // De regreso al cierre de hoy: ya no hay nada a medias.
+    await x(v, 'cierre-ir-a-hoy').click();
+    await expect(x(v, 'cierre-titulo')).toContainText('Cerrar lunes 11 de enero de 2027');
+    await expect(x(v, 'cierre-a-medias')).toHaveCount(0);
+    expect((await consultar<CierreDelDia>(p, 'cierre', { fecha: JUEVES })).cerrado).not.toBeNull();
+  } finally { await p.cerrar(); }
+});

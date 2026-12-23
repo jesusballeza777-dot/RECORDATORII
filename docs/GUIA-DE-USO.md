@@ -1,0 +1,59 @@
+# AXIOM en una página
+
+AXIOM guarda tus pendientes con proveedores y te avisa en la PC. La idea es simple: **todo se captura, todo tiene siguiente paso y fecha, nada se pierde**.
+
+## Tu día en seis momentos
+
+| Cuándo | Qué haces | Dónde |
+|---|---|---|
+| **Al abrir la PC** (5 min) | Mira «Intervén ahora» y elige tus tres resultados del día | **Hoy** |
+| **Cuando llega algo** (10 seg) | `Ctrl + Alt + A`, escribe o pega, Enter. No lo ordenes todavía | Captura rápida |
+| **Dos veces al día** | Vacía la Bandeja: a cada cosa ponle siguiente paso y fecha, o pídesela a alguien | **Bandeja** |
+| **Cuando esperas a alguien** | Registra qué respondió y cuándo vuelves a preguntar | **Seguimiento** |
+| **Si el día no alcanza** | Mira cuántos minutos caben y mueve lo que no | **Agenda** |
+| **15 minutos antes de salir** | Decide cada pendiente: hecho, otro día, a alguien más o cancelado | **Cerrar día** |
+
+```
+  llega algo ─► CAPTURA ─► BANDEJA ─► con paso y fecha ─► HOY ─► hecho ✓
+                                 └──► se lo pedí a alguien ─► SEGUIMIENTO ─► me lo entregó ✓
+```
+
+## Lo que conviene recordar
+
+- **La burbuja** flota en tu pantalla y te dice qué sigue y cuánto falta (a 2 horas, 1 hora, 30, 15 y 5 minutos). Arrástrala a donde no estorbe.
+- **Un aviso de Windows** aparece cuando algo llega a su hora. Puedes posponerlo; no se pierde.
+- **Buscar**: `Ctrl + K` y escribe cualquier palabra. **Atajos**: tecla `?`.
+- **Sistema 360**: AXIOM no está conectado. Tú haces la tarea en el 360 y aquí anotas el folio; sin folio no se cierra.
+- **Historial**: cada ficha guarda todo lo que le pasó. Nada se borra; lo terminado va al **Archivo**.
+- **Filtros**: en Pendientes y Archivo puedes ver solo un proveedor, una persona o lo atrasado, y guardar esa vista.
+- **Crédito**: una vez al mes anota lo comprado y lo que fue a crédito; AXIOM te dice cómo vas contra el 70 %.
+- **Respaldo**: una vez que eliges carpeta y frase en Configuración, se hace solo en el primer uso de cada día. Tu frase no se puede recuperar: guárdala fuera de la PC.
+
+## Cinco reglas que AXIOM cuida por ti
+
+1. Una ficha en espera siempre tiene a quién se le pidió y cuándo vuelves a preguntar.
+2. El límite original de un pendiente nunca cambia; si se mueve, queda escrito por qué.
+3. Cerrar el día aplica todas tus decisiones o ninguna.
+4. Mover un bloque en la agenda no cambia promesas ni límites.
+5. Corregir un dato no borra el anterior: se guarda otra versión.
+
+## Si algo falla
+
+- ¿No aparece un aviso? En «Diagnóstico» usa la «Prueba de aviso». Revisa también el horario de silencio en Configuración.
+- ¿Se cerró solo? Tu texto a medio escribir sigue en la captura.
+- ¿Una franja dice que nada se guarda hasta restaurar un respaldo? Restaura el más reciente en Configuración › Respaldos.
+
+Más detalle, paso a paso y con imágenes: `pruebas/manual-windows.md` y la carpeta `docs/imagenes/`.
+
+## Diez preguntas para ti
+
+1. ¿El atajo `Ctrl + Alt + A` te queda cómodo o choca con otro programa?
+2. ¿A qué hora empiezas y terminas normalmente? (Hoy está de 9:00 a 18:00.)
+3. ¿Quieres el aviso de «Cerrar día» 15 minutos antes de salir, o con más tiempo?
+4. ¿De dónde te llegan más pendientes: WhatsApp, correo, llamadas o juntas?
+5. ¿Prefieres la burbuja siempre a la vista o solo cuando falta poco para algo?
+6. ¿Qué palabra usas tú para «ficha»: pendiente, asunto, tarea?
+7. ¿Hay algo de tu día que esta página no cubre?
+8. ¿Te sirve esta guía en papel, pegada junto a la pantalla, o dentro del programa?
+9. ¿Qué tan seguido revisas a quién le estás esperando algo?
+10. ¿Qué te haría dejar de usar AXIOM en la primera semana?

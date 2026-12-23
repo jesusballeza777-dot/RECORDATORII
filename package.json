@@ -16,6 +16,7 @@
     "simular": "vitest run --config vitest.simular.mts",
     "compilar": "electron-vite build",
     "recorridos": "electron-vite build && playwright test",
+    "demo": "electron-vite build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning pruebas/demostracion.mjs",
     "revisar": "npm run tipos && npm run probar && npm run compilar",
     "instalador": "npm run compilar && electron-builder --win --x64 --config electron-builder.yml",
     "instalador:linux": "npm run compilar && PATH=\"$PWD/herramientas/sin-wine:$PATH\" electron-builder --win --x64 --config electron-builder.yml"

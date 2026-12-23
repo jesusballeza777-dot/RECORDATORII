@@ -96,4 +96,11 @@ describe('H03.5 agenda, regla pura', () => {
     expect(huecoLibre(ventana, [{ inicio: m('09:00'), fin: m('17:30') }], 60)).toBeNull();
     expect(huecoLibre(ventana, [], 600)).toBeNull();
   });
+
+  it('AG20 lo que una ficha ya tiene apartado en otros días no se vuelve a pedir en este', () => {
+    const { capacidad, reparto } = capacidadDelDia(J, true, [bloque('trabajo', '10:00', '11:00', 'a')],
+      [{ fichaId: 'a', duracionMin: 120, enOtrosDias: 60 }, { fichaId: 'b', duracionMin: 90, enOtrosDias: 200 }, { fichaId: 'c', duracionMin: 45 }, { fichaId: 'd', duracionMin: null, enOtrosDias: 30 }]);
+    expect(reparto.map((x) => x.falta)).toEqual([0, 0, 45, null]);       // nunca negativo; sin duración y sin bloque hoy sigue aparte
+    expect(capacidad).toMatchObject({ conHorario: 60, sinLugar: 45, planeados: 105, sinDuracion: 1 });
+  });
 });

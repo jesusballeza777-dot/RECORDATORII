@@ -29,6 +29,7 @@ interface FilaDeBloque extends FilaBloque { numero: number | null; estado: Estad
 interface FilaPlaneada {
   id: string; numero: number; version: number; titulo: string | null; texto_original: string; estado: Estado;
   duracion_min: number | null; limite_tipo: 'instante' | 'dia' | null; limite_vigente: string | null;
+  en_otros_dias: number;
 }
 
 const tituloDe = (titulo: string | null, texto: string): string => (titulo && titulo.trim() !== '' ? titulo : texto.split('\n')[0]!.slice(0, 120));
@@ -40,8 +41,9 @@ interface Dia { bloques: BloqueDelDia[]; filas: FilaDeBloque[]; planeadas: FilaP
 function leerDia(l: Lector, fecha: string, hoy: string): Dia {
   const filas = l.db.prepare(`SELECT b.*, f.numero, f.estado, f.titulo AS titulo_ficha, f.texto_original FROM bloque b LEFT JOIN ficha f ON f.id = b.ficha_id
     WHERE b.espacio_id = ? AND b.fecha = ? ORDER BY b.inicio_min, b.fin_min, b.id`).all(l.espacioId, fecha) as FilaDeBloque[];
-  const planeadas = l.db.prepare(`SELECT id, numero, version, titulo, texto_original, estado, duracion_min, limite_tipo, limite_vigente FROM ficha
-    WHERE espacio_id = ? AND plan_fecha = ? AND estado IN ${DE_TRABAJO} ORDER BY numero`).all(l.espacioId, fecha) as FilaPlaneada[];
+  const planeadas = l.db.prepare(`SELECT id, numero, version, titulo, texto_original, estado, duracion_min, limite_tipo, limite_vigente,
+      (SELECT COALESCE(SUM(o.fin_min - o.inicio_min), 0) FROM bloque o WHERE o.ficha_id = ficha.id AND o.tipo = 'trabajo' AND o.fecha <> ?) AS en_otros_dias
+    FROM ficha WHERE espacio_id = ? AND plan_fecha = ? AND estado IN ${DE_TRABAJO} ORDER BY numero`).all(fecha, l.espacioId, fecha) as FilaPlaneada[];
   const bloques = filas.map((b): BloqueDelDia => ({
     id: b.id, inicio: b.inicio_min, fin: b.fin_min, tipo: b.tipo, fichaId: b.ficha_id,
     cuenta: !(b.estado !== null && estaCerrada(b.estado) && fecha > hoy),
@@ -50,7 +52,7 @@ function leerDia(l: Lector, fecha: string, hoy: string): Dia {
 }
 
 const calcular = (j: ConfigJornada, laboral: boolean, d: Dia) =>
-  capacidadDelDia(j, laboral, d.bloques, d.planeadas.map((p) => ({ fichaId: p.id, duracionMin: p.duracion_min })));
+  capacidadDelDia(j, laboral, d.bloques, d.planeadas.map((p) => ({ fichaId: p.id, duracionMin: p.duracion_min, enOtrosDias: p.en_otros_dias })));
 
 export function consultarAgenda(l: Lector, ahora: string, pedida?: string): Agenda {
   const hoy = hoyLocal(ahora, l.zona);

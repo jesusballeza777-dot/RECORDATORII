@@ -7,10 +7,11 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda, CierreDelDia, CreditoDelAnio, ResultadosDelDia } from '../../src/compartido/tipos';
+import type { Agenda, CierreDelDia, CreditoDelAnio, EstadoDelPiloto, ResultadosDelDia } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
+import { REQUISITOS } from '../../src/dominio/piloto';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { aMinutosDelDia } from '../../src/dominio/calculos';
@@ -87,6 +88,7 @@ export interface Resumen {
   cierres: number; decisionesDeCierre: number; cierresRechazados: number;
   mediciones: number; correcciones: number; metasFijadas: number;
   vistasGuardadas: number; vistasQuitadas: number;
+  cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -146,6 +148,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const medicionesVistas = new Map<string, string>();           // mes#version → lo guardado, que no cambia
   let mediciones = 0, correcciones = 0, metasFijadas = 0;
   let vistasGuardadas = 0, vistasQuitadas = 0;
+  let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
+  let pilotoAntes = { terminadas: '', omitidos: 0 };
   const resultadosPasados = new Map<string, string>();          // fecha → sus resultados, tal como quedaron cuando el dia paso
   /** Rutinas que ya se vieron terminadas: no pueden volver a activarse. */
   const rutinaTerminada = new Set<string>();
@@ -358,6 +362,10 @@ export function simular(semilla: number, pasos: number): Resumen {
       if (a.bloques.some((b, i) => i > 0 && b.inicioMin < a.bloques[i - 1]!.inicioMin)) falla(paso, 'los bloques de la agenda no van en orden');
       if (a.bloques.some((b) => b.carril >= b.carriles || (b.encimado && b.carriles < 2))) falla(paso, 'los bloques encimados no se acomodaron lado a lado');
       const sinLugarEnBase = cuenta("SELECT COUNT(*) FROM ficha WHERE plan_fecha = ? AND estado IN ('lista', 'en_curso')", fechaA);
+      // «Sin lugar», contado aparte: de cada ficha del día, lo que su duración no tiene apartado en ningún bloque (de cualquier día).
+      const sinLugarAparte = (db.prepare(`SELECT f.duracion_min AS d, (SELECT COALESCE(SUM(b.fin_min - b.inicio_min), 0) FROM bloque b WHERE b.ficha_id = f.id AND b.tipo = 'trabajo') AS apartado
+        FROM ficha f WHERE f.plan_fecha = ? AND f.estado IN ('lista', 'en_curso') AND f.duracion_min IS NOT NULL`).all(fechaA) as { d: number; apartado: number }[]).reduce((s, x) => s + Math.max(0, x.d - x.apartado), 0);
+      if (c.sinLugar !== sinLugarAparte) falla(paso, `la agenda dice ${c.sinLugar} min sin lugar y la cuenta aparte da ${sinLugarAparte}`);
       if (a.sinHorario.length > sinLugarEnBase || a.sinHorario.filter((x) => x.faltaMin === null).length !== c.sinDuracion) falla(paso, 'lo planeado sin horario no cuadra con las fichas del día');
       const deLaSemana = a.semana.find((d) => d.fecha === fechaA);
       if (!deLaSemana || deLaSemana.planeados !== c.planeados || deLaSemana.exceso !== c.exceso || a.semana.length !== 7) falla(paso, 'la semana de la agenda no coincide con el día');
@@ -491,6 +499,52 @@ export function simular(semilla: number, pasos: number): Resumen {
       const guardadasV = JSON.parse((db.prepare("SELECT valor FROM configuracion WHERE clave = 'vistas'").pluck().get() as string | undefined) ?? '[]') as unknown[];
       if (guardadasV.length > 12 || guardadasV.length !== abiertas.filtros.vistas.length + cerradas.filtros.vistas.length) falla(paso, `hay ${guardadasV.length} vistas guardadas y las listas muestran ${abiertas.filtros.vistas.length + cerradas.filtros.vistas.length}`);
       if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'vista'") !== vistasGuardadas + vistasQuitadas) falla(paso, 'un cambio en las vistas guardadas no dejó su renglón en la bitácora');
+      // Piloto (H03.10): cada medida se comprueba con una cuenta independiente; el programa nunca pierde una ficha ni repite un aviso.
+      const pl = leerPantalla<EstadoDelPiloto>('piloto', () => datos.consultas.piloto(undefined));
+      const guardadoP = JSON.parse((db.prepare("SELECT valor FROM configuracion WHERE clave = 'piloto'").pluck().get() as string | undefined) ?? '{}') as { inicio?: string | null; requisitos?: Record<string, string> };
+      if (pl.requisitos.length !== REQUISITOS.length || pl.faltan !== REQUISITOS.length - Object.keys(guardadoP.requisitos ?? {}).length) falla(paso, `la lista del piloto dice que faltan ${pl.faltan} y hay ${Object.keys(guardadoP.requisitos ?? {}).length} marcados`);
+      if (pl.inicio !== (guardadoP.inicio ?? null) || pl.jornadas.length > 10 || (pl.inicio === null && pl.jornadas.length > 0)) falla(paso, 'las jornadas del piloto no corresponden a su inicio');
+      if (pl.jornadas.some((j, i) => (i > 0 && j.fecha <= pl.jornadas[i - 1]!.fecha) || (pl.inicio !== null && j.fecha < pl.inicio))) falla(paso, 'las jornadas del piloto no van en orden a partir del inicio');
+      const instante = (d: DateTime): string => d.toUTC().toFormat("yyyy-MM-dd'T'HH:mm:ss'Z'");
+      const todosLosSegundos: number[] = [];
+      let usadasP = 0, omitidosP = 0;
+      const avisosDeSeguimiento = db.prepare("SELECT ficha_id, primera_vez_en, resuelto_en FROM aviso WHERE motivo IN ('revision_exigible', 'promesa_incumplida') AND primera_vez_en IS NOT NULL")
+        .all() as { ficha_id: string; primera_vez_en: string; resuelto_en: string | null }[];
+      for (const j of pl.jornadas) {
+        const d0 = DateTime.fromISO(j.fecha, { zone: datos.zona }).startOf('day'), desde = instante(d0), hasta = instante(d0.plus({ days: 1 }));
+        // Seguimiento omitido, contado aparte: salió por primera vez en una jornada ya terminada y hasta acabar ese día nadie lo resolvió ni tocó su ficha.
+        if (j.fecha < pl.hoy) {
+          for (const a of avisosDeSeguimiento) {
+            if (a.primera_vez_en < desde || a.primera_vez_en >= hasta || (a.resuelto_en !== null && a.resuelto_en < hasta)) continue;
+            if (cuenta("SELECT COUNT(*) FROM evento WHERE ficha_id = ? AND actor = 'francisco' AND ocurrido_en >= ? AND ocurrido_en < ?", a.ficha_id, a.primera_vez_en, hasta) === 0) omitidosP += 1;
+          }
+        }
+        if (j.llego !== (j.fecha <= pl.hoy)) falla(paso, `la jornada ${j.fecha} del piloto dice mal si ya llegó`);
+        if (!j.llego) { if (j.usada || j.capturas !== 0) falla(paso, `una jornada que no ha llegado (${j.fecha}) aparece con uso`); continue; }
+        const uso = cuenta("SELECT COUNT(*) FROM evento WHERE actor = 'francisco' AND tipo <> 'piloto' AND ocurrido_en >= ? AND ocurrido_en < ?", desde, hasta);
+        if ((uso > 0) !== j.usada) falla(paso, `la jornada ${j.fecha} del piloto dice ${j.usada ? 'usada' : 'sin uso'} y hubo ${uso} movimientos de Francisco`);
+        const segundosDelDia = db.prepare("SELECT json_extract(despues, '$.captura_s') FROM evento WHERE tipo = 'capturada' AND json_extract(despues, '$.captura_s') IS NOT NULL AND ocurrido_en >= ? AND ocurrido_en < ?").pluck().all(desde, hasta) as number[];
+        if (segundosDelDia.length !== j.capturas) falla(paso, `la jornada ${j.fecha} cuenta ${j.capturas} capturas medidas y hay ${segundosDelDia.length}`);
+        todosLosSegundos.push(...segundosDelDia);
+        if (j.usada) usadasP += 1;
+      }
+      const medidaP = (m: string): number | null => pl.resumen.medidas.find((y) => y.medida === m)!.valor;
+      const enOrden = [...todosLosSegundos].sort((a, c) => a - c), mitad = Math.floor(enOrden.length / 2);
+      const medianaP = enOrden.length === 0 ? null : enOrden.length % 2 === 1 ? enOrden[mitad]! : (enOrden[mitad - 1]! + enOrden[mitad]!) / 2;
+      if (medidaP('captura') !== medianaP) falla(paso, `el piloto dice mediana de captura ${String(medidaP('captura'))} y la cuenta aparte da ${String(medianaP)}`);
+      if (pl.resumen.usadas !== usadasP || pl.resumen.transcurridas !== pl.jornadas.filter((j) => j.llego).length || pl.resumen.usadas > pl.resumen.transcurridas) falla(paso, 'el piloto cuenta mal las jornadas usadas o transcurridas');
+      if (pl.resumen.medidas.length !== 6) falla(paso, 'el piloto no muestra sus seis medidas');
+      if ((medidaP('perdidas') ?? 0) !== 0) falla(paso, `el piloto cuenta ${String(medidaP('perdidas'))} fichas perdidas`);
+      if ((medidaP('duplicados') ?? 0) !== 0) falla(paso, `el piloto cuenta ${String(medidaP('duplicados'))} avisos duplicados`);
+      if ((medidaP('omitidos') ?? 0) !== omitidosP) falla(paso, `el piloto cuenta ${String(medidaP('omitidos'))} seguimientos omitidos y la cuenta aparte da ${omitidosP}`);
+      // Una omisión no se borra hacia atrás: mientras las jornadas terminadas sean las mismas (o más), la cuenta no baja.
+      const terminadasP = pl.jornadas.filter((j) => j.fecha < pl.hoy).map((j) => j.fecha).join(',');
+      if (terminadasP.startsWith(pilotoAntes.terminadas) && omitidosP < pilotoAntes.omitidos) falla(paso, `los seguimientos omitidos bajaron de ${pilotoAntes.omitidos} a ${omitidosP} sin que cambiaran las jornadas`);
+      pilotoAntes = { terminadas: terminadasP, omitidos: omitidosP };
+      if (omitidosP > 0) omitidosVistos = Math.max(omitidosVistos, omitidosP);
+      if (cuenta('SELECT COUNT(*) FROM aviso WHERE (primera_vez_en IS NULL) <> (mostrado_en IS NULL) OR primera_vez_en > mostrado_en') !== 0) falla(paso, 'un aviso tiene mal anotada la primera vez que se mostró');
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'piloto'") !== cambiosDePiloto) falla(paso, 'un cambio en el piloto no dejó su renglón en la bitácora');
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'capturada' AND json_extract(despues, '$.captura_s') IS NOT NULL") !== capturasMedidas) falla(paso, 'una captura medida no guardó sus segundos (o los guardó sin haberlos mandado)');
       const b = leerPantalla<Bitacora>('bitácora', () => datos.consultas.bitacora({}));
       const enHistorial = cuenta("SELECT COUNT(*) FROM evento WHERE espacio_id = ? AND tipo <> 'espacio_creado'", datos.espacioId);
       if (b.total !== enHistorial) falla(paso, `la Bitácora cuenta ${b.total} movimientos y el historial tiene ${enHistorial}`);
@@ -803,6 +857,7 @@ export function simular(semilla: number, pasos: number): Resumen {
             if (tipo === 'completar' && f.estado !== 'completada') falla(paso, 'una ficha completada en el cierre no quedó completada');
             if (tipo === 'delegar' && f.estado !== 'en_espera') falla(paso, 'una ficha delegada en el cierre no quedó En espera');
             if (tipo === 'reprogramar' && (f.plan_fecha === null || f.plan_fecha <= fechaC)) falla(paso, 'una ficha reprogramada en el cierre no pasó a un día posterior');
+            if (tipo === 'reprogramar' && f.plan_fecha !== null && f.plan_fecha < hoyLocal(datos.ahora(), datos.zona)) falla(paso, 'una ficha reprogramada en el cierre quedó en un día que ya pasó');
           }
           if (cuenta('SELECT COUNT(*) FROM cierre_diario WHERE fecha = ?', fechaC) !== 1 || cuenta('SELECT COUNT(*) FROM cierre_avance WHERE fecha = ?', fechaC) !== 0) falla(paso, 'el cierre no guardó su foto o dejó avance sin borrar');
           if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'cierre' AND json_extract(despues, '$.fecha') = ?", fechaC) !== 1) falla(paso, 'el cierre no dejó su renglón en la bitácora');
@@ -864,6 +919,24 @@ export function simular(semilla: number, pasos: number): Resumen {
       }
       if (todasLasFichas() !== antesF) falla(paso, 'guardar o quitar una vista cambió una ficha');
       if (rechazada && guardadas() !== antesV) falla(paso, 'una vista rechazada dejó algo guardado');
+    } else if (u > 56 && u <= 58) {
+      // Piloto (H03.10): marcar la lista del 17.1, empezar (a veces en una fecha absurda) y anotar jornadas (a veces de un día
+      // que no es del piloto, que no ha llegado o con minutos imposibles). Nunca toca una ficha.
+      const todasLasFichas = (): string => JSON.stringify(db.prepare('SELECT * FROM ficha ORDER BY numero').raw().all());
+      const guardado = (): string => (db.prepare("SELECT valor FROM configuracion WHERE clave = 'piloto'").pluck().get() as string | undefined) ?? '';
+      const antesF = todasLasFichas(), antesP = guardado();
+      const pl = datos.consultas.piloto(undefined) as EstadoDelPiloto;
+      let x: { ok: boolean; codigo?: string; resultado?: unknown };
+      if (r.si(0.3)) x = ordenar(paso, 'marcarRequisito', { requisito: r.si(0.95) ? r.uno([...REQUISITOS]) : 'inventado', cumplido: r.si(0.7) });
+      else if (pl.inicio === null || r.si(0.12)) x = ordenar(paso, 'empezarPiloto', { inicio: r.si(0.08) ? null : r.si(0.85) ? dia(-12, 3) : r.uno([dia(-200, -40), dia(70, 300), '2027-02-30']) });
+      else {
+        const llegaron = pl.jornadas.filter((j) => j.llego);
+        const fecha = llegaron.length > 0 && r.si(0.8) ? r.uno(llegaron).fecha : dia(-15, 15);
+        x = ordenar(paso, 'anotarJornada', { fecha, ...(r.si(0.9) ? { revisionMin: r.si(0.93) ? r.entero(0, 15) : r.uno([-1, 601, 5000]) } : {}), ...(r.si(0.3) ? { nota: `Estorbó ${r.uno(PALABRAS)}` } : {}) });
+      }
+      if (x.ok && (x.resultado as { cambio: boolean }).cambio) cambiosDePiloto += 1;
+      if (todasLasFichas() !== antesF) falla(paso, 'una orden del piloto cambió una ficha');
+      if ((!x.ok || !(x.resultado as { cambio: boolean }).cambio) && guardado() !== antesP) falla(paso, 'una orden del piloto rechazada o repetida dejó algo guardado');
     } else if (u > 42 && u <= 46) {
       // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
       const hoyP = hoyLocal(datos.ahora(), datos.zona), fechaP = r.si(0.12) ? dia(-2, 3) : hoyP;
@@ -881,6 +954,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       if (x.ok && quedo !== JSON.stringify(nueva)) falla(paso, 'los resultados del día no quedaron como se pidieron');
       if (!x.ok && quedo !== JSON.stringify(actuales)) falla(paso, 'un cambio de resultados rechazado dejó algo');
       if (x.ok && fechaP < hoyP) falla(paso, 'se cambiaron los resultados de un día que ya pasó');
+      if (x.ok && quedo !== JSON.stringify(actuales) && cuenta('SELECT COUNT(*) FROM cierre_diario WHERE fecha = ?', fechaP) > 0) falla(paso, 'se cambiaron los resultados de un día ya cerrado');
     } else if (u > 32 && u <= 36) {
       // Rutinas (H03.4): crear, editar las futuras, terminar y generar (a veces fuera de los 7 dias, o sin lo que la frecuencia exige).
       const series = db.prepare('SELECT id, activa FROM serie ORDER BY rowid').all() as { id: string; activa: number }[];
@@ -903,7 +977,11 @@ export function simular(semilla: number, pasos: number): Resumen {
       else if (r.si(0.4)) ordenar(paso, 'terminarSerie', { serieId: una(), motivo: 'La rutina terminó' });
       else ordenar(paso, 'generarOcurrencias', r.si(0.5) ? {} : { hasta: dia(-2, 10) });
     } else if (t <= 14 || !f) {
-      ordenar(paso, 'capturar', { texto: r.si(0.03) ? '   ' : texto(), origen: r.uno(['whatsapp', 'correo', 'llamada', 'junta', 'sistema360', 'manual']), ...(r.si(0.3) ? { recordar: cuando() } : {}) });
+      // H03.10: la captura rápida manda cuántos segundos tomó; a veces un valor imposible, que se rechaza entero.
+      const segundos = r.si(0.6) ? (r.si(0.96) ? r.entero(1, 45) : r.uno([3601, -1, 2.5])) : undefined;
+      const xc = ordenar(paso, 'capturar', { texto: r.si(0.03) ? '   ' : texto(), origen: r.uno(['whatsapp', 'correo', 'llamada', 'junta', 'sistema360', 'manual']), ...(r.si(0.3) ? { recordar: cuando() } : {}), ...(segundos === undefined ? {} : { segundos }) });
+      if (xc.ok && segundos !== undefined) capturasMedidas += 1;
+      if (!xc.ok && segundos !== undefined && (segundos > 3600 || segundos < 0 || !Number.isInteger(segundos)) && xc.codigo !== 'ENTRADA_INVALIDA') falla(paso, `una captura con ${segundos} segundos respondió ${xc.codigo ?? '?'}`);
     } else if (t <= 22 && r.si(0.5)) {
       // Tareas del 360 (H03.2): ligar, cambiar de tipo, desligar, anotar folio (a veces sin folio, o con un dia que no ha llegado).
       // Pronto pago (H03.3): fijar, cambiar o quitar la fecha del descuento (a veces un día que ya pasó o que no existe).
@@ -1071,7 +1149,9 @@ export function simular(semilla: number, pasos: number): Resumen {
         anotar(`reintento de ${h.nombre} ✓`);
       } else {
         const x = ordenar(paso, 'capturar', { texto: 'Otra cosa con un identificador ya usado', origen: 'manual' }, h.id);
-        const misma = h.nombre === 'capturar' && JSON.stringify(h.entrada) === JSON.stringify({ texto: 'Otra cosa con un identificador ya usado', origen: 'manual' });
+        // Los segundos medidos no cuentan para saber si es la misma orden.
+        const { segundos: _medida, ...loPedido } = h.entrada as { segundos?: number };
+        const misma = h.nombre === 'capturar' && JSON.stringify(loPedido) === JSON.stringify({ texto: 'Otra cosa con un identificador ya usado', origen: 'manual' });
         if (!misma && x.codigo !== 'OPERACION_REUTILIZADA') falla(paso, `un identificador ya usado con otros datos respondió ${x.codigo ?? 'que sí guardó'}`);
       }
     } else if (t <= 94) {
@@ -1148,6 +1228,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       cierres: cuenta('SELECT COUNT(*) FROM cierre_diario'), decisionesDeCierre: decisionesGuardadas, cierresRechazados,
       mediciones, correcciones, metasFijadas,
       vistasGuardadas, vistasQuitadas,
+      cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),
       canceladasPorRutina: cuenta("SELECT COUNT(*) FROM serie_ocurrencia o JOIN ficha f ON f.id = o.ficha_id WHERE f.estado = 'cancelada' AND f.motivo_cierre IN ('La rutina cambió', 'La rutina terminó')"),
       prontosPago: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'pronto_pago'"),

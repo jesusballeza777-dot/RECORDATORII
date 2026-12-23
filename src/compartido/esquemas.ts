@@ -1,3 +1,4 @@
+import { MAXIMO_DE_CAPTURA_S, REQUISITOS } from '../dominio/piloto';
 import { z } from 'zod';
 import {
   ABASTOS, COLORES_DE_NOTA, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, MODOS_DE_BURBUJA, OPERACIONES, ORIGENES,
@@ -50,6 +51,8 @@ export const entradaCapturar = z.strictObject({
   // F02: un pendiente sugerido por una etapa nace ya ligado a su proveedor (9.3).
   proveedorId: id.optional(),
   etapaClave: z.enum(ETAPAS).optional(),
+  // H03.10: cuantos segundos tomo la captura rapida (16.6). Solo se guarda como medida; no cambia nada mas.
+  segundos: z.number().int().min(0).max(MAXIMO_DE_CAPTURA_S).optional(),
 });
 
 export const camposEditables = z.strictObject({
@@ -375,7 +378,15 @@ export const esquemasDeConsulta = {
   resultados: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
   cierre: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
   credito: z.union([z.undefined(), z.null(), z.strictObject({ anio: z.number().int().optional() })]),
+  piloto: entradaVacia,
 } as const;
+
+/** Piloto (H03.10). Los requisitos del 17.1 los marca Francisco; AXIOM no los comprueba. */
+export const entradaMarcarRequisito = z.strictObject({ requisito: z.enum(REQUISITOS), cumplido: z.boolean() });
+/** inicio null: el piloto todavia no empieza. */
+export const entradaEmpezarPiloto = z.strictObject({ inicio: dia.nullable() });
+/** Los minutos llegan sin tope aqui para que la regla responda MINUTOS_INVALIDOS. */
+export const entradaAnotarJornada = z.strictObject({ fecha: dia, revisionMin: z.number().int().nullish(), nota: z.string().max(500).nullish() });
 
 export const esquemasDeOperacion = {
   probarAviso: entradaProbarAviso,
@@ -414,6 +425,9 @@ export const esquemasDeOperacion = {
   fijarMeta: entradaFijarMeta,
   guardarVista: entradaGuardarVista,
   quitarVista: entradaQuitarVista,
+  marcarRequisito: entradaMarcarRequisito,
+  empezarPiloto: entradaEmpezarPiloto,
+  anotarJornada: entradaAnotarJornada,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

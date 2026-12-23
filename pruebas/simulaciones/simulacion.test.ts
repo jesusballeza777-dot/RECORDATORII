@@ -7,7 +7,7 @@ const PASOS = Number(process.env.AXIOM_PASOS ?? 150);
 const PRIMERA = Number(process.env.AXIOM_SEMILLA ?? 1);
 const POR_TANDA = 20;
 
-const total = { guardadas: 0, rechazos: 0, fichas: 0, eventos: 0, avisos: 0, reinicios: 0, dias: 0, solicitudes: 0, gestiones: 0, incumplidas: 0, entregas: 0, devueltas: 0, aceptadas: 0, descartadas: 0, bloqueos: 0, vinculos: 0, liberadas: 0, tareas360: 0, folios360: 0, cerradasCon360: 0, prontosPago: 0, recalculadas: 0, rutinas: 0, ocurrencias: 0, canceladasPorRutina: 0, bloques: 0, bloquesMovidos: 0, bloquesQuitados: 0, diasConExceso: 0, cambiosDeResultados: 0, diasConResultados: 0, cierres: 0, decisionesDeCierre: 0, cierresRechazados: 0, mediciones: 0, correcciones: 0, metasFijadas: 0, vistasGuardadas: 0, vistasQuitadas: 0 };
+const total = { guardadas: 0, rechazos: 0, fichas: 0, eventos: 0, avisos: 0, reinicios: 0, dias: 0, solicitudes: 0, gestiones: 0, incumplidas: 0, entregas: 0, devueltas: 0, aceptadas: 0, descartadas: 0, bloqueos: 0, vinculos: 0, liberadas: 0, tareas360: 0, folios360: 0, cerradasCon360: 0, prontosPago: 0, recalculadas: 0, rutinas: 0, ocurrencias: 0, canceladasPorRutina: 0, bloques: 0, bloquesMovidos: 0, bloquesQuitados: 0, diasConExceso: 0, cambiosDeResultados: 0, diasConResultados: 0, cierres: 0, decisionesDeCierre: 0, cierresRechazados: 0, mediciones: 0, correcciones: 0, metasFijadas: 0, vistasGuardadas: 0, vistasQuitadas: 0, cambiosDePiloto: 0, capturasMedidas: 0, omitidosVistos: 0 };
 const codigos: Record<string, number> = {};
 const tandas = Array.from({ length: Math.ceil(HISTORIAS / POR_TANDA) }, (_, i) => ({
   desde: PRIMERA + i * POR_TANDA, hasta: Math.min(PRIMERA + HISTORIAS, PRIMERA + (i + 1) * POR_TANDA) - 1,
@@ -29,6 +29,7 @@ describe('Simulaciones de uso al azar', () => {
       total.cierres += r.cierres; total.decisionesDeCierre += r.decisionesDeCierre; total.cierresRechazados += r.cierresRechazados;
       total.mediciones += r.mediciones; total.correcciones += r.correcciones; total.metasFijadas += r.metasFijadas;
       total.vistasGuardadas += r.vistasGuardadas; total.vistasQuitadas += r.vistasQuitadas;
+      total.cambiosDePiloto += r.cambiosDePiloto; total.capturasMedidas += r.capturasMedidas; total.omitidosVistos += r.omitidosVistos;
       total.entregas += r.entregas; total.devueltas += r.devueltas; total.aceptadas += r.aceptadas; total.descartadas += r.descartadas;
       for (const [c, n] of Object.entries(r.rechazadas)) { codigos[c] = (codigos[c] ?? 0) + n; total.rechazos += n; }
     }
@@ -60,6 +61,7 @@ describe('Simulaciones de uso al azar', () => {
       expect(total.mediciones).toBeGreaterThan(0); expect(total.correcciones).toBeGreaterThan(0); expect(total.metasFijadas).toBeGreaterThan(0);
       // H03.9: se guardaron y se quitaron vistas.
       expect(total.vistasGuardadas).toBeGreaterThan(0); expect(total.vistasQuitadas).toBeGreaterThan(0);
+      expect(total.cambiosDePiloto).toBeGreaterThan(0); expect(total.capturasMedidas).toBeGreaterThan(0);
     }
   });
 
@@ -76,7 +78,8 @@ describe('Simulaciones de uso al azar', () => {
       `${total.cambiosDeResultados} cambios en los resultados del día (${total.diasConResultados} días con resultados) · ` +
       `${total.cierres} días cerrados (${total.decisionesDeCierre} decisiones guardadas, ${total.cierresRechazados} cierres rechazados enteros) · ` +
       `${total.mediciones} mediciones de crédito (${total.correcciones} correcciones con versión nueva, ${total.metasFijadas} cambios de meta) · ` +
-      `${total.vistasGuardadas} vistas guardadas o cambiadas (${total.vistasQuitadas} quitadas)`);
+      `${total.vistasGuardadas} vistas guardadas o cambiadas (${total.vistasQuitadas} quitadas) · ` +
+      `${total.cambiosDePiloto} cambios en el piloto · ${total.capturasMedidas} capturas con su tiempo medido · ${total.omitidosVistos} seguimientos omitidos contados en el piloto`);
     console.log(`Rechazos por motivo: ${Object.entries(codigos).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(', ')}`);
   });
 });

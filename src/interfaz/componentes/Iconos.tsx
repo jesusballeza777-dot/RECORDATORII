@@ -16,6 +16,7 @@ const TRAZOS: Record<string, ReactNode> = {
   diagnostico: <><path d="M3 12h4l2-6 4 12 2-6h6" /></>,
   agenda: <><path d="M4 6h16v14H4z" /><path d="M4 10h16M8 3v5M16 3v5" /></>,
   credito: <><path d="M5 19L19 5" /><circle cx="7.5" cy="7.5" r="2.5" /><circle cx="16.5" cy="16.5" r="2.5" /></>,
+  piloto: <><path d="M5 21V4" /><path d="M5 4h13l-2.5 4 2.5 4H5" /></>,
   repetir: <><path d="M4 11a8 8 0 0 1 14-5l2 2" /><path d="M20 4v4h-4" /><path d="M20 13a8 8 0 0 1-14 5l-2-2" /><path d="M4 20v-4h4" /></>,
   mas: <path d="M12 5v14M5 12h14" />,
   listo: <path d="M5 12.5l4.5 4.5L19 7.5" />,

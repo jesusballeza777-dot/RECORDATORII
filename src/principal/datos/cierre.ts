@@ -53,11 +53,20 @@ export function hechasElDia(db: Database.Database, espacioId: string, fecha: str
     .all(espacioId, inicioDelDia(fecha, zona), inicioDelDia(sumarDias(fecha, 1), zona)) as FilaFicha[];
 }
 
+/** Un cierre a medias se ofrece terminar durante una semana; despues ya no se recuerda. */
+export const DIAS_PARA_RETOMAR_UN_CIERRE = 7;
+
 export function consultarCierre(l: Lector, ahora: string, pedida?: string): CierreDelDia {
   const hoy = hoyLocal(ahora, l.zona);
   let fecha = hoy;
   if (pedida !== undefined) { try { fecha = diaValido(pedida); } catch { throw new ErrorOperacion('FECHA_INVALIDA'); } }
-  const base = { ahora, hoy, zona: l.zona, fecha, disponible: hayCierres(l.db) && hayAvanceDeCierre(l.db) };
+  const disponible = hayCierres(l.db) && hayAvanceDeCierre(l.db);
+  // «Salir antes conserva el avance»: si el cierre de un dia de la ultima semana quedo a medias, se ofrece terminarlo.
+  const pendiente = !disponible ? undefined : l.db.prepare(`SELECT a.fecha, COUNT(*) AS decididas FROM cierre_avance a
+    WHERE a.espacio_id = ? AND a.fecha < ? AND a.fecha >= ? AND a.fecha <> ?
+      AND NOT EXISTS (SELECT 1 FROM cierre_diario c WHERE c.espacio_id = a.espacio_id AND c.fecha = a.fecha)
+    GROUP BY a.fecha ORDER BY a.fecha DESC LIMIT 1`).get(l.espacioId, hoy, sumarDias(hoy, -DIAS_PARA_RETOMAR_UN_CIERRE), fecha) as { fecha: string; decididas: number } | undefined;
+  const base = { ahora, hoy, zona: l.zona, fecha, disponible, aMedias: pendiente ?? null };
   const cerrado = cierreGuardado(l.db, l.espacioId, fecha);
   const hechas = hechasElDia(l.db, l.espacioId, fecha, l.zona).map((f) => ({ fichaId: f.id, numero: f.numero, titulo: tituloDeFicha(f) }));
   if (cerrado || !base.disponible || fecha > hoy) return { ...base, cerrado, fichas: [], decididas: 0, hechas };
@@ -72,7 +81,9 @@ export function consultarCierre(l: Lector, ahora: string, pedida?: string): Cier
       fichaId: f.id, numero: f.numero, version: f.version, titulo: tituloDeFicha(f), estado: f.estado, motivo, planFecha: f.plan_fecha ?? null,
       siguienteAccion: f.siguiente_accion ?? null, es360: (f.tarea360_tipo ?? null) !== null, opciones,
       // Una decision guardada que ya no aplica (la ficha cambio de estado) se vuelve a pedir.
-      decision: datos && opciones.includes(datos.tipo) ? { ...datos, ...(datos.tipo === 'delegar' ? { contacto: a!.contacto } : {}) } : null,
+      // Tambien la que mandaba la ficha a un dia que ya paso (se guardo el lunes «para el martes» y hoy es miercoles).
+      decision: datos && opciones.includes(datos.tipo) && !(datos.tipo === 'reprogramar' && datos.planFecha < hoy)
+        ? { ...datos, ...(datos.tipo === 'delegar' ? { contacto: a!.contacto } : {}) } : null,
     };
   });
   return { ...base, cerrado: null, fichas, decididas: fichas.filter((f) => f.decision !== null).length, hechas };

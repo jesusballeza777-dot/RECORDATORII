@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MAXIMO_DE_CAPTURA_S } from '../../dominio/piloto';
 import {
   ORIGENES, type Borrador, type Diagnostico, type FichaResumen, type Momento, type Origen, type ResultadoCapturar,
 } from '../../compartido/tipos';
@@ -42,6 +43,9 @@ export function CapturaRapida() {
   const [otra, setOtra] = useState<Cuando>({ dia: '', hora: '' });
   const [momento, setMomento] = useState<Momento | null>(null);
   const [atajo, setAtajo] = useState('');
+  // Piloto (16.6): de la primera letra a que se guarda. Lo recuperado de un borrador no se mide (no se sabe cuando empezo).
+  const empezo = useRef<number | null>(null);
+  const medido = useRef<{ operacionId: string; segundos: number } | null>(null);
   const pedirMomento = useCallback(() => {
     void consultar<Momento>('momento').then((r) => { if (r.ok) setMomento(r.datos); });
     void consultar<Diagnostico>('diagnostico').then((r) => { if (r.ok) setAtajo(r.datos.atajoListo ? atajoLegible(r.datos.atajo) : ''); });
@@ -99,7 +103,13 @@ export function CapturaRapida() {
       if (!otra.dia || !otra.hora) { setEstado({ fase: 'fallo', codigo: 'FALTA_FECHA' }); return; }
       cuando = otra;
     }
-    const r = await ordenar<ResultadoCapturar>('capturar', operacionId, cuando ? { texto, origen, recordar: cuando } : { texto, origen });
+    // Un reintento con el mismo identificador manda la misma medida: la orden sigue siendo la misma (14.3).
+    if (medido.current?.operacionId !== operacionId) {
+      const s = empezo.current === null ? null : Math.round((Date.now() - empezo.current) / 1000);
+      medido.current = s !== null && s >= 0 && s <= MAXIMO_DE_CAPTURA_S ? { operacionId, segundos: s } : null;
+    }
+    const medida = medido.current ? { segundos: medido.current.segundos } : {};
+    const r = await ordenar<ResultadoCapturar>('capturar', operacionId, cuando ? { texto, origen, recordar: cuando, ...medida } : { texto, origen, ...medida });
     if (!r.ok) {
       // Un identificador ya usado con otros datos se cambia por uno nuevo (14.3). El texto sigue aqui.
       if (r.codigo === 'OPERACION_REUTILIZADA') setOperacionId(nuevoId());
@@ -112,6 +122,7 @@ export function CapturaRapida() {
     setEstado({ fase: 'guardado', numero: r.datos.numero });
     const despejar = (): void => {
       setTexto(''); setOperacionId(siguiente); setEstado({ fase: 'escribiendo' });
+      empezo.current = null; medido.current = null;
       setRecordar('no'); setOtra({ dia: '', hora: '' });
     };
     cierrePendiente.current = { despejar, reloj: setTimeout(() => { cierrePendiente.current = null; despejar(); cerrar(); }, 1000) };
@@ -134,7 +145,11 @@ export function CapturaRapida() {
       <label className="oculto-visual" htmlFor="captura-texto">{t.texto}</label>
       <textarea id="captura-texto" ref={area} className="captura-texto" value={texto} maxLength={10_000}
         placeholder={t.ejemplo} disabled={ocupado} autoFocus data-prueba="captura-texto"
-        onChange={(e) => { setTexto(e.target.value); if (estado.fase !== 'escribiendo') setEstado({ fase: 'escribiendo' }); }} />
+        onChange={(e) => {
+          if (texto === '' && e.target.value !== '') empezo.current = Date.now();
+          if (e.target.value === '') empezo.current = null;
+          setTexto(e.target.value); if (estado.fase !== 'escribiendo') setEstado({ fase: 'escribiendo' });
+        }} />
       <fieldset className="chips" disabled={ocupado}>
         <legend className="oculto-visual">{t.origen}</legend>
         {ORIGENES.map((o) => (

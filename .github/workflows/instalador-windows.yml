@@ -54,6 +54,14 @@ jobs:
           cmd /c ver
       - run: npm run revisar
       - run: npx playwright test --trace off
+      # Si un recorrido falla, se guarda lo que habia en pantalla (datos ficticios) para poder ver por que.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: recorridos-con-falla
+          path: resultados-recorridos/
+          if-no-files-found: ignore
+          retention-days: 7
 
   instalacion:
     name: Instalar, actualizar y desinstalar (T43)
