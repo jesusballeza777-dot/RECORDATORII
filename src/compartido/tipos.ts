@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -21,7 +21,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'reabrir', 'fijarLimite', 'agregarEvidencia', 'archivar',
   'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion',
   // F02 · Proveedores y seguimiento
-  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro', 'resolverEtapa',
+  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro', 'resolverEtapa', 'solicitar',
   // Notas rapidas (decision L93)
   'guardarNota', 'archivarNota', 'convertirNota'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
@@ -123,7 +123,11 @@ export interface Evidencia { id: string; tipo: 'nota' | 'referencia' | 'archivo'
 export interface EstadoDelLimite { venceEn: string; vencido: boolean; cambiado: boolean }
 
 export type MotivoDeRevision = 'seguimiento' | 'bloqueo' | 'pronto_pago' | 'manual';
-export interface RevisionActiva { id: string; motivo: MotivoDeRevision; venceEn: string; exigible: boolean }
+export interface RevisionActiva {
+  id: string; motivo: MotivoDeRevision; venceEn: string; exigible: boolean;
+  /** F02: la solicitud que vigila («volver a preguntar a…») y el nombre de esa persona. */
+  solicitudId?: string | null; contacto?: string | null;
+}
 
 export type MotivoDeAviso = 'revision_exigible' | 'promesa_incumplida' | 'limite_vencido';
 /** Un aviso sin atender. programadoEn es la hora original del hecho (un dia si el limite es de dia completo). */
@@ -147,7 +151,35 @@ export interface DetalleFicha {
   /** F02: el proveedor y el taller de la ficha, con su nombre. */
   proveedor: { id: string; nombre: string; activo: boolean } | null;
   taller: { id: string; nombre: string } | null;
+  /** F02 (R02, R14): a quién se le pidió, qué prometió y cuántas respuestas hacen falta. */
+  solicitudes: SolicitudDeFicha[];
+  minimoRespuestas: number;
 }
+
+export type EstadoDeSolicitud = 'abierta' | 'recibida' | 'aceptada' | 'descartada';
+export type ResultadoDePromesa = 'vigente' | 'cumplida' | 'incumplida' | 'renegociada';
+export interface PromesaDeSolicitud {
+  id: string; version: number; venceEn: string; zonaAcordada: string; resultado: ResultadoDePromesa;
+  /** R19: la misma hora leída aquí y en la zona del contacto. */
+  aqui: { dia: string; hora: string }; alla: { dia: string; hora: string }; distintas: boolean;
+}
+export interface SolicitudDeFicha {
+  id: string; contactoId: string; contacto: string; puesto: string | null; zona: string;
+  proveedor: { id: string; nombre: string } | null;
+  queSePide: string; estado: EstadoDeSolicitud; creadaEn: string;
+  /** De la más nueva a la más vieja. Ninguna se borra (R05). */
+  promesas: PromesaDeSolicitud[];
+  /** «Volver a preguntar»: la revisión activa de esta solicitud. */
+  revision: { id: string; venceEn: string; exigible: boolean } | null;
+}
+export interface ResultadoSolicitar { fichaId: string; version: number; solicitudes: string[] }
+
+/** Personas a las que se les puede pedir algo: contactos activos de proveedores e internos. */
+export interface PersonaParaPedir {
+  id: string; nombre: string; puesto: string | null; medio: Medio | null; zona: string;
+  proveedor: { id: string; nombre: string } | null;
+}
+export interface Personas { zona: string; personas: PersonaParaPedir[]; proveedores: { id: string; nombre: string }[] }
 
 export interface ResultadoRevision { fichaId: string; revisionId: string; venceEn: string }
 /** rebasaLimite: la nueva hora cae despues del limite de la ficha (R07): se advierte, no se impide. */
@@ -189,7 +221,7 @@ export interface FilaDeIntervenir {
   ficha: FichaResumen; motivos: { motivo: MotivoDeAviso; desde: string }[]; limite: EstadoDelLimite | null;
 }
 /** Bitacora: el historial de todas las fichas en una sola linea de tiempo. */
-export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos', 'proveedores', 'notas'] as const;
+export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos', 'seguimiento', 'proveedores', 'notas'] as const;
 export type GrupoDeBitacora = (typeof GRUPOS_DE_BITACORA)[number];
 export interface EventoDeBitacora extends EventoHistorial {
   /** null: el evento es del programa (por ejemplo, un cambio de configuracion). */

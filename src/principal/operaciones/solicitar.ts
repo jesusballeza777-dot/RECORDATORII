@@ -1,0 +1,87 @@
+import type { Entrada } from '../../compartido/esquemas';
+import type { ResultadoSolicitar } from '../../compartido/tipos';
+import { estaCerrada, TRANSICIONES } from '../../dominio/estados';
+import { faltantesSolicitar, horaAcordada, minimoValido, type HoraAcordada } from '../../dominio/solicitudes';
+import { cambiarFicha, ErrorOperacion, fichaVigente, nuevoId, type Tx } from '../datos/ejecutar';
+import type { FilaFicha } from '../datos/filas';
+import { conCodigo, type Ctx } from './comun';
+import { aInstante, ponerRevision } from './revisiones';
+
+interface FilaContacto { id: string; nombre: string; zona: string; activo: number; proveedor_id: string | null; proveedor: string | null }
+
+/**
+ * solicitar (14.2; R02, R14, R19): una solicitud por persona, con su revisión obligatoria y su
+ * promesa opcional; la ficha pasa a En espera. Si ya esperaba, suma personas sin cambiar de estado.
+ * Todo o nada: si una persona falla, no se guarda ninguna.
+ */
+export function solicitar(tx: Tx, e: Entrada<'solicitar'>, ctx: Ctx): ResultadoSolicitar {
+  const f = fichaVigente(tx, e.fichaId, e.version);
+  if (estaCerrada(f.estado)) throw new ErrorOperacion('FICHA_CERRADA');
+  const yaEspera = f.estado === 'en_espera';
+  if (!yaEspera && !TRANSICIONES[f.estado].includes('en_espera')) {
+    throw new ErrorOperacion('TRANSICION_NO_PERMITIDA', { faltantes: ['TRANSICION_NO_PERMITIDA'] });
+  }
+  const faltan = faltantesSolicitar({ personas: e.personas.length, queSePide: e.queSePide, revision: !!e.revision });
+  if (faltan.length > 0) throw new ErrorOperacion(faltan[0]!, { faltantes: faltan });
+  const queSePide = e.queSePide!.trim();
+
+  const ids = e.personas.map((p) => p.contactoId);
+  if (new Set(ids).size !== ids.length) throw new ErrorOperacion('PERSONA_REPETIDA');
+  const leer = tx.db.prepare(`SELECT c.id, c.nombre, c.zona, c.activo, c.proveedor_id, p.nombre AS proveedor
+    FROM contacto c LEFT JOIN proveedor p ON p.id = c.proveedor_id WHERE c.id = ? AND c.espacio_id = ?`);
+  const yaPedido = tx.db.prepare('SELECT 1 FROM solicitud WHERE ficha_id = ? AND contacto_id = ?').pluck();
+
+  const revisionEn = aInstante(e.revision!, ctx.zona);
+  if (revisionEn <= tx.o.ahora) throw new ErrorOperacion('FECHA_PASADA');
+
+  const personas = e.personas.map((p) => {
+    const c = leer.get(p.contactoId, tx.o.espacioId) as FilaContacto | undefined;
+    if (!c) throw new ErrorOperacion('CONTACTO_NO_ENCONTRADO');
+    if (c.activo !== 1) throw new ErrorOperacion('CONTACTO_INACTIVO', { contacto: c.nombre });
+    if (yaPedido.get(f.id, c.id) !== undefined) throw new ErrorOperacion('SOLICITUD_REPETIDA', { contacto: c.nombre });
+    let promesa: HoraAcordada | null = null;
+    if (p.promesa) {
+      // R19: la hora se convierte con la zona de quien la dijo.
+      promesa = conCodigo(() => horaAcordada(p.promesa!.cuando, p.promesa!.de, ctx.zona, c.zona));
+      if (promesa.instante <= tx.o.ahora) throw new ErrorOperacion('PROMESA_PASADA', { contacto: c.nombre });
+    }
+    return { c, promesa };
+  });
+
+  const abiertas = (tx.db.prepare("SELECT COUNT(*) FROM solicitud WHERE ficha_id = ? AND estado = 'abierta'").pluck().get(f.id) as number) + personas.length;
+  const minimo = e.minimo ?? f.minimo_respuestas ?? 1;
+  if (!minimoValido(minimo, abiertas)) throw new ErrorOperacion('MINIMO_INVALIDO', { abiertas });
+
+  // La ficha: En espera, el mínimo y, si no tenía proveedor y todos son del mismo, ese proveedor.
+  const cambios: Partial<FilaFicha> = {};
+  let nombres: { antes: Record<string, unknown>; despues: Record<string, unknown> } | undefined;
+  if (!yaEspera) cambios.estado = 'en_espera';
+  if (minimo !== (f.minimo_respuestas ?? 1)) cambios.minimo_respuestas = minimo;
+  const deProveedor = [...new Set(personas.map((x) => x.c.proveedor_id).filter((x): x is string => x !== null))];
+  if (!f.proveedor_id && deProveedor.length === 1) {
+    cambios.proveedor_id = deProveedor[0]!;
+    nombres = { antes: { proveedor: null }, despues: { proveedor: personas.find((x) => x.c.proveedor_id === deProveedor[0])!.c.proveedor } };
+  }
+
+  const solicitudes: string[] = [];
+  const poner = tx.db.prepare('INSERT INTO solicitud (id, ficha_id, contacto_id, que_se_pide, creada_en) VALUES (?,?,?,?,?)');
+  const prometer = tx.db.prepare('INSERT INTO promesa (id, solicitud_id, version, vence_en, zona_acordada, creada_en) VALUES (?,?,1,?,?,?)');
+  for (const { c, promesa } of personas) {
+    const solicitudId = nuevoId();
+    poner.run(solicitudId, f.id, c.id, queSePide, tx.o.ahora);
+    if (promesa) prometer.run(nuevoId(), solicitudId, promesa.instante, promesa.zonaAcordada, tx.o.ahora);
+    tx.evento({
+      fichaId: f.id, tipo: 'solicitud',
+      despues: {
+        solicitud_id: solicitudId, contacto_id: c.id, contacto: c.nombre, ...(c.proveedor ? { proveedor: c.proveedor } : {}),
+        que_se_pide: queSePide, zona_contacto: c.zona,
+        ...(promesa ? { promesa: promesa.instante, zona_acordada: promesa.zonaAcordada } : {}),
+      },
+    });
+    ponerRevision(tx, f, 'seguimiento', revisionEn, { solicitudId, contacto: c.nombre });
+    solicitudes.push(solicitudId);
+  }
+
+  const nueva = Object.keys(cambios).length > 0 ? cambiarFicha(tx, f, yaEspera ? 'editada' : 'estado', cambios, undefined, nombres) : f;
+  return { fichaId: nueva.id, version: nueva.version, solicitudes };
+}

@@ -165,6 +165,16 @@ export function simular(semilla: number, pasos: number): Resumen {
       + (SELECT COUNT(*) FROM aviso a JOIN ficha f ON f.id = a.ficha_id WHERE a.estado IN ('pendiente','mostrado','pospuesto') AND f.estado IN ('completada','cancelada'))`);
     if (vivos > 0) falla(paso, `quedan ${vivos} recordatorios o avisos vivos en fichas cerradas`);
 
+    // R02 y 6.3: nadie espera sin control. Toda ficha En espera tiene a quien esperar y cuando volver a preguntar.
+    const sinControl = cuenta(`SELECT COUNT(*) FROM ficha f WHERE f.estado = 'en_espera' AND (
+      NOT EXISTS (SELECT 1 FROM solicitud s WHERE s.ficha_id = f.id AND s.estado = 'abierta')
+      OR NOT EXISTS (SELECT 1 FROM revision r WHERE r.ficha_id = f.id AND r.estado = 'activa'))`);
+    if (sinControl > 0) falla(paso, `${sinControl} fichas están En espera sin solicitud abierta o sin revisión activa`);
+    // R14: el mínimo de respuestas nunca pasa del número de personas a las que se les pidió.
+    const minimoDeMas = cuenta(`SELECT COUNT(*) FROM ficha f WHERE f.minimo_respuestas > 1
+      AND f.minimo_respuestas > (SELECT COUNT(*) FROM solicitud s WHERE s.ficha_id = f.id)`);
+    if (minimoDeMas > 0) falla(paso, `${minimoDeMas} fichas piden más respuestas que personas`);
+
     // El historial solo crece: lo ya escrito no cambia ni se borra.
     const maximo = cuenta('SELECT COALESCE(MAX(id), 0) FROM evento');
     if (maximo < ultimoEvento) falla(paso, 'se borraron eventos del historial');
@@ -372,8 +382,32 @@ export function simular(semilla: number, pasos: number): Resumen {
     } else if (t <= 89) {
       // Catalogos de F02.
       const ps = proveedores(), ts = talleres(), cs = contactos();
-      const que = r.entero(1, 19);
-      if (que >= 17 && ps.length > 0) {
+      const que = r.entero(1, 26);
+      if (que >= 20 && cs.length > 0 && fichas().length > 0) {
+        // Solicitar y esperar (H02.4): a una o varias personas, con o sin lo que R02 exige.
+        const f = r.uno(fichas());
+        const quienes = Array.from({ length: r.uno([0, 1, 1, 1, 2, 3]) }, () => r.uno(cs).id);
+        const x = ordenar(paso, 'solicitar', {
+          fichaId: f.id, version: r.si(0.05) ? f.version + 1 : f.version,
+          personas: quienes.map((contactoId) => ({ contactoId, ...(r.si(0.5) ? { promesa: { cuando: { dia: dia(0, 9), hora: hora() }, de: r.uno(['mia', 'contacto']) } } : {}) })),
+          ...(r.si(0.9) ? { queSePide: r.si(0.05) ? '   ' : `Pedir ${r.uno(PALABRAS)}` } : {}),
+          ...(r.si(0.85) ? { revision: { dia: dia(0, 9), hora: hora() } } : {}),
+          ...(r.si(0.3) ? { minimo: r.entero(1, 4) } : {}),
+        });
+        if (x.ok) {
+          const estado = db.prepare('SELECT estado FROM ficha WHERE id = ?').pluck().get(f.id);
+          if (estado !== 'en_espera') falla(paso, `P-${f.numero} quedó en ${String(estado)} después de pedirle a alguien`);
+          const sinRevision = cuenta(`SELECT COUNT(*) FROM solicitud s WHERE s.ficha_id = ? AND s.estado = 'abierta' AND s.creada_en = (SELECT MAX(creada_en) FROM solicitud WHERE ficha_id = s.ficha_id)
+            AND NOT EXISTS (SELECT 1 FROM revision r WHERE r.solicitud_id = s.id AND r.estado = 'activa')`, f.id);
+          if (sinRevision > 0) falla(paso, `P-${f.numero} tiene ${sinRevision} solicitudes recién hechas sin fecha para volver a preguntar`);
+          // R19: al guardarse, la promesa lleva la zona en que se dijo: la del espacio o la de su contacto en ese momento.
+          // (Si el contacto cambia de zona despues, la promesa conserva la suya: el instante no se mueve.)
+          const zonaAjena = cuenta(`SELECT COUNT(*) FROM promesa p JOIN solicitud s ON s.id = p.solicitud_id JOIN contacto c ON c.id = s.contacto_id
+            JOIN ficha f ON f.id = s.ficha_id JOIN espacio e ON e.id = f.espacio_id
+            WHERE s.ficha_id = ? AND s.creada_en = (SELECT MAX(creada_en) FROM solicitud WHERE ficha_id = s.ficha_id) AND p.zona_acordada NOT IN (c.zona, e.zona)`, f.id);
+          if (zonaAjena > 0) falla(paso, `${zonaAjena} promesas de P-${f.numero} guardan una zona que no es la del contacto ni la del espacio`);
+        }
+      } else if (que >= 17 && ps.length > 0) {
         // Etapas (H02.3): cambiar la situacion con o sin lo que exige, y crear un pendiente sugerido ya ligado.
         const p = r.uno(ps);
         const etapa = r.uno(['acercamiento', 'credito', 'lista_precios', 'descuento_volumen', 'descuento_pronto_pago', 'contrato']);

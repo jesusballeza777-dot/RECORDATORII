@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.3 Etapas
+Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.4 Solicitar y esperar
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -34,6 +34,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | Segunda auditoría independiente del rediseño: 14 hallazgos (ninguno grave, 4 medianos), los 14 corregidos con prueba (L99–L101) | 2026-12-23 | "Segunda auditoria: 14 hallazgos corregidos" |
 | H02.2 Expediente y tablero (tablero por etapa con filtros y señales; expediente con pendientes, condiciones por versión, retroalimentación e historial; bloque «Proveedor» en la ficha) | 2026-12-23 | "H02.2 Expediente y tablero" |
 | H02.3 Etapas (operación `resolverEtapa` con evidencia o motivo, «no aplica», contrato que exige las otras cinco, condición guardada al lograr, pendientes sugeridos que nacen ligados; panel de etapa en el expediente y arrastre del tablero que abre su formulario) | 2026-12-23 | "H02.3 Etapas" |
+| H02.4 Solicitar y esperar (operación `solicitar`: una solicitud por persona con su revisión obligatoria y su promesa opcional; la hora acordada se convierte con la zona de quien la dijo y se muestra en las dos; mínimo de respuestas; formulario «Pedir a alguien» en la Bandeja —tecla 2— y en la ficha, con alta de persona ahí mismo; tarjeta «A quién le pediste»; grupo «Seguimiento» en la Bitácora) | 2026-12-23 | "H02.4 Solicitar y esperar" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -170,6 +171,13 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Simulaciones con `resolverEtapa` y capturas ligadas (cada contrato logrado comprueba que las otras cinco estaban resueltas): 60 historias de 300 acciones | Aprobado: 10 787 guardados, 5 253 rechazos, 13 612 movimientos, sin faltas | Linux, 2026-12-23 |
 | Total al cerrar H02.3 | Vitest 258 de 258; recorridos 104 de 104, tres veces seguidas; `npm run revisar` correcto | Linux, 2026-12-23 |
 | GitHub Actions del punto «H02.2 Expediente y tablero» | Aprobado: pruebas en Windows, instalador y T43 | Windows (GitHub Actions), 2026-12-23 |
+| T02 ficha en Bandeja, pasar a En espera sin revisión: `FALTA_REVISION` y el formulario conserva lo escrito | Aprobado en tres niveles: regla (Vitest), operación con la base, que no guarda nada (Vitest), y en pantalla (recorrido: la persona y el texto siguen en el formulario) | Linux, 2026-12-23 |
+| T27 contactos en Cancún y Hermosillo, acordar las 17:00 de allá: 16:00 y 18:00 de Monterrey | Aprobado en tres niveles: regla, operación (instante y zona guardados) y en pantalla («17:00 en Cancún = 16:00 en Monterrey» al escribir, en la ficha y en el historial) | Linux, 2026-12-23 |
+| H02.4 dominio (SD01–SD05) y operaciones (S01–S11): varias personas con una revisión cada una, mínimo, promesa opcional, sumar personas ya en espera, fechas pasadas o inexistentes, persona inactiva o ajena, aviso al llegar la hora y reprogramarlo sin perder a la persona, cancelar, cambio de zona posterior, T16 | Aprobado 16 de 16 (más las 5 de T02 y T27) | Linux, Vitest, 2026-12-23 |
+| Recorrido H02.4 (2): T02 desde la Bandeja con la tecla 2 hasta el aviso en la PC; T27 con dos personas, pregunta «¿de quién es la hora?», mínimo de respuestas, persona nueva sin salir de la ficha y Bitácora › Seguimiento | Aprobado 2 de 2 | Linux, Playwright contra el programa real, 2026-12-23 |
+| Simulaciones con `solicitar` (nadie queda En espera sin solicitud abierta y revisión activa; el mínimo nunca pasa del número de personas): 60 historias de 300 acciones | Aprobado: 10 700 guardados, 5 404 rechazos, 13 667 movimientos, sin faltas. La primera corrida marcó una falta que era de la comprobación (un contacto cambió de zona después de prometer); se corrigió la comprobación y se agregó la prueba S11 | Linux, 2026-12-23 |
+| Total al cerrar H02.4 | Vitest 279 de 279; recorridos 106 de 106, tres veces seguidas; `npm run revisar` correcto | Linux, 2026-12-23 |
+| GitHub Actions del punto «H02.3 Etapas» | Aprobado: pruebas en Windows, instalador y T43 | Windows (GitHub Actions), 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
@@ -193,6 +201,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Notas, panel del día y confirmaciones en Windows | Sección «Rediseño» de pruebas/manual-windows.md (18 pasos, 8 minutos) | Francisco |
 | H02.2 en Windows | Sección «H02.2 Expediente y tablero» de `pruebas/manual-windows.md` (13 pasos, 6 minutos): tablero, filtros, arrastrar una tarjeta, ligar un pendiente, condiciones, retroalimentación e historial | Francisco |
 | H02.3 en Windows (incluye T28 a mano) | Sección «H02.3 Etapas» de `pruebas/manual-windows.md` (13 pasos, 7 minutos) | Francisco |
+| H02.4 en Windows (incluye T02 y T27 a mano, y el aviso real al llegar la hora de volver a preguntar) | Sección «H02.4 Solicitar y esperar» de `pruebas/manual-windows.md` (11 pasos, 8 minutos) | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -318,6 +327,12 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L109 | `resolverEtapa` permite pasar de cualquier situación a cualquiera de las cuatro elegibles; nunca de vuelta a «sin iniciar», y repetir la misma situación se rechaza | El código de referencia 21.7 no limita el origen y «el orden guía, no obliga»; obligar a pasar por «en negociación» antes de «lograda» solo agrega un clic | Un proveedor puede lograr una etapa directo desde «sin iniciar», siempre con evidencia | Agregar la tabla de pasos permitidos en `resolverEtapa` |
 | L110 | Al lograr una etapa, guardar lo acordado es opcional; si se guarda sin detalle propio, lleva la evidencia como referencia | R15 solo exige evidencia; los criterios de 9.1 dicen ser «una propuesta» que Francisco confirma | Crédito puede quedar lograda con plazo y límite «sin acordar» si no se escriben | Volver obligatorias las condiciones en `resolverEtapa` |
 | L111 | `capturar` acepta proveedor y etapa: un pendiente sugerido nace ligado en una sola operación, con el texto «título — proveedor» | 9.3: «Francisco elige; nada se crea solo». Con dos operaciones (capturar y luego ligar) podía quedar a medias; y «Pedir requisitos» a secas no dice de quién es en Hoy | El sugerido ya creado se reconoce por su texto original y no se ofrece otra vez | Quitar los dos campos de `entradaCapturar` |
+| L112 | Una sola fecha de «volver a preguntar» por formulario: se guarda una revisión por persona (R14), todas a la misma hora | R02 pide «próxima revisión», en singular; pedir una hora por persona alarga el formulario sin ganar control. Cada revisión se reprograma después por separado | Tres personas dan tres revisiones a la misma hora y un solo aviso de Windows por la ficha | Aceptar una revisión por persona en `entradaSolicitar` |
+| L113 | Si la ficha no tenía proveedor y todas las personas de proveedor elegidas son del mismo, la ficha se liga a ese proveedor en la misma operación | Lo que se le pide a Carlos de Suspensiones Ejemplo es un pendiente con ese proveedor: así aparece en su expediente y en su tablero sin un paso más. Queda en el historial con el nombre | Nunca cambia un proveedor ya puesto; personas internas no ligan nada | Quitar el bloque «deProveedor» de `solicitar.ts` |
+| L114 | En espera no se ofrece «Completar»; sí «Lo hago yo», «Pedir a otra persona» y «No procede» | La matriz 6.2 no permite En espera → Completada: primero llega la entrega (H02.6) o Francisco la retoma | Hasta H02.6, cerrar una ficha en espera pasa por «Lo hago yo» | Volver a mostrar el botón en `Acciones.tsx` |
+| L115 | La promesa guarda su instante y la zona en que se dijo; la «hora de allá» que se muestra usa la zona actual del contacto | 7.3: se guarda la zona y no una diferencia fija. Si el contacto se muda, su reloj de hoy es el que importa al leer | El instante nunca se mueve al editar un contacto | Mostrar siempre `zona_acordada` en `leerSolicitudes` |
+| L116 | Códigos propios de esta historia: `FALTA_PERSONA`, `PERSONA_REPETIDA`, `CONTACTO_INACTIVO`, `SOLICITUD_REPETIDA`, `PROMESA_PASADA`, `MINIMO_INVALIDO` | 6.3 solo trae `FALTA_SOLICITUD` y `FALTA_REVISION`; con uno solo no se podía decir qué falta exactamente | Cada uno tiene su texto en español; el código nunca se muestra | Reunirlos en `FALTA_SOLICITUD` |
+| L117 | Nuevo grupo «Seguimiento» en la Bitácora (solicitudes; después gestiones, promesas y entregas) | Sin grupo propio quedaban mezcladas con los cambios de la ficha | Un filtro más en la Bitácora | Mover `solicitud` al grupo «cambios» |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -340,8 +355,10 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-H02.3 cerrada (T28 aprobada). Lo que sigue: **H02.4 Solicitar y esperar** (una o varias personas, promesa opcional, zona del contacto, revisión obligatoria; pruebas T02 y T27).
+H02.4 cerrada (T02 y T27 aprobadas). Lo que sigue: **H02.5 Gestiones y promesas** (registrar sin respuesta, acuse o promesa; promesa incumplida y sugerencia de escalar; pruebas T05, T06 y T47). En H02.5 el reloj empieza a vigilar las promesas (hoy se guardan, pero todavía no avisan al incumplirse).
+
+Pendiente menor para H02.6: al cancelar una ficha en espera sus solicitudes quedan «abiertas» y su promesa «vigente» en una ficha cerrada (no avisan, porque una ficha cerrada no se vigila); `descartarSolicitud` las cerrará.
 
 Pregunta abierta para Francisco (9.1: «Los criterios son una propuesta. Francisco los confirma antes de F02»): ¿los criterios y la evidencia mínima de cada etapa quedan como están en la tabla 9.1? Mientras no diga otra cosa se usan tal cual (L110).
 
-Lo que solo Francisco puede hacer: instalar el instalador más reciente en su PC y seguir `pruebas/manual-windows.md` (sobre todo H01.3, el aviso real; y las secciones «Rediseño», «H02.2» y «H02.3»). Recordar al llegar a F03: su migración será la 005 (L93, L99).
+Lo que solo Francisco puede hacer: instalar el instalador más reciente en su PC y seguir `pruebas/manual-windows.md` (sobre todo H01.3, el aviso real; y las secciones «Rediseño», «H02.2», «H02.3» y «H02.4»). Recordar al llegar a F03: su migración será la 005 (L93, L99).

@@ -13,6 +13,7 @@ export interface FilaFicha {
   archivada_en: string | null; creada_en: string; actualizada_en: string;
   // F02 (migracion 002)
   proveedor_id: string | null; etapa_clave: ClaveDeEtapa | null; taller_id: string | null;
+  minimo_respuestas?: number;
 }
 
 /** Lo que viaja a la interfaz: mismos datos, con nombres de TypeScript y sin la huella. */

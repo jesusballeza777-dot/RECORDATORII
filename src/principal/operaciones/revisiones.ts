@@ -20,22 +20,33 @@ const ACTIVOS = "('pendiente', 'mostrado', 'pospuesto')";
  * e invalida su aviso: el recordatorio viejo deja de sonar.
  */
 export function ponerRevision(
-  tx: Tx, f: FilaFicha, motivo: MotivoDeRevision, venceEn: string, o: { razon?: string | null; resuelve?: 'atendida' | 'sustituida' } = {},
+  tx: Tx, f: FilaFicha, motivo: MotivoDeRevision, venceEn: string, o: { razon?: string | null; resuelve?: 'atendida' | 'sustituida'; solicitudId?: string | null; contacto?: string | null } = {},
 ): ResultadoRevision {
   if (estaCerrada(f.estado)) throw new ErrorOperacion('FICHA_CERRADA');
-  const anterior = tx.db.prepare("SELECT id, vence_en FROM revision WHERE ficha_id = ? AND motivo = ? AND estado = 'activa'")
-    .get(f.id, motivo) as { id: string; vence_en: string } | undefined;
+  // Cada solicitud lleva su propia revision (R14): solo se sustituye la de la misma persona.
+  const solicitudId = o.solicitudId ?? null;
+  // Las revisiones de seguimiento siempre son de una solicitud; las demas (manual) nunca. Sin solicitud
+  // se busca como en F01, que tambien sirve en una base que aun no tiene proveedores.
+  const anterior = (solicitudId
+    ? tx.db.prepare("SELECT id, vence_en FROM revision WHERE ficha_id = ? AND motivo = ? AND solicitud_id = ? AND estado = 'activa'").get(f.id, motivo, solicitudId)
+    : tx.db.prepare("SELECT id, vence_en FROM revision WHERE ficha_id = ? AND motivo = ? AND estado = 'activa'").get(f.id, motivo)
+  ) as { id: string; vence_en: string } | undefined;
   if (anterior) {
     tx.db.prepare('UPDATE revision SET estado = ?, resuelta_en = ? WHERE id = ?').run(o.resuelve ?? 'sustituida', tx.o.ahora, anterior.id);
     tx.db.prepare(`UPDATE aviso SET estado = 'invalidado', resuelto_en = ? WHERE clave = ? AND estado IN ${ACTIVOS}`)
       .run(tx.o.ahora, `rev:${anterior.id}`);
   }
   const revisionId = nuevoId();
-  tx.db.prepare('INSERT INTO revision (id, ficha_id, motivo, vence_en, creada_en) VALUES (?,?,?,?,?)')
-    .run(revisionId, f.id, motivo, venceEn, tx.o.ahora);
+  if (solicitudId) {
+    tx.db.prepare('INSERT INTO revision (id, ficha_id, motivo, vence_en, creada_en, solicitud_id) VALUES (?,?,?,?,?,?)')
+      .run(revisionId, f.id, motivo, venceEn, tx.o.ahora, solicitudId);
+  } else {
+    tx.db.prepare('INSERT INTO revision (id, ficha_id, motivo, vence_en, creada_en) VALUES (?,?,?,?,?)')
+      .run(revisionId, f.id, motivo, venceEn, tx.o.ahora);
+  }
   tx.evento({
     fichaId: f.id, tipo: 'revision', antes: anterior ? { vence_en: anterior.vence_en } : undefined,
-    despues: { vence_en: venceEn }, motivo: o.razon ?? undefined,
+    despues: { vence_en: venceEn, ...(o.contacto ? { contacto: o.contacto } : {}) }, motivo: o.razon ?? undefined,
   });
   return { fichaId: f.id, revisionId, venceEn };
 }

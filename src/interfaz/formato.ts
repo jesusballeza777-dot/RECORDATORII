@@ -3,7 +3,7 @@ import {
 } from '../dominio/fechas';
 import { pesosDe, porcentajeDe } from '../dominio/condiciones';
 import type { Momento, UnidadDeCondicion } from '../compartido/tipos';
-import { textoDeError, textos } from './textos';
+import { ciudadDe, textoDeError, textos } from './textos';
 
 // La pantalla no calcula fechas: usa las funciones del dominio con la hora y la zona
 // que entrego el programa (apartado 7.2).
@@ -14,6 +14,17 @@ export const dia = (d: string, m: Momento): string => diaRelativo(d, m.hoy);
 export const diaCompleto = textoDeDiaCompleto;
 export const diaCorto = textoDeDia;
 export const duracion = duracionEntre;
+
+interface Lectura { dia: string; hora: string }
+/**
+ * R19: la misma hora dicha en las dos zonas, «17:00 en Cancún = 16:00 en Monterrey».
+ * Si además cambia el día, cada lado dice el suyo.
+ */
+export function ambasHoras(l: { aqui: Lectura; alla: Lectura }, zonaAqui: string, zonaAlla: string): string {
+  const otroDia = l.aqui.dia !== l.alla.dia;
+  const lado = (x: Lectura, zona: string): string => `${x.hora}${otroDia ? ` del ${textoDeDia(x.dia)}` : ''} en ${ciudadDe(zona)}`;
+  return `${lado(l.alla, zonaAlla)} = ${lado(l.aqui, zonaAqui)}`;
+}
 
 /** Lo que falta para un cambio de estado, cada cosa en su renglon (el codigo nunca se muestra). */
 export function textosDeFalla(codigo: string, detalle: unknown): string[] {

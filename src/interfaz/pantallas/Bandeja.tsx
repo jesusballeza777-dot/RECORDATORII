@@ -3,13 +3,14 @@ import type { Bandeja as Datos, FichaDeBandeja } from '../../compartido/tipos';
 import { nuevoId, ordenar, useConsulta } from '../api';
 import { ElegirDia } from '../componentes/ElegirDia';
 import { Fallas } from '../componentes/Fallas';
+import { FormaDeSolicitud } from '../ficha/FormaDeSolicitud';
 import { cuando, cuandoCompleto, escribiendo, textosDeFalla } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
-type Destino = 'lista' | 'completada' | 'cancelada';
-/** Tecla de cada destino (11.3). 2 y 3 llegan con proveedores, en F02. */
+type Destino = 'lista' | 'en_espera' | 'completada' | 'cancelada';
+/** Tecla de cada destino (11.3). La 3, «algo lo impide», llega con los bloqueos (H02.7). */
 const DESTINOS: { tecla: string; destino: Destino }[] = [
-  { tecla: '1', destino: 'lista' }, { tecla: '4', destino: 'completada' }, { tecla: '5', destino: 'cancelada' },
+  { tecla: '1', destino: 'lista' }, { tecla: '2', destino: 'en_espera' }, { tecla: '4', destino: 'completada' }, { tecla: '5', destino: 'cancelada' },
 ];
 
 /** Bandeja (11.3): decidir que es cada captura, de la mas antigua a la mas nueva. */
@@ -45,7 +46,7 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
       if (e.key === 'Escape' && escribiendo(e)) { (e.target as HTMLElement).blur(); panel.current?.focus(); return; }
       if (escribiendo(e) || e.ctrlKey || e.altKey || e.metaKey || !actual) return;
       // Enter confirma aunque el cursor todavia no este en un campo (quien teclea rapido: "4, Enter").
-      if (e.key === 'Enter' && destino && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); enviar.current(); return; }
+      if (e.key === 'Enter' && destino && destino !== 'en_espera' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); enviar.current(); return; }
       const d = DESTINOS.find((x) => x.tecla === e.key);
       if (d) { e.preventDefault(); elegirDestino(d.destino); return; }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -58,8 +59,18 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
     return () => window.removeEventListener('keydown', tecla);
   }, [actual, fichas, destino, elegir, elegirDestino]);
 
+  /** "Clasificar y seguir": pasa a la siguiente de la lista. */
+  function seguir(): void {
+    if (!actual) return;
+    const i = fichas.findIndex((f) => f.id === actual.id);
+    const siguiente = fichas[i + 1] ?? fichas[i - 1];
+    setElegida(siguiente?.id ?? null);
+    limpiar();
+    panel.current?.focus();
+  }
+
   async function clasificar(): Promise<void> {
-    if (!actual || !destino || ocupado) return;
+    if (!actual || !destino || destino === 'en_espera' || ocupado) return;
     setOcupado(true);
     const base = { fichaId: actual.id, version: actual.version };
     const r = destino === 'lista'
@@ -73,12 +84,7 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
       setFallas(textosDeFalla(r.codigo, r.detalle));
       return;
     }
-    // "Clasificar y seguir": pasa a la siguiente de la lista.
-    const i = fichas.findIndex((f) => f.id === actual.id);
-    const siguiente = fichas[i + 1] ?? fichas[i - 1];
-    setElegida(siguiente?.id ?? null);
-    limpiar();
-    panel.current?.focus();
+    seguir();
   }
 
   enviar.current = () => { void clasificar(); };
@@ -124,7 +130,10 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
               ))}
             </div>
 
-            {destino && (
+            {destino === 'en_espera' && (
+              <FormaDeSolicitud key={actual.id} fichaId={actual.id} version={actual.version} m={datos} enfocar alGuardar={seguir} />
+            )}
+            {destino && destino !== 'en_espera' && (
               <form className="formulario" onSubmit={(e) => { e.preventDefault(); void clasificar(); }}>
                 {destino === 'lista' && (
                   <>

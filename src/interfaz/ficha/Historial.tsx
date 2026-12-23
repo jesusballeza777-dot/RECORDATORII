@@ -1,6 +1,7 @@
 import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen, UnidadDeCondicion } from '../../compartido/tipos';
 import { atajoLegible } from '../../dominio/configuracion';
-import { cantidadDeCondicion, cuando, cuandoCompleto, dia, diaCorto } from '../formato';
+import { lecturasDe } from '../../dominio/solicitudes';
+import { ambasHoras, cantidadDeCondicion, cuando, cuandoCompleto, dia, diaCorto } from '../formato';
 import { numeroDeFicha, textos } from '../textos';
 
 const t = textos.historial;
@@ -23,7 +24,7 @@ function valor(campo: string, v: unknown, m: Momento): string {
   return `«${String(v)}»`;
 }
 
-const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id']);
+const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id', 'solicitud_id', 'contacto_id', 'contacto']);
 /** Lo que se liga a la ficha se dice con su nombre; el identificador nunca se muestra. */
 const LIGAS: [id: string, nombre: string][] = [['proveedor_id', 'proveedor'], ['taller_id', 'taller']];
 /** Se leen en este orden: primero con quien, luego en que etapa y para que taller. */
@@ -134,6 +135,17 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
     ];
   }
   if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];
+  // Una solicitud: que se pidio y, si la hay, la promesa con su hora en las dos zonas (R19).
+  if (e.tipo === 'solicitud') {
+    const ts = textos.solicitudes;
+    const r = [`«${String(despues.que_se_pide ?? '')}»`];
+    if (typeof despues.promesa === 'string') {
+      const zona = typeof despues.zona_contacto === 'string' ? despues.zona_contacto : m.zona;
+      const l = lecturasDe(despues.promesa, m.zona, zona);
+      r.push(`${ts.evento.prometio}: ${cuando(despues.promesa, m)}${l.distintas ? ` (${ambasHoras(l, m.zona, zona)})` : ''}`);
+    } else r.push(ts.sinPromesa);
+    return r;
+  }
   if (e.tipo === 'configuracion') return renglonesDeConfiguracion(antes, despues);
   if (e.tipo === 'nota') return renglonesDeNota(antes, despues);
   if (DE_CATALOGO.has(e.tipo)) return renglonesDeCatalogo(e, antes, despues, m);
@@ -153,6 +165,12 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
 export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'capturada') return textos.ficha.capturadaDesde(textos.origenes[mapa(e.despues).origen as Origen] ?? '');
   if (e.tipo === 'nota') return tituloDeNota(e.antes, mapa(e.despues));
+  // El recordatorio de una solicitud dice a quien hay que volver a preguntarle.
+  if (e.tipo === 'revision' && typeof mapa(e.despues).contacto === 'string') return textos.solicitudes.evento.volver(String(mapa(e.despues).contacto));
+  if (e.tipo === 'solicitud') {
+    const d = mapa(e.despues);
+    return textos.solicitudes.evento.titulo(String(d.contacto ?? ''), typeof d.proveedor === 'string' ? d.proveedor : null);
+  }
   if (e.tipo === 'completada' && e.motivo) return `${t.tipos.completada} · ${e.motivo === 'tarde' ? t.tarde : t.puntual}`;
   if (DE_CATALOGO.has(e.tipo)) {
     const d = mapa(e.despues), nuevo = e.antes === null || e.antes === undefined;

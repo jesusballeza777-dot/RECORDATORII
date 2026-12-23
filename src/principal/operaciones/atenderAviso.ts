@@ -1,4 +1,5 @@
 import type { Entrada } from '../../compartido/esquemas';
+import type { MotivoDeRevision } from '../../compartido/tipos';
 import { ErrorOperacion, fichaDelEspacio, type Tx } from '../datos/ejecutar';
 import { cancelar } from './cancelar';
 import type { Ctx } from './comun';
@@ -11,6 +12,11 @@ import { aInstante, avisoActivo, ponerRevision } from './revisiones';
  * Ver, abrir o cerrar el aviso no lo atiende. Lo resuelven: reprogramar con motivo,
  * cambiar el limite con motivo, o cerrar la ficha.
  */
+interface FilaRevision { motivo: MotivoDeRevision; solicitud_id: string | null; contacto: string | null }
+const leerRevision = (tx: Tx, id: string): FilaRevision | undefined =>
+  tx.db.prepare(`SELECT r.motivo, r.solicitud_id, c.nombre AS contacto FROM revision r
+    LEFT JOIN solicitud s ON s.id = r.solicitud_id LEFT JOIN contacto c ON c.id = s.contacto_id WHERE r.id = ?`).get(id) as FilaRevision | undefined;
+
 export function atenderAviso(tx: Tx, e: Entrada<'atenderAviso'>, ctx: Ctx): { avisoId: string; fichaId: string } {
   const a = avisoActivo(tx, e.avisoId);
   const f = fichaDelEspacio(tx, a.ficha_id);
@@ -22,8 +28,11 @@ export function atenderAviso(tx: Tx, e: Entrada<'atenderAviso'>, ctx: Ctx): { av
     if (!motivo) throw new ErrorOperacion('FALTA_MOTIVO', { faltantes: ['FALTA_MOTIVO'] });
     const venceEn = aInstante(r.cuando, ctx.zona);
     if (venceEn <= tx.o.ahora) throw new ErrorOperacion('FECHA_PASADA');
-    const revision = tx.db.prepare('SELECT motivo FROM revision WHERE id = ?').get(a.clave.slice(4)) as { motivo: 'manual' } | undefined;
-    ponerRevision(tx, f, revision?.motivo ?? 'manual', venceEn, { razon: motivo, resuelve: 'atendida' });
+    // La revision de una solicitud conserva a su persona: se sigue esperando a la misma (R14).
+    const revision = leerRevision(tx, a.clave.slice(4));
+    ponerRevision(tx, f, revision?.motivo ?? 'manual', venceEn, {
+      razon: motivo, resuelve: 'atendida', solicitudId: revision?.solicitud_id ?? null, contacto: revision?.contacto ?? null,
+    });
   } else if (r.tipo === 'cambiarLimite') {
     if (a.motivo !== 'limite_vencido') throw new ErrorOperacion('ENTRADA_INVALIDA');
     fijarLimite(tx, { ...base, limite: r.limite, motivo: r.motivo }, ctx);

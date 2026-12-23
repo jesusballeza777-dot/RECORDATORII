@@ -576,6 +576,7 @@ export const textos = {
     registrarCondicion: 'Condición guardada',
     registrarRetro: 'Nota del proveedor guardada',
     resolverEtapa: 'Etapa guardada',
+    solicitar: 'Solicitud guardada · En espera',
     convertirNota: 'Nota convertida en pendiente',
   },
   panel: {
@@ -636,7 +637,7 @@ export const textos = {
   bitacora: {
     titulo: 'Bitácora',
     ayuda: 'Todo lo que ha pasado con tus pendientes, lo más reciente arriba. No se edita ni se borra.',
-    grupos: { todo: 'Todo', capturas: 'Capturas', cierres: 'Cierres', cambios: 'Cambios', avisos: 'Avisos y recordatorios', proveedores: 'Proveedores', notas: 'Notas' },
+    grupos: { todo: 'Todo', capturas: 'Capturas', cierres: 'Cierres', cambios: 'Cambios', avisos: 'Avisos y recordatorios', seguimiento: 'Seguimiento', proveedores: 'Proveedores', notas: 'Notas' },
     filtrar: 'Filtrar',
     buscar: 'Buscar en la bitácora',
     ejemplo: 'Buscar por texto, motivo o número de ficha',
@@ -780,6 +781,77 @@ export const textos = {
     resolverEnFicha: 'Se resuelve en la ficha: cambia el límite con motivo o ciérrala.',
   },
 
+  /** H02.4 · Pedirle algo a alguien y esperar con control (R02, R14, R19). */
+  pedir: {
+    titulo: 'Pedir a alguien',
+    aQuien: '¿A quién se lo pides?',
+    buscar: 'Buscar persona',
+    sinPersonas: 'Todavía no tienes personas guardadas. Agrega la primera aquí mismo.',
+    nadie: 'Nadie con ese nombre.',
+    mas: (n: number) => `y ${n} más: escribe para buscar`,
+    interna: 'De la empresa',
+    yaPedido: 'ya se le pidió',
+    elegir: (nombre: string) => `Pedirle a ${nombre}`,
+    quitar: (nombre: string) => `Quitar a ${nombre}`,
+    nueva: '+ Persona nueva',
+    nuevaNombre: 'Nombre',
+    nuevaDe: '¿De dónde es?',
+    nuevaZona: 'Su zona horaria',
+    agregar: 'Agregar persona',
+    que: '¿Qué le pides?',
+    queVarios: '¿Qué les pides?',
+    queEjemplo: 'Ejemplo: carta con plazo, límite y flete',
+    promesa: '¿Dijo para cuándo?',
+    sinPromesa: 'Sin promesa confirmada',
+    conPromesa: 'Prometió para…',
+    deQuien: '¿De quién es esa hora?',
+    mia: (ciudad: string) => `Mía · ${ciudad}`,
+    suya: (nombre: string, ciudad: string) => `De ${nombre} · ${ciudad}`,
+    revision: '¿Cuándo vuelves a preguntar?',
+    revisionAyuda: 'Obligatorio. Ese día y a esa hora AXIOM te avisa en la PC.',
+    minimo: '¿Cuántas respuestas necesitas?',
+    minimoOpcion: (n: number, total: number) => (n === total ? `Las ${total}` : `${n} de ${total}`),
+    guardar: 'Pedir y esperar',
+    sumar: 'Sumar a la espera',
+    fallas: {
+      nombre: 'Escribe el nombre de la persona.',
+      promesaIncompleta: (nombre: string) => `Completa el día y la hora que prometió ${nombre}, o marca «Sin promesa confirmada».`,
+      deQuien: (nombre: string) => `Di de quién es la hora de ${nombre}: tuya o suya.`,
+      revisionIncompleta: 'Completa el día y la hora para volver a preguntar.',
+    },
+  },
+
+  solicitudes: {
+    titulo: 'A quién le pediste',
+    minimo: (n: number, total: number) => (total === 1 ? 'Necesitas su respuesta' : `Necesitas ${n} de ${total} respuestas`),
+    estados: { abierta: 'Esperando', recibida: 'Recibida', aceptada: 'Aceptada', descartada: 'Descartada' },
+    pide: 'Le pediste',
+    sinPromesa: 'Sin promesa confirmada',
+    promesa: (version: number) => `Promesa ${version}`,
+    resultados: { vigente: 'Vigente', cumplida: 'Cumplida', incumplida: 'Incumplida', renegociada: 'Renegociada' },
+    volver: 'Volver a preguntar',
+    sinRevision: 'Sin fecha para volver a preguntar',
+    yaToca: 'Ya toca',
+    evento: {
+      titulo: (nombre: string, proveedor: string | null) => `Solicitud a ${nombre}${proveedor ? ` · ${proveedor}` : ''}`,
+      prometio: 'Prometió',
+      volver: (nombre: string) => `Volver a preguntar a ${nombre}`,
+    },
+  },
+
+  /** Nombre corto de cada zona, para decir «17:00 en Cancún = 16:00 en Monterrey» (R19). */
+  ciudades: {
+    'America/Monterrey': 'Monterrey',
+    'America/Mexico_City': 'Ciudad de México',
+    'America/Cancun': 'Cancún',
+    'America/Hermosillo': 'Hermosillo',
+    'America/Mazatlan': 'Mazatlán',
+    'America/Tijuana': 'Tijuana',
+    'America/Chihuahua': 'Chihuahua',
+    'America/Ciudad_Juarez': 'Ciudad Juárez',
+    'America/Matamoros': 'Matamoros',
+  } as Record<string, string>,
+
   bandeja: {
     titulo: (n: number) => (n === 0 ? 'Bandeja' : `Bandeja · ${n} sin clasificar`),
     vacia: 'Bandeja vacía. Todo lo capturado ya tiene destino.',
@@ -787,8 +859,8 @@ export const textos = {
     antigua: 'Más de 2 días',
     pregunta: (numero: string) => `¿Qué es ${numero}?`,
     destino: 'Destino',
-    destinos: { lista: 'Lo hago yo', completada: 'Ya quedó', cancelada: 'No procede' },
-    ayuda: 'Elige con las teclas 1, 4 o 5. Con las flechas cambias de ficha.',
+    destinos: { lista: 'Lo hago yo', en_espera: 'Depende de alguien', completada: 'Ya quedó', cancelada: 'No procede' },
+    ayuda: 'Elige con las teclas 1, 2, 4 o 5. Con las flechas cambias de ficha.',
     accion: '¿Qué sigue?',
     accionEjemplo: 'Ejemplo: llamar para confirmar',
     fecha: '¿Cuándo lo harás?',
@@ -815,6 +887,8 @@ export const textos = {
   acciones: {
     titulo: 'Qué hacer con esta ficha',
     loHagoYo: 'Lo hago yo',
+    pedir: 'Pedir a alguien',
+    pedirOtra: 'Pedir a otra persona',
     iniciar: 'Iniciar',
     pausar: 'Pausar',
     devolver: 'Regresar a En curso',
@@ -912,7 +986,7 @@ export const textos = {
       titulo: 'Título', resultado_esperado: 'Resultado esperado', criterio: 'Criterio', estado: 'Estado',
       requiere_validacion: 'Se revisa antes de cerrar', requiere_evidencia: 'Pide evidencia',
       siguiente_accion: 'Qué sigue', duracion_min: 'Duración', plan_fecha: 'Plan',
-      proveedor: 'Proveedor', taller: 'Taller', etapa_clave: 'Etapa',
+      proveedor: 'Proveedor', taller: 'Taller', etapa_clave: 'Etapa', contacto: 'Persona', minimo_respuestas: 'Respuestas necesarias',
       limite_original: 'Límite original', limite_vigente: 'Límite', resultado_real: 'Resultado',
       cerrada_en: 'Cierre', motivo_cierre: 'Motivo del cierre', archivada_en: 'Archivada',
       vence_en: 'Para', mostrar_desde: 'Mostrar', motivo: 'Por', programado_en: 'Hora original', atrasado: 'Atrasado',
@@ -925,6 +999,9 @@ export const textos = {
     sinEstado: 'No se pudo leer el estado del programa.',
   } as const,
 };
+
+/** «Cancún», «Monterrey»… Para una zona que no está en la lista, el nombre de su ciudad tal como viene. */
+export const ciudadDe = (zona: string): string => textos.ciudades[zona] ?? (zona.split('/').pop() ?? zona).replace(/_/g, ' ');
 
 /** Textos del apartado 14.3. El codigo nunca se muestra solo. */
 const TEXTO_POR_CODIGO: Record<string, string> = {
@@ -956,7 +1033,13 @@ const TEXTO_POR_CODIGO: Record<string, string> = {
   TRANSICION_NO_PERMITIDA: 'No se puede pasar directo a ese estado.',
   FALTA_SIGUIENTE_ACCION: 'Escribe qué sigue.',
   FALTA_FECHA: 'Elige cuándo lo harás o cuándo lo revisarás.',
-  FALTA_SOLICITUD: 'Indica a quién se lo pediste y qué le pediste.',
+  FALTA_SOLICITUD: 'Escribe qué le pides.',
+  FALTA_PERSONA: 'Elige a quién se lo pides.',
+  PERSONA_REPETIDA: 'Esa persona está dos veces en la lista.',
+  CONTACTO_INACTIVO: 'Esa persona está inactiva. Actívala primero en su proveedor.',
+  SOLICITUD_REPETIDA: 'A esa persona ya se le pidió en esta ficha.',
+  PROMESA_PASADA: 'La hora prometida ya pasó. Revisa el día y la hora.',
+  MINIMO_INVALIDO: 'No puedes necesitar más respuestas que personas.',
   FALTA_REVISION: 'Elige cuándo volverás a preguntar.',
   FALTA_CAUSA: 'Escribe qué lo detiene.',
   FALTA_RESPONSABLE: 'Indica quién puede resolverlo.',

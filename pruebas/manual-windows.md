@@ -274,3 +274,25 @@ Tiempo: 7 minutos. Con un proveedor de ejemplo. No se ha visto en Windows: anota
 | 11 | En Crédito pulsa «Volver a negociar» y Guarda; luego lógrala otra vez con `45` días | El plazo dice «45 días · versión 2»; la de 30 sigue en «Otras versiones» | |
 | 12 | Marca una etapa como «Detenida» con motivo y vuelve al tablero | La tarjeta aparece en esa columna con borde rojo y «Detenida: tu motivo» | |
 | 13 | Baja al «Historial del proveedor» y abre la Bitácora › Proveedores | Cada cambio de etapa con «Situación: antes → después», su evidencia o su motivo. Ninguna clave rara | |
+
+## H02.4 Solicitar y esperar (incluye las pruebas T02 y T27)
+
+Tiempo: 8 minutos. Con personas de ejemplo. No se ha visto en Windows: anota lo que salga distinto.
+
+Antes: en Proveedores abre un proveedor de ejemplo y agrégale dos contactos: «Ana», con zona **Quintana Roo · Cancún**, y «Hugo», con zona **Sonora · Hermosillo**.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Captura «Pedir lista de precios» y ve a la Bandeja. Pulsa la tecla **2** | Se marca «Depende de alguien» y aparece «¿A quién se lo pides?» con tus personas | |
+| 2 | Elige a Ana, escribe qué le pides y pulsa «Pedir y esperar» **sin** poner cuándo vuelves a preguntar | No guarda: «Elige cuándo volverás a preguntar.» Ana y tu texto **siguen ahí** (T02) | |
+| 3 | En Ana pulsa «Prometió para…», pon un día y las `17:00` | Pregunta «¿De quién es esa hora?» con dos botones: «Mía · Monterrey» y «De Ana · Cancún» | |
+| 4 | Pulsa «De Ana · Cancún» | Aparece «17:00 en Cancún = 16:00 en Monterrey» (T27) | |
+| 5 | Agrega a Hugo, «Prometió para…», mismo día, `17:00`, «De Hugo · Hermosillo» | «17:00 en Hermosillo = 18:00 en Monterrey» (T27) | |
+| 6 | Abajo, en «¿Cuántas respuestas necesitas?», elige «Las 2». Pon día y hora para volver a preguntar (hoy, dentro de 3 minutos) y guarda | La ficha sale de la Bandeja. Mensaje «Solicitud guardada · En espera» | |
+| 7 | Abre la ficha desde Pendientes | Estado «En espera». Tarjeta «A quién le pediste» con Ana y Hugo, cada uno con su promesa en las dos horas y «Volver a preguntar» | |
+| 8 | Mira los botones de arriba | No hay «Completar» (en espera no se cierra directo). Sí hay «Lo hago yo», «Pedir a otra persona» y «No procede» | |
+| 9 | Pulsa «Pedir a otra persona» › «+ Persona nueva», escribe un nombre y «Agregar persona». Completa y guarda | Ana y Hugo salen apagados con «ya se le pidió». La persona nueva queda en la lista; ahora dice «Necesitas 2 de 3 respuestas» | |
+| 10 | Espera a que llegue la hora del paso 6 | **Aviso de Windows** «Toca dar seguimiento» (uno por la ficha, no uno por persona). En la ficha, «Ya toca» junto a cada persona | |
+| 11 | Mira el Historial de la ficha y la Bitácora › Seguimiento | «Solicitud a Ana · proveedor», lo que pediste, «Prometió: … (17:00 en Cancún = 16:00 en Monterrey)» y «Volver a preguntar a Ana». Ninguna clave rara | |
+
+Nota: registrar lo que contestaron (gestión, promesa nueva, entrega) llega en las historias siguientes (H02.5 y H02.6).

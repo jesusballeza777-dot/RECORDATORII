@@ -20,6 +20,7 @@ import { registrarCondicion, registrarRetro } from './expediente';
 import { guardarContacto, guardarProveedor, guardarTaller, vincularTaller } from './proveedores';
 import { reabrir } from './reabrir';
 import { revisarReloj } from './revisarReloj';
+import { solicitar } from './solicitar';
 
 /** Catalogo del apartado 14.2: un archivo por operacion. No existe otra forma de modificar datos. */
 export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: Ctx) => unknown } = {
@@ -44,6 +45,7 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   registrarCondicion,
   registrarRetro,
   resolverEtapa,
+  solicitar,
   guardarNota,
   archivarNota,
   convertirNota,

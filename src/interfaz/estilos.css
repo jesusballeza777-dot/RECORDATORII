@@ -712,6 +712,27 @@ button.nota-texto:disabled { color: inherit; }
 .chip-sugerido:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
 .chip-sugerido:disabled { cursor: default; border-style: solid; border-color: var(--linea); color: var(--verde); }
 
+/* ---------- H02.4 · Pedir a alguien y esperar ---------- */
+.etiqueta-suave { color: var(--tenue); font-size: 14px; align-self: center; }
+.cabeza-tarjeta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.forma-pedir .grupo-campos { display: grid; gap: 10px; }
+.personas-elegidas, .lista-solicitudes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.persona-elegida, .solicitud {
+  display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--linea); border-left: 4px solid var(--ambar);
+  border-radius: 10px; background: var(--papel); animation: entra 0.2s var(--suave);
+}
+.solicitud[data-estado="aceptada"] { border-left-color: var(--verde); }
+.solicitud[data-estado="descartada"] { border-left-color: var(--linea); opacity: 0.75; }
+.persona-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.chip-persona { text-align: left; }
+.chip-persona:disabled { opacity: 0.55; cursor: default; }
+.ambas-horas {
+  display: inline-block; margin: 0; padding: 3px 10px; border-radius: 999px; background: var(--azul-suave); color: var(--azul-oscuro);
+  font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.promesa .ambas-horas { margin-left: 6px; }
+.persona-nueva { padding: 10px 12px; border: 1px dashed var(--azul); border-radius: 10px; align-items: end; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
   .tostada { animation: none !important; }

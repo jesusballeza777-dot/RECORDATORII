@@ -29,6 +29,8 @@ export function contextoDe(tx: Pick<Tx, 'db'>, f: FilaFicha, extra: Partial<Cont
     siguienteAccion: f.siguiente_accion,
     planFecha: f.plan_fecha,
     tieneRevisionActiva: cuenta("SELECT COUNT(*) n FROM revision WHERE ficha_id = ? AND estado = 'activa'"),
+    // Solo una ficha que ya paso por la migracion 002 puede tener solicitudes.
+    tieneSolicitud: 'minimo_respuestas' in f && cuenta("SELECT COUNT(*) n FROM solicitud WHERE ficha_id = ? AND estado = 'abierta'"),
     ...extra,
   };
 }

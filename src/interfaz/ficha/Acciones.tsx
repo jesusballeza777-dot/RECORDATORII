@@ -4,10 +4,13 @@ import { ordenar, seGuardoOSeGasto, useOperacionId } from '../api';
 import { ElegirDia } from '../componentes/ElegirDia';
 import { Fallas } from '../componentes/Fallas';
 import { textosDeFalla } from '../formato';
+import { FormaDeSolicitud } from './FormaDeSolicitud';
 import { textos } from '../textos';
 
 const t = textos.acciones;
-type Panel = 'lista' | 'completar' | 'adjuntar' | 'cancelar' | 'reabrir' | null;
+type Panel = 'lista' | 'completar' | 'adjuntar' | 'cancelar' | 'reabrir' | 'pedir' | null;
+/** Estados desde los que la matriz 6.2 deja pasar a En espera; ya en espera, se suma a otra persona. */
+const PUEDE_PEDIR: EstadoFicha[] = ['bandeja', 'lista', 'en_curso', 'en_espera'];
 
 /** Cambios directos, sin formulario, que la matriz 6.2 permite desde cada estado en F01. */
 const DIRECTOS: Partial<Record<EstadoFicha, { destino: DestinoDeMover; texto: string; principal?: boolean }[]>> = {
@@ -58,13 +61,21 @@ export function Acciones({ d, alPedirEvidencia }: { d: DetalleFicha; alPedirEvid
             {x.texto}
           </button>
         ))}
-        {f.estado === 'bandeja' && (
-          <button type="button" className="boton boton-principal" onClick={() => abrir('lista')} data-prueba="accion-lista">{t.loHagoYo}</button>
+        {(f.estado === 'bandeja' || f.estado === 'en_espera') && (
+          <button type="button" className={`boton${f.estado === 'bandeja' ? ' boton-principal' : ''}`} onClick={() => abrir('lista')} data-prueba="accion-lista">{t.loHagoYo}</button>
+        )}
+        {PUEDE_PEDIR.includes(f.estado) && (
+          <button type="button" className="boton" onClick={() => abrir('pedir')} data-prueba="accion-pedir">
+            {f.estado === 'en_espera' ? t.pedirOtra : t.pedir}
+          </button>
         )}
         {!cerrada && (
           <>
-            <button type="button" className={`boton${f.estado === 'en_curso' || f.estado === 'por_validar' ? ' boton-principal' : ''}`}
-              onClick={() => abrir('completar')} data-prueba="accion-completar">{t.completar}</button>
+            {/* En espera no se completa directo (6.2): primero llega la entrega o se retoma con «Lo hago yo». */}
+            {f.estado !== 'en_espera' && (
+              <button type="button" className={`boton${f.estado === 'en_curso' || f.estado === 'por_validar' ? ' boton-principal' : ''}`}
+                onClick={() => abrir('completar')} data-prueba="accion-completar">{t.completar}</button>
+            )}
             {(f.estado === 'lista' || f.estado === 'en_curso') && f.requiereValidacion && (
               <button type="button" className="boton" data-prueba="accion-por_validar"
                 onClick={() => void enviar('moverEstado', { destino: 'por_validar', datos: {} })}>{t.enviarAValidar}</button>
@@ -82,7 +93,14 @@ export function Acciones({ d, alPedirEvidencia }: { d: DetalleFicha; alPedirEvid
         )}
       </div>
 
-      {panel && (
+      {panel === 'pedir' && (
+        <div className="arriba" data-prueba="panel-pedir">
+          <FormaDeSolicitud fichaId={f.id} version={f.version} m={d} proveedorId={f.proveedorId} enfocar
+            yaPedidas={d.solicitudes.map((s) => s.contactoId)} abiertas={d.solicitudes.filter((s) => s.estado === 'abierta').length}
+            minimoActual={d.minimoRespuestas} alGuardar={() => abrir(null)} alCancelar={() => abrir(null)} />
+        </div>
+      )}
+      {panel && panel !== 'pedir' && (
         <form className="formulario arriba" data-prueba={`panel-${panel}`} onSubmit={(e) => {
           e.preventDefault();
           if (panel === 'lista') void enviar('moverEstado', { destino: 'lista', datos: { siguienteAccion: accion, planFecha: fecha || null } });

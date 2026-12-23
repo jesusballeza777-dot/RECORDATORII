@@ -1,11 +1,13 @@
 import type Database from 'better-sqlite3';
 import type {
   AvisoActivo, Bandeja, CentroDeAvisos, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen,
-  FilaDeIntervenir, GrupoDeFichas, Hoy, ListaDeFichas, Momento, RevisionActiva,
+  EstadoDeSolicitud, FilaDeIntervenir, GrupoDeFichas, Hoy, ListaDeFichas, Momento, PersonaParaPedir, Personas, ResultadoDePromesa,
+  RevisionActiva, SolicitudDeFicha,
 } from '../../compartido/tipos';
 import { hechosExigibles } from '../../dominio/avisos';
 import { horasEntre } from '../../dominio/fechas';
 import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
+import { lecturasDe } from '../../dominio/solicitudes';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
 import { textoPlano } from '../../dominio/texto';
 import { hechoHoy } from './bitacora';
@@ -72,13 +74,69 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
     notas: notasDeFicha(l, fichaId),
     proveedor: f.proveedor_id ? nombreDe(l, 'proveedor', f.proveedor_id) : null,
     taller: f.taller_id ? (({ id, nombre }) => ({ id, nombre }))(nombreDe(l, 'taller', f.taller_id)) : null,
+    solicitudes: leerSolicitudes(l, fichaId, ahora),
+    minimoRespuestas: f.minimo_respuestas ?? 1,
+  };
+}
+
+interface FilaSolicitud {
+  id: string; contacto_id: string; contacto: string; puesto: string | null; zona: string;
+  proveedor_id: string | null; proveedor: string | null; que_se_pide: string; estado: EstadoDeSolicitud; creada_en: string;
+}
+interface FilaPromesa { id: string; solicitud_id: string; version: number; vence_en: string; zona_acordada: string; resultado: ResultadoDePromesa }
+
+/** A quién se le pidió (R14): cada persona con sus promesas (todas, R05) y su «volver a preguntar». */
+export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): SolicitudDeFicha[] {
+  const filas = l.db.prepare(`SELECT s.id, s.contacto_id, c.nombre AS contacto, c.puesto, c.zona, c.proveedor_id, p.nombre AS proveedor,
+      s.que_se_pide, s.estado, s.creada_en
+    FROM solicitud s JOIN contacto c ON c.id = s.contacto_id LEFT JOIN proveedor p ON p.id = c.proveedor_id
+    WHERE s.ficha_id = ? ORDER BY s.creada_en, s.rowid`).all(fichaId) as FilaSolicitud[];
+  if (filas.length === 0) return [];
+  const promesas = l.db.prepare(`SELECT pr.id, pr.solicitud_id, pr.version, pr.vence_en, pr.zona_acordada, pr.resultado
+    FROM promesa pr JOIN solicitud s ON s.id = pr.solicitud_id WHERE s.ficha_id = ? ORDER BY pr.version DESC`).all(fichaId) as FilaPromesa[];
+  const revisiones = l.db.prepare(`SELECT id, solicitud_id, vence_en FROM revision
+    WHERE ficha_id = ? AND estado = 'activa' AND solicitud_id IS NOT NULL`).all(fichaId) as { id: string; solicitud_id: string; vence_en: string }[];
+  return filas.map((s) => {
+    const r = revisiones.find((x) => x.solicitud_id === s.id);
+    return {
+      id: s.id, contactoId: s.contacto_id, contacto: s.contacto, puesto: s.puesto, zona: s.zona,
+      proveedor: s.proveedor_id && s.proveedor ? { id: s.proveedor_id, nombre: s.proveedor } : null,
+      queSePide: s.que_se_pide, estado: s.estado, creadaEn: s.creada_en,
+      promesas: promesas.filter((p) => p.solicitud_id === s.id).map((p) => ({
+        id: p.id, version: p.version, venceEn: p.vence_en, zonaAcordada: p.zona_acordada, resultado: p.resultado,
+        ...lecturasDe(p.vence_en, l.zona, s.zona),
+      })),
+      revision: r ? { id: r.id, venceEn: r.vence_en, exigible: ahora >= r.vence_en } : null,
+    };
+  });
+}
+
+/** Personas a las que se les puede pedir algo: contactos activos, los internos al final. */
+export function consultarPersonas(l: Lector): Personas {
+  const filas = l.db.prepare(`SELECT c.id, c.nombre, c.puesto, c.medio, c.zona, c.proveedor_id, p.nombre AS proveedor
+    FROM contacto c LEFT JOIN proveedor p ON p.id = c.proveedor_id
+    WHERE c.espacio_id = ? AND c.activo = 1 AND (p.id IS NULL OR p.activo = 1)
+    ORDER BY (c.proveedor_id IS NULL), p.nombre_norm, c.nombre`).all(l.espacioId) as
+    { id: string; nombre: string; puesto: string | null; medio: PersonaParaPedir['medio']; zona: string; proveedor_id: string | null; proveedor: string | null }[];
+  return {
+    zona: l.zona,
+    personas: filas.map((c) => ({
+      id: c.id, nombre: c.nombre, puesto: c.puesto, medio: c.medio, zona: c.zona,
+      proveedor: c.proveedor_id && c.proveedor ? { id: c.proveedor_id, nombre: c.proveedor } : null,
+    })),
+    proveedores: l.db.prepare('SELECT id, nombre FROM proveedor WHERE espacio_id = ? AND activo = 1 ORDER BY nombre_norm').all(l.espacioId) as { id: string; nombre: string }[],
   };
 }
 
 export function leerRevisiones(l: Lector, fichaId: string, ahora: string): RevisionActiva[] {
-  return (l.db.prepare("SELECT id, motivo, vence_en FROM revision WHERE ficha_id = ? AND estado = 'activa' ORDER BY vence_en")
-    .all(fichaId) as { id: string; motivo: RevisionActiva['motivo']; vence_en: string }[])
-    .map((r) => ({ id: r.id, motivo: r.motivo, venceEn: r.vence_en, exigible: ahora >= r.vence_en }));
+  return (l.db.prepare(`SELECT r.id, r.motivo, r.vence_en, r.solicitud_id, c.nombre AS contacto FROM revision r
+      LEFT JOIN solicitud s ON s.id = r.solicitud_id LEFT JOIN contacto c ON c.id = s.contacto_id
+    WHERE r.ficha_id = ? AND r.estado = 'activa' ORDER BY r.vence_en`)
+    .all(fichaId) as { id: string; motivo: RevisionActiva['motivo']; vence_en: string; solicitud_id: string | null; contacto: string | null }[])
+    .map((r) => ({
+      id: r.id, motivo: r.motivo, venceEn: r.vence_en, exigible: ahora >= r.vence_en,
+      ...(r.solicitud_id ? { solicitudId: r.solicitud_id, contacto: r.contacto } : {}),
+    }));
 }
 
 interface FilaAvisoActivo {

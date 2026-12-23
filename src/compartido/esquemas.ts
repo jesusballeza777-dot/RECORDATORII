@@ -5,6 +5,7 @@ import {
 } from './tipos';
 import { TIPOS_DE_CONDICION } from '../dominio/condiciones';
 import { SITUACIONES_ELEGIBLES } from '../dominio/etapas';
+import { DE_QUIEN } from '../dominio/solicitudes';
 import { ETAPAS } from '../dominio/expediente';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
@@ -196,6 +197,20 @@ export const entradaResolverEtapa = z.strictObject({
   evidencia: z.string().trim().max(2000).optional(), motivo: z.string().trim().max(500).optional(),
   condiciones: z.array(condicionDeEtapa).max(2).optional(),
 });
+/**
+ * R02: persona, que se pide y revision son obligatorios, pero llegan opcionales para que la regla
+ * responda con su codigo (FALTA_REVISION) y la pantalla conserve lo escrito (T02).
+ */
+export const entradaSolicitar = z.strictObject({
+  fichaId: id, version,
+  personas: z.array(z.strictObject({
+    contactoId: id,
+    promesa: z.strictObject({ cuando: cuandoLocal, de: z.enum(DE_QUIEN) }).optional(),
+  })).max(12),
+  queSePide: z.string().trim().max(500).optional(),
+  revision: cuandoLocal.optional(),
+  minimo: z.number().int().min(1).max(12).optional(),
+});
 export const entradaRegistrarRetro = z.strictObject({ proveedorId: id, tema: z.enum(TEMAS_DE_RETRO), nota: z.string().trim().min(1).max(2000) });
 
 export const entradaBitacora = z.strictObject({
@@ -241,6 +256,7 @@ export const esquemasDeConsulta = {
   proximos: entradaVacia,
   burbuja: entradaVacia,
   notas: entradaNotas,
+  personas: entradaVacia,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -281,6 +297,7 @@ export const esquemasDeOperacion = {
   registrarCondicion: entradaRegistrarCondicion,
   registrarRetro: entradaRegistrarRetro,
   resolverEtapa: entradaResolverEtapa,
+  solicitar: entradaSolicitar,
 } as const;
 
 export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;
