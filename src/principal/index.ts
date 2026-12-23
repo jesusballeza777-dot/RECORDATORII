@@ -6,14 +6,17 @@ import type { Cambio, EstadoBase, OrdenDeEscritorio } from '../compartido/tipos'
 import { abrirBase } from './datos/conexion';
 import { ErrorOperacion } from './datos/ejecutar';
 import { crearDatos, type Datos } from './datos/nucleo';
-import { textos } from '../interfaz/textos';
+import type { CentroDeAvisos } from '../compartido/tipos';
+import { numeroDeFicha, textos } from '../interfaz/textos';
 import { crearBorrador } from './escritorio/borrador';
 import { crearCaptura } from './escritorio/captura';
 import { leerDiagnostico } from './escritorio/diagnostico';
-import { atenderActivaciones, mostrarEnPC } from './escritorio/notificador';
-import { arrancar, mostrarVentana, type Nucleo } from './escritorio/principal';
-import { crearPruebaDeAviso } from './escritorio/pruebaAviso';
+import { crearBancoDePruebas, type BancoDePruebas } from './escritorio/modoPruebas';
+import { atenderActivaciones, mostrarEnPC, retirarDePC, type Salidas } from './escritorio/notificador';
+import { arrancar, despertar, mostrarVentana, rotularIcono, type Nucleo } from './escritorio/principal';
+import { crearPruebaDeAviso, FICHA_DE_PRUEBA } from './escritorio/pruebaAviso';
 import { crearRegistro } from './escritorio/registro';
+import { crearProgramador, type Programador } from './programador/programador';
 import { CANAL_CAMBIO, ErrorEsperado, registrarPuente } from './puente';
 
 // Arranque de AXIOM (apartado 12.3). La ventana, el icono junto al reloj, la instancia unica
@@ -53,7 +56,7 @@ const prueba = crearPruebaDeAviso({
  * Abre axiom.db en la carpeta de datos del usuario (nunca en OneDrive ni en red, 13.3).
  * Si la base esta danada o es de un programa mas nuevo, AXIOM abre sin datos y lo explica.
  */
-function abrirDatos(): { datos: Datos | null; estado: EstadoBase } {
+function abrirDatos(reloj: () => Date): { datos: Datos | null; estado: EstadoBase } {
   const carpeta = app.getPath('userData');
   try {
     const { db } = abrirBase({
@@ -62,7 +65,7 @@ function abrirDatos(): { datos: Datos | null; estado: EstadoBase } {
       dirCopias: join(carpeta, 'copias-antes-de-migrar'),
       marca: DateTime.now().toFormat('yyyy-MM-dd-HHmmss'),
     });
-    return { datos: crearDatos(db, () => new Date()), estado: 'lista' };
+    return { datos: crearDatos(db, reloj), estado: 'lista' };
   } catch (e) {
     const codigo = e instanceof ErrorOperacion ? e.codigo : 'BASE_DANADA';
     console.error('BASE_NO_ABRE', codigo, e instanceof Error ? e.name : 'Error');
@@ -79,10 +82,11 @@ function crearNucleo(): Nucleo {
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setSpellCheckerLanguages([]);
 
-  // Clic en un aviso viejo o con el programa cerrado (10.5). Va despues de app.whenReady().
-  atenderActivaciones(prueba.salidas);
+  // Solo al abrir desde el codigo para los recorridos automaticos. El programa instalado usa el reloj y Windows reales.
+  const banco: BancoDePruebas | null = !app.isPackaged && process.env.AXIOM_PRUEBAS === '1'
+    ? crearBancoDePruebas(process.env.AXIOM_ZONA ?? 'America/Monterrey') : null;
 
-  const { datos, estado } = abrirDatos();
+  const { datos, estado } = abrirDatos(banco?.reloj ?? (() => new Date()));
   const conDatos = (): Datos => {
     if (!datos) throw new ErrorEsperado(estado === 'mas_nueva' ? 'BASE_MAS_NUEVA' : 'BASE_DANADA');
     return datos;
@@ -111,8 +115,10 @@ function crearNucleo(): Nucleo {
     ordenar: (nombre, operacionId, entrada) => {
       if (esDeEscritorio(nombre)) return escritorio[nombre](operacionId, entrada as never);
       const resultado = conDatos().ordenar(nombre, operacionId, entrada as never);
-      // Despues de confirmar la transaccion: las pantallas vuelven a consultar (12.5).
+      // Despues de confirmar la transaccion: las pantallas vuelven a consultar (12.5)
+      // y el programador revisa: lo guardado pudo crear, mover o resolver un aviso.
       avisarCambio({ fichas: [], vistas: ['*'] });
+      setImmediate(despertar);
       return resultado;
     },
     registrarFalla: (canal, nombre, error) =>
@@ -121,8 +127,41 @@ function crearNucleo(): Nucleo {
         error instanceof Error && /^[A-Z_]+$/.test(error.message) ? error.message : ''),
   });
 
-  // El programador ya despierta cada 60 s como maximo; revisar() se llena en H01.8.
-  return { revisar: () => {}, siguienteHecho: () => null, cerrar: () => { datos?.db.close(); } };
+  // H01.8: programador de avisos reales. Primero guarda el aviso, despues llama a Windows.
+  const programador: Programador | null = datos && crearProgramador({
+    datos,
+    mostrar: banco?.mostrar ?? mostrarEnPC,
+    retirar: banco?.retirar ?? retirarDePC,
+    abrirFicha: (fichaId) => { mostrarVentana(); avisarCambio({ fichas: [fichaId], vistas: ['ir:ficha'] }); },
+    abrirAvisos: () => { mostrarVentana(); avisarCambio({ fichas: [], vistas: ['ir:avisos'] }); },
+    alCambiar: (fichas) => {
+      avisarCambio({ fichas, vistas: ['*'] });
+      const fallidos = (datos.consultas.avisos(undefined) as CentroDeAvisos).fallidos;
+      rotularIcono(fallidos > 0 ? textos.icono.conFalla : textos.icono.normal);
+    },
+    textos: { ...textos.avisosPC, numero: numeroDeFicha },
+  });
+  banco?.conectar(despertar);
+
+  // Clic en un aviso viejo o con el programa cerrado (10.5). Va despues de app.whenReady().
+  // El aviso de prueba y los avisos reales comparten el camino; la ficha ficticia decide a quien le toca.
+  const esPrueba = (clave: string): boolean => clave === `ficha-${FICHA_DE_PRUEBA}`;
+  const salidas: Salidas = {
+    abrir: (clave) => (esPrueba(clave) || !programador ? prueba.salidas : programador.salidas).abrir(clave),
+    posponer: (clave, minutos) => (esPrueba(clave) || !programador ? prueba.salidas : programador.salidas).posponer(clave, minutos),
+    resultado: () => undefined,
+    activacion: prueba.salidas.activacion,
+  };
+  atenderActivaciones(salidas);
+
+  return {
+    // Un fallo aqui (base ocupada, disco lleno) no debe tirar el programa: se anota y se reintenta al siguiente ciclo.
+    revisar: () => {
+      try { programador?.revisar(); } catch (e) { console.error('PROGRAMADOR_FALLO', e instanceof ErrorOperacion ? e.codigo : e instanceof Error ? e.name : 'Error'); }
+    },
+    siguienteHecho: () => { try { return programador?.siguienteHecho() ?? null; } catch { return null; } },
+    cerrar: () => { datos?.db.close(); },
+  };
 }
 
 /** Menu "Capturar" y atajo Ctrl+Alt+A: abren la ventana de captura rapida. */

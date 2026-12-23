@@ -1,9 +1,12 @@
-// Codigo de referencia del apartado 21.12. Unico cambio respecto al PDF: la salida opcional
-// "activacion", que entrega el texto crudo de Windows para poder anotarlo (apartado 10.5).
+// Codigo de referencia del apartado 21.12. Cambios respecto al PDF: la salida opcional "activacion",
+// que entrega el texto crudo de Windows para poder anotarlo (10.5), y el titulo opcional del aviso
+// resumen, para el repaso de la mañana ("AXIOM: buenos días", 10.3).
 import { Notification } from 'electron';
 
 export interface AvisoPC {
   avisoIds: string[]; fichaId: string | null; numero: string; motivos: string[]; atrasado: boolean;
+  /** Extension de AXIOM: titulo de un aviso sin ficha. Si falta, "AXIOM: varios pendientes". */
+  titulo?: string;
 }
 export interface Salidas {
   abrir(clave: string): void;                                        // clave = "ficha-<id>" o "resumen"
@@ -19,7 +22,7 @@ export function mostrarEnPC(a: AvisoPC, s: Salidas): void {
   const clave = a.fichaId ? `ficha-${a.fichaId}` : 'resumen';
   const n = new Notification({
     id: clave, groupId: 'axiom',                                     // id repetido: reemplaza al anterior
-    title: a.fichaId ? `${a.numero}${a.atrasado ? ' · atrasado' : ''}` : 'AXIOM: varios pendientes',
+    title: a.fichaId ? `${a.numero}${a.atrasado ? ' · atrasado' : ''}` : (a.titulo ?? 'AXIOM: varios pendientes'),
     body: a.motivos.join('\n'),                                      // sin montos ni condiciones
     actions: a.fichaId ? [{ type: 'button', text: 'Abrir' }, { type: 'button', text: 'Posponer 15 min' }] : [],
   });

@@ -30,9 +30,13 @@ const textoLargo = z.string().trim().min(1).max(10_000);
 
 // --- Operaciones F01 (apartado 14.2) ---
 
+/** Dia y hora como los ve Francisco. El programa los convierte con la zona del espacio. */
+export const cuandoLocal = z.strictObject({ dia, hora });
+
 export const entradaCapturar = z.strictObject({
   texto: textoLargo,                                  // hasta 10,000 caracteres, no vacio
   origen: z.enum(ORIGENES),
+  recordar: cuandoLocal.optional(),                   // "Recordarme" (11.2): crea una revision al capturar
 });
 
 export const camposEditables = z.strictObject({
@@ -78,6 +82,49 @@ export const entradaFijarLimite = z.strictObject({ fichaId: id, version, limite,
 export const entradaAgregarEvidencia = z.strictObject({ fichaId: id, tipo: z.enum(TIPOS_DE_EVIDENCIA), contenido: textoLargo });
 export const entradaArchivar = z.strictObject({ fichaId: id, version });
 
+// --- Recordatorios y avisos (H01.8) ---
+
+/** En F01 las revisiones las pone Francisco a mano. Los demas motivos llegan con F02 y F03. */
+export const entradaProgramarRevision = z.strictObject({
+  fichaId: id, motivo: z.literal('manual'), cuando: cuandoLocal, confirmarPasada: z.boolean().optional(),
+});
+export const entradaPosponerAviso = z.strictObject({
+  avisoId: id,
+  hasta: z.union([z.strictObject({ minutos: z.number().int().min(1).max(7 * 24 * 60) }), cuandoLocal]),
+});
+/** R03: un aviso solo se atiende reprogramando con motivo, cambiando el limite o cerrando la ficha. */
+export const resolucion = z.discriminatedUnion('tipo', [
+  z.strictObject({ tipo: z.literal('reprogramar'), cuando: cuandoLocal, motivo: opcionalLargo }),
+  z.strictObject({ tipo: z.literal('cambiarLimite'), limite, motivo: opcionalLargo }),
+  z.strictObject({ tipo: z.literal('completar'), resultado: opcionalLargo, evidencia: evidencia.optional() }),
+  z.strictObject({ tipo: z.literal('cancelar'), motivo: opcionalLargo }),
+]);
+export const entradaAtenderAviso = z.strictObject({ avisoId: id, resolucion });
+
+// --- Configuracion (11.11) ---
+
+const diaLaboral = z.number().int().min(1).max(7);
+export const esquemasDeConfiguracion = {
+  avisos: z.strictObject({ mostrarTitulo: z.boolean(), silencioDesde: hora, silencioHasta: hora, repasoManana: z.boolean() }),
+  programa: z.strictObject({
+    iniciarConWindows: z.boolean(),
+    atajo: z.string().regex(/^(Control|Alt|Shift)(\+(Control|Alt|Shift)){0,2}\+([A-Z]|F([1-9]|1[0-2]))$/),
+    tema: z.enum(['claro', 'oscuro', 'sistema']),
+  }),
+  jornada: z.strictObject({
+    dias: z.array(diaLaboral).max(7).refine((d) => new Set(d).size === d.length),
+    inicio: hora, fin: hora, reservaMin: z.number().int().min(0).max(600),
+    inhabiles: z.array(dia).max(400),
+  }).refine((j) => j.inicio < j.fin),
+  respaldo: z.strictObject({ carpeta: z.string().min(1).max(1000).nullable() }),
+} as const;
+export const entradaGuardarConfiguracion = z.discriminatedUnion('clave', [
+  z.strictObject({ clave: z.literal('avisos'), valor: esquemasDeConfiguracion.avisos }),
+  z.strictObject({ clave: z.literal('programa'), valor: esquemasDeConfiguracion.programa }),
+  z.strictObject({ clave: z.literal('jornada'), valor: esquemasDeConfiguracion.jornada }),
+  z.strictObject({ clave: z.literal('respaldo'), valor: esquemasDeConfiguracion.respaldo }),
+]);
+
 // --- Ordenes de escritorio (no escriben en la base) ---
 
 export const entradaGuardarBorrador = z.strictObject({
@@ -100,6 +147,9 @@ export const esquemasDeConsulta = {
   borrador: entradaVacia,
   bandeja: entradaVacia,
   fichas: entradaFichas,
+  avisos: entradaVacia,
+  configuracion: entradaVacia,
+  momento: entradaVacia,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -117,6 +167,11 @@ export const esquemasDeOperacion = {
   fijarLimite: entradaFijarLimite,
   agregarEvidencia: entradaAgregarEvidencia,
   archivar: entradaArchivar,
+  programarRevision: entradaProgramarRevision,
+  posponerAviso: entradaPosponerAviso,
+  atenderAviso: entradaAtenderAviso,
+  revisarReloj: entradaVacia,
+  guardarConfiguracion: entradaGuardarConfiguracion,
 } as const;
 
 export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;

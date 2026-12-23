@@ -116,3 +116,34 @@ export function duracionEntre(desdeUTC: string, hastaUTC: string): string {
   if (h > 0) return `${h} h${m > 0 ? ` ${m} min` : ''}`;
   return `${m} min`;
 }
+
+/** Hora local "HH:mm" de un instante. */
+export const horaLocal = (utc: string, zona: string): string =>
+  DateTime.fromISO(utc, { zone: 'utc' }).setZone(zona).toFormat('HH:mm');
+
+/** Dia de la semana local: 1 = lunes ... 7 = domingo. */
+export const diaDeSemana = (utc: string, zona: string): number =>
+  DateTime.fromISO(utc, { zone: 'utc' }).setZone(zona).weekday;
+
+/** Suma minutos a un instante. */
+export const sumarMinutos = (utc: string, minutos: number): string =>
+  aTextoUTC(DateTime.fromISO(utc, { zone: 'utc' }).plus({ minutes: minutos }));
+
+/** Segundos entre dos instantes (negativo si "hasta" es anterior). */
+export const segundosEntre = (desdeUTC: string, hastaUTC: string): number =>
+  Math.round(DateTime.fromISO(hastaUTC, { zone: 'utc' }).diff(DateTime.fromISO(desdeUTC, { zone: 'utc' }), 'seconds').seconds);
+
+/** Milisegundos desde 1970 de un instante, para el temporizador del programador. */
+export const aMilisegundos = (utc: string): number => DateTime.fromISO(utc, { zone: 'utc' }).toMillis();
+
+/**
+ * Proximo instante en que el reloj local marca "HH:mm", estrictamente despues de "ahora".
+ * Si esa hora no existe ese dia (cambio de horario), Luxon la recorre hacia adelante.
+ */
+export function proximaHoraLocal(ahoraUTC: string, zona: string, hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const local = DateTime.fromISO(ahoraUTC, { zone: 'utc' }).setZone(zona);
+  let x = local.set({ hour: h ?? 0, minute: m ?? 0, second: 0, millisecond: 0 });
+  if (x <= local) x = x.plus({ days: 1 });
+  return aTextoUTC(x);
+}

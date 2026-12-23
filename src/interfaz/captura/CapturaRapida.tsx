@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ORIGENES, type Borrador, type FichaResumen, type Origen, type ResultadoCapturar } from '../../compartido/tipos';
+import { ORIGENES, type Borrador, type FichaResumen, type Momento, type Origen, type ResultadoCapturar } from '../../compartido/tipos';
+import { horaLocal, sumarDias } from '../../dominio/fechas';
 import { alCambiar, consultar, nuevoId, ordenar } from '../api';
+import { ElegirCuando, type Cuando } from '../componentes/ElegirCuando';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const CLAVE_ORIGEN = 'axiom.captura.origen';
@@ -8,6 +10,11 @@ const origenRecordado = (): Origen => {
   const o = localStorage.getItem(CLAVE_ORIGEN);
   return (ORIGENES as readonly string[]).includes(o ?? '') ? (o as Origen) : 'manual';
 };
+
+/** "Recordarme" (11.2): opcional. Crea la revision sin salir de la captura. */
+type Recordar = 'no' | 'hoy' | 'manana' | 'otra';
+const HORA_HOY = '16:00';
+const HORA_MANANA = '09:00';
 
 type Estado =
   | { fase: 'escribiendo' }
@@ -25,6 +32,12 @@ export function CapturaRapida() {
   const [estado, setEstado] = useState<Estado>({ fase: 'escribiendo' });
   const [listo, setListo] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  const [recordar, setRecordar] = useState<Recordar>('no');
+  const [otra, setOtra] = useState<Cuando>({ dia: '', hora: '' });
+  const [momento, setMomento] = useState<Momento | null>(null);
+  const pedirMomento = useCallback(() => {
+    void consultar<Momento>('momento').then((r) => { if (r.ok) setMomento(r.datos); });
+  }, []);
 
   // Al abrir no pega solo (11.2): solo recupera lo que quedo a medio escribir.
   useEffect(() => {
@@ -33,8 +46,9 @@ export function CapturaRapida() {
       setListo(true);
       area.current?.focus();
     });
-    return alCambiar((c) => { if (c.vistas.includes('captura:mostrar')) area.current?.focus(); });
-  }, []);
+    pedirMomento();
+    return alCambiar((c) => { if (c.vistas.includes('captura:mostrar')) { area.current?.focus(); pedirMomento(); } });
+  }, [pedirMomento]);
 
   // El borrador se guarda fuera de la interfaz: sobrevive a un cierre inesperado.
   useEffect(() => {
@@ -52,7 +66,14 @@ export function CapturaRapida() {
       const previas = await consultar<FichaResumen[]>('buscar', { texto, exacto: true });
       if (previas.ok && previas.datos.length > 0) { setEstado({ fase: 'repetido', anteriores: previas.datos }); return; }
     }
-    const r = await ordenar<ResultadoCapturar>('capturar', operacionId, { texto, origen });
+    let cuando: Cuando | undefined;
+    if (recordar === 'hoy' && momento) cuando = { dia: momento.hoy, hora: HORA_HOY };
+    if (recordar === 'manana' && momento) cuando = { dia: sumarDias(momento.hoy, 1), hora: HORA_MANANA };
+    if (recordar === 'otra') {
+      if (!otra.dia || !otra.hora) { setEstado({ fase: 'fallo', codigo: 'FALTA_FECHA' }); return; }
+      cuando = otra;
+    }
+    const r = await ordenar<ResultadoCapturar>('capturar', operacionId, cuando ? { texto, origen, recordar: cuando } : { texto, origen });
     if (!r.ok) {
       // Un identificador ya usado con otros datos se cambia por uno nuevo (14.3). El texto sigue aqui.
       if (r.codigo === 'OPERACION_REUTILIZADA') setOperacionId(nuevoId());
@@ -65,9 +86,10 @@ export function CapturaRapida() {
     setEstado({ fase: 'guardado', numero: r.datos.numero });
     setTimeout(() => {
       setTexto(''); setOperacionId(siguiente); setEstado({ fase: 'escribiendo' });
+      setRecordar('no'); setOtra({ dia: '', hora: '' });
       cerrar();
     }, 1000);
-  }, [texto, origen, operacionId, estado.fase, cerrar]);
+  }, [texto, origen, operacionId, estado.fase, cerrar, recordar, otra, momento]);
 
   function alTeclear(e: React.KeyboardEvent): void {
     if (e.key === 'Escape') { e.preventDefault(); cerrar(); }            // conserva el borrador
@@ -95,6 +117,24 @@ export function CapturaRapida() {
           </label>
         ))}
       </fieldset>
+
+      {momento && (
+        <fieldset className="chips" disabled={ocupado} data-prueba="recordarme">
+          <legend className="etiqueta-chips">{textos.recordatorio.enCaptura}:</legend>
+          {([
+            ['no', textos.recordatorio.sinRecordar],
+            ...(horaLocal(momento.ahora, momento.zona) < HORA_HOY ? [['hoy', textos.recordatorio.hoyA(HORA_HOY)]] : []),
+            ['manana', textos.recordatorio.mananaA(HORA_MANANA)],
+            ['otra', textos.recordatorio.otra],
+          ] as [Recordar, string][]).map(([valor, etiqueta]) => (
+            <label key={valor} className={`chip${recordar === valor ? ' chip-activo' : ''}`}>
+              <input type="radio" name="recordar" value={valor} checked={recordar === valor} onChange={() => setRecordar(valor)} />
+              {etiqueta}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {recordar === 'otra' && momento && <ElegirCuando id="cap" valor={otra} hoy={momento.hoy} alCambiar={setOtra} />}
 
       {estado.fase === 'repetido' && (
         <div className="franja franja-ambar" role="alert" data-prueba="captura-repetido">

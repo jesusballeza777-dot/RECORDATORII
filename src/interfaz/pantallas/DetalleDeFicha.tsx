@@ -6,6 +6,7 @@ import { Definicion } from '../ficha/Definicion';
 import { Evidencias } from '../ficha/Evidencias';
 import { Historial } from '../ficha/Historial';
 import { Limite } from '../ficha/Limite';
+import { Recordatorio } from '../ficha/Recordatorio';
 import { cuando } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
@@ -42,6 +43,7 @@ export function DetalleDeFicha({ fichaId, alVolver }: { fichaId: string; alVolve
           <div className="dos-columnas">
             <div className="columna">
               <Acciones d={datos} alPedirEvidencia={() => setFocoEvidencia((n) => n + 1)} />
+              <Recordatorio d={datos} />
               <Definicion ficha={datos.ficha} />
               <Limite d={datos} />
               <Evidencias d={datos} pedirFoco={focoEvidencia} />

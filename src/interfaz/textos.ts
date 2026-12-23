@@ -36,6 +36,22 @@ export const textos = {
       + 'Para apagarlo de verdad, haz clic derecho en su icono y elige Salir.',
   },
 
+  /** Textos de los avisos de Windows (10.3). Sin montos, nombres de proveedores ni condiciones. */
+  avisosPC: {
+    motivos: {
+      revision_exigible: 'Toca dar seguimiento',
+      promesa_incumplida: 'No llegó lo prometido',
+      limite_vencido: 'Venció el límite',
+    },
+    varios: (asuntos: number) => `Tienes ${asuntos} asuntos por atender`,
+    repasoTitulo: 'AXIOM: buenos días',
+    repaso: (vencidos: number, porSeguir: number) => [
+      vencidos > 0 ? `${vencidos} ${vencidos === 1 ? 'vencido' : 'vencidos'}` : '',
+      porSeguir > 0 ? `${porSeguir} por dar seguimiento` : '',
+    ].filter(Boolean).join(', '),
+  },
+  icono: { normal: 'AXIOM', conFalla: 'AXIOM · Windows no mostró un aviso. Ábrelo para verlo.' },
+
   /** Lo que dice el aviso de prueba. Sin montos, nombres ni condiciones (10.3). */
   avisoDePrueba: {
     numero: 'P-000',
@@ -79,6 +95,7 @@ export const textos = {
 
   nav: {
     capturar: '+ Capturar',
+    avisos: 'Avisos',
     bandeja: 'Bandeja',
     abiertas: 'Pendientes',
     cerradas: 'Archivo',
@@ -111,7 +128,49 @@ export const textos = {
     abrirAnterior: (numero: string) => `Abrir ${numero}`,
   },
 
-  fechas: { hoy: 'Hoy', manana: 'Mañana' },
+  fechas: { hoy: 'Hoy', manana: 'Mañana', dia: 'Día', hora: 'Hora' },
+
+  recordatorio: {
+    titulo: 'Recordatorio',
+    ninguno: 'Sin recordatorio.',
+    activo: (cuando: string) => `Te aviso ${cuando}`,
+    yaToco: 'ya tocó',
+    poner: 'Poner recordatorio',
+    cambiar: 'Cambiar recordatorio',
+    guardar: 'Guardar recordatorio',
+    falta: 'Elige el día y la hora.',
+    yaPaso: 'Esa hora ya pasó. Si la dejas, el aviso sale enseguida.',
+    dejarla: 'Dejar esa hora',
+    enCaptura: 'Recordarme',
+    sinRecordar: 'No',
+    hoyA: (hora: string) => `hoy ${hora}`,
+    mananaA: (hora: string) => `mañana ${hora}`,
+    otra: 'otra fecha',
+  },
+
+  avisos: {
+    titulo: (n: number) => (n === 0 ? 'Avisos' : `Avisos · ${n} sin atender`),
+    ayuda: 'Ver o cerrar un aviso no lo resuelve. Se atiende al reprogramar con motivo, cambiar el límite o cerrar la ficha.',
+    vacio: 'Sin avisos pendientes.',
+    enFicha: 'Avisos sin atender',
+    atrasado: 'atrasado',
+    horaOriginal: (cuando: string) => `Hora original: ${cuando}`,
+    pospuesto: (cuando: string) => `Pospuesto hasta ${cuando}`,
+    porMostrar: 'Se mostrará al terminar el silencio',
+    fallido: 'Windows no lo mostró',
+    franjaFallidos: 'Windows no está mostrando los avisos de AXIOM. Revisa Diagnóstico para activarlos.',
+    abrir: 'Abrir ficha',
+    posponer15: 'Posponer 15 min',
+    posponer: 'Posponer…',
+    posponerHasta: 'Posponer hasta',
+    reprogramar: 'Reprogramar…',
+    reprogramarPara: 'Nuevo recordatorio',
+    motivo: '¿Por qué se reprograma?',
+    confirmarPosponer: 'Posponer',
+    confirmarReprogramar: 'Reprogramar',
+    rebasaLimite: 'Pospuesto. Ojo: esa hora ya pasa del límite de la ficha.',
+    resolverEnFicha: 'Se resuelve en la ficha: cambia el límite con motivo o ciérrala.',
+  },
 
   bandeja: {
     titulo: (n: number) => (n === 0 ? 'Bandeja' : `Bandeja · ${n} sin clasificar`),
@@ -224,13 +283,17 @@ export const textos = {
     tipos: {
       capturada: 'Capturada', editada: 'Editada', estado: 'Cambio de estado', completada: 'Completada',
       cancelada: 'Cancelada', reabierta: 'Reabierta', limite: 'Límite', evidencia: 'Evidencia', archivada: 'Archivada',
+      revision: 'Recordatorio', aviso: 'Aviso creado', aviso_pospuesto: 'Aviso pospuesto', aviso_atendido: 'Aviso atendido',
     },
+    resoluciones: { reprogramar: 'se reprogramó', cambiarLimite: 'cambió el límite', completar: 'se completó', cancelar: 'se canceló' },
     campos: {
       titulo: 'Título', resultado_esperado: 'Resultado esperado', criterio: 'Criterio', estado: 'Estado',
       requiere_validacion: 'Se revisa antes de cerrar', requiere_evidencia: 'Pide evidencia',
       siguiente_accion: 'Qué sigue', duracion_min: 'Duración', plan_fecha: 'Plan',
       limite_original: 'Límite original', limite_vigente: 'Límite', resultado_real: 'Resultado',
       cerrada_en: 'Cierre', motivo_cierre: 'Motivo del cierre', archivada_en: 'Archivada',
+      vence_en: 'Para', mostrar_desde: 'Mostrar', motivo: 'Por', programado_en: 'Hora original', atrasado: 'Atrasado',
+      resolucion: 'Cómo',
     },
   },
 
@@ -269,6 +332,9 @@ const TEXTO_POR_CODIGO: Record<string, string> = {
   RELACIONES_ROTAS: 'La frase no abre este respaldo o el archivo está dañado.',
   ATAJO_OCUPADO: 'Otro programa usa Ctrl + Alt + A.',
   ENTRADA_INVALIDA: 'Revisa lo que escribiste: falta un dato o no tiene el formato esperado.',
+  FECHA_PASADA: 'Esa hora ya pasó. Elige una hora futura.',
+  FICHA_CERRADA: 'Esta ficha está cerrada. Reábrela para seguir.',
+  AVISO_INACTIVO: 'Este aviso ya estaba resuelto.',
 };
 
 /** El codigo nunca se muestra solo (apartado 14.3). */

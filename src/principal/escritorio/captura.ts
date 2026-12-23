@@ -12,7 +12,7 @@ export function crearCaptura(alMostrar: () => void) {
 
   function crear(): BrowserWindow {
     const v = new BrowserWindow({
-      width: 560, height: 360, show: false, title: 'AXIOM · Capturar',
+      width: 580, height: 470, show: false, title: 'AXIOM · Capturar',
       alwaysOnTop: true, resizable: false, minimizable: false, maximizable: false,
       fullscreenable: false, skipTaskbar: true,
       webPreferences: {

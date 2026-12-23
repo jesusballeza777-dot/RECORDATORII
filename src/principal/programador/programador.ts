@@ -1,0 +1,182 @@
+import { createHash, randomUUID } from 'node:crypto';
+import type { MotivoDeAviso } from '../../compartido/tipos';
+import { agruparParaPC, enSilencio, finDelSilencio, tocaRepaso } from '../../dominio/avisos';
+import { aMilisegundos, horaLocal, hoyLocal, localAUTC, proximaHoraLocal } from '../../dominio/fechas';
+import { leerConfiguracion, leerDato } from '../datos/configuracion';
+import type { Datos } from '../datos/nucleo';
+import { hechosSinAviso, proximoInstante } from '../datos/vigilancia';
+import type { AvisoPC, Salidas } from '../escritorio/notificador';
+
+// Programador de avisos (apartados 10.1 y 10.6).
+// Orden que no se rompe: primero se guarda el aviso, despues se llama a Windows.
+// Este modulo es, junto con las operaciones y los respaldos, el unico que escribe en la base:
+// marca que un aviso ya se mostro y por que canal, y recuerda el dia del ultimo repaso.
+
+export interface TextosDeAviso {
+  numero(n: number): string;                                    // "P-041"
+  motivos: Record<MotivoDeAviso, string>;                       // 10.3: sin montos, nombres ni condiciones
+  varios(asuntos: number): string;                              // "Tienes 5 asuntos por atender"
+  repasoTitulo: string;                                         // "AXIOM: buenos días"
+  repaso(vencidos: number, porSeguir: number): string;          // "2 vencidos, 3 por dar seguimiento"
+}
+
+export interface PiezasDelProgramador {
+  datos: Datos;
+  mostrar(a: AvisoPC, s: Salidas): void;                        // mostrarEnPC del notificador
+  retirar(fichaId: string): void;                               // retirarDePC
+  abrirFicha(fichaId: string): void;
+  abrirAvisos(): void;                                          // centro de avisos
+  alCambiar(fichas: string[]): void;                            // las pantallas vuelven a consultar
+  textos: TextosDeAviso;
+}
+
+interface Fila {
+  id: string; ficha_id: string; numero: number; titulo: string | null; motivo: MotivoDeAviso;
+  atrasado: number; mostrar_desde: string;
+}
+const DATO_REPASO = 'estado.repaso';
+
+/** Identificador fijo para una accion que llega desde Windows: dos clics al mismo aviso valen por uno (T38). */
+function idFijo(texto: string): string {
+  const h = createHash('sha256').update(texto).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+export function crearProgramador(p: PiezasDelProgramador) {
+  const { datos } = p;
+  const { db, espacioId, zona } = datos;
+  const conAviso = new Set<string>();                           // fichas con aviso visible en Windows
+  const agrupados = new Set<string>();                          // avisos que salieron dentro de un resumen
+
+  const SELECCION = `SELECT a.id, a.ficha_id, f.numero, f.titulo, a.motivo, a.atrasado, a.mostrar_desde
+    FROM aviso a JOIN ficha f ON f.id = a.ficha_id WHERE f.espacio_id = ?`;
+  const porMostrar = (ahora: string): Fila[] => db.prepare(
+    `${SELECCION} AND a.estado IN ('pendiente', 'pospuesto') AND a.mostrar_desde <= ? ORDER BY a.programado_en, a.rowid`)
+    .all(espacioId, ahora) as Fila[];
+  /** Avisos que ya se mostraron antes de hoy y siguen sin atender: materia del repaso. */
+  const deDiasAnteriores = (inicioDeHoy: string): Fila[] => db.prepare(
+    `${SELECCION} AND a.estado = 'mostrado' AND a.mostrado_en < ? ORDER BY a.programado_en, a.rowid`)
+    .all(espacioId, inicioDeHoy) as Fila[];
+
+  function marcarMostrados(ids: string[], ahora: string): void {
+    const marcar = db.prepare("UPDATE aviso SET estado = 'mostrado', mostrado_en = ?, canal_pc = 'sin_intentar' WHERE id = ?");
+    db.transaction(() => { for (const id of ids) marcar.run(ahora, id); }).immediate();
+  }
+
+  const salidas: Salidas = {
+    abrir(clave) {
+      const fichaId = /^ficha-(.+)$/.exec(clave)?.[1];
+      if (fichaId) p.abrirFicha(fichaId); else p.abrirAvisos();
+    },
+    posponer(clave, minutos) {
+      const fichaId = /^ficha-(.+)$/.exec(clave)?.[1];
+      if (!fichaId) return;
+      const visibles = db.prepare(`${SELECCION} AND a.ficha_id = ? AND a.estado = 'mostrado'`).all(espacioId, fichaId) as Fila[];
+      for (const a of visibles) {
+        try {
+          datos.ordenar('posponerAviso', idFijo(`posponer:${a.id}:${a.mostrar_desde}`), { avisoId: a.id, hasta: { minutos } });
+        } catch (e) { console.error('POSPONER_FALLO', e instanceof Error ? e.message : 'Error'); }
+      }
+      sincronizar();
+      p.alCambiar([fichaId]);
+    },
+    resultado(avisoIds, canal) {
+      const anotar = db.prepare('UPDATE aviso SET canal_pc = ? WHERE id = ?');
+      db.transaction(() => {
+        for (const id of avisoIds) anotar.run(canal === 'fallido' ? 'fallido' : agrupados.has(id) ? 'agrupado' : 'enviado', id);
+      }).immediate();
+      for (const id of avisoIds) agrupados.delete(id);
+      p.alCambiar([]);
+    },
+  };
+
+  /** Hasta 3 fichas: un aviso por ficha con todos sus motivos. Mas de 3: un solo resumen (T42). */
+  function mostrarGrupo(filas: Fila[], ahora: string, conTitulo: boolean): void {
+    const grupo = agruparParaPC(filas.map((a) => ({ fichaId: a.ficha_id, motivo: a.motivo, clave: a.id, programadoEn: '' })));
+    marcarMostrados(filas.map((a) => a.id), ahora);             // guardado ANTES de llamar a Windows
+    if (grupo.resumen) {
+      for (const a of filas) agrupados.add(a.id);
+      p.mostrar({
+        avisoIds: filas.map((a) => a.id), fichaId: null, numero: '', atrasado: false,
+        motivos: [p.textos.varios(grupo.fichas.length)],
+      }, salidas);
+      return;
+    }
+    for (const fichaId of grupo.fichas) {
+      const suyos = filas.filter((a) => a.ficha_id === fichaId);
+      const primero = suyos[0]!;
+      const motivos = [...new Set(suyos.map((a) => p.textos.motivos[a.motivo]))];   // un renglon por motivo
+      conAviso.add(fichaId);
+      p.mostrar({
+        avisoIds: suyos.map((a) => a.id), fichaId,
+        numero: `${p.textos.numero(primero.numero)}${conTitulo && primero.titulo ? ` · ${primero.titulo}` : ''}`,
+        motivos, atrasado: suyos.some((a) => a.atrasado === 1),
+      }, salidas);
+    }
+  }
+
+  function mostrarRepaso(todos: Fila[], nuevos: Fila[], ahora: string): void {
+    marcarMostrados(nuevos.map((a) => a.id), ahora);
+    for (const a of nuevos) agrupados.add(a.id);
+    const vencidos = todos.filter((a) => a.motivo === 'limite_vencido').length;
+    p.mostrar({
+      avisoIds: nuevos.map((a) => a.id), fichaId: null, numero: '', atrasado: false,
+      titulo: p.textos.repasoTitulo, motivos: [p.textos.repaso(vencidos, todos.length - vencidos)],
+    }, salidas);
+  }
+
+  /** Quita de Windows los avisos de fichas que ya no tienen nada visible (se atendio, se cerro o se pospuso). */
+  function sincronizar(): void {
+    const visible = db.prepare("SELECT 1 FROM aviso WHERE ficha_id = ? AND estado = 'mostrado'").pluck();
+    for (const fichaId of [...conAviso]) {
+      if (visible.get(fichaId) === undefined) { conAviso.delete(fichaId); p.retirar(fichaId); }
+    }
+  }
+
+  /** Un ciclo completo (flujos 8a y 8b). Se llama al abrir, al reanudar, al desbloquear y cada 60 s como maximo. */
+  function revisar(): void {
+    const ahora = datos.ahora();
+    let cambiadas: string[] | null = null;
+    if (hechosSinAviso(datos, ahora).length > 0) {
+      const r = datos.ordenar('revisarReloj', randomUUID(), {}) as { creados: number; fichas: string[] };
+      if (r.creados > 0) cambiadas = r.fichas;
+    }
+    const cfg = leerConfiguracion(db, espacioId);
+    if (!enSilencio(ahora, zona, cfg.avisos.silencioDesde, cfg.avisos.silencioHasta)) {
+      const nuevos = porMostrar(ahora);
+      const hoy = hoyLocal(ahora, zona);
+      const ultimo = leerDato<{ dia: string }>(db, espacioId, DATO_REPASO)?.dia ?? null;
+      const reglas = { activo: cfg.avisos.repasoManana, dias: cfg.jornada.dias, inhabiles: cfg.jornada.inhabiles, inicio: cfg.jornada.inicio };
+      let repaso: Fila[] = [];
+      if (tocaRepaso(ahora, zona, reglas, ultimo)) {
+        repaso = deDiasAnteriores(localAUTC(`${hoy}T00:00`, zona));
+        // Se anota el dia aunque no haya nada que repasar: un solo repaso por dia (T46).
+        db.prepare(`INSERT INTO configuracion (espacio_id, clave, valor) VALUES (?,?,?)
+          ON CONFLICT (espacio_id, clave) DO UPDATE SET valor = excluded.valor`).run(espacioId, DATO_REPASO, JSON.stringify({ dia: hoy }));
+      }
+      if (repaso.length > 0) { mostrarRepaso([...repaso, ...nuevos], nuevos, ahora); cambiadas ??= []; }
+      else if (nuevos.length > 0) { mostrarGrupo(nuevos, ahora, cfg.avisos.mostrarTitulo); cambiadas ??= []; }
+    }
+    sincronizar();
+    if (cambiadas) p.alCambiar(cambiadas);
+  }
+
+  /** Milisegundos (desde 1970) del proximo momento que hay que vigilar; null si no hay ninguno. */
+  function siguienteHecho(): number | null {
+    const ahora = datos.ahora();
+    const cfg = leerConfiguracion(db, espacioId);
+    const candidatos: string[] = [];
+    const proximo = proximoInstante(datos, ahora);
+    if (proximo) candidatos.push(proximo);
+    if (enSilencio(ahora, zona, cfg.avisos.silencioDesde, cfg.avisos.silencioHasta) && porMostrar(ahora).length > 0) {
+      candidatos.push(finDelSilencio(ahora, zona, cfg.avisos.silencioHasta));
+    }
+    if (cfg.avisos.repasoManana && horaLocal(ahora, zona) < cfg.jornada.inicio) {
+      candidatos.push(proximaHoraLocal(ahora, zona, cfg.jornada.inicio));
+    }
+    return candidatos.length === 0 ? null : aMilisegundos(candidatos.reduce((a, b) => (a < b ? a : b)));
+  }
+
+  return { revisar, siguienteHecho, salidas, sincronizar };
+}
+export type Programador = ReturnType<typeof crearProgramador>;

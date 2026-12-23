@@ -11,6 +11,7 @@ let ventana: BrowserWindow | null = null;
 let icono: Tray | null = null;                                       // referencia global: no se pierde
 let saliendo = false;
 let reloj: NodeJS.Timeout | null = null;
+let ciclo: () => void = () => undefined;                              // extension: ver despertar()
 
 export interface Nucleo {
   revisar(ahora: Date): void;                                        // crea y muestra avisos exigibles
@@ -60,7 +61,7 @@ export function arrancar(crearNucleo: () => Nucleo, abrirCaptura: () => void): v
     ]));
     icono.on('click', mostrarVentana);
 
-    const ciclo = () => {
+    ciclo = () => {
       if (reloj) clearTimeout(reloj);
       try { nucleo.revisar(new Date()); }
       finally { reloj = setTimeout(ciclo, proximaEspera(Date.now(), nucleo.siguienteHecho())); }
@@ -75,6 +76,14 @@ export function arrancar(crearNucleo: () => Nucleo, abrirCaptura: () => void): v
     app.on('will-quit', () => { if (reloj) clearTimeout(reloj); globalShortcut.unregisterAll(); nucleo.cerrar(); });
   });
 }
+
+// --- Extensiones propias de AXIOM (no vienen en el apartado 21.11) ---
+
+/** Revisa ahora y recalcula la espera. Se llama despues de guardar algo: una revision nueva puede vencer antes. */
+export const despertar = (): void => ciclo();
+
+/** Texto del icono junto al reloj. Avisa ahi cuando Windows no pudo mostrar un aviso (10.1). */
+export const rotularIcono = (texto: string): void => { icono?.setToolTip(texto); };
 
 export const iniciarConWindows = (si: boolean): void =>
   app.setLoginItemSettings({ openAtLogin: si, args: ['--oculto'] });

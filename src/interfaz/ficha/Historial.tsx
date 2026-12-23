@@ -11,7 +11,9 @@ function valor(campo: string, v: unknown, m: Momento): string {
   if (v === null || v === undefined || v === '') return t.vacio;
   if (campo === 'estado') return textos.estados[v as EstadoFicha] ?? String(v);
   if (campo === 'origen') return textos.origenes[v as Origen] ?? String(v);
-  if (campo.startsWith('requiere_')) return v === 1 || v === true ? t.si : t.no;
+  if (campo.startsWith('requiere_') || campo === 'atrasado') return v === 1 || v === true ? t.si : t.no;
+  if (campo === 'motivo') return textos.avisosPC.motivos[v as 'revision_exigible'] ?? String(v);
+  if (campo === 'resolucion') return t.resoluciones[v as 'reprogramar'] ?? String(v);
   if (campo === 'duracion_min') return `${String(v)} min`;
   if (campo === 'tipo') return textos.evidencia.tipos[v as 'nota'] ?? String(v);
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(v)) return cuando(v, m);

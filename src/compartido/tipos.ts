@@ -1,7 +1,8 @@
 // Contrato del puente (apartado 12.4). Lo comparten el proceso principal y la interfaz.
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
-export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas'] as const;
+export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
+  'avisos', 'configuracion', 'momento'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -15,7 +16,8 @@ export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
 export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', 'completar', 'cancelar',
-  'reabrir', 'fijarLimite', 'agregarEvidencia', 'archivar'] as const;
+  'reabrir', 'fijarLimite', 'agregarEvidencia', 'archivar',
+  'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -107,10 +109,28 @@ export interface Evidencia { id: string; tipo: 'nota' | 'referencia' | 'archivo'
 /** venceEn: instante desde el que cuenta como vencido. vencido: calculado con la hora del programa. */
 export interface EstadoDelLimite { venceEn: string; vencido: boolean; cambiado: boolean }
 
+export type MotivoDeRevision = 'seguimiento' | 'bloqueo' | 'pronto_pago' | 'manual';
+export interface RevisionActiva { id: string; motivo: MotivoDeRevision; venceEn: string; exigible: boolean }
+
+export type MotivoDeAviso = 'revision_exigible' | 'promesa_incumplida' | 'limite_vencido';
+/** Un aviso sin atender. programadoEn es la hora original del hecho (un dia si el limite es de dia completo). */
+export interface AvisoActivo {
+  id: string; fichaId: string; numero: number; titulo: string | null; motivo: MotivoDeAviso;
+  programadoEn: string; estado: 'pendiente' | 'mostrado' | 'pospuesto'; mostrarDesde: string;
+  atrasado: boolean; canalPc: 'sin_intentar' | 'enviado' | 'fallido' | 'agrupado';
+}
+/** fallidos: avisos que Windows no acepto. La pantalla Hoy lo dice y el icono lo marca. */
+export interface CentroDeAvisos extends Momento { avisos: AvisoActivo[]; fallidos: number }
+
 export interface DetalleFicha {
   ahora: string; hoy: string; zona: string;
   ficha: Ficha; historial: EventoHistorial[]; evidencias: Evidencia[]; limite: EstadoDelLimite | null;
+  revisiones: RevisionActiva[]; avisos: AvisoActivo[];
 }
+
+export interface ResultadoRevision { fichaId: string; revisionId: string; venceEn: string }
+/** rebasaLimite: la nueva hora cae despues del limite de la ficha (R07): se advierte, no se impide. */
+export interface ResultadoPosponer { avisoId: string; mostrarDesde: string; rebasaLimite: boolean }
 
 /** Renglon de una lista de fichas. El texto va recortado: la lista no necesita mas. */
 export interface FichaResumen {

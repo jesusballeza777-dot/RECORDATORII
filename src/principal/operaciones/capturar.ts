@@ -1,9 +1,11 @@
 import type { Entrada } from '../../compartido/esquemas';
 import type { ReferenciaFicha, ResultadoCapturar } from '../../compartido/tipos';
-import { huellaTexto, nuevoId, type Tx } from '../datos/ejecutar';
+import { fichaDelEspacio, huellaTexto, nuevoId, type Tx } from '../datos/ejecutar';
+import type { Ctx } from './comun';
+import { aInstante, ponerRevision } from './revisiones';
 
 /** capturar (14.2): ficha en Bandeja con numero nuevo. Devuelve las fichas con el mismo texto (R13). */
-export function capturar(tx: Tx, e: Entrada<'capturar'>): ResultadoCapturar {
+export function capturar(tx: Tx, e: Entrada<'capturar'>, ctx: Ctx): ResultadoCapturar {
   const { espacioId, ahora } = tx.o;
   const huella = huellaTexto(e.texto);
   const repetidas = tx.db.prepare(
@@ -17,5 +19,7 @@ export function capturar(tx: Tx, e: Entrada<'capturar'>): ResultadoCapturar {
     (id, espacio_id, numero, texto_original, huella_texto, origen, creada_en, actualizada_en)
     VALUES (?,?,?,?,?,?,?,?)`).run(fichaId, espacioId, numero, e.texto, huella, e.origen, ahora, ahora);
   tx.evento({ fichaId, tipo: 'capturada', despues: { origen: e.origen, numero } });
+  // "Recordarme" (11.2): la revision nace con la ficha, en la misma operacion.
+  if (e.recordar) ponerRevision(tx, fichaDelEspacio(tx, fichaId), 'manual', aInstante(e.recordar, ctx.zona));
   return { fichaId, numero, version: 1, repetidas };
 }

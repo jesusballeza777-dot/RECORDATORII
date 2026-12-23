@@ -72,6 +72,52 @@ Revisa en este orden y anota lo que encuentres:
 5. **No molestar / Concentración:** clic en la hora; la campana no debe estar activada.
 6. **Respuesta de Windows:** copia "Lo que respondió Windows" y pégalo en el chat.
 
+## H01.8 Recordatorios reales
+
+El aviso de prueba ahora está en **Diagnóstico** (barra azul de la izquierda). Estas pruebas usan avisos de verdad,
+guardados en el programa. Usa textos inventados.
+
+### Recordatorio a 3 minutos con la ventana cerrada (puerta de la historia H01.8)
+| Paso | Qué hacer | Qué debe pasar | Resultado real |
+|---|---|---|---|
+| 1 | Pulsa **Ctrl + Alt + A**, escribe "Prueba de recordatorio" | Se abre la ventana pequeña de captura | |
+| 2 | En "Recordarme" elige **otra fecha**, pulsa **Hoy** y escribe la hora de dentro de 3 minutos | | |
+| 3 | Pulsa **Enter** | Dice "Guardado P-001" y se cierra sola | |
+| 4 | Cierra la ventana grande de AXIOM con la **X** | El icono sigue junto al reloj | |
+| 5 | Espera los 3 minutos sin tocar nada | Aparece **un** aviso: "P-001 · Toca dar seguimiento" | |
+| 6 | Espera 3 minutos más | **No** aparece otro aviso por lo mismo | |
+
+### T38 otra vez, ahora con un aviso guardado
+| Paso | Qué hacer | Qué debe pasar | Resultado real |
+|---|---|---|---|
+| 1 | Repite los pasos 1 a 5 de arriba con otro texto | Aparece el aviso | |
+| 2 | Haz clic en el **cuerpo** del aviso | Se abre AXIOM en esa ficha | |
+| 3 | Repite 1 a 5 y pulsa el botón **Abrir** del aviso | Se abre AXIOM en esa ficha | |
+| 4 | Repite 1 a 5 y pulsa **Posponer 15 min** | El aviso desaparece. En **Avisos** dice "Pospuesto hasta…" con 15 minutos más | |
+| 5 | Espera los 15 minutos | El aviso vuelve a salir **una** vez | |
+| 6 | Repite 1 a 5, deja el aviso sin tocar y ábrelo después desde el centro de avisos de Windows (clic en la hora) | Al hacer clic se abre AXIOM en esa ficha o en la pantalla Avisos | |
+| 7 | Con un aviso guardado en el centro de Windows: clic derecho en el icono de AXIOM › **Salir**. Luego haz clic en ese aviso | AXIOM se abre y muestra la ficha o la pantalla Avisos | |
+
+Copia en el chat lo que aparezca en Diagnóstico › "Lo que respondió Windows" después del paso 7.
+
+### T37 · Suspender y bloquear
+| Paso | Qué hacer | Qué debe pasar | Resultado real |
+|---|---|---|---|
+| 1 | Pon un recordatorio para dentro de 3 minutos (como arriba) | | |
+| 2 | Menú Inicio › Suspender. Espera 5 minutos y despierta la PC | Aparece **un solo** aviso, con "· atrasado" en el título | |
+| 3 | Pon otro recordatorio a 3 minutos. Pulsa **Windows + L** (bloquear). Espera 5 minutos y desbloquea | Aparece **un solo** aviso al volver | |
+
+### T41 · Cambiar la hora de Windows
+| Paso | Qué hacer | Qué debe pasar | Resultado real |
+|---|---|---|---|
+| 1 | Pon un recordatorio para dentro de 2 horas | | |
+| 2 | Configuración › Hora e idioma › Fecha y hora: apaga "Establecer la hora automáticamente" y adelanta el reloj 3 horas | En menos de un minuto aparece **un** aviso | |
+| 3 | Vuelve a encender "Establecer la hora automáticamente" | No aparece un segundo aviso | |
+| 4 | Abre la ficha y mira el Historial | Sigue ahí "Aviso creado" con la hora adelantada: lo ocurrido no se borra | |
+
+### T42 y T46 a mano (opcionales: ya pasaron en las pruebas automáticas)
+- Cinco recordatorios a la misma hora: debe salir **un** aviso "AXIOM: varios pendientes".
+- Deja un aviso sin atender y enciende la PC al día siguiente después de las 9:00: debe salir **un** "AXIOM: buenos días" y ninguno más ese día.
+
 ## Todavía no tocan (historias posteriores)
-T36 inicio con Windows (H01.10) · T37 suspender y reanudar (H01.8) · T41 cambio de hora (H01.8) ·
-T43 actualizar y desinstalar (H01.12) · T44 atajo ocupado (H01.5).
+T36 inicio con Windows (H01.10) · T43 actualizar y desinstalar (H01.12) · T44 atajo ocupado (H01.10).

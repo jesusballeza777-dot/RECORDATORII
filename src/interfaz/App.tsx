@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import type { Bandeja as DatosBandeja } from '../compartido/tipos';
+import type { Bandeja as DatosBandeja, CentroDeAvisos } from '../compartido/tipos';
 import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { CapturaRapida } from './captura/CapturaRapida';
+import { Avisos } from './pantallas/Avisos';
 import { Bandeja } from './pantallas/Bandeja';
 import { DetalleDeFicha } from './pantallas/DetalleDeFicha';
 import { Diagnostico } from './pantallas/Diagnostico';
 import { Fichas } from './pantallas/Fichas';
 import { textos } from './textos';
 
-type Seccion = 'bandeja' | 'abiertas' | 'cerradas' | 'diagnostico';
+type Seccion = 'avisos' | 'bandeja' | 'abiertas' | 'cerradas' | 'diagnostico';
 export type Vista =
   | { nombre: Seccion }
   | { nombre: 'ficha'; fichaId: string; desde: Vista };
@@ -28,10 +29,12 @@ function Principal() {
     if (c.vistas.includes('ir:ficha') && id) {
       setVista((actual) => ({ nombre: 'ficha', fichaId: id, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
     }
+    if (c.vistas.includes('ir:avisos')) setVista({ nombre: 'avisos' });
   }), []);
 
   const seccion = vista.nombre === 'ficha' ? vista.desde.nombre : vista.nombre;
   const bandeja = useConsulta<DatosBandeja>('bandeja');
+  const avisos = useConsulta<CentroDeAvisos>('avisos');
   const abrirFicha = (fichaId: string): void =>
     setVista((actual) => ({ nombre: 'ficha', fichaId, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
   const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
@@ -48,6 +51,7 @@ function Principal() {
           <span className="barra-nombre">{textos.programa}</span>
         </div>
         <nav aria-label={textos.nav.principal}>
+          {boton('avisos', textos.nav.avisos, avisos.datos?.avisos.length)}
           {boton('bandeja', textos.nav.bandeja, bandeja.datos?.fichas.length)}
           {boton('abiertas', textos.nav.abiertas)}
           {boton('cerradas', textos.nav.cerradas)}
@@ -60,6 +64,7 @@ function Principal() {
       </aside>
       <main className="principal">
         <div className="contenido">
+          {vista.nombre === 'avisos' && <Avisos alAbrir={abrirFicha} />}
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
           {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}

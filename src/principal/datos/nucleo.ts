@@ -4,7 +4,10 @@ import type { Consulta, OperacionDeDatos } from '../../compartido/tipos';
 import { instanteDe } from '../../dominio/fechas';
 import { catalogo } from '../operaciones';
 import { iniciarEspacio } from '../operaciones/iniciarEspacio';
-import { buscarFichas, consultarBandeja, consultarFicha, consultarFichas, type Lector } from './consultas';
+import { leerConfiguracion } from './configuracion';
+import {
+  buscarFichas, consultarAvisos, consultarBandeja, consultarFicha, consultarFichas, momento, type Lector,
+} from './consultas';
 import { ejecutar, ErrorOperacion } from './ejecutar';
 
 /**
@@ -59,6 +62,9 @@ export function crearDatos(db: Database.Database, reloj: () => Date, espacio?: s
       fichas: (e) => consultarFichas(lector, e.grupo, ahora()),
       buscar: (e) => buscarFichas(lector, e.texto, e.exacto),
       bandeja: () => consultarBandeja(lector, ahora()),
+      avisos: () => consultarAvisos(lector, ahora()),
+      configuracion: () => leerConfiguracion(db, espacioId),
+      momento: () => momento(lector, ahora()),
     },
   };
 }

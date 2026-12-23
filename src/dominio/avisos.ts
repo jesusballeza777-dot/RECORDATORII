@@ -1,4 +1,6 @@
-import { estaVencido, type Limite } from './fechas';
+import {
+  diaDeSemana, estaVencido, horaLocal, hoyLocal, proximaHoraLocal, segundosEntre, vencimientoDe, type Limite,
+} from './fechas';
 
 export type Motivo = 'revision_exigible' | 'promesa_incumplida' | 'limite_vencido';
 export interface Hecho { fichaId: string; motivo: Motivo; clave: string; programadoEn: string }
@@ -32,3 +34,37 @@ export function agruparParaPC(hechos: Hecho[]): { fichas: string[]; resumen: boo
 /** ms hasta el proximo despertar del programador: nunca mas de 60 s. */
 export const proximaEspera = (ahoraMs: number, siguienteMs: number | null): number =>
   Math.max(1000, Math.min(60_000, siguienteMs === null ? 60_000 : siguienteMs - ahoraMs));
+
+// --- Extensiones propias de AXIOM (no vienen en el apartado 21.6) ---
+
+/** Instante real del hecho: la hora de la revision, o el momento en que vencio el limite. */
+export function instanteDelHecho(h: Hecho, limite: Limite | null, zona: string): string {
+  return h.motivo === 'limite_vencido' && limite ? vencimientoDe(limite, zona) : h.programadoEn;
+}
+
+/** R18: lleva la marca de atrasado si se descubre mas de 2 minutos despues de su hora. */
+export const estaAtrasado = (instante: string, ahora: string): boolean => segundosEntre(instante, ahora) > 120;
+
+/** Silencio (10.6): de "desde" a "hasta" en hora local. Puede cruzar la medianoche. Iguales = sin silencio. */
+export function enSilencio(ahora: string, zona: string, desde: string, hasta: string): boolean {
+  if (desde === hasta) return false;
+  const h = horaLocal(ahora, zona);
+  return desde < hasta ? h >= desde && h < hasta : h >= desde || h < hasta;
+}
+
+/** Instante en que termina el silencio en curso. */
+export const finDelSilencio = (ahora: string, zona: string, hasta: string): string => proximaHoraLocal(ahora, zona, hasta);
+
+export interface ReglasDeRepaso { activo: boolean; dias: number[]; inhabiles: string[]; inicio: string }
+
+/**
+ * Repaso de la mañana (10.6): una vez por dia laboral, desde el inicio de la jornada.
+ * Si la PC se enciende despues, toca al iniciar, siempre que no se haya hecho ese dia.
+ */
+export function tocaRepaso(ahora: string, zona: string, r: ReglasDeRepaso, ultimoDia: string | null): boolean {
+  if (!r.activo) return false;
+  const hoy = hoyLocal(ahora, zona);
+  if (ultimoDia === hoy) return false;
+  if (!r.dias.includes(diaDeSemana(ahora, zona)) || r.inhabiles.includes(hoy)) return false;
+  return horaLocal(ahora, zona) >= r.inicio;
+}

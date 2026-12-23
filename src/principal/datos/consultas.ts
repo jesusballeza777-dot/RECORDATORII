@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
 import type {
-  Bandeja, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen, GrupoDeFichas, ListaDeFichas, Momento,
+  AvisoActivo, Bandeja, CentroDeAvisos, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen,
+  GrupoDeFichas, ListaDeFichas, Momento, RevisionActiva,
 } from '../../compartido/tipos';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
@@ -54,7 +55,37 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
     ahora, hoy: hoyLocal(ahora, l.zona), zona: l.zona,
     ficha: aFicha(f), historial: leerHistorial(l, fichaId), evidencias: leerEvidencias(l, fichaId),
     limite: estadoDelLimite(f, ahora, l.zona),
+    revisiones: leerRevisiones(l, fichaId, ahora),
+    avisos: leerAvisos(l, fichaId),
   };
+}
+
+export function leerRevisiones(l: Lector, fichaId: string, ahora: string): RevisionActiva[] {
+  return (l.db.prepare("SELECT id, motivo, vence_en FROM revision WHERE ficha_id = ? AND estado = 'activa' ORDER BY vence_en")
+    .all(fichaId) as { id: string; motivo: RevisionActiva['motivo']; vence_en: string }[])
+    .map((r) => ({ id: r.id, motivo: r.motivo, venceEn: r.vence_en, exigible: ahora >= r.vence_en }));
+}
+
+interface FilaAvisoActivo {
+  id: string; ficha_id: string; numero: number; titulo: string | null; motivo: AvisoActivo['motivo'];
+  programado_en: string; estado: AvisoActivo['estado']; mostrar_desde: string; atrasado: number; canal_pc: AvisoActivo['canalPc'];
+}
+/** Avisos sin atender (centro de avisos). Con fichaId, solo los de esa ficha. Lo mas antiguo primero. */
+export function leerAvisos(l: Lector, fichaId?: string): AvisoActivo[] {
+  const filas = l.db.prepare(`SELECT a.id, a.ficha_id, f.numero, f.titulo, a.motivo, a.programado_en, a.estado,
+      a.mostrar_desde, a.atrasado, a.canal_pc
+    FROM aviso a JOIN ficha f ON f.id = a.ficha_id
+    WHERE f.espacio_id = ? AND a.estado IN ('pendiente', 'mostrado', 'pospuesto') ${fichaId ? 'AND a.ficha_id = ?' : ''}
+    ORDER BY a.programado_en, a.rowid`).all(...(fichaId ? [l.espacioId, fichaId] : [l.espacioId])) as FilaAvisoActivo[];
+  return filas.map((a) => ({
+    id: a.id, fichaId: a.ficha_id, numero: a.numero, titulo: a.titulo, motivo: a.motivo, programadoEn: a.programado_en,
+    estado: a.estado, mostrarDesde: a.mostrar_desde, atrasado: a.atrasado === 1, canalPc: a.canal_pc,
+  }));
+}
+
+export function consultarAvisos(l: Lector, ahora: string): CentroDeAvisos {
+  const avisos = leerAvisos(l);
+  return { ...momento(l, ahora), avisos, fallidos: avisos.filter((a) => a.canalPc === 'fallido').length };
 }
 
 const comodin = (t: string): string => `%${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;

@@ -3,14 +3,19 @@ import type { OperacionDeDatos } from '../../compartido/tipos';
 import type { Tx } from '../datos/ejecutar';
 import { agregarEvidencia } from './agregarEvidencia';
 import { archivar } from './archivar';
+import { atenderAviso } from './atenderAviso';
 import { cancelar } from './cancelar';
 import { capturar } from './capturar';
 import type { Ctx } from './comun';
 import { completar } from './completar';
 import { editarFicha } from './editarFicha';
 import { fijarLimite } from './fijarLimite';
+import { guardarConfiguracion } from './guardarConfiguracion';
 import { moverEstado } from './moverEstado';
+import { posponerAviso } from './posponerAviso';
+import { programarRevision } from './programarRevision';
 import { reabrir } from './reabrir';
+import { revisarReloj } from './revisarReloj';
 
 /** Catalogo del apartado 14.2: un archivo por operacion. No existe otra forma de modificar datos. */
 export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: Ctx) => unknown } = {
@@ -23,4 +28,9 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   fijarLimite,
   agregarEvidencia,
   archivar,
+  programarRevision,
+  posponerAviso,
+  atenderAviso,
+  revisarReloj,
+  guardarConfiguracion,
 };

@@ -18,11 +18,11 @@ export interface Programa {
 }
 
 /** Abre el programa compilado con una carpeta de datos nueva y vacia. */
-export async function abrirAxiom(extra: string[] = [], datosExistentes?: string): Promise<Programa> {
+export async function abrirAxiom(extra: string[] = [], datosExistentes?: string, entorno: Record<string, string> = {}): Promise<Programa> {
   const datos = datosExistentes ?? mkdtempSync(join(tmpdir(), 'axiom-recorrido-'));
   const app = await electron.launch({
     args: argumentos(extra),
-    env: { ...process.env, AXIOM_DATOS: datos } as Record<string, string>,
+    env: { ...process.env, AXIOM_DATOS: datos, ...entorno } as Record<string, string>,
   });
   const ventana = await app.firstWindow();
   await ventana.waitForLoadState('domcontentloaded');
@@ -98,3 +98,30 @@ export function consultar<T>(p: Programa, nombre: string, entrada?: unknown): Pr
     return r.datos;
   }, [nombre, entrada] as const) as Promise<T>;
 }
+
+// --- Banco de pruebas (reloj controlado y avisos anotados). Solo existe al abrir desde el codigo. ---
+
+export interface AvisoAnotado { avisoIds: string[]; fichaId: string | null; numero: string; motivos: string[]; atrasado: boolean; titulo?: string }
+
+/** Abre AXIOM con reloj controlado. Empieza el lunes 4 de enero de 2027 a las 08:00 de Monterrey. */
+export async function abrirConReloj(inicio = '2027-01-04T08:00', extra: string[] = [], datosExistentes?: string): Promise<Programa> {
+  const p = await abrirAxiom(extra, datosExistentes, { AXIOM_PRUEBAS: '1' });
+  await ponerReloj(p, inicio);
+  return p;
+}
+export const ponerReloj = (p: Programa, local: string): Promise<void> =>
+  p.app.evaluate((_e, l) => { (globalThis as unknown as { axiomPruebas: { poner(x: string): void } }).axiomPruebas.poner(l); }, local);
+export const avanzarReloj = (p: Programa, minutos: number): Promise<void> =>
+  p.app.evaluate((_e, m) => { (globalThis as unknown as { axiomPruebas: { avanzar(x: number): void } }).axiomPruebas.avanzar(m); }, minutos);
+/** Los avisos que AXIOM le pidio mostrar a Windows, en orden. */
+export const avisosEnPC = (p: Programa): Promise<AvisoAnotado[]> =>
+  p.app.evaluate(() => (globalThis as unknown as { axiomPruebas: { estado: { avisos: AvisoAnotado[] } } }).axiomPruebas.estado.avisos);
+export const retiradosDePC = (p: Programa): Promise<string[]> =>
+  p.app.evaluate(() => (globalThis as unknown as { axiomPruebas: { estado: { retirados: string[] } } }).axiomPruebas.estado.retirados);
+/** Lo que haria Francisco sobre el aviso de Windows: clic ("abrir") o "Posponer 15 min". */
+export const pulsarAviso = (p: Programa, clave: string, que: 'abrir' | 'posponer'): Promise<void> =>
+  p.app.evaluate((_e, [c, q]) => {
+    (globalThis as unknown as { axiomPruebas: { pulsar(x: string, y: string): void } }).axiomPruebas.pulsar(c!, q!);
+  }, [clave, que]);
+export const windowsFalla = (p: Programa, si: boolean): Promise<void> =>
+  p.app.evaluate((_e, s) => { (globalThis as unknown as { axiomPruebas: { estado: { fallar: boolean } } }).axiomPruebas.estado.fallar = s; }, si);
