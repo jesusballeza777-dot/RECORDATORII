@@ -126,16 +126,16 @@ test('base dañada que aun se puede leer: se consulta, nada se guarda, y la fran
   }
 });
 
-test('seguridad de las dos ventanas (12.6): sin Node, sin ventanas nuevas, sin navegar fuera y sin codigo inyectado', async () => {
-  const p = await abrirAxiom();
+test('seguridad de las tres ventanas (12.6): principal, captura y burbuja, sin Node, sin ventanas nuevas, sin navegar fuera y sin codigo inyectado', async () => {
+  const p = await abrirAxiom([], undefined, { AXIOM_SIN_BURBUJA: '0' });
   try {
     await p.ventana.locator('[data-prueba="nav-capturar"]').dispatchEvent('click');
-    await expect.poll(() => p.app.windows().length).toBe(2);
+    await expect.poll(() => p.app.windows().map((w) => w.url().split('#')[1] ?? 'principal').sort()).toEqual(['burbuja', 'captura', 'principal']);
     const preferencias = await p.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => {
       const x = (w.webContents as unknown as { getLastWebPreferences(): Record<string, unknown> | null }).getLastWebPreferences();
       return { contextIsolation: x?.contextIsolation, nodeIntegration: x?.nodeIntegration, sandbox: x?.sandbox, webSecurity: x?.webSecurity };
     }));
-    expect(preferencias).toHaveLength(2);
+    expect(preferencias).toHaveLength(3);
     for (const x of preferencias) expect(x).toEqual({ contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true });
 
     for (const pagina of p.app.windows()) {
@@ -166,7 +166,7 @@ test('seguridad de las dos ventanas (12.6): sin Node, sin ventanas nuevas, sin n
     await p.ventana.evaluate(() => { window.location.href = 'https://example.com/'; }).catch(() => undefined);
     await p.ventana.waitForTimeout(300);
     expect(p.ventana.url()).toBe(antes);
-    expect(p.app.windows()).toHaveLength(2);
+    expect(p.app.windows()).toHaveLength(3);
   } finally { await p.cerrar(); }
 });
 

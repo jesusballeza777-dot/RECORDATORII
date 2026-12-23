@@ -1,0 +1,38 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { simular } from './simulador';
+
+// Cuantas historias y de que largo. `npm run simular` usa 400 historias de 300 acciones.
+const HISTORIAS = Number(process.env.AXIOM_SIMULACIONES ?? 24);
+const PASOS = Number(process.env.AXIOM_PASOS ?? 150);
+const PRIMERA = Number(process.env.AXIOM_SEMILLA ?? 1);
+const POR_TANDA = 20;
+
+const total = { guardadas: 0, rechazos: 0, fichas: 0, eventos: 0, avisos: 0, reinicios: 0, dias: 0 };
+const codigos: Record<string, number> = {};
+const tandas = Array.from({ length: Math.ceil(HISTORIAS / POR_TANDA) }, (_, i) => ({
+  desde: PRIMERA + i * POR_TANDA, hasta: Math.min(PRIMERA + HISTORIAS, PRIMERA + (i + 1) * POR_TANDA) - 1,
+}));
+
+describe('Simulaciones de uso al azar', () => {
+  it.each(tandas)(`S01 historias $desde a $hasta, ${PASOS} acciones cada una: nada se pierde, todo deja historial y ningun rechazo guarda algo`, ({ desde, hasta }) => {
+    for (let s = desde; s <= hasta; s++) {
+      const r = simular(s, PASOS);
+      total.guardadas += r.guardadas; total.fichas += r.fichas; total.eventos += r.eventos; total.avisos += r.avisosEnPC;
+      total.reinicios += r.reinicios; total.dias += r.diasSimulados;
+      for (const [c, n] of Object.entries(r.rechazadas)) { codigos[c] = (codigos[c] ?? 0) + n; total.rechazos += n; }
+    }
+  }, 300_000);
+
+  it('S02 las historias ejercitaron de verdad el programa: guardaron, rechazaron, avisaron y reiniciaron', () => {
+    expect(total.guardadas).toBeGreaterThan(HISTORIAS * PASOS * 0.3);
+    expect(total.eventos).toBeGreaterThan(total.guardadas * 0.8);
+    expect(total.rechazos).toBeGreaterThan(0);
+    if (HISTORIAS * PASOS >= 2000) { expect(total.avisos).toBeGreaterThan(0); expect(total.reinicios).toBeGreaterThan(0); }
+  });
+
+  afterAll(() => {
+    console.log(`Simulaciones: ${HISTORIAS} historias de ${PASOS} acciones · ${total.guardadas} guardados · ${total.rechazos} rechazos · ${total.fichas} fichas · ` +
+      `${total.eventos} movimientos en el historial · ${total.avisos} avisos en la PC · ${total.reinicios} reinicios · ${total.dias} días simulados`);
+    console.log(`Rechazos por motivo: ${Object.entries(codigos).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(', ')}`);
+  });
+});

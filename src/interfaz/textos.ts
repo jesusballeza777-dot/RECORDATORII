@@ -150,6 +150,14 @@ export const textos = {
     titulo: 'Configuración',
     guardar: 'Guardar',
     guardado: 'Guardado',
+    burbuja: {
+      titulo: 'Burbuja flotante',
+      ayuda: 'Una ventana pequeña, siempre encima, que te dice lo que viene y cuánto falta. Te lo recuerda a 2 horas, 1 hora, 30, 15 y 5 minutos. Arrástrala a donde no estorbe.',
+      activa: 'Mostrar la burbuja',
+      activaAyuda: 'Sigue a la vista aunque cierres la ventana de AXIOM con la X.',
+      mostrarTexto: 'Mostrar el texto de cada pendiente',
+      mostrarTextoAyuda: 'Apagado, la burbuja solo dice el número (P-041). Útil si compartes pantalla.',
+    },
     avisos: {
       titulo: 'Avisos',
       mostrarTitulo: 'Mostrar el título de la ficha en el aviso',
@@ -322,6 +330,9 @@ export const textos = {
       nombre: 'Nombre del taller',
       estado: 'Estado',
       agregar: 'Agregar taller',
+      editar: 'Editar',
+      guardar: 'Guardar taller',
+      editando: (n: string) => `Editando ${n}`,
       falta: 'Escribe el nombre del taller y elige su estado.',
       elegirEstado: 'Elige el estado',
       desactivar: 'Desactivar', activar: 'Activar',
@@ -361,6 +372,53 @@ export const textos = {
     'Coahuila', 'Colima', 'Durango', 'Estado de México', 'Guanajuato', 'Guerrero', 'Hidalgo', 'Jalisco', 'Michoacán', 'Morelos',
     'Nayarit', 'Nuevo León', 'Oaxaca', 'Puebla', 'Querétaro', 'Quintana Roo', 'San Luis Potosí', 'Sinaloa', 'Sonora', 'Tabasco',
     'Tamaulipas', 'Tlaxcala', 'Veracruz', 'Yucatán', 'Zacatecas'],
+
+  /** Cuanto falta, dicho como lo diria una persona. */
+  falta: (f: { pasado: boolean; dias: number; horas: number; minutos: number }): string => {
+    const partes = f.dias >= 2 ? `${f.dias} días`
+      : f.dias === 1 ? (f.horas > 0 ? `1 día ${f.horas} h` : '1 día')
+        : f.horas > 0 ? (f.minutos > 0 ? `${f.horas} h ${f.minutos} min` : `${f.horas} h`)
+          : `${f.minutos} min`;
+    if (!f.pasado && f.dias === 0 && f.horas === 0 && f.minutos === 0) return 'ahora';
+    return f.pasado ? `hace ${partes}` : `en ${partes}`;
+  },
+  /** Lo mismo, corto, para dentro del anillo. */
+  faltaCorta: (f: { pasado: boolean; dias: number; horas: number; minutos: number }): string =>
+    (f.pasado ? 'ya' : f.dias > 0 ? `${f.dias} d` : f.horas > 0 ? (f.minutos > 0 ? `${f.horas}h ${f.minutos}` : `${f.horas} h`) : f.minutos === 0 ? 'ya' : `${f.minutos} min`),
+
+  burbuja: {
+    ventana: 'AXIOM · Lo que viene',
+    titulo: 'Lo que viene',
+    tipos: { recordatorio: 'Recordatorio', limite: 'Límite', pospuesto: 'Aviso pospuesto' },
+    hitos: { 120: 'Faltan 2 horas', 60: 'Falta 1 hora', 30: 'Faltan 30 minutos', 15: 'Faltan 15 minutos', 5: 'Faltan 5 minutos', 0: 'Es ahora' } as Record<number, string>,
+    venceEl: (dia: string) => `vence ${dia}`,
+    hecho: 'Hecho',
+    hechoTitulo: 'Marcar como completada',
+    masUnaHora: '+1 h',
+    masUnaHoraTitulo: 'Recordármelo una hora después',
+    abrir: 'Abrir la ficha',
+    luego: 'Después',
+    vacio: 'Nada con hora en los próximos 7 días.',
+    vacioCorto: 'Sin pendientes con hora',
+    libre: 'Aprovecha para vaciar la bandeja.',
+    vencidos: (n: number) => (n === 1 ? '1 por atender' : `${n} por atender`),
+    paraHoy: (n: number) => (n === 1 ? '1 para hoy' : `${n} para hoy`),
+    hechasHoy: (n: number) => (n === 1 ? '1 hecha hoy' : `${n} hechas hoy`),
+    mas: (n: number) => (n === 1 ? 'y 1 más esta semana' : `y ${n} más esta semana`),
+    capturar: 'Capturar',
+    abrirAxiom: 'Abrir AXIOM',
+    ocultar: 'Ocultar la burbuja (se enciende de nuevo en Configuración)',
+    ocultarTexto: 'Ocultar los textos',
+    mostrarTexto: 'Mostrar los textos',
+    achicar: 'Hacerla pequeña',
+    agrandar: 'Agrandar',
+    verLista: 'Ver los siguientes',
+    verMenos: 'Ver solo el siguiente',
+    noSePudo: 'Falta algo para cerrarla. Te abrí la ficha.',
+    listo: (numero: string) => `${numero} completada`,
+    movido: (numero: string, hora: string) => `${numero} se recordará ${hora}`,
+    mover: 'Arrastra para mover',
+  },
 
   bitacora: {
     titulo: 'Bitácora',
@@ -558,6 +616,7 @@ export const textos = {
     evidencia: 'Evidencia',
     agregarEvidencia: 'Agregar evidencia',
     adjuntarYConfirmar: 'Adjuntar y confirmar',
+    primeroLista: 'Como esta ficha se revisa antes de cerrar, primero tómala con «Lo hago yo». Después podrás enviarla a validar.',
     confirmar: { lista: 'Pasar a Lista', completar: 'Completar', adjuntar: 'Adjuntar y confirmar', cancelar: 'Cancelar la ficha', reabrir: 'Reabrir' },
   },
 
@@ -617,6 +676,17 @@ export const textos = {
     motivo: 'Motivo',
     puntual: 'a tiempo', tarde: 'tarde',
     actores: { francisco: '', reloj: 'automático', sistema: 'programa' },
+    configuracion: {
+      grupos: { avisos: 'Avisos', programa: 'Programa', jornada: 'Jornada', respaldo: 'Respaldos', burbuja: 'Burbuja flotante' },
+      campos: {
+        mostrarTitulo: 'Título en el aviso', silencioDesde: 'Silencio desde', silencioHasta: 'Silencio hasta', repasoManana: 'Repaso de la mañana',
+        iniciarConWindows: 'Iniciar con Windows', atajo: 'Atajo de captura', tema: 'Tema',
+        dias: 'Días de trabajo', inicio: 'Empiezo', fin: 'Termino', reservaMin: 'Reserva', inhabiles: 'Días inhábiles',
+        carpeta: 'Carpeta de respaldos', activa: 'Burbuja a la vista', mostrarTexto: 'Texto en la burbuja',
+      },
+      dias: ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'],
+      variosDias: (n: number) => `${n} días`,
+    },
     tipos: {
       capturada: 'Capturada', editada: 'Editada', estado: 'Cambio de estado', completada: 'Completada',
       cancelada: 'Cancelada', reabierta: 'Reabierta', limite: 'Límite', evidencia: 'Evidencia', archivada: 'Archivada',

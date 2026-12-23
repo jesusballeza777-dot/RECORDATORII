@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FichaResumen } from '../../compartido/tipos';
 import { consultar } from '../api';
 import { escribiendo } from '../formato';
-import { numeroDeFicha, textos } from '../textos';
+import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 /** Algo que se puede hacer desde el buscador sin tocar el raton: ir a una pantalla, capturar, ver los atajos. */
 export interface Accion { id: string; texto: string; atajo?: string; hacer: () => void }
@@ -39,12 +39,15 @@ export function Buscador({ alAbrir, acciones = [] }: { alAbrir: (fichaId: string
     let vigente = true;
     const espera = setTimeout(() => {
       void consultar<FichaResumen[]>('buscar', { texto, exacto: false }).then((r) => {
-        if (vigente && r.ok) { setResultados({ de: texto, fichas: r.datos }); setMarcado(0); }
+        if (!vigente) return;
+        // Si la busqueda falla, se dice y el buscador sigue respondiendo (las acciones siguen disponibles).
+        setResultados({ de: texto, fichas: r.ok ? r.datos : [] }); setFalla(r.ok ? null : r.codigo); setMarcado(0);
       });
     }, 150);
     return () => { vigente = false; clearTimeout(espera); };
   }, [texto]);
 
+  const [falla, setFalla] = useState<string | null>(null);
   const buscando = texto.trim() !== '';
   const fichas = buscando ? resultados?.fichas ?? [] : [];
   const coinciden = acciones.filter((a) => plano(a.texto).includes(plano(texto.trim())));
@@ -73,7 +76,8 @@ export function Buscador({ alAbrir, acciones = [] }: { alAbrir: (fichaId: string
         }} />
       {abierto && (buscando ? resultados !== null : lista.length > 0) && (
         <ul className="resultados" data-prueba="resultados">
-          {buscando && !pendiente && lista.length === 0 && <li className="tenue sin-margen resultado-vacio" data-prueba="sin-resultados">{t.nada}</li>}
+          {buscando && !pendiente && falla && <li className="sin-margen resultado-vacio" role="alert" data-prueba="buscador-falla">{textoDeError(falla)}</li>}
+          {buscando && !pendiente && !falla && lista.length === 0 && <li className="tenue sin-margen resultado-vacio" data-prueba="sin-resultados">{t.nada}</li>}
           {lista.map((r, i) => (
             <li key={r.tipo === 'ficha' ? r.ficha.id : r.accion.id}>
               {(i === 0 || lista[i - 1]!.tipo !== r.tipo) && (

@@ -21,21 +21,32 @@ export function Bitacora({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
   const [codigo, setCodigo] = useState<string | null>(null);
   const turno = useRef(0);
 
-  /** Pide la primera pagina, o la siguiente si se le pasa desde donde seguir. */
-  const pedir = useCallback((antesDe?: number) => {
+  /**
+   * Pide la primera pagina, o la siguiente si se le pasa desde donde seguir.
+   * Con "refrescar" (algo cambio de fondo) lo nuevo se pone arriba y lo ya cargado se conserva.
+   */
+  const pedir = useCallback((antesDe?: number, refrescar = false) => {
     const mio = ++turno.current;
     const entrada = { grupo, ...(texto.trim() ? { texto: texto.trim() } : {}), ...(antesDe === undefined ? {} : { antesDe }) };
     void consultar<Datos>('bitacora', entrada).then((r) => {
       if (mio !== turno.current) return;
       if (!r.ok) { setCodigo(r.codigo); return; }
       setCodigo(null);
-      setDatos((previo) => (antesDe === undefined || !previo ? r.datos : { ...r.datos, eventos: [...previo.eventos, ...r.datos.eventos] }));
+      setDatos((previo) => {
+        if (!previo) return r.datos;
+        if (antesDe !== undefined) return { ...r.datos, eventos: [...previo.eventos, ...r.datos.eventos] };
+        if (!refrescar || previo.eventos.length <= r.datos.eventos.length) return r.datos;
+        const primero = previo.eventos[0]!.id;
+        const nuevos = r.datos.eventos.filter((e) => e.id > primero);
+        // Si TODO lo que llego es nuevo, entre lo cargado y lo nuevo hay un hueco: se empieza de nuevo.
+        return nuevos.length === r.datos.eventos.length ? r.datos : { ...r.datos, eventos: [...nuevos, ...previo.eventos], hayMas: previo.hayMas };
+      });
     });
   }, [grupo, texto]);
 
   useEffect(() => {
     const espera = setTimeout(() => pedir(), 150);
-    const soltar = alCambiar((c) => { if (c.vistas.includes('*') || c.fichas.length > 0) pedir(); });
+    const soltar = alCambiar((c) => { if (c.vistas.includes('*') || c.fichas.length > 0) pedir(undefined, true); });
     return () => { clearTimeout(espera); soltar(); };
   }, [pedir]);
 

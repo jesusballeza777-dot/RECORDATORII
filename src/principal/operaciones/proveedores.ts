@@ -33,7 +33,15 @@ export function guardarProveedor(tx: Tx, e: Entrada<'guardarProveedor'>): Result
       vacioANulo(e.folio360), e.activo === false ? 0 : 1, tx.o.ahora);
     const etapa = tx.db.prepare('INSERT INTO etapa (id, proveedor_id, clave) VALUES (?,?,?)');
     for (const clave of ETAPAS) etapa.run(nuevoId(), id, clave);
-    tx.evento({ tipo: 'proveedor', despues: { proveedor_id: id, proveedor: e.nombre, nombre: e.nombre } });
+    // El historial guarda tambien lo opcional que se haya escrito al darlo de alta.
+    tx.evento({
+      tipo: 'proveedor',
+      despues: {
+        proveedor_id: id, proveedor: e.nombre, nombre: e.nombre,
+        ...(e.tipo ? { tipo: e.tipo } : {}), ...(e.abasto ? { abasto: e.abasto } : {}),
+        ...(vacioANulo(e.folio360) ? { folio_360: vacioANulo(e.folio360) } : {}), ...(e.activo === false ? { activo: 0 } : {}),
+      },
+    });
     return { proveedorId: id, version: 1 };
   }
 
@@ -78,12 +86,17 @@ export function guardarContacto(tx: Tx, e: Entrada<'guardarContacto'>): Resultad
   if (!c) throw new ErrorOperacion('CONTACTO_NO_ENCONTRADO');
   // Un contacto no cambia de proveedor: sus solicitudes quedarian en el expediente equivocado.
   if (c.proveedor_id !== e.proveedorId) throw new ErrorOperacion('ENTRADA_INVALIDA');
+  // Lo que no llega se conserva (editar el nombre no reactiva a nadie) y guardar sin cambios no deja movimiento.
+  const antes = { nombre: c.nombre, puesto: c.puesto, medio: c.medio, zona: c.zona, activo: c.activo === 1 };
+  const nuevo = { nombre: e.nombre, puesto: vacioANulo(e.puesto), medio: e.medio ?? null, zona: e.zona, activo: e.activo === undefined ? antes.activo : e.activo };
+  const claves = (Object.keys(nuevo) as (keyof typeof nuevo)[]).filter((k) => nuevo[k] !== antes[k]);
+  if (claves.length === 0) return { contactoId: c.id };
   tx.db.prepare('UPDATE contacto SET nombre = ?, puesto = ?, medio = ?, zona = ?, activo = ? WHERE id = ?')
-    .run(e.nombre, vacioANulo(e.puesto), e.medio ?? null, e.zona, e.activo === false ? 0 : 1, c.id);
+    .run(nuevo.nombre, nuevo.puesto, nuevo.medio, nuevo.zona, nuevo.activo ? 1 : 0, c.id);
   tx.evento({
     tipo: 'contacto',
-    antes: { nombre: c.nombre, puesto: c.puesto, medio: c.medio, zona: c.zona, activo: c.activo === 1 },
-    despues: { contacto_id: c.id, ...despues },
+    antes: Object.fromEntries(claves.map((k) => [k, antes[k]])),
+    despues: { contacto_id: c.id, proveedor_id: e.proveedorId, proveedor: deQuien, nombre: nuevo.nombre, ...Object.fromEntries(claves.map((k) => [k, nuevo[k]])) },
   });
   return { contactoId: c.id };
 }
@@ -99,16 +112,20 @@ export function guardarTaller(tx: Tx, e: Entrada<'guardarTaller'>): ResultadoGua
     const id = nuevoId();
     tx.db.prepare('INSERT INTO taller (id, espacio_id, nombre, estado_mx, activo) VALUES (?,?,?,?,?)')
       .run(id, tx.o.espacioId, e.nombre, e.estadoMx, e.activo === false ? 0 : 1);
-    tx.evento({ tipo: 'taller', despues: { taller_id: id, nombre: e.nombre, estado_mx: e.estadoMx } });
+    tx.evento({ tipo: 'taller', despues: { taller_id: id, nombre: e.nombre, estado_mx: e.estadoMx, ...(e.activo === false ? { activo: false } : {}) } });
     return { tallerId: id };
   }
   const t = tx.db.prepare('SELECT * FROM taller WHERE id = ? AND espacio_id = ?').get(e.tallerId, tx.o.espacioId) as
     { id: string; nombre: string; estado_mx: string; activo: number } | undefined;
   if (!t) throw new ErrorOperacion('TALLER_NO_ENCONTRADO');
-  tx.db.prepare('UPDATE taller SET nombre = ?, estado_mx = ?, activo = ? WHERE id = ?').run(e.nombre, e.estadoMx, e.activo === false ? 0 : 1, t.id);
+  const antes = { nombre: t.nombre, estado_mx: t.estado_mx, activo: t.activo === 1 };
+  const nuevo = { nombre: e.nombre, estado_mx: e.estadoMx, activo: e.activo === undefined ? antes.activo : e.activo };
+  const claves = (Object.keys(nuevo) as (keyof typeof nuevo)[]).filter((k) => nuevo[k] !== antes[k]);
+  if (claves.length === 0) return { tallerId: t.id };
+  tx.db.prepare('UPDATE taller SET nombre = ?, estado_mx = ?, activo = ? WHERE id = ?').run(nuevo.nombre, nuevo.estado_mx, nuevo.activo ? 1 : 0, t.id);
   tx.evento({
-    tipo: 'taller', antes: { nombre: t.nombre, estado_mx: t.estado_mx, activo: t.activo === 1 },
-    despues: { taller_id: t.id, nombre: e.nombre, estado_mx: e.estadoMx, activo: e.activo !== false },
+    tipo: 'taller', antes: Object.fromEntries(claves.map((k) => [k, antes[k]])),
+    despues: { taller_id: t.id, nombre: nuevo.nombre, ...Object.fromEntries(claves.map((k) => [k, nuevo[k]])) },
   });
   return { tallerId: t.id };
 }

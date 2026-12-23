@@ -66,6 +66,33 @@ describe('Fechas escritas como se habla (captura rapida)', () => {
     ]) expect(leer(texto), texto).toBeNull();
   });
 
+  it('RV04 piezas, medidas y nombres no son fechas', () => {
+    for (const texto of [
+      'Pedir 12 marchas a Bosch', 'Cotizar 2 juntas de cabeza', 'Pedir 6 abrazaderas', 'manguera de 5/8', 'tornillo 1/4 x 2',
+      'Dom Pérez pidió precios', 'pasar a las 3 sucursales', 'Comprar 4 mayas', 'surtir 10 octanos',
+    ]) expect(leer(texto), texto).toBeNull();
+    expect(leer('entregar el 5/8')).toBe('2027-08-05 09:00');            // con "el" si es fecha
+    expect(leer('junta 5/8 10:30')).toBe('2027-08-05 10:30');            // o si le sigue una hora
+    expect(leer('visita 12 marzo')).toBe('2027-03-12 09:00');
+    expect(leer('visita 12 mar')).toBe('2027-03-12 09:00');
+    expect(leer('llamar el dom')).toBe('2027-01-10 09:00');
+    expect(leer('llamar a las 3 para confirmar')).toBe('2027-01-04 15:00');
+    expect(leer('llamar a las 5 horas')).toBe('2027-01-04 17:00');
+  });
+
+  it('RV04 una fecha escrita gana al dia de la semana, y las 12 de la noche es medianoche', () => {
+    expect(leer('lunes 15 ene revisar')).toBe('2027-01-15 09:00');
+    expect(leer('cerrar caja a las 12 de la noche')).toBe('2027-01-05 00:00');
+    expect(leer('comida 12 pm')).toBe('2027-01-04 12:00');
+  });
+
+  it('RV05 una fecha que ya paso no se propone como recordatorio', () => {
+    expect(leer('Factura del 15/01/2020 pagar a las 17:00')).toBeNull();
+    expect(leer('Factura 15/01/2020 de Aceros')).toBeNull();
+    expect(leer('Factura 03/01/2027 de Aceros')).toBeNull();
+    expect(leer('Factura 15/01/2028 de Aceros')).toBe('2028-01-15 09:00');
+  });
+
   it('devuelve la frase que entendio, para mostrarla', () => {
     expect(interpretarCuando('Llamar a Carlos mañana 9', LUNES_8, ZONA)?.frase).toBe('manana 9');
     expect(leer('pedir mañana 5 llantas')).toBe('2027-01-05 09:00');   // el 5 son llantas, no la hora

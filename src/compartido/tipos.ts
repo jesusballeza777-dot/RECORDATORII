@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor'] as const;
+  'proveedores', 'proveedor', 'proximos', 'burbuja'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -12,7 +12,8 @@ export type Consulta = (typeof CONSULTAS)[number];
  */
 /** Ordenes que mueven ventanas o archivos de trabajo. No escriben en la base. */
 export const ORDENES_DE_ESCRITORIO = ['probarAviso', 'abrirCaptura', 'cerrarCaptura', 'guardarBorrador',
-  'abrirFicha', 'elegirCarpeta', 'guardarFrase', 'respaldar', 'elegirRespaldo', 'restaurar', 'exportar'] as const;
+  'abrirFicha', 'elegirCarpeta', 'guardarFrase', 'respaldar', 'elegirRespaldo', 'restaurar', 'exportar',
+  'abrirPrincipal', 'burbuja'] as const;
 export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
@@ -277,3 +278,27 @@ export interface ExpedienteDeProveedor extends Momento {
 export interface ResultadoGuardarProveedor { proveedorId: string; version: number }
 export interface ResultadoGuardarContacto { contactoId: string }
 export interface ResultadoGuardarTaller { tallerId: string }
+
+// --- Lo que viene: burbuja flotante y pantalla Hoy ---
+
+/** recordatorio: una revision puesta a mano; limite: vence la ficha; pospuesto: un aviso que vuelve a salir. */
+export interface Proximo {
+  fichaId: string; numero: number; version: number; texto: string;
+  tipo: 'recordatorio' | 'limite' | 'pospuesto';
+  cuando: string;                         // instante UTC
+  soloDia: boolean;                       // limite por dia: vence al terminar ese dia
+}
+export interface Proximos extends Momento {
+  proximos: Proximo[];                    // los mas cercanos, del mas proximo al mas lejano
+  total: number;                          // cuantos hay en los proximos 7 dias
+  vencidos: number;                       // fichas con un aviso a la vista sin atender
+  paraHoy: number;                        // en Lista o En curso con plan para hoy
+  hechasHoy: number;
+  enBandeja: number;
+  burbuja: { activa: boolean; mostrarTexto: boolean };
+}
+export const MODOS_DE_BURBUJA = ['mini', 'normal', 'lista'] as const;
+export type ModoDeBurbuja = (typeof MODOS_DE_BURBUJA)[number];
+/** Lo que la ventana de la burbuja le cuenta a su pantalla. */
+export interface EstadoDeBurbuja { modo: ModoDeBurbuja }
+

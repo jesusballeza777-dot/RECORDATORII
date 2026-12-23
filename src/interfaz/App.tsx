@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Bandeja as DatosBandeja, CentroDeAvisos, Diagnostico as DatosDeDiagnostico } from '../compartido/tipos';
 import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
+import { Burbuja } from './burbuja/Burbuja';
 import { CapturaRapida } from './captura/CapturaRapida';
 import { atajoLegible } from '../dominio/configuracion';
 import { AyudaDeAtajos, type Atajo } from './componentes/AyudaDeAtajos';
@@ -36,6 +37,7 @@ const seccionDe = (v: Vista): Seccion => (v.nombre === 'proveedor' ? 'proveedore
 /** La misma pagina sirve a las dos ventanas: la principal y la de captura rapida (#captura). */
 export function App() {
   useTema();
+  if (window.location.hash === '#burbuja') return <Burbuja />;
   return window.location.hash === '#captura' ? <CapturaRapida /> : <Principal />;
 }
 
@@ -48,6 +50,8 @@ function Principal() {
       setVista((actual) => ({ nombre: 'ficha', fichaId: id, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
     }
     if (c.vistas.includes('ir:avisos')) setVista({ nombre: 'avisos' });
+    if (c.vistas.includes('ir:hoy')) setVista({ nombre: 'hoy' });
+    if (c.vistas.includes('ir:bandeja')) setVista({ nombre: 'bandeja' });
   }), []);
 
   const seccion: Seccion = vista.nombre === 'ficha' ? seccionDe(vista.desde) : seccionDe(vista);
@@ -66,6 +70,8 @@ function Principal() {
     const tecla = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey) return;
       if (e.altKey) {
+        // Alt + numeros del teclado numerico es como se escribe ñ o @ en algunos teclados: no es un atajo.
+        if (e.code.startsWith('Numpad')) return;
         const destino = MENU[Number(e.key) - 1];
         if (destino && /^[1-9]$/.test(e.key) && !sinLectura) { e.preventDefault(); setVista({ nombre: destino }); }
         return;
@@ -149,11 +155,11 @@ function Principal() {
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
           {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}
           {vista.nombre === 'proveedores' && <Proveedores alAbrir={abrirProveedor} />}
-          {vista.nombre === 'proveedor' && <Expediente proveedorId={vista.proveedorId} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} />}
+          {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
-          {vista.nombre === 'ficha' && <DetalleDeFicha fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} />}
+          {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} />}
         </div>
       </main>
       {verAtajos && <AyudaDeAtajos atajos={atajos} alCerrar={() => setVerAtajos(false)} />}

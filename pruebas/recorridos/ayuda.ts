@@ -23,7 +23,8 @@ export async function abrirAxiom(extra: string[] = [], datosExistentes?: string,
   const datos = datosExistentes ?? mkdtempSync(join(tmpdir(), 'axiom-recorrido-'));
   const app = await electron.launch({
     args: argumentos(extra),
-    env: { ...process.env, AXIOM_DATOS: datos, ...entorno } as Record<string, string>,
+    // Los recorridos de F01 cuentan ventanas: corren sin la burbuja flotante. Los de la burbuja la piden con AXIOM_SIN_BURBUJA: '0'.
+    env: { ...process.env, AXIOM_DATOS: datos, AXIOM_SIN_BURBUJA: '1', ...entorno } as Record<string, string>,
   });
   const ventana = await app.firstWindow();
   await ventana.waitForLoadState('domcontentloaded');

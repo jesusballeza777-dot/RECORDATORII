@@ -1,5 +1,6 @@
 import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen } from '../../compartido/tipos';
-import { cuando, cuandoCompleto, dia } from '../formato';
+import { atajoLegible } from '../../dominio/configuracion';
+import { cuando, cuandoCompleto, dia, diaCorto } from '../formato';
 import { textos } from '../textos';
 
 const t = textos.historial;
@@ -40,9 +41,31 @@ function renglonesDeCatalogo(e: EventoHistorial, antes: Mapa, despues: Mapa): st
   const campos = tp.campos as Record<string, string>;
   const claves = Object.keys(despues).filter((k) => k in campos);
   // Al dar de alta basta el nombre (ya va en el titulo); al editar se dice que cambio.
-  if (Object.keys(antes).length === 0) return claves.filter((k) => k !== 'nombre' && k !== 'activo' && despues[k] !== null).map((k) => `${campos[k]}: ${valorDeCatalogo(k, despues[k])}`);
+  if (Object.keys(antes).length === 0) return claves.filter((k) => k !== 'nombre' && !(k === 'activo' && (despues[k] === true || despues[k] === 1)) && despues[k] !== null).map((k) => `${campos[k]}: ${valorDeCatalogo(k, despues[k])}`);
   return claves.filter((k) => k in antes && antes[k] !== despues[k])
     .map((k) => `${campos[k]}: ${valorDeCatalogo(k, antes[k])} → ${valorDeCatalogo(k, despues[k])}`);
+}
+
+// --- Configuracion: que grupo cambio y de que valor a cual (H01.7: valor anterior y nuevo) ---
+const tc = t.configuracion;
+function valorDeConfiguracion(campo: string, v: unknown): string {
+  if (v === null || v === undefined || v === '') return t.vacio;
+  if (typeof v === 'boolean') return v ? t.si : t.no;
+  if (campo === 'tema') return (textos.configuracion.programa.temas as Record<string, string>)[String(v)] ?? String(v);
+  if (campo === 'atajo') return atajoLegible(String(v));
+  if (campo === 'dias' && Array.isArray(v)) return v.map((d) => tc.dias[Number(d) - 1] ?? '').join(', ') || t.vacio;
+  if (campo === 'inhabiles' && Array.isArray(v)) return v.length === 0 ? t.vacio : v.length <= 3 ? v.map((d) => diaCorto(String(d))).join(', ') : tc.variosDias(v.length);
+  if (campo === 'reservaMin') return textos.minutos(String(v));
+  return `«${String(v)}»`;
+}
+function renglonesDeConfiguracion(antes: Mapa, despues: Mapa): string[] {
+  const grupo = Object.keys(despues)[0];
+  if (!grupo) return [];
+  const a = mapa(antes[grupo]), d = mapa(despues[grupo]);
+  const nombre = (tc.grupos as Record<string, string>)[grupo] ?? grupo;
+  const cambios = Object.keys(d).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(d[k]) && k in tc.campos)
+    .map((k) => `${(tc.campos as Record<string, string>)[k]}: ${k in a ? `${valorDeConfiguracion(k, a[k])} → ` : ''}${valorDeConfiguracion(k, d[k])}`);
+  return [nombre, ...cambios];
 }
 
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
@@ -50,9 +73,10 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = mapa(e.antes), despues = mapa(e.despues);
   if (e.tipo === 'capturada') return [];
   if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];
-  if (e.tipo === 'configuracion') return [];                       // el detalle esta en Configuracion; aqui basta saber que cambio
+  if (e.tipo === 'configuracion') return renglonesDeConfiguracion(antes, despues);
   if (DE_CATALOGO.has(e.tipo)) return renglonesDeCatalogo(e, antes, despues);
-  return Object.keys(despues).filter((k) => !OCULTOS.has(k)).map((k) => {
+  // Un renglon que dice "vacío → vacío" no informa nada: se omite.
+  return Object.keys(despues).filter((k) => !OCULTOS.has(k) && !(k in antes && JSON.stringify(antes[k]) === JSON.stringify(despues[k]))).map((k) => {
     const nombre = (t.campos as Record<string, string>)[k] ?? k;
     return k in antes ? `${nombre}: ${valor(k, antes[k], m)} → ${valor(k, despues[k], m)}` : `${nombre}: ${valor(k, despues[k], m)}`;
   });

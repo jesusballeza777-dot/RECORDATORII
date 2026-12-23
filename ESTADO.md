@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.1 Migración 002 y catálogos
+Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.1 Migración 002 y catálogos (después: revisión de módulos, simulaciones y burbuja flotante)
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -26,6 +26,9 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | Mejoras de la investigación de productos (L70–L75) | 2026-12-23 | "Mejoras: fecha con palabras, paleta y atajos, Bitacora y Hecho hoy" |
 | Etiqueta `antes-de-f02` en el punto 1bd0195 (solo local: GitHub rechazó subir la etiqueta; el punto sí está en la rama) | 2026-12-23 | "Imagenes de las mejoras en el documento de la investigacion" |
 | H02.1 Migración 002 y catálogos (proveedor, contacto con zona, taller y cobertura; carga pegando una lista) | 2026-12-23 | "H02.1 Migracion 002 y catalogos" |
+| Revisión independiente de todos los módulos: 16 hallazgos (ninguno grave), los 16 corregidos con prueba (L86–L89) | 2026-12-23 | "Revision de modulos, simulaciones y burbuja flotante" |
+| Simulador con semilla: historias al azar con candados que se revisan en cada paso (L85) | 2026-12-23 | el mismo punto |
+| Burbuja flotante «Lo que viene»: cuánto falta, avisa a 2 h, 1 h, 30, 15 y 5 min, «Hecho» y «+1 h», tres tamaños, privacidad (L90–L92) | 2026-12-23 | el mismo punto |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -127,6 +130,15 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | H02.1 contactos con zona (zona inexistente rechazada), talleres y cobertura (ambos activos, sin duplicar), T16 aislamiento en proveedores | Aprobado 3 de 3 | Linux, Vitest, 2026-12-23 |
 | Recorrido H02.1 (3): alta y lista pegada con vista previa; talleres, contactos, cobertura y Bitácora; abrir esta versión sobre datos de la anterior (20.4) | Aprobado 3 de 3, tres veces seguidas | Linux, Playwright contra el programa compilado, 2026-12-23 |
 | Total al cerrar H02.1 | Vitest 183 de 183; recorridos 81 de 81, tres veces seguidas | Linux, 2026-12-23 |
+| Simulaciones S01–S02: 400 historias de 300 acciones (semillas 1000–1399): 73 356 guardados, 34 018 rechazos, 16 584 fichas, 94 483 movimientos, 8 796 avisos, 2 441 reinicios, 23 282 días simulados | Aprobado: ningún candado roto | Linux, 2026-12-23 (antes de las correcciones de la revisión) |
+| Simulaciones dentro de `npm run probar`: 24 historias de 150 acciones (después de las correcciones) | Aprobado | Linux, 2026-12-23 |
+| Comprobación del simulador: se rompieron 4 cosas a propósito (evidencia sin historial, completar sin apagar recordatorios, límite original que cambia, versión que no sube) | El simulador detectó las 4 en menos de 20 pasos; se deshicieron | Linux, 2026-12-23 |
+| Revisión de módulos RV03–RV16 (Vitest, 7) + fechas escritas RV04–RV05 (3) + historial en palabras RV06, RV10, RV15 (3) | Aprobado 13 de 13 | Linux, 2026-12-23 |
+| Recorrido de la revisión RV01, RV02, RV12, RV13 (4) | Aprobado 4 de 4 | Linux, 2026-12-23 |
+| Burbuja B01–B05 (reglas de cuánto falta e hitos) y B10–B15 (consulta «lo que viene», T16 incluido) | Aprobado 11 de 11 | Linux, 2026-12-23 |
+| Recorrido de la burbuja B20–B26 (7): aparece sola y encima; hitos de 1 h, 30 min y la hora; «+1 h» y «Hecho» con historial; ficha a la que le falta algo; tres tamaños y lugar recordado; privacidad y apagado; abre ficha y captura | Aprobado 7 de 7 | Linux con pantalla virtual, 2026-12-23 |
+| Seguridad 12.6 ahora con tres ventanas (principal, captura y burbuja) | Aprobado | Linux, 2026-12-23 |
+| Total tras la revisión y la burbuja | Vitest 210 de 210; recorridos 92 de 92 (una corrida completa) | Linux, 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
@@ -146,6 +158,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Rescate con base dañada en Windows | No se ensaya dañando datos reales. Solo si llega a pasar: seguir la pantalla "Recuperar tus datos" | Francisco |
 | Mejoras del 23 de diciembre (fecha con palabras, paleta, atajos, Bitácora, Hecho hoy) | Tabla «Pruébalo en 3 minutos» de `docs/INVESTIGACION-PRODUCTOS.md`. Revisar que Alt + número no choque con otro programa | Francisco |
 | H02.1 en Windows | Instalar la versión nueva encima de la 0.1.1 con fichas ya capturadas: deben seguir todas; en la carpeta de datos aparece `copias-antes-de-migrar`; abrir Proveedores (Alt + 6), agregar uno, pegar una lista de nombres y agregar un contacto de Cancún | Francisco |
+| Burbuja flotante en Windows | Al abrir AXIOM debe aparecer abajo a la derecha, encima de las demás ventanas y sin icono en la barra de tareas; no debe quitarte el cursor de donde escribes; arrástrala de la parte de arriba y cierra y abre AXIOM: debe volver al mismo lugar; con un recordatorio a 1 h 2 min, a los 2 minutos debe decir «Falta 1 hora»; probar «Hecho», «+1 h», el ojo y la ×; con dos monitores, moverla al segundo y desconectarlo: debe volver al principal | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -244,6 +257,14 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L82 | El menú gana «Proveedores» en Alt + 6; Bitácora pasa a Alt + 7, Configuración a Alt + 8 y Diagnóstico a Alt + 9 | El orden del menú sigue el uso diario | Cambian tres atajos de F01 (la ayuda `?` los muestra) | Mover Proveedores al final del menú |
 | L83 | Las pruebas ya no escriben la versión de la base a mano: leen la última migración de `sql/` | Con la 002 fallaron 5 pruebas de F01 que decían «versión 1» | Cada migración futura no rompe pruebas viejas | — |  |
 | L84 | «Respaldo verificado» antes de F02 en desarrollo = la copia automática antes de migrar (probada) y la etiqueta `antes-de-f02` | En la nube no hay datos reales que respaldar; en la PC de Francisco la copia la hace sola el programa al actualizar | — | — |  |
+| L85 | Se agrega un simulador (pruebas/simulaciones): con una semilla inventa historias de cientos de acciones (capturar, mover, cerrar, reabrir, límites, avisos, catálogos, repetir operaciones, entradas mal hechas, reinicios, Windows fallando, paso del tiempo) y después de cada paso revisa candados: nada se pierde, el historial solo crece y no cambia, un rechazo no toca la base, lo cerrado no conserva recordatorios, las pantallas se pueden consultar | Francisco pidió «muchas simulaciones hasta que empiecen a haber errores» | `npm run probar` corre 24 historias de 150 pasos (unos 40 s); `npm run simular` corre 400 de 300 (unos 17 min) | Quitar `pruebas/simulaciones` de vitest.config.mts |
+| L86 | Hallazgos de la revisión corregidos: (1) el detalle de ficha y el expediente se reinician al cambiar de ficha o proveedor; (2) Alt + teclado numérico no navega; (4) piezas y medidas («12 marchas», «5/8», «Dom Pérez», «a las 3 sucursales») ya no se leen como fecha, una fecha escrita gana al día de la semana y «12 de la noche» es medianoche; (6)(7) altas con todo en el historial, guardar sin cambios no deja movimiento vacío ni reactiva; (8) la Bitácora busca en lo escrito (antes y después), no en nombres internos; (9) no vuelve a la primera página con cambios de fondo; (10) la configuración dice qué cambió; (12) aviso «primero tómala»; (13) editar taller; (14) buscador que no se traba si falla; (15) sin renglones «vacío → vacío»; (16) zonaValida sin leer la hora | Revisión independiente pedida por Francisco | Cada punto tiene prueba (RVnn) | Revertir el punto de Git |
+| L87 | `capturar` rechaza un recordatorio que ya pasó (FECHA_PASADA) y una fecha pasada escrita en el texto ya no se propone | Antes avisaba al instante por una factura vieja («15/01/2020»); la especificación no lo define para capturar | La captura no se pierde: el texto sigue en la ventana y se elige otra fecha | En capturar.ts quitar la comprobación |
+| L88 | `editarFicha`: fuera de la Bandeja, una ficha abierta no puede quedarse sin «qué sigue», ni sin fecha si no tiene recordatorio (6.3); guardar sin cambios no sube la versión ni deja movimiento | Una ficha en Lista sin nada desaparecía de Hoy | Responde FALTA_SIGUIENTE_ACCION o FALTA_FECHA | En editarFicha.ts quitar el bloque |
+| L89 | La clave del aviso de límite lleva `:cN` desde el segundo cambio de límite | Si el límite volvía a un valor que ya había avisado, no avisaba otra vez (10.2) | Las fichas con un solo límite conservan su clave de antes | En avisos.ts quitar el sufijo |
+| L90 | Burbuja flotante: ventana aparte sin marco, NO transparente, siempre encima, sin icono en la barra de tareas, que no toma el foco al aparecer; se enciende sola y muestra el texto del pendiente | Francisco pidió «una notificación flotante que te va diciendo: tienes esto en 1 hora»; la transparencia de Windows falla en algunas PC y dejaría un cuadro negro; el aviso de Windows sigue sin mostrar el título por omisión (10.3), la burbuja sí porque es para tenerla a la vista: el ojo oculta los textos | Tercera ventana con la misma seguridad (12.6); su lugar y tamaño van en `burbuja.json`, fuera de la base | Configuración › Burbuja flotante › apagar; o quitar `crearBurbuja` de index.ts |
+| L91 | La burbuja no crea avisos de Windows ni cambia sus reglas: solo lee la consulta nueva «proximos»; «Hecho» usa `completar` y «+1 h» usa `programarRevision`, con su historial; si falta algo para cerrar, abre la ficha | Un solo camino para escribir (ejecutar) | Dos órdenes de escritorio nuevas: `burbuja` (tamaño) y `abrirPrincipal` | — |
+| L92 | Los recorridos de F01 corren sin burbuja con `AXIOM_SIN_BURBUJA=1`, que solo se atiende al abrir desde el código (nunca instalado) | Esos recorridos cuentan ventanas visibles | Los recorridos B20–B26 y el de seguridad la encienden | Quitar la variable de ayuda.ts |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |

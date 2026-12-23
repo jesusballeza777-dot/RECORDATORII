@@ -1,4 +1,4 @@
-import { DateTime } from 'luxon';
+import { DateTime, IANAZone } from 'luxon';
 
 export type Limite = { tipo: 'instante' | 'dia'; valor: string };
 
@@ -178,4 +178,14 @@ export const horasEntre = (desdeUTC: string, hastaUTC: string): number =>
   Math.floor(segundosEntre(desdeUTC, hastaUTC) / 3600);
 
 /** true si la zona existe ("America/Cancun"). La hora de un contacto se convierte con SU zona (R19). */
-export const zonaValida = (zona: string): boolean => /^[A-Za-z_]+\/[A-Za-z_\/+-]+$/.test(zona) && DateTime.now().setZone(zona).isValid;
+export const zonaValida = (zona: string): boolean => /^[A-Za-z_]+\/[A-Za-z0-9_\/+-]+$/.test(zona) && IANAZone.isValidZone(zona);
+
+/**
+ * Minutos que faltan de un instante a otro, como los diria una persona: a 59 segundos todavia "falta 1 minuto";
+ * en el minuto exacto, 0; despues, negativos (a 61 segundos de pasado, -1).
+ */
+export function minutosHasta(ahoraUTC: string, cuandoUTC: string): number {
+  const s = segundosEntre(ahoraUTC, cuandoUTC);
+  return s > 0 ? Math.ceil(s / 60) : 0 - Math.floor(-s / 60);            // 0 - x: nunca devuelve -0
+}
+

@@ -130,9 +130,13 @@ export function Acciones({ d, alPedirEvidencia }: { d: DetalleFicha; alPedirEvid
               {faltaEvidencia && (
                 <button type="button" className="boton" onClick={alPedirEvidencia} data-prueba="agregar-evidencia">{t.agregarEvidencia}</button>
               )}
-              <button type="button" className="boton" onClick={() => abrir('adjuntar')} data-prueba="adjuntar-y-confirmar">{t.adjuntarYConfirmar}</button>
+              {/* Desde la Bandeja no hay paso a "Por validar": primero se toma con "Lo hago yo". */}
+              {!(debeValidarse && f.estado === 'bandeja') && (
+                <button type="button" className="boton" onClick={() => abrir('adjuntar')} data-prueba="adjuntar-y-confirmar">{t.adjuntarYConfirmar}</button>
+              )}
             </div>
           )}
+          {panel === 'completar' && debeValidarse && f.estado === 'bandeja' && <p className="ayuda" data-prueba="primero-lista">{t.primeroLista}</p>}
           <div className="botones">
             <button type="submit" className="boton boton-principal" data-prueba="accion-confirmar">
               {panel === 'adjuntar' ? t.adjuntarYConfirmar : t.confirmar[panel]}

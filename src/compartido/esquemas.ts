@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  ABASTOS, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, OPERACIONES, ORIGENES,
+  ABASTOS, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, MODOS_DE_BURBUJA, OPERACIONES, ORIGENES,
   TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
 } from './tipos';
 
@@ -120,12 +120,14 @@ export const esquemasDeConfiguracion = {
     inhabiles: z.array(dia).max(400),
   }).refine((j) => j.inicio < j.fin),
   respaldo: z.strictObject({ carpeta: z.string().min(1).max(1000).nullable() }),
+  burbuja: z.strictObject({ activa: z.boolean(), mostrarTexto: z.boolean() }),
 } as const;
 export const entradaGuardarConfiguracion = z.discriminatedUnion('clave', [
   z.strictObject({ clave: z.literal('avisos'), valor: esquemasDeConfiguracion.avisos }),
   z.strictObject({ clave: z.literal('programa'), valor: esquemasDeConfiguracion.programa }),
   z.strictObject({ clave: z.literal('jornada'), valor: esquemasDeConfiguracion.jornada }),
   z.strictObject({ clave: z.literal('respaldo'), valor: esquemasDeConfiguracion.respaldo }),
+  z.strictObject({ clave: z.literal('burbuja'), valor: esquemasDeConfiguracion.burbuja }),
 ]);
 
 // --- Ordenes de escritorio (no escriben en la base) ---
@@ -178,6 +180,11 @@ export const entradaBitacora = z.strictObject({
   texto: z.string().max(200).optional(),
 }).optional();
 
+/** Trae la ventana principal al frente; con "ir" la deja en esa pantalla. Lo usa la burbuja flotante. */
+export const entradaAbrirPrincipal = z.strictObject({ ir: z.enum(['hoy', 'avisos', 'bandeja']).optional() });
+/** Tamaño de la burbuja flotante. */
+export const entradaBurbuja = z.strictObject({ modo: z.enum(MODOS_DE_BURBUJA) });
+
 export const esquemasDeConsulta = {
   diagnostico: entradaVacia,
   ficha: entradaFicha,
@@ -194,6 +201,8 @@ export const esquemasDeConsulta = {
   bitacora: entradaBitacora,
   proveedores: entradaVacia,
   proveedor: entradaProveedor,
+  proximos: entradaVacia,
+  burbuja: entradaVacia,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -208,6 +217,8 @@ export const esquemasDeOperacion = {
   elegirRespaldo: entradaVacia,
   restaurar: entradaRestaurar,
   exportar: entradaExportar,
+  abrirPrincipal: entradaAbrirPrincipal,
+  burbuja: entradaBurbuja,
   capturar: entradaCapturar,
   editarFicha: entradaEditarFicha,
   moverEstado: entradaMoverEstado,

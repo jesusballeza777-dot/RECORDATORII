@@ -417,3 +417,68 @@ section:focus { outline: none; }
 @media (max-width: 900px) { .tira-etapas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .detalle > .enlace { justify-self: start; }
 .tarjeta > .ayuda + .tira-etapas, .tarjeta > .ayuda + .lista-catalogo, .tarjeta > .ayuda + .formulario { margin-top: 10px; }
+
+/* --- Iconos y anillo --- */
+.icono { flex: none; vertical-align: -3px; }
+.anillo { position: relative; display: inline-grid; place-items: center; flex: none; }
+.anillo svg { position: absolute; inset: 0; }
+.anillo-fondo { fill: none; stroke: currentColor; stroke-opacity: 0.18; stroke-width: 6; }
+.anillo-avance { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+.anillo-centro { position: relative; font-weight: 700; font-size: 12px; text-align: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+/* --- Burbuja flotante: ventana pequeña siempre encima. Fondo oscuro propio; no cambia con el tema. --- */
+.cuerpo-burbuja { background: #0f2a5c; overflow: hidden; user-select: none; }
+.burbuja {
+  --b-texto: #ffffff; --b-tenue: #c3d2ee; --b-linea: rgba(255, 255, 255, 0.16); --b-acento: #8fd3ff; --b-boton: rgba(255, 255, 255, 0.12);
+  height: 100vh; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; color: var(--b-texto);
+  background: linear-gradient(145deg, #12336e 0%, #0b1f47 100%); border: 1px solid rgba(255, 255, 255, 0.22); font-size: 13px;
+}
+.burbuja.urgencia-pronto { --b-acento: #ffd27a; }
+.burbuja.urgencia-ya { --b-acento: #ff9d94; background: linear-gradient(145deg, #5a1f2b 0%, #2a1030 100%); }
+:where(.burbuja) button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; -webkit-app-region: no-drag; }
+.burbuja button:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
+.burbuja-cabeza { display: flex; align-items: center; gap: 2px; -webkit-app-region: drag; color: var(--b-tenue); }
+.burbuja-asa { display: inline-flex; opacity: 0.7; -webkit-app-region: drag; cursor: grab; }
+.burbuja-titulo { flex: 1; font-weight: 600; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; padding-left: 4px; }
+.burbuja-boton { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--b-tenue); }
+.burbuja-boton:hover { background: var(--b-boton); color: #fff; }
+.burbuja-principal { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'anillo datos' 'acciones acciones'; gap: 6px 12px; align-items: center; color: var(--b-acento); }
+.burbuja-principal .anillo { grid-area: anillo; }
+.burbuja-datos { grid-area: datos; display: grid; gap: 1px; min-width: 0; color: var(--b-texto); }
+.burbuja-etiqueta { font-size: 11px; color: var(--b-tenue); text-transform: uppercase; letter-spacing: 0.04em; }
+.burbuja-texto { text-align: left; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0; }
+.burbuja-texto:hover { text-decoration: underline; }
+.burbuja-cuando { color: var(--b-tenue); font-size: 12px; }
+.burbuja-cuando strong { color: var(--b-acento); }
+.burbuja-acciones { grid-area: acciones; display: flex; gap: 6px; justify-content: flex-end; }
+.burbuja-accion { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--b-boton); color: var(--b-texto); font-weight: 600; font-size: 12px; }
+.burbuja-accion:hover { background: rgba(255, 255, 255, 0.24); }
+.burbuja-vacia { flex: 1; display: grid; align-content: center; gap: 2px; color: var(--b-tenue); padding: 0 4px; }
+.burbuja-vacia strong { color: var(--b-texto); font-size: 14px; }
+.burbuja-pie { margin-top: auto; display: flex; gap: 6px; align-items: center; border-top: 1px solid var(--b-linea); padding-top: 8px; }
+.burbuja-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--b-boton); font-size: 12px; white-space: nowrap; }
+.burbuja-chip:hover { background: rgba(255, 255, 255, 0.24); }
+.burbuja-chip.chip-rojo { background: #c7352c; font-weight: 700; }
+.burbuja-chip.chip-accion { margin-left: auto; background: #ffffff; color: #0f2a5c; font-weight: 700; }
+.burbuja-hito, .burbuja-nota { display: grid; gap: 1px; padding: 6px 10px; border-radius: 10px; background: #ffffff; color: #0f2a5c; font-size: 12px; animation: burbuja-entra 0.35s ease-out; }
+.burbuja-hito strong { font-size: 14px; }
+.burbuja-hito span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.burbuja-nota { background: #d6f5df; color: #14532d; font-weight: 600; }
+.burbuja-siguientes { list-style: none; margin: 0; padding: 0; flex: 1; overflow: auto; display: grid; gap: 4px; align-content: start; border-top: 1px solid var(--b-linea); padding-top: 8px; }
+.burbuja-fila { width: 100%; display: grid; grid-template-columns: 128px 1fr; gap: 8px; text-align: left; padding: 5px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); }
+.burbuja-fila:hover { background: rgba(255, 255, 255, 0.16); }
+.burbuja-fila-falta { color: #8fd3ff; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.burbuja-fila-tipo { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); margin-right: 4px; }
+.burbuja-fila.urgencia-pronto .burbuja-fila-falta { color: #ffd27a; }
+.burbuja-fila.urgencia-ya .burbuja-fila-falta { color: #ff9d94; }
+.burbuja-fila-texto { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.burbuja-mas { color: var(--b-tenue); font-size: 12px; padding: 2px 8px; }
+.burbuja-mini { flex-direction: row; align-items: center; gap: 6px; padding: 0 10px; -webkit-app-region: drag; border-radius: 0; }
+.burbuja-mini-texto { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 6px 0; }
+.burbuja-mini-texto strong { color: var(--b-acento); }
+.burbuja-globo { min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: #c7352c; font-weight: 700; font-size: 12px; }
+.burbuja.urgencia-ya .anillo, .burbuja-mini.con-hito { animation: burbuja-late 1.6s ease-in-out infinite; }
+@keyframes burbuja-entra { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes burbuja-late { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { .burbuja *, .burbuja { animation: none !important; transition: none !important; } }
+

@@ -13,6 +13,7 @@
     "dev": "electron-vite build && electron .",
     "tipos": "tsc --noEmit",
     "probar": "vitest run",
+    "simular": "vitest run --config vitest.simular.mts",
     "compilar": "electron-vite build",
     "recorridos": "electron-vite build && playwright test",
     "revisar": "npm run tipos && npm run probar && npm run compilar",

@@ -46,6 +46,23 @@ function Avisos({ c, soportado }: { c: Datos; soportado: boolean }) {
   );
 }
 
+/** Burbuja flotante: la ventana pequeña que dice lo que viene y cuanto falta. */
+function BurbujaFlotante({ c }: { c: Datos }) {
+  const g = useGrupo('burbuja', c.burbuja);
+  const b = t.burbuja;
+  return (
+    <section className="tarjeta" aria-labelledby="cfg-burbuja">
+      <h2 id="cfg-burbuja">{b.titulo}</h2>
+      <p className="ayuda">{b.ayuda}</p>
+      <form className="formulario" onSubmit={(e) => { e.preventDefault(); void g.guardar(); }}>
+        <Casilla id="cfg-burbuja-activa" texto={b.activa} ayuda={b.activaAyuda} valor={g.valor.activa} alCambiar={(v) => g.cambiar({ activa: v })} />
+        <Casilla id="cfg-burbuja-texto" texto={b.mostrarTexto} ayuda={b.mostrarTextoAyuda} valor={g.valor.mostrarTexto} alCambiar={(v) => g.cambiar({ mostrarTexto: v })} />
+        <PieDeGrupo id="burbuja" {...g} />
+      </form>
+    </section>
+  );
+}
+
 function Programa({ c, acerca }: { c: Datos; acerca: AcercaDe }) {
   const g = useGrupo('programa', c.programa);
   const p = t.programa;
@@ -234,6 +251,7 @@ export function Configuracion() {
     <>
       <h1 className="titulo-pantalla" data-prueba="titulo-configuracion">{t.titulo}</h1>
       <Avisos c={c.datos} soportado={d.datos?.avisosSoportados ?? false} />
+      <BurbujaFlotante c={c.datos} />
       <Programa c={c.datos} acerca={acerca.datos} />
       <Jornada c={c.datos} hoy={acerca.datos.hoy} />
       <DatosDelPrograma c={c.datos} />

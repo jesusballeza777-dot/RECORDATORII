@@ -181,15 +181,18 @@ function Talleres({ talleres }: { talleres: Taller[] }) {
   const [nombre, setNombre] = useState('');
   const [estadoMx, setEstadoMx] = useState('');
   const [fallas, setFallas] = useState<string[]>([]);
+  const [editando, setEditando] = useState<Taller | null>(null);        // el taller cuyo nombre o estado se corrige
   const [operacionId, renovar] = useOperacionId();
 
   async function agregar(): Promise<void> {
     if (nombre.trim() === '' || estadoMx === '') { setFallas([tt.falta]); return; }
-    const r = await ordenar('guardarTaller', operacionId, { nombre, estadoMx });
+    // Al corregir no se manda "activo": el taller conserva si esta activo o no.
+    const r = await ordenar('guardarTaller', operacionId, { ...(editando ? { tallerId: editando.id } : {}), nombre, estadoMx });
     if (seGuardoOSeGasto(r)) renovar();
     if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
-    setNombre(''); setFallas([]);
+    setNombre(''); setFallas([]); if (editando) { setEditando(null); setEstadoMx(''); }
   }
+  const editar = (x: Taller | null): void => { setEditando(x); setNombre(x?.nombre ?? ''); setEstadoMx(x?.estadoMx ?? ''); setFallas([]); };
   async function activar(x: Taller, activo: boolean): Promise<void> {
     const r = await ordenar('guardarTaller', nuevoId(), { tallerId: x.id, nombre: x.nombre, estadoMx: x.estadoMx, activo });
     if (!r.ok) setFallas(textosDeFalla(r.codigo, r.detalle));
@@ -206,11 +209,13 @@ function Talleres({ talleres }: { talleres: Taller[] }) {
             <strong>{x.nombre}</strong>
             <span className="tenue sin-margen">{x.estadoMx}</span>
             {!x.activo && <span className="marca marca-ambar">{t.inactivo}</span>}
-            <button type="button" className="boton-enlace al-final" data-prueba="taller-activar" onClick={() => void activar(x, !x.activo)}>{x.activo ? tt.desactivar : tt.activar}</button>
+            <button type="button" className="boton-enlace al-final" data-prueba="taller-editar" onClick={() => editar(x)}>{tt.editar}</button>
+            <button type="button" className="boton-enlace" data-prueba="taller-activar" onClick={() => void activar(x, !x.activo)}>{x.activo ? tt.desactivar : tt.activar}</button>
           </li>
         ))}
       </ul>
       <form className="formulario forma-catalogo" onSubmit={(e) => { e.preventDefault(); void agregar(); }}>
+        {editando && <p className="etiqueta-fuerte" data-prueba="taller-editando">{tt.editando(editando.nombre)}</p>}
         <div className="fila-campos">
           <div className="campo campo-ancho">
             <label htmlFor="taller-nombre">{tt.nombre}</label>
@@ -225,7 +230,10 @@ function Talleres({ talleres }: { talleres: Taller[] }) {
           </div>
         </div>
         <Fallas textos={fallas} prueba="taller-fallas" />
-        <div className="botones"><button type="submit" className="boton" data-prueba="taller-agregar">{tt.agregar}</button></div>
+        <div className="botones">
+          <button type="submit" className="boton" data-prueba="taller-agregar">{editando ? tt.guardar : tt.agregar}</button>
+          {editando && <button type="button" className="boton" data-prueba="taller-cancelar" onClick={() => editar(null)}>{textos.cancelar}</button>}
+        </div>
       </form>
     </section>
   );

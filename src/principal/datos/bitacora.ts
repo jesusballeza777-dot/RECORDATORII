@@ -25,6 +25,14 @@ interface Fila {
 const json = (t: string | null): unknown => (t === null ? null : JSON.parse(t) as unknown);
 const comodin = (t: string): string => `%${textoPlano(t).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
+/**
+ * Busca dentro de lo que se escribio en un movimiento (valor anterior o nuevo), no en el JSON crudo:
+ * solo textos, sin identificadores ni fechas, para que "nombre" o "2027" no devuelvan todo.
+ */
+const EN_VALORES = (columna: string): string => `EXISTS (SELECT 1 FROM json_tree(${columna}) j WHERE j.type = 'text'
+  AND coalesce(j.key, '') NOT LIKE '%\\_id' ESCAPE '\\' AND j.value NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'
+  AND plano(j.value) LIKE ? ESCAPE '\\')`;
+
 export function consultarBitacora(
   l: Lector, e: { antesDe?: number | undefined; grupo?: GrupoDeBitacora | undefined; texto?: string | undefined }, ahora: string,
 ): Bitacora {
@@ -38,8 +46,8 @@ export function consultarBitacora(
   for (const p of (e.texto ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 8)) {
     const numero = /^p?-?(\d+)$/i.exec(p)?.[1];
     condiciones.push(`(plano(coalesce(f.texto_original, '')) LIKE ? ESCAPE '\\' OR plano(coalesce(f.titulo, '')) LIKE ? ESCAPE '\\'
-      OR plano(coalesce(e.motivo, '')) LIKE ? ESCAPE '\\' OR plano(coalesce(e.despues, '')) LIKE ? ESCAPE '\\'${numero ? ' OR f.numero = ?' : ''})`);
-    valores.push(comodin(p), comodin(p), comodin(p), comodin(p));
+      OR plano(coalesce(e.motivo, '')) LIKE ? ESCAPE '\\' OR ${EN_VALORES('e.despues')} OR ${EN_VALORES('e.antes')}${numero ? ' OR f.numero = ?' : ''})`);
+    valores.push(comodin(p), comodin(p), comodin(p), comodin(p), comodin(p));
     if (numero) valores.push(Number(numero));
   }
   const total = l.db.prepare(`SELECT COUNT(*) FROM evento e LEFT JOIN ficha f ON f.id = e.ficha_id WHERE ${condiciones.join(' AND ')}`)

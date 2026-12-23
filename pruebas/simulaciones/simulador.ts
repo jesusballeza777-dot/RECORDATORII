@@ -1,0 +1,424 @@
+import type Database from 'better-sqlite3';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DateTime } from 'luxon';
+import type { Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ListaDeFichas } from '../../src/compartido/tipos';
+import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
+import { enSilencio } from '../../src/dominio/avisos';
+import { nombreNormalizado } from '../../src/dominio/texto';
+import { textoDeError, textos } from '../../src/interfaz/textos';
+import { abrirBase } from '../../src/principal/datos/conexion';
+import { leerConfiguracion } from '../../src/principal/datos/configuracion';
+import { ErrorOperacion } from '../../src/principal/datos/ejecutar';
+import { crearDatos, type Datos } from '../../src/principal/datos/nucleo';
+import { hechosSinAviso } from '../../src/principal/datos/vigilancia';
+import type { AvisoPC, Salidas } from '../../src/principal/escritorio/notificador';
+import { crearProgramador, type Programador } from '../../src/principal/programador/programador';
+import { DIR_SQL, ZONA } from '../operaciones/ayuda';
+
+// Simulador de uso: una persona imaginaria usa AXIOM al azar durante dias (captura, mueve, cierra, reabre,
+// pospone avisos, cambia la configuracion, da de alta proveedores, apaga y prende la computadora) y despues de
+// CADA accion se comprueba que el programa siga sano. La semilla hace que un fallo se pueda repetir igual.
+
+/** Generador con semilla (mulberry32): la misma semilla da la misma historia. */
+export function azarCon(semilla: number) {
+  let a = semilla >>> 0;
+  const sig = (): number => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const entero = (min: number, max: number): number => min + Math.floor(sig() * (max - min + 1));
+  return {
+    sig, entero,
+    si: (p: number): boolean => sig() < p,
+    uno: <T,>(lista: readonly T[]): T => lista[entero(0, lista.length - 1)]!,
+    uuid: (): string => {
+      const h = Array.from({ length: 32 }, () => entero(0, 15).toString(16)).join('');
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+    },
+  };
+}
+type Azar = ReturnType<typeof azarCon>;
+
+/** Codigos que significan "el programa se equivoco". Ninguna accion de una persona debe provocarlos. */
+const NUNCA = new Set(['ERROR_INTERNO', 'VERSION_INVALIDA', 'HISTORIAL_INMUTABLE', 'LIMITE_ORIGINAL_INMUTABLE',
+  'ESPACIO_INMUTABLE', 'FICHA_NO_SE_BORRA', 'BASE_OCUPADA', 'BASE_DANADA', 'RELACIONES_ROTAS']);
+/** Tablas que no son datos de trabajo: el registro de operaciones, el historial mismo y la lista de respaldos. */
+const NO_SON_DATOS = new Set(['operacion', 'evento', 'respaldo']);
+
+const PALABRAS = ['Pedir', 'carta', 'crédito', 'Carlos', 'cotización', 'llantas', 'revisar', 'factura', 'Laura', 'contrato',
+  'descuento', 'enviar', 'lista', 'precios', 'taller', 'Norte', 'confirmar', 'entrega', 'baterías', 'ñandú', 'año', 'P-041',
+  '100%', 'a_b', "O'Brien", '"urgente"', '<b>x</b>', '🚚', 'SELECT', '--', ';', '\\', 'mañana', 'viernes', '9am'];
+const NOMBRES = ['Suspensiones Ejemplo', 'Frenos Prueba', 'Llantas Muestra', 'Motor Ficticio', 'Baterías Demo', 'Servicios Modelo',
+  'Aceites Simulados', 'Amortiguadores Ensayo', 'Filtros Maqueta', 'Bujías Inventadas', 'Radiadores Ñandú', 'Clutch O\'Brien'];
+const ZONAS = ['America/Monterrey', 'America/Cancun', 'America/Hermosillo', 'America/Tijuana', 'America/Bogota', 'Europe/Madrid'];
+const ESTADOS_MX = ['Nuevo León', 'Quintana Roo', 'Sonora', 'Jalisco'];
+const CERRADOS: readonly string[] = ['completada', 'cancelada'];
+
+interface FilaFicha {
+  id: string; numero: number; estado: Estado; version: number; limite_original: string | null; limite_vigente: string | null;
+  cerrada_en: string | null; archivada_en: string | null; texto_original: string; creada_en: string;
+}
+export interface Resumen {
+  semilla: number; pasos: number; guardadas: number; rechazadas: Record<string, number>; fichas: number; eventos: number;
+  avisosEnPC: number; reinicios: number; proveedores: number; diasSimulados: number;
+}
+
+export function simular(semilla: number, pasos: number): Resumen {
+  const r = azarCon(semilla);
+  const carpeta = mkdtempSync(join(tmpdir(), 'axiom-simulacion-'));
+  const ruta = join(carpeta, 'axiom.db');
+  let reloj = DateTime.fromISO('2027-01-04T08:00', { zone: ZONA });
+  const inicio = reloj;
+  const leer = (): Date => reloj.toJSDate();
+
+  let db!: Database.Database;
+  let datos!: Datos;
+  let prog!: Programador;
+  let salidas!: Salidas;
+  let windowsFalla = false;
+  let enPC: AvisoPC[] = [];
+  let totalEnPC = 0;
+  let reinicios = 0;
+  const bitacora: string[] = [];                                    // las ultimas acciones, para explicar un fallo
+  const anotar = (linea: string): void => { bitacora.push(linea); if (bitacora.length > 25) bitacora.shift(); };
+
+  function abrir(): void {
+    db = abrirBase({ ruta, dirSql: DIR_SQL, dirCopias: join(carpeta, 'copias'), marca: 'simulacion' }).db;
+    datos = crearDatos(db, leer);
+    enPC = [];
+    prog = crearProgramador({
+      datos,
+      textos: {
+        numero: (n) => `P-${String(n).padStart(3, '0')}`,
+        motivos: { revision_exigible: 'Toca dar seguimiento', promesa_incumplida: 'No llegó lo prometido', limite_vencido: 'Venció el límite' },
+        varios: (n) => `Tienes ${n} asuntos por atender`, repasoTitulo: 'AXIOM: buenos días',
+        repaso: (v, s) => `${v} vencidos, ${s} por dar seguimiento`,
+      },
+      mostrar: (a, s) => {
+        salidas = s; enPC.push(a); totalEnPC += 1;
+        s.resultado(a.avisoIds, windowsFalla ? 'fallido' : 'enviado', windowsFalla ? 'NO_SOPORTADO' : undefined);
+      },
+      retirar: () => undefined, abrirFicha: () => undefined, abrirAvisos: () => undefined, alCambiar: () => undefined,
+    });
+    salidas = prog.salidas;
+  }
+
+  // --- Fotos de la base para comparar antes y despues ---
+  const tablas = (): string[] => (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+    .pluck().all() as string[]);
+  const huellaDe = (nombres: string[]): string => {
+    const h = createHash('sha1');
+    for (const t of nombres) { h.update(t); for (const fila of (db.prepare(`SELECT * FROM ${t}`).all()).map((x) => JSON.stringify(x)).sort()) h.update(fila); }
+    return h.digest('hex');
+  };
+  const huellaDeDatos = (): string => huellaDe(tablas().filter((t) => !NO_SON_DATOS.has(t)));
+  const huellaTotal = (): string => huellaDe(tablas());
+  const cuenta = (sql: string, ...p: unknown[]): number => db.prepare(sql).pluck().get(...p) as number;
+  const eventos = (): number => cuenta('SELECT COUNT(*) FROM evento');
+
+  const falla = (paso: number, que: string): never => {
+    throw new Error(`Simulación ${semilla}, paso ${paso}: ${que}\nÚltimas acciones:\n  ${bitacora.join('\n  ')}`);
+  };
+
+  // --- Lo que se recuerda entre pasos ---
+  const limiteOriginal = new Map<string, string>();
+  const estadoAnterior = new Map<string, { estado: Estado; version: number }>();
+  let huellaDelHistorial = '';
+  let ultimoEvento = 0;
+  const hechas: { nombre: string; id: string; entrada: unknown; resultado: unknown }[] = [];
+  const rechazadas: Record<string, number> = {};
+  let guardadas = 0;
+
+  const fichas = (): FilaFicha[] => db.prepare(`SELECT id, numero, estado, version, limite_original, limite_vigente, cerrada_en, archivada_en,
+    texto_original, creada_en FROM ficha WHERE espacio_id = ? ORDER BY numero`).all(datos.espacioId) as FilaFicha[];
+
+  /** Lo que tiene que ser cierto siempre, haga lo que haga la persona. */
+  function comprobar(paso: number, completo: boolean): void {
+    const lista = fichas();
+    lista.forEach((f, i) => {
+      if (f.numero !== i + 1) falla(paso, `los números de ficha tienen un hueco o se repiten en P-${f.numero}`);
+      const antes = estadoAnterior.get(f.id);
+      if (antes) {
+        if (f.version < antes.version) falla(paso, `la versión de P-${f.numero} bajó de ${antes.version} a ${f.version}`);
+        if (f.estado !== antes.estado && !TRANSICIONES[antes.estado].includes(f.estado)) falla(paso, `P-${f.numero} pasó de ${antes.estado} a ${f.estado}, que no está permitido`);
+        if (f.estado !== antes.estado && f.version === antes.version) falla(paso, `P-${f.numero} cambió de estado sin subir de versión`);
+      }
+      estadoAnterior.set(f.id, { estado: f.estado, version: f.version });
+      const original = limiteOriginal.get(f.id);
+      if (original !== undefined && original !== f.limite_original) falla(paso, `el límite original de P-${f.numero} cambió de ${original} a ${String(f.limite_original)}`);
+      if (f.limite_original !== null) limiteOriginal.set(f.id, f.limite_original);
+    });
+    if (estadoAnterior.size !== lista.length) falla(paso, 'desapareció una ficha');
+
+    // R08: una ficha cerrada no conserva recordatorios ni avisos vivos.
+    const vivos = cuenta(`SELECT (SELECT COUNT(*) FROM revision r JOIN ficha f ON f.id = r.ficha_id WHERE r.estado = 'activa' AND f.estado IN ('completada','cancelada'))
+      + (SELECT COUNT(*) FROM aviso a JOIN ficha f ON f.id = a.ficha_id WHERE a.estado IN ('pendiente','mostrado','pospuesto') AND f.estado IN ('completada','cancelada'))`);
+    if (vivos > 0) falla(paso, `quedan ${vivos} recordatorios o avisos vivos en fichas cerradas`);
+
+    // El historial solo crece: lo ya escrito no cambia ni se borra.
+    const maximo = cuenta('SELECT COALESCE(MAX(id), 0) FROM evento');
+    if (maximo < ultimoEvento) falla(paso, 'se borraron eventos del historial');
+    if (completo) {
+      const previo = createHash('sha1').update(JSON.stringify(db.prepare('SELECT * FROM evento WHERE id <= ? ORDER BY id').all(ultimoEvento))).digest('hex');
+      if (huellaDelHistorial !== '' && previo !== huellaDelHistorial) falla(paso, 'cambió un evento que ya estaba en el historial');
+      huellaDelHistorial = createHash('sha1').update(JSON.stringify(db.prepare('SELECT * FROM evento WHERE id <= ? ORDER BY id').all(maximo))).digest('hex');
+      ultimoEvento = maximo;
+    }
+
+    // Las pantallas siempre se pueden pintar y cuentan lo mismo que la base.
+    const leerPantalla = <T,>(nombre: string, fn: () => unknown): T => {
+      try { return fn() as T; } catch (e) { return falla(paso, `la pantalla «${nombre}» no se pudo consultar: ${e instanceof Error ? e.message : String(e)}`); }
+    };
+    const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
+    const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
+    if (bandeja.fichas.length !== enBandeja) falla(paso, `la Bandeja muestra ${bandeja.fichas.length} y hay ${enBandeja}`);
+    leerPantalla('hoy', () => datos.consultas.hoy(undefined));
+    const centro = leerPantalla<CentroDeAvisos>('avisos', () => datos.consultas.avisos(undefined));
+    for (const a of centro.avisos) {
+      const f = lista.find((x) => x.id === a.fichaId);
+      if (!f || CERRADOS.includes(f.estado)) falla(paso, `el centro de avisos muestra un aviso de una ficha cerrada o que no existe (${a.id})`);
+    }
+    if (completo) {
+      const abiertas = leerPantalla<ListaDeFichas>('pendientes', () => datos.consultas.fichas({ grupo: 'abiertas' }));
+      const cerradas = leerPantalla<ListaDeFichas>('archivo', () => datos.consultas.fichas({ grupo: 'cerradas' }));
+      const vistas = new Set([...abiertas.fichas, ...cerradas.fichas].map((f) => f.id));
+      if (vistas.size !== abiertas.fichas.length + cerradas.fichas.length) falla(paso, 'una ficha aparece a la vez en Pendientes y en Archivo');
+      for (const f of lista) if (f.estado !== 'bandeja' && !vistas.has(f.id)) falla(paso, `P-${f.numero} (${f.estado}) no aparece en Pendientes ni en Archivo`);
+      const b = leerPantalla<Bitacora>('bitácora', () => datos.consultas.bitacora({}));
+      const enHistorial = cuenta("SELECT COUNT(*) FROM evento WHERE espacio_id = ? AND tipo <> 'espacio_creado'", datos.espacioId);
+      if (b.total !== enHistorial) falla(paso, `la Bitácora cuenta ${b.total} movimientos y el historial tiene ${enHistorial}`);
+      if (lista.length > 0) {
+        const f = r.uno(lista);
+        const d = leerPantalla<DetalleFicha>('ficha', () => datos.consultas.ficha({ fichaId: f.id }));
+        const suyos = cuenta('SELECT COUNT(*) FROM evento WHERE ficha_id = ?', f.id);
+        if (d.historial.length !== suyos) falla(paso, `el historial de P-${f.numero} muestra ${d.historial.length} de ${suyos} movimientos`);
+        if (d.historial.at(-1)?.tipo !== 'capturada') falla(paso, `el historial de P-${f.numero} no empieza por su captura`);
+        if (d.ficha.textoOriginal !== f.texto_original) falla(paso, `el texto original de P-${f.numero} cambió`);
+        leerPantalla('buscar', () => datos.consultas.buscar({ texto: r.uno(PALABRAS), exacto: false } as never));
+      }
+      const cat = leerPantalla<CatalogoDeProveedores>('proveedores', () => datos.consultas.proveedores(undefined));
+      const normas = new Set<string>();
+      for (const p of cat.proveedores) {
+        if (p.etapas.length !== 6 || new Set(p.etapas.map((e) => e.clave)).size !== 6) falla(paso, `el proveedor «${p.nombre}» no tiene sus seis etapas`);
+        const n = nombreNormalizado(p.nombre);
+        if (normas.has(n)) falla(paso, `hay dos proveedores con el mismo nombre: «${p.nombre}»`);
+        normas.add(n);
+        leerPantalla('expediente', () => datos.consultas.proveedor({ proveedorId: p.id }));
+      }
+      if ((db.pragma('foreign_key_check') as unknown[]).length > 0) falla(paso, 'hay relaciones rotas en la base');
+    }
+  }
+
+  // --- Datos al azar ---
+  const texto = (): string => {
+    if (r.si(0.02)) return 'x'.repeat(10_000);
+    return Array.from({ length: r.entero(1, 9) }, () => r.uno(PALABRAS)).join(r.si(0.1) ? '\n' : ' ');
+  };
+  const dia = (desde = -2, hasta = 9): string => (r.si(0.03) ? '2027-02-30' : reloj.plus({ days: r.entero(desde, hasta) }).toFormat('yyyy-MM-dd'));
+  const hora = (): string => `${String(r.entero(0, 23)).padStart(2, '0')}:${r.uno(['00', '15', '30', '45', '59'])}`;
+  const cuando = (): { dia: string; hora: string } => ({ dia: dia(), hora: hora() });
+  const limite = (): unknown => (r.si(0.5) ? { tipo: 'dia', dia: dia(-1, 12) } : { tipo: 'instante', dia: dia(-1, 12), hora: hora() });
+  const motivo = (): string | null => (r.si(0.8) ? texto().slice(0, 200) : null);
+  const evidencia = (): unknown => ({ tipo: r.uno(['nota', 'referencia']), contenido: texto().slice(0, 300) });
+  /** La version que la persona cree tener: casi siempre la buena; a veces una vieja (dos ventanas, doble clic). */
+  const versionDe = (f: FilaFicha): number => (r.si(0.06) ? Math.max(1, f.version - 1) : f.version);
+
+  /** Una orden como la mandaria la pantalla. Devuelve si se guardo. */
+  function ordenar(paso: number, nombre: string, entrada: unknown, id = r.uuid()): { ok: boolean; codigo?: string; resultado?: unknown } {
+    const antes = huellaTotal(), datosAntes = huellaDeDatos(), eventosAntes = eventos();
+    try {
+      const resultado = datos.ordenar(nombre as never, id, entrada as never);
+      guardadas += 1;
+      hechas.push({ nombre, id, entrada, resultado }); if (hechas.length > 40) hechas.shift();
+      anotar(`${nombre} ✓ ${JSON.stringify(entrada).slice(0, 160)}`);
+      // "Que siempre haya historial": si cambio algun dato de trabajo, quedo al menos un movimiento escrito.
+      if (huellaDeDatos() !== datosAntes && eventos() === eventosAntes) falla(paso, `«${nombre}» cambió datos sin dejar nada en el historial`);
+      return { ok: true, resultado };
+    } catch (e) {
+      if (!(e instanceof ErrorOperacion)) return falla(paso, `«${nombre}» tronó sin código: ${e instanceof Error ? e.message : String(e)} · ${JSON.stringify(entrada).slice(0, 300)}`);
+      anotar(`${nombre} ✗ ${e.codigo} ${JSON.stringify(entrada).slice(0, 160)}`);
+      rechazadas[e.codigo] = (rechazadas[e.codigo] ?? 0) + 1;
+      if (NUNCA.has(e.codigo)) falla(paso, `«${nombre}» respondió ${e.codigo}, que es un error del programa`);
+      if (textoDeError(e.codigo) === textos.errores.porDefecto) falla(paso, `el rechazo ${e.codigo} no tiene un texto propio para la pantalla`);
+      // Un rechazo no guarda nada: ni datos, ni historial, ni el registro de la operacion.
+      if (huellaTotal() !== antes) falla(paso, `«${nombre}» fue rechazada con ${e.codigo} pero algo cambió en la base`);
+      return { ok: false, codigo: e.codigo };
+    }
+  }
+
+  const proveedores = (): { id: string; version: number; nombre: string; activo: number }[] =>
+    db.prepare('SELECT id, version, nombre, activo FROM proveedor ORDER BY nombre_norm').all() as never;
+  const talleres = (): { id: string; nombre: string; estado_mx: string; activo: number }[] => db.prepare('SELECT id, nombre, estado_mx, activo FROM taller ORDER BY nombre').all() as never;
+  const contactos = (): { id: string; proveedor_id: string | null; nombre: string }[] => db.prepare('SELECT id, proveedor_id, nombre FROM contacto ORDER BY nombre').all() as never;
+
+  /** Cada accion es algo que una persona puede hacer desde las pantallas. */
+  function accion(paso: number): void {
+    const lista = fichas();
+    const abiertas = lista.filter((f) => !CERRADOS.includes(f.estado));
+    const cerradas = lista.filter((f) => CERRADOS.includes(f.estado));
+    const alguna = (): FilaFicha | null => (lista.length === 0 ? null : r.si(0.8) && abiertas.length > 0 ? r.uno(abiertas) : r.uno(lista));
+    const t = r.entero(1, 100);
+    const f = alguna();
+
+    if (t <= 14 || !f) {
+      ordenar(paso, 'capturar', { texto: r.si(0.03) ? '   ' : texto(), origen: r.uno(['whatsapp', 'correo', 'llamada', 'junta', 'sistema360', 'manual']), ...(r.si(0.3) ? { recordar: cuando() } : {}) });
+    } else if (t <= 22) {
+      const campos: Record<string, unknown> = {};
+      if (r.si(0.5)) campos.titulo = r.si(0.9) ? texto().slice(0, 80) : null;
+      if (r.si(0.3)) campos.resultadoEsperado = r.si(0.8) ? texto().slice(0, 300) : null;
+      if (r.si(0.2)) campos.criterio = texto().slice(0, 200);
+      if (r.si(0.2)) campos.requiereValidacion = r.si(0.5);
+      if (r.si(0.2)) campos.requiereEvidencia = r.si(0.5);
+      if (r.si(0.4)) campos.siguienteAccion = r.si(0.9) ? texto().slice(0, 100) : null;
+      if (r.si(0.2)) campos.duracionMin = r.entero(1, 600);
+      if (r.si(0.3)) campos.planFecha = r.si(0.9) ? dia() : null;
+      ordenar(paso, 'editarFicha', { fichaId: f.id, version: versionDe(f), campos });
+    } else if (t <= 36) {
+      ordenar(paso, 'moverEstado', { fichaId: f.id, version: versionDe(f), destino: r.uno(['lista', 'en_curso', 'en_espera', 'bloqueada', 'por_validar']),
+        datos: { siguienteAccion: r.si(0.7) ? texto().slice(0, 100) : null, planFecha: r.si(0.7) ? dia(0, 6) : null } });
+    } else if (t <= 44) {
+      ordenar(paso, 'completar', { fichaId: f.id, version: versionDe(f), resultado: motivo(), ...(r.si(0.3) ? { evidencia: evidencia() } : {}) });
+    } else if (t <= 48) {
+      ordenar(paso, 'cancelar', { fichaId: f.id, version: versionDe(f), motivo: motivo() });
+    } else if (t <= 53) {
+      const c = cerradas.length > 0 ? r.uno(cerradas) : f;
+      ordenar(paso, 'reabrir', { fichaId: c.id, version: versionDe(c), motivo: motivo(), siguienteAccion: r.si(0.8) ? texto().slice(0, 100) : null, planFecha: r.si(0.8) ? dia(0, 5) : null });
+    } else if (t <= 56) {
+      const c = cerradas.length > 0 ? r.uno(cerradas) : f;
+      ordenar(paso, 'archivar', { fichaId: c.id, version: versionDe(c) });
+    } else if (t <= 62) {
+      ordenar(paso, 'fijarLimite', { fichaId: f.id, version: versionDe(f), limite: limite(), motivo: motivo() });
+    } else if (t <= 66) {
+      ordenar(paso, 'agregarEvidencia', { fichaId: f.id, ...(evidencia() as object) });
+    } else if (t <= 73) {
+      ordenar(paso, 'programarRevision', { fichaId: f.id, motivo: 'manual', cuando: cuando(), ...(r.si(0.5) ? { confirmarPasada: true } : {}) });
+    } else if (t <= 80) {
+      // Los avisos se atienden desde el centro de avisos o desde el propio aviso de Windows.
+      const centro = datos.consultas.avisos(undefined) as CentroDeAvisos;
+      if (centro.avisos.length === 0) { tiempo(paso); return; }
+      const a = r.uno(centro.avisos);
+      const que = r.entero(1, 7);
+      if (que <= 2) ordenar(paso, 'posponerAviso', { avisoId: a.id, hasta: r.si(0.6) ? { minutos: r.uno([10, 30, 60, 24 * 60]) } : cuando() });
+      else if (que === 3) ordenar(paso, 'atenderAviso', { avisoId: a.id, resolucion: { tipo: 'reprogramar', cuando: cuando(), motivo: motivo() } });
+      else if (que === 4) ordenar(paso, 'atenderAviso', { avisoId: a.id, resolucion: { tipo: 'cambiarLimite', limite: limite(), motivo: motivo() } });
+      else if (que === 5) ordenar(paso, 'atenderAviso', { avisoId: a.id, resolucion: { tipo: 'completar', resultado: motivo(), ...(r.si(0.3) ? { evidencia: evidencia() } : {}) } });
+      else if (que === 6) ordenar(paso, 'atenderAviso', { avisoId: a.id, resolucion: { tipo: 'cancelar', motivo: motivo() } });
+      else if (enPC.length > 0) {
+        const pc = r.uno(enPC), clave = pc.fichaId ? `ficha-${pc.fichaId}` : 'resumen';
+        try {
+          if (r.si(0.5)) salidas.abrir(clave); else salidas.posponer(clave, r.uno([10, 60]));
+          anotar(`clic en el aviso de Windows ${clave}`);
+        } catch (e) { falla(paso, `el clic en un aviso de Windows tronó: ${e instanceof Error ? e.message : String(e)}`); }
+      }
+      prog.sincronizar();
+    } else if (t <= 83) {
+      const dias = Array.from(new Set(Array.from({ length: r.entero(0, 6) }, () => r.entero(1, 7))));
+      const [a, b] = [hora(), hora()].sort() as [string, string];
+      if (r.si(0.5)) ordenar(paso, 'guardarConfiguracion', { clave: 'jornada', valor: { dias, inicio: a, fin: b, reservaMin: r.entero(0, 120), inhabiles: r.si(0.3) ? [dia(0, 5)] : [] } });
+      else ordenar(paso, 'guardarConfiguracion', { clave: 'avisos', valor: { mostrarTitulo: r.si(0.5), silencioDesde: hora(), silencioHasta: hora(), repasoManana: r.si(0.7) } });
+    } else if (t <= 89) {
+      // Catalogos de F02.
+      const ps = proveedores(), ts = talleres(), cs = contactos();
+      const que = r.entero(1, 9);
+      if (que <= 2 || ps.length === 0) ordenar(paso, 'guardarProveedor', { nombre: r.si(0.3) ? r.uno(NOMBRES).toUpperCase().replace(/ /g, '  ') : r.uno(NOMBRES) });
+      else if (que === 3) {
+        const p = r.uno(ps);
+        ordenar(paso, 'guardarProveedor', { proveedorId: p.id, version: r.si(0.1) ? p.version + 1 : p.version, nombre: r.si(0.7) ? p.nombre : r.uno(NOMBRES),
+          tipo: r.uno(['llantas', 'suspension', 'otro', null]), abasto: r.uno(['origen', 'revendedor', null]), folio360: r.si(0.5) ? `PRV-${r.entero(1, 999)}` : null, activo: r.si(0.85) });
+      } else if (que <= 5) {
+        ordenar(paso, 'guardarContacto', { proveedorId: r.si(0.8) ? r.uno(ps).id : null, nombre: r.uno(['Carlos', 'Laura', 'Raúl', 'Finanzas', 'Tesorería']),
+          puesto: r.si(0.5) ? 'Ventas' : null, medio: r.uno(['whatsapp', 'correo', 'llamada', 'junta', null]), zona: r.si(0.9) ? r.uno(ZONAS) : 'America/Inventada' });
+      } else if (que === 6 && cs.length > 0) {
+        const c = r.uno(cs);
+        ordenar(paso, 'guardarContacto', { contactoId: c.id, proveedorId: r.si(0.9) ? c.proveedor_id : r.uno(ps).id, nombre: c.nombre, zona: r.uno(ZONAS), activo: r.si(0.8) });
+      } else if (que === 7 || ts.length === 0) {
+        ordenar(paso, 'guardarTaller', { nombre: `Taller ${r.uno(['Norte', 'Centro', 'Caribe', 'Desierto', 'norte'])}`, estadoMx: r.uno(ESTADOS_MX) });
+      } else if (que === 8) {
+        const x = r.uno(ts);
+        ordenar(paso, 'guardarTaller', { tallerId: x.id, nombre: x.nombre, estadoMx: x.estado_mx, activo: r.si(0.7) });
+      } else {
+        ordenar(paso, 'vincularTaller', { proveedorId: r.uno(ps).id, tallerId: r.uno(ts).id, ...(r.si(0.3) ? { vinculado: false } : {}) });
+      }
+    } else if (t <= 92 && hechas.length > 0) {
+      // Doble clic o reintento: la misma orden con el mismo identificador no guarda dos veces (R01).
+      const h = r.uno(hechas);
+      const antes = huellaTotal();
+      if (r.si(0.7)) {
+        let otra: unknown;
+        try { otra = datos.ordenar(h.nombre as never, h.id, h.entrada as never); } catch (e) { falla(paso, `repetir «${h.nombre}» con el mismo identificador tronó: ${e instanceof Error ? e.message : String(e)}`); }
+        if (JSON.stringify(otra) !== JSON.stringify(h.resultado)) falla(paso, `repetir «${h.nombre}» respondió distinto la segunda vez`);
+        if (huellaTotal() !== antes) falla(paso, `repetir «${h.nombre}» con el mismo identificador volvió a guardar`);
+        anotar(`reintento de ${h.nombre} ✓`);
+      } else {
+        const x = ordenar(paso, 'capturar', { texto: 'Otra cosa con un identificador ya usado', origen: 'manual' }, h.id);
+        const misma = h.nombre === 'capturar' && JSON.stringify(h.entrada) === JSON.stringify({ texto: 'Otra cosa con un identificador ya usado', origen: 'manual' });
+        if (!misma && x.codigo !== 'OPERACION_REUTILIZADA') falla(paso, `un identificador ya usado con otros datos respondió ${x.codigo ?? 'que sí guardó'}`);
+      }
+    } else if (t <= 94) {
+      // Algo que la pantalla nunca mandaria: datos sin forma. Se rechaza completo.
+      const x = ordenar(paso, r.uno(['capturar', 'moverEstado', 'completar', 'guardarProveedor', 'programarRevision']), r.uno([{}, null, { fichaId: 'no-es-un-id' }, { texto: 5 }, [], 'hola', { nombre: '' }]));
+      if (x.ok || x.codigo !== 'ENTRADA_INVALIDA') falla(paso, `una entrada sin forma respondió ${x.codigo ?? 'que sí guardó'}`);
+    } else if (t <= 96) {
+      // Se apaga la computadora (o se cierra AXIOM) y se vuelve a abrir.
+      const sinAvisos = (): string => huellaDe(tablas().filter((x) => x !== 'aviso'));
+      const antes = sinAvisos();
+      db.close();
+      abrir(); reinicios += 1;
+      anotar('AXIOM se cerró y se volvió a abrir');
+      // Al abrir solo puede cambiar el canal de un aviso que se quedo a medio entregar; nada mas.
+      if (sinAvisos() !== antes) falla(paso, 'cerrar y abrir cambió datos');
+      if (r.si(0.5)) { reloj = reloj.plus({ minutes: r.entero(1, 60 * 30) }); anotar(`estuvo apagada hasta ${reloj.toFormat('ccc yyyy-MM-dd HH:mm')}`); }
+      revisar(paso);
+    } else if (t <= 97) {
+      windowsFalla = !windowsFalla;
+      anotar(windowsFalla ? 'Windows deja de aceptar avisos' : 'Windows vuelve a aceptar avisos');
+    } else {
+      tiempo(paso);
+    }
+  }
+
+  function revisar(paso: number): void {
+    try { prog.revisar(); prog.siguienteHecho(); } catch (e) { falla(paso, `la revisión del reloj tronó: ${e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e)}`); }
+    const ahora = datos.ahora();
+    // Ningun vencimiento se queda sin su aviso guardado.
+    const sinAviso = hechosSinAviso(datos, ahora).length;
+    if (sinAviso > 0) falla(paso, `tras revisar el reloj quedan ${sinAviso} vencimientos sin aviso`);
+    // Y fuera del horario de silencio, con Windows aceptando, ningun aviso que ya toca se queda sin salir.
+    const cfg = leerConfiguracion(db, datos.espacioId);
+    if (!windowsFalla && !enSilencio(ahora, datos.zona, cfg.avisos.silencioDesde, cfg.avisos.silencioHasta)) {
+      const atorados = cuenta("SELECT COUNT(*) FROM aviso WHERE estado IN ('pendiente', 'pospuesto') AND mostrar_desde <= ?", ahora);
+      if (atorados > 0) falla(paso, `hay ${atorados} avisos que ya tocaban y no salieron`);
+    }
+  }
+  /** Pasa el tiempo: minutos, horas o dias. El programa revisa el reloj como lo hace cada minuto. */
+  function tiempo(paso: number): void {
+    const minutos = r.uno([1, 5, 20, 45, 60, 90, 180, 480, 60 * 16, 60 * 24, 60 * 24 * 3]);
+    reloj = reloj.plus({ minutes: minutos });
+    anotar(`pasan ${minutos} min → ${reloj.toFormat('ccc yyyy-MM-dd HH:mm')}`);
+    revisar(paso);
+  }
+
+  try {
+    abrir();
+    comprobar(0, true);
+    for (let paso = 1; paso <= pasos; paso++) {
+      accion(paso);
+      if (r.si(0.35)) tiempo(paso);
+      comprobar(paso, paso % 10 === 0 || paso === pasos);
+    }
+    if (db.pragma('integrity_check', { simple: true }) !== 'ok') falla(pasos, 'la base terminó dañada');
+    return {
+      semilla, pasos, guardadas, rechazadas, fichas: fichas().length, eventos: eventos(), avisosEnPC: totalEnPC, reinicios,
+      proveedores: proveedores().length, diasSimulados: Math.round(reloj.diff(inicio, 'days').days),
+    };
+  } finally {
+    if (db?.open) db.close();
+    rmSync(carpeta, { recursive: true, force: true });
+  }
+}

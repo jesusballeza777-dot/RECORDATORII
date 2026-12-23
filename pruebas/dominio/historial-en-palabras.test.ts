@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import type { EventoHistorial, Momento } from '../../src/compartido/tipos';
+import { renglonesDeEvento, tituloDeEvento } from '../../src/interfaz/ficha/Historial';
+
+const M: Momento = { ahora: '2027-01-04T14:00:00Z', hoy: '2027-01-04', zona: 'America/Monterrey' };
+const evento = (tipo: string, antes: unknown, despues: unknown): EventoHistorial =>
+  ({ id: 1, tipo, actor: 'francisco', antes, despues, motivo: null, ocurridoEn: M.ahora });
+
+describe('El historial dicho en palabras', () => {
+  it('RV10 un cambio en la configuracion dice el grupo y de que valor a cual', () => {
+    const antes = { avisos: { mostrarTitulo: false, silencioDesde: '21:00', silencioHasta: '07:00', repasoManana: true } };
+    const despues = { avisos: { mostrarTitulo: true, silencioDesde: '22:00', silencioHasta: '07:00', repasoManana: true } };
+    expect(renglonesDeEvento(evento('configuracion', antes, despues), M)).toEqual(['Avisos', 'Título en el aviso: no → sí', 'Silencio desde: «21:00» → «22:00»']);
+    expect(renglonesDeEvento(evento('configuracion', { burbuja: { activa: true, mostrarTexto: true } }, { burbuja: { activa: false, mostrarTexto: true } }), M))
+      .toEqual(['Burbuja flotante', 'Burbuja a la vista: sí → no']);
+    expect(renglonesDeEvento(evento('configuracion', { programa: { iniciarConWindows: true, atajo: 'Control+Alt+A', tema: 'sistema' } },
+      { programa: { iniciarConWindows: true, atajo: 'Control+Alt+A', tema: 'oscuro' } }), M)).toEqual(['Programa', 'Tema: El de Windows → Oscuro']);
+    const j = { dias: [1, 2, 3, 4, 5], inicio: '09:00', fin: '18:00', reservaMin: 60, inhabiles: [] as string[] };
+    expect(renglonesDeEvento(evento('configuracion', { jornada: j }, { jornada: { ...j, dias: [1, 2, 3, 4, 5, 6], inhabiles: ['2027-02-01'] } }), M))
+      .toEqual(['Jornada', 'Días de trabajo: lun, mar, mié, jue, vie → lun, mar, mié, jue, vie, sáb', 'Días inhábiles: vacío → lun 1 feb']);
+    // La primera vez que se guarda un grupo no hay valor anterior.
+    expect(renglonesDeEvento(evento('configuracion', undefined, { respaldo: { carpeta: 'D:\\Respaldos' } }), M)).toEqual(['Respaldos', 'Carpeta de respaldos: «D:\\Respaldos»']);
+    for (const r of renglonesDeEvento(evento('configuracion', antes, despues), M)) expect(r).not.toMatch(/mostrarTitulo|silencioDesde|_/);
+  });
+
+  it('RV15 un renglon que no cambia no se muestra', () => {
+    expect(renglonesDeEvento(evento('completada', { estado: 'en_curso', resultado_real: null }, { estado: 'completada', resultado_real: null }), M))
+      .toEqual(['Estado: En curso → Completada']);
+    expect(renglonesDeEvento(evento('reabierta', { estado: 'completada', motivo_cierre: null, resultado_real: null }, { estado: 'lista', motivo_cierre: null, resultado_real: null }), M))
+      .toEqual(['Estado: Completada → Lista']);
+  });
+
+  it('RV06 el alta de un proveedor inactivo lo dice; activo no hace falta', () => {
+    expect(renglonesDeEvento(evento('proveedor', undefined, { proveedor_id: 'x', proveedor: 'Llantas Muestra', nombre: 'Llantas Muestra', tipo: 'llantas', activo: 0 }), M))
+      .toEqual(['Qué vende: Llantas', 'Activo: no']);
+    expect(tituloDeEvento(evento('proveedor', undefined, { proveedor: 'Llantas Muestra' }))).toBe('Proveedor nuevo · Llantas Muestra');
+  });
+});

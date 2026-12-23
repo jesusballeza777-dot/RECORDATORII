@@ -10,6 +10,7 @@ import { CONFIGURACION_INICIAL, type Configuracion } from '../dominio/configurac
 import { marcaConSegundos } from '../dominio/fechas';
 import { numeroDeFicha, textos } from '../interfaz/textos';
 import { crearBorrador } from './escritorio/borrador';
+import { crearBurbuja } from './escritorio/burbuja';
 import { crearCaptura } from './escritorio/captura';
 import { crearAjustes, leerAcercaDe } from './escritorio/ajustes';
 import { leerDiagnostico } from './escritorio/diagnostico';
@@ -122,6 +123,13 @@ function crearNucleo(): Nucleo {
   };
   ajustes.aplicar(configuracion());
 
+  // Burbuja flotante: lo que viene y cuanto falta, siempre encima. Se crea despues de la ventana principal.
+  const burbuja = crearBurbuja(join(app.getPath('userData'), 'burbuja.json'));
+  // Solo para las pruebas automaticas (nunca en el programa instalado): los recorridos de F01 cuentan ventanas sin la burbuja.
+  const sinBurbuja = !app.isPackaged && process.env.AXIOM_SIN_BURBUJA === '1';
+  const acomodarBurbuja = (): void => burbuja.mostrar(!sinBurbuja && estado === 'lista' && configuracion().burbuja.activa);
+  setImmediate(acomodarBurbuja);
+
   // H01.11: respaldos cifrados, restauracion y exportacion (17.3).
   const respaldos: Respaldos | null = datos && estado === 'lista' ? crearRespaldos({
     db: datos.db,
@@ -181,6 +189,12 @@ function crearNucleo(): Nucleo {
       }, 600);                                                       // deja llegar la respuesta a la pantalla
       return { reinicia: true };
     },
+    abrirPrincipal: (_id, e) => {
+      mostrarVentana();
+      if (e.ir) avisarCambio({ fichas: [], vistas: [`ir:${e.ir}`] });
+      return null;
+    },
+    burbuja: (_id, e) => burbuja.cambiarModo(e.modo),
     exportar: async (_id, e) => {
       const r = conRespaldos();
       const { carpeta } = await ajustes.elegirCarpeta(ventanaPrincipal());
@@ -209,6 +223,7 @@ function crearNucleo(): Nucleo {
       }
       if (nombre === 'respaldos') return conRespaldos().estado() satisfies EstadoDeRespaldos;
       if (nombre === 'borrador') return borrador.leer();
+      if (nombre === 'burbuja') return burbuja.estado();
       return conDatos().consultas[nombre](entrada as never);
     },
     ordenar: (nombre, operacionId, entrada) => {
@@ -225,7 +240,7 @@ function crearNucleo(): Nucleo {
         if (nombre === 'guardarConfiguracion') ajustes.restablecerAtajo(atajoAnterior);
         throw falla;
       }
-      if (nombre === 'guardarConfiguracion') ajustes.aplicar(configuracion());
+      if (nombre === 'guardarConfiguracion') { ajustes.aplicar(configuracion()); acomodarBurbuja(); }
       // Despues de confirmar la transaccion: las pantallas vuelven a consultar (12.5)
       // y el programador revisa: lo guardado pudo crear, mover o resolver un aviso.
       avisarCambio({ fichas: [], vistas: ['*'] });

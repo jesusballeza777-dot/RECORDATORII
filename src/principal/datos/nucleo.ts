@@ -7,6 +7,7 @@ import { iniciarEspacio } from '../operaciones/iniciarEspacio';
 import { consultarBitacora } from './bitacora';
 import { leerConfiguracion } from './configuracion';
 import { consultarProveedor, consultarProveedores } from './proveedores';
+import { consultarProximos } from './proximos';
 import {
   buscarFichas, consultarAvisos, consultarBandeja, consultarFicha, consultarFichas, consultarHoy, momento, type Lector,
 } from './consultas';
@@ -24,7 +25,7 @@ export interface Datos extends Lector {
 }
 
 /** Consultas que leen la base. Las demas las atiende el escritorio. */
-export type ConsultaDeDatos = Exclude<Consulta, 'diagnostico' | 'borrador' | 'acercaDe' | 'respaldos'>;
+export type ConsultaDeDatos = Exclude<Consulta, 'diagnostico' | 'borrador' | 'acercaDe' | 'respaldos' | 'burbuja'>;
 
 /** SQLite ocupado o disco lleno: no se guardo nada y la pantalla conserva el texto (14.3, 17.4). */
 function traducir(e: unknown): never {
@@ -74,6 +75,7 @@ function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
     momento: () => momento(lector, ahora()),
     hoy: () => consultarHoy(lector, ahora()),
     bitacora: (e) => consultarBitacora(lector, e ?? {}, ahora()),
+    proximos: () => consultarProximos(lector, ahora()),
     proveedores: () => consultarProveedores(lector, ahora()),
     proveedor: (e) => consultarProveedor(lector, esquemasDeConsulta.proveedor.parse(e).proveedorId, ahora()),
   };

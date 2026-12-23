@@ -11,6 +11,8 @@ export interface FichaVigilada {
   promesas: { id: string; venceEn: string }[];                        // solo vigentes
   /** Extension de AXIOM: veces que se reabrio. Tras reabrir, un limite ya vencido vuelve a avisar. */
   reaperturas?: number;
+  /** Extension de AXIOM: veces que se fijo o cambio el limite. Si vuelve a un valor ya avisado, avisa otra vez. */
+  cambiosDeLimite?: number;
 }
 
 /** Hechos exigibles en este instante. La clave evita avisar dos veces por lo mismo. */
@@ -23,7 +25,7 @@ export function hechosExigibles(f: FichaVigilada, ahora: string, zona: string): 
     h.push({ fichaId: f.id, motivo: 'promesa_incumplida', clave: `pro:${p.id}`, programadoEn: p.venceEn });
   if (f.limite && estaVencido(f.limite, ahora, zona))
     h.push({ fichaId: f.id, motivo: 'limite_vencido',
-             clave: `lim:${f.id}:${f.limite.valor}${f.reaperturas ? `:r${f.reaperturas}` : ''}`, programadoEn: f.limite.valor });
+             clave: `lim:${f.id}:${f.limite.valor}${f.reaperturas ? `:r${f.reaperturas}` : ''}${(f.cambiosDeLimite ?? 0) > 1 ? `:c${f.cambiosDeLimite}` : ''}`, programadoEn: f.limite.valor });
   return h;
 }
 
