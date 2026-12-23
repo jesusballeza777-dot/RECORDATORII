@@ -200,6 +200,9 @@ export const textos = {
       inhabiles: 'Días inhábiles',
       sinInhabiles: 'Ninguno.',
       agregar: 'Agregar día',
+      nombreDelDia: 'Nombre (opcional)',
+      proximos: (dias: string) => `Tus próximos días de trabajo: ${dias}.`,
+      sinDias: 'Elige al menos un día laboral: sin días de trabajo no se pueden calcular fechas.',
       quitar: (d: string) => `Quitar ${d}`,
       horario: 'La salida debe ser después de la entrada.',
     },
@@ -1193,6 +1196,8 @@ export const textos = {
       },
       dias: ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'],
       variosDias: (n: number) => `${n} días`,
+      diaConNombre: (dia: string, nombre: string) => `${dia} (${nombre})`,
+      ningunDia: 'ninguno',
     },
     tipos: {
       capturada: 'Capturada', editada: 'Editada', estado: 'Cambio de estado', completada: 'Completada',

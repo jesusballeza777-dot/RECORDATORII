@@ -191,6 +191,7 @@ kbd {
 }
 textarea.entrada { resize: vertical; min-height: 70px; }
 .entrada-fecha, .entrada-hora { width: auto; }
+.entrada-mediana { width: 240px; max-width: 100%; }
 button.chip { font: inherit; font-size: 14px; }
 
 /* --- Detalle de ficha (11.4) --- */

@@ -209,6 +209,11 @@ export function simular(semilla: number, pasos: number): Resumen {
     const vivasEnCerradas = cuenta(`SELECT COUNT(*) FROM solicitud s JOIN ficha f ON f.id = s.ficha_id
       WHERE f.estado IN ('completada', 'cancelada') AND s.estado IN ('abierta', 'recibida')`);
     if (vivasEnCerradas > 0) falla(paso, `${vivasEnCerradas} solicitudes siguen vivas en fichas cerradas`);
+    // H03.1: los días inhábiles viven en su tabla, una fila por fecha válida; la jornada guardada no trae copia.
+    const inhabilesFuera = cuenta(`SELECT COUNT(*) FROM configuracion WHERE clave = 'jornada' AND json_array_length(valor, '$.inhabiles') > 0`);
+    if (inhabilesFuera > 0) falla(paso, 'la jornada guardó días inhábiles fuera de su tabla');
+    const inhabilesRaros = cuenta("SELECT COUNT(*) FROM dia_inhabil WHERE date(fecha) IS NOT fecha OR nombre <> trim(nombre)");
+    if (inhabilesRaros > 0) falla(paso, `${inhabilesRaros} días inhábiles con fecha o nombre mal guardados`);
 
     // R05: cada promesa incumplida se anota una sola vez, y solo si de verdad paso su hora; la renegociada, antes de su hora.
     const incumplidas = cuenta("SELECT COUNT(*) FROM promesa WHERE resultado = 'incumplida'");
@@ -581,9 +586,14 @@ export function simular(semilla: number, pasos: number): Resumen {
       prog.sincronizar();
     } else if (t <= 83) {
       const dias = Array.from(new Set(Array.from({ length: r.entero(0, 6) }, () => r.entero(1, 7))));
+      // De cero a tres días inhábiles, a veces repetidos y a veces con nombre (con espacios de más).
+      const diasInhabiles = (): { inhabiles: string[]; nombres?: Record<string, string> } => {
+        const inhabiles = r.si(0.4) ? Array.from({ length: r.entero(1, 3) }, () => dia(0, 9)) : [];
+        return r.si(0.5) ? { inhabiles, nombres: Object.fromEntries(inhabiles.map((d, i) => [d, i % 2 === 0 ? ' Inventario ' : ''])) } : { inhabiles };
+      };
       const [a, b] = [hora(), hora()].sort() as [string, string];
       if (r.si(0.2)) ordenar(paso, 'guardarConfiguracion', { clave: 'burbuja', valor: { activa: r.si(0.7), mostrarTexto: r.si(0.7) } });
-      else if (r.si(0.5)) ordenar(paso, 'guardarConfiguracion', { clave: 'jornada', valor: { dias, inicio: a, fin: b, reservaMin: r.entero(0, 120), inhabiles: r.si(0.3) ? [dia(0, 5)] : [] } });
+      else if (r.si(0.5)) ordenar(paso, 'guardarConfiguracion', { clave: 'jornada', valor: { dias, inicio: a, fin: b, reservaMin: r.entero(0, 120), ...diasInhabiles() } });
       else ordenar(paso, 'guardarConfiguracion', { clave: 'avisos', valor: { mostrarTitulo: r.si(0.5), silencioDesde: hora(), silencioHasta: hora(), repasoManana: r.si(0.7) } });
     } else if (t <= 89) {
       // Catalogos de F02.

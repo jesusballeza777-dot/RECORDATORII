@@ -104,13 +104,18 @@ function tituloDeNota(antes: unknown, despues: Mapa): string {
 
 // --- Configuracion: que grupo cambio y de que valor a cual (H01.7: valor anterior y nuevo) ---
 const tc = t.configuracion;
-function valorDeConfiguracion(campo: string, v: unknown): string {
+function valorDeConfiguracion(campo: string, v: unknown, lado: Mapa = {}): string {
   if (v === null || v === undefined || v === '') return t.vacio;
   if (typeof v === 'boolean') return v ? t.si : t.no;
   if (campo === 'tema') return (textos.configuracion.programa.temas as Record<string, string>)[String(v)] ?? String(v);
   if (campo === 'atajo') return atajoLegible(String(v));
   if (campo === 'dias' && Array.isArray(v)) return v.map((d) => tc.dias[Number(d) - 1] ?? '').join(', ') || t.vacio;
-  if (campo === 'inhabiles' && Array.isArray(v)) return v.length === 0 ? t.vacio : v.length <= 3 ? v.map((d) => diaCorto(String(d))).join(', ') : tc.variosDias(v.length);
+  if (campo === 'inhabiles' && Array.isArray(v)) {
+    // Cada dia con su nombre, si lo tiene: «mié 6 ene (Día de Reyes)».
+    const nombres = mapa(lado.nombres);
+    const dia = (d: unknown): string => (typeof nombres[String(d)] === 'string' && nombres[String(d)] !== '' ? tc.diaConNombre(diaCorto(String(d)), String(nombres[String(d)])) : diaCorto(String(d)));
+    return v.length === 0 ? tc.ningunDia : v.length <= 3 ? v.map(dia).join(', ') : tc.variosDias(v.length);
+  }
   if (campo === 'reservaMin') return textos.minutos(String(v));
   return `«${String(v)}»`;
 }
@@ -119,8 +124,10 @@ function renglonesDeConfiguracion(antes: Mapa, despues: Mapa): string[] {
   if (!grupo) return [];
   const a = mapa(antes[grupo]), d = mapa(despues[grupo]);
   const nombre = (tc.grupos as Record<string, string>)[grupo] ?? grupo;
-  const cambios = Object.keys(d).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(d[k]) && k in tc.campos)
-    .map((k) => `${(tc.campos as Record<string, string>)[k]}: ${k in a ? `${valorDeConfiguracion(k, a[k])} → ` : ''}${valorDeConfiguracion(k, d[k])}`);
+  const distinto = (k: string): boolean => JSON.stringify(a[k]) !== JSON.stringify(d[k]);
+  // El nombre de un dia inhabil se cuenta en el renglon de los dias inhabiles.
+  const cambios = Object.keys(d).filter((k) => (distinto(k) || (k === 'inhabiles' && distinto('nombres'))) && k in tc.campos)
+    .map((k) => `${(tc.campos as Record<string, string>)[k]}: ${k in a ? `${valorDeConfiguracion(k, a[k], a)} → ` : ''}${valorDeConfiguracion(k, d[k], d)}`);
   return [nombre, ...cambios];
 }
 

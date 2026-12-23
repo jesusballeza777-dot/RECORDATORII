@@ -17,7 +17,13 @@ describe('El historial dicho en palabras', () => {
       { programa: { iniciarConWindows: true, atajo: 'Control+Alt+A', tema: 'oscuro' } }), M)).toEqual(['Programa', 'Tema: El de Windows → Oscuro']);
     const j = { dias: [1, 2, 3, 4, 5], inicio: '09:00', fin: '18:00', reservaMin: 60, inhabiles: [] as string[] };
     expect(renglonesDeEvento(evento('configuracion', { jornada: j }, { jornada: { ...j, dias: [1, 2, 3, 4, 5, 6], inhabiles: ['2027-02-01'] } }), M))
-      .toEqual(['Jornada', 'Días de trabajo: lun, mar, mié, jue, vie → lun, mar, mié, jue, vie, sáb', 'Días inhábiles: vacío → lun 1 feb']);
+      .toEqual(['Jornada', 'Días de trabajo: lun, mar, mié, jue, vie → lun, mar, mié, jue, vie, sáb', 'Días inhábiles: ninguno → lun 1 feb']);
+    // H03.1: ponerle nombre a un día inhábil se cuenta en el mismo renglón; quitarlo deja «ninguno».
+    const f = { ...j, inhabiles: ['2027-02-01'] };
+    expect(renglonesDeEvento(evento('configuracion', { jornada: f }, { jornada: { ...f, nombres: { '2027-02-01': 'Inventario' } } }), M))
+      .toEqual(['Jornada', 'Días inhábiles: lun 1 feb → lun 1 feb (Inventario)']);
+    expect(renglonesDeEvento(evento('configuracion', { jornada: { ...f, nombres: { '2027-02-01': 'Inventario' } } }, { jornada: j }), M))
+      .toEqual(['Jornada', 'Días inhábiles: lun 1 feb (Inventario) → ninguno']);
     // La primera vez que se guarda un grupo no hay valor anterior.
     expect(renglonesDeEvento(evento('configuracion', undefined, { respaldo: { carpeta: 'D:\\Respaldos' } }), M)).toEqual(['Respaldos', 'Carpeta de respaldos: «D:\\Respaldos»']);
     for (const r of renglonesDeEvento(evento('configuracion', antes, despues), M)) expect(r).not.toMatch(/mostrarTitulo|silencioDesde|_/);

@@ -135,6 +135,7 @@ export const esquemasDeConfiguracion = {
     dias: z.array(diaLaboral).max(7).refine((d) => new Set(d).size === d.length),
     inicio: hora, fin: hora, reservaMin: z.number().int().min(0).max(600),
     inhabiles: z.array(dia).max(400),
+    nombres: z.record(dia, z.string().max(80)).optional(),
   }).refine((j) => j.inicio < j.fin),
   respaldo: z.strictObject({ carpeta: z.string().min(1).max(1000).nullable() }),
   burbuja: z.strictObject({ activa: z.boolean(), mostrarTexto: z.boolean() }),

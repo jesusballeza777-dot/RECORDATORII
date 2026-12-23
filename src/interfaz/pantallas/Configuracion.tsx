@@ -1,3 +1,4 @@
+import { calendarioDe, proximosLaborales } from '../../dominio/calendario';
 import { primerDiaDelAnio } from '../../dominio/fechas';
 import { useState } from 'react';
 import type { AcercaDe, ResultadoElegirCarpeta } from '../../compartido/tipos';
@@ -5,7 +6,7 @@ import { atajoLegible, minutosUtiles, type ConfigPrograma, type Configuracion as
 import { ordenar, nuevoId, useConsulta } from '../api';
 import { Casilla, PieDeGrupo, useGrupo } from '../configuracion/Grupo';
 import { Respaldos } from '../configuracion/Respaldos';
-import { cuando, diaCompleto } from '../formato';
+import { cuando, diaCompleto, diaCorto } from '../formato';
 import { textoDeError, textos } from '../textos';
 import { PruebaDeAviso } from './PruebaDeAviso';
 
@@ -133,7 +134,20 @@ function Programa({ c, acerca }: { c: Datos; acerca: AcercaDe }) {
 function Jornada({ c, hoy }: { c: Datos; hoy: string }) {
   const g = useGrupo('jornada', c.jornada);
   const [nuevo, setNuevo] = useState('');
+  const [nombre, setNombre] = useState('');
   const j = t.jornada;
+  // Lo que cambia al mover un dia inhabil o un dia de la semana se ve antes de guardar: los proximos dias de trabajo.
+  const proximos = g.valor.dias.length === 0 ? [] : proximosLaborales(hoy, 5, calendarioDe(g.valor));
+  const agregar = (): void => {
+    const nombres = { ...(g.valor.nombres ?? {}) };
+    if (nombre.trim() !== '') nombres[nuevo] = nombre.trim();
+    g.cambiar({ inhabiles: [...g.valor.inhabiles, nuevo].sort(), ...(Object.keys(nombres).length > 0 ? { nombres } : {}) });
+    setNuevo(''); setNombre('');
+  };
+  const quitar = (d: string): void => {
+    const { [d]: _fuera, ...nombres } = g.valor.nombres ?? {};
+    g.cambiar({ inhabiles: g.valor.inhabiles.filter((x) => x !== d), nombres });
+  };
   const alternarDia = (d: number): void =>
     g.cambiar({ dias: (g.valor.dias.includes(d) ? g.valor.dias.filter((x) => x !== d) : [...g.valor.dias, d]).sort((a, b) => a - b) });
   return (
@@ -177,19 +191,23 @@ function Jornada({ c, hoy }: { c: Datos; hoy: string }) {
           {g.valor.inhabiles.length === 0 && <p className="ayuda">{j.sinInhabiles}</p>}
           <ul className="lista-dias" data-prueba="cfg-inhabiles">
             {g.valor.inhabiles.map((d) => (
-              <li key={d}>
-                <span>{diaCompleto(d)}</span>
-                <button type="button" className="boton-mini" aria-label={j.quitar(diaCompleto(d))}
-                  onClick={() => g.cambiar({ inhabiles: g.valor.inhabiles.filter((x) => x !== d) })}>×</button>
+              <li key={d} data-dia={d}>
+                <span>{diaCompleto(d)}{g.valor.nombres?.[d] ? ` · ${g.valor.nombres[d]}` : ''}</span>
+                <button type="button" className="boton-mini" aria-label={j.quitar(diaCompleto(d))} onClick={() => quitar(d)}>×</button>
               </li>
             ))}
           </ul>
           <div className="botones">
             <input type="date" className="entrada entrada-fecha" value={nuevo} min={primerDiaDelAnio(hoy)} max="2100-12-31" aria-label={j.inhabiles}
               data-prueba="cfg-inhabil-dia" onChange={(e) => setNuevo(e.target.value)} />
+            <input type="text" className="entrada entrada-mediana" value={nombre} maxLength={80} placeholder={j.nombreDelDia} aria-label={j.nombreDelDia}
+              data-prueba="cfg-inhabil-nombre" onChange={(e) => setNombre(e.target.value)} />
             <button type="button" className="boton" disabled={!nuevo || g.valor.inhabiles.includes(nuevo)} data-prueba="cfg-inhabil-agregar"
-              onClick={() => { g.cambiar({ inhabiles: [...g.valor.inhabiles, nuevo].sort() }); setNuevo(''); }}>{j.agregar}</button>
+              onClick={agregar}>{j.agregar}</button>
           </div>
+          <p className="ayuda" data-prueba="cfg-proximos-laborales">
+            {proximos.length === 0 ? j.sinDias : j.proximos(proximos.map((d) => diaCorto(d)).join(', '))}
+          </p>
         </div>
         <PieDeGrupo id="jornada" {...g} />
       </form>

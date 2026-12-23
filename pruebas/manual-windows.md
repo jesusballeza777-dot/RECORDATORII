@@ -457,3 +457,18 @@ Tiempo: 10 minutos. Son cinco cosas que encontró la revisión independiente y y
 | 4 | Liga una ficha a un proveedor y a la etapa «Crédito» (tarjeta «Proveedor»), y complétala | Arriba de la ficha completada aparece «¿Con esto se logró «Crédito» con …?» y el botón «Ver la etapa», que abre el expediente en esa etapa. La etapa no cambia sola | |
 | 5 | Registra dos veces «No contestó» a una persona; luego «Registrar entrega» y «Devolver» | Antes de la entrega dice «2 sin respuesta» y propone escalar. Después de devolver, la cuenta vuelve a 0 y ya no propone escalar | |
 _____
+
+## H03.1 Calendario laboral: días inhábiles con nombre
+
+Tiempo: 5 minutos. Usa datos ficticios. Al instalar esta versión el programa actualiza su base por sí solo (antes guarda una copia en la carpeta de copias); tus fichas no cambian.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre el programa ya instalado con tus fichas de prueba de antes | Abre normal. Tus fichas, avisos y proveedores están igual que antes de actualizar | |
+| 2 | Ve a «Configuración» y baja a la tarjeta «Jornada» | Debajo de «Días inhábiles» dice «Tus próximos días de trabajo:» y cinco días. Si antes tenías días inhábiles guardados, siguen ahí | |
+| 3 | En la fecha elige uno de esos cinco días, escribe un nombre (por ejemplo «Inventario») y pulsa «Agregar día» | El día aparece en la lista con su nombre. La línea «Tus próximos días de trabajo» **cambia al momento**: ese día ya no está y entra el siguiente | |
+| 4 | Marca «Sáb» en «Días laborales» | La línea vuelve a cambiar: ahora incluye el sábado. Quita la marca | |
+| 5 | Pulsa «Guardar». Cierra el programa (clic derecho en el icono junto al reloj, «Salir») y vuelve a abrirlo | En «Configuración» el día inhábil sigue ahí con su nombre | |
+| 6 | Ve a «Bitácora» | Arriba hay un renglón «Cambio en la configuración · Jornada» que dice «Días inhábiles: … (Inventario)» | |
+| 7 | Regresa a «Configuración», pulsa la × del día inhábil y «Guardar» | La línea de próximos días vuelve a mostrar ese día. En «Bitácora» queda «Días inhábiles: … (Inventario) → ninguno» | |
+| 8 | (Opcional) Deja un día inhábil para mañana, con algún aviso sin atender, y enciende la PC mañana | Mañana **no** sale el aviso «AXIOM: buenos días», porque es día inhábil | |

@@ -139,7 +139,8 @@ describe('Notas rápidas', () => {
       try {
         expect(abierta.db.pragma('user_version', { simple: true })).toBe(VERSION_DE_LA_BASE);
         expect(existsSync(join(vieja.carpeta, 'copias', 'axiom-antes-de-migrar-v2-antes-de-notas.db'))).toBe(true);
-        expect(['ficha', 'evento', 'revision', 'proveedor', 'etapa', 'operacion'].map((t) => volcar(abierta.db, t))).toEqual(antes);
+        // Cada tabla conserva sus filas valor por valor; las columnas que agregan las migraciones siguientes llegan vacias.
+        expect(['ficha', 'evento', 'revision', 'proveedor', 'etapa', 'operacion'].map((t) => volcar(abierta.db, t))).toMatchObject(antes);
         expect(abierta.db.prepare('SELECT COUNT(*) FROM nota').pluck().get()).toBe(0);
         expect(abierta.db.pragma('foreign_key_check')).toEqual([]);
       } finally { abierta.db.close(); }

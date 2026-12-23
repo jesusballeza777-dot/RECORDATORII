@@ -17,6 +17,8 @@ export interface ConfigJornada {
   fin: string;
   reservaMin: number;
   inhabiles: string[];           // AAAA-MM-DD
+  /** Como se llama cada dia inhabil («Día de Reyes»). El que no esta aqui no tiene nombre. */
+  nombres?: Record<string, string>;
 }
 export interface ConfigRespaldo { carpeta: string | null }
 /** La burbuja flotante: siempre encima, dice lo que viene y cuanto falta. */
