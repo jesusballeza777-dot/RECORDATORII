@@ -23,7 +23,8 @@ export function completar(tx: Tx, e: Entrada<'completar'>, ctx: Ctx): ResultadoC
     tx.db.prepare('INSERT INTO evidencia (id, ficha_id, tipo, contenido, creada_en) VALUES (?,?,?,?,?)')
       .run(nuevoId(), f.id, e.evidencia.tipo, e.evidencia.contenido, tx.o.ahora);
     tx.evento({ fichaId: f.id, tipo: 'evidencia', despues: { tipo: e.evidencia.tipo, contenido: e.evidencia.contenido } });
-    if (TRANSICIONES[f.estado].includes('por_validar')) {
+    // El atajo «entrego y cierro» es para trabajo propio. En espera se cierra cuando llega la entrega de quien la debe (R06, R07).
+    if (f.estado !== 'en_espera' && TRANSICIONES[f.estado].includes('por_validar')) {
       exigir(f.estado, 'por_validar', contextoDe(tx, f));
       f = cambiarFicha(tx, f, 'estado', { estado: 'por_validar' });
     }

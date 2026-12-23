@@ -6,14 +6,37 @@ import type { Lector } from './consultas';
 
 interface FilaVigilada { id: string; limite_tipo: Limite['tipo'] | null; limite_vigente: string | null; reaperturas: number; cambios_de_limite: number }
 
-/** Fichas abiertas con revision activa o con limite. Las cerradas no se vigilan (T15). */
+/** true si la base ya tiene proveedores (migracion 002). Antes de ella no hay promesas que vigilar. */
+const tienePromesas = (l: Lector): boolean =>
+  l.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'promesa'").get() !== undefined;
+
+/**
+ * Promesas que cuentan como «no llegó lo prometido» (R05), por ficha: las vigentes de una solicitud abierta
+ * y las ya incumplidas cuyo aviso sigue sin atender. Lo usan el programador y la pantalla Hoy, para decir lo mismo.
+ */
+export function promesasVigiladas(l: Lector): Map<string, { id: string; venceEn: string }[]> {
+  const porFicha = new Map<string, { id: string; venceEn: string }[]>();
+  if (!tienePromesas(l)) return porFicha;
+  const filas = l.db.prepare(`SELECT p.id, p.vence_en, s.ficha_id FROM promesa p JOIN solicitud s ON s.id = p.solicitud_id JOIN ficha f ON f.id = s.ficha_id
+    WHERE f.espacio_id = ? AND f.estado NOT IN ('completada', 'cancelada') AND s.estado = 'abierta'
+      AND (p.resultado = 'vigente' OR (p.resultado = 'incumplida'
+        AND EXISTS (SELECT 1 FROM aviso a WHERE a.clave = 'pro:' || p.id AND a.estado IN ('pendiente', 'mostrado', 'pospuesto'))))
+    ORDER BY p.vence_en`).all(l.espacioId) as { id: string; vence_en: string; ficha_id: string }[];
+  for (const p of filas) porFicha.set(p.ficha_id, [...(porFicha.get(p.ficha_id) ?? []), { id: p.id, venceEn: p.vence_en }]);
+  return porFicha;
+}
+
+/** Fichas abiertas con revision activa, con limite o con una promesa vigente. Las cerradas no se vigilan (T15). */
 export function fichasVigiladas(l: Lector): FichaVigilada[] {
+  const conPromesas = tienePromesas(l);
   const fichas = l.db.prepare(`SELECT id, limite_tipo, limite_vigente,
       (SELECT COUNT(*) FROM evento e WHERE e.ficha_id = f.id AND e.tipo = 'reabierta') AS reaperturas,
       (SELECT COUNT(*) FROM evento e WHERE e.ficha_id = f.id AND e.tipo = 'limite') AS cambios_de_limite FROM ficha f
     WHERE espacio_id = ? AND estado NOT IN ('completada', 'cancelada')
-      AND (limite_vigente IS NOT NULL OR EXISTS (SELECT 1 FROM revision r WHERE r.ficha_id = f.id AND r.estado = 'activa'))`)
+      AND (limite_vigente IS NOT NULL OR EXISTS (SELECT 1 FROM revision r WHERE r.ficha_id = f.id AND r.estado = 'activa')${conPromesas ? `
+        OR EXISTS (SELECT 1 FROM solicitud s JOIN promesa p ON p.solicitud_id = s.id WHERE s.ficha_id = f.id AND s.estado = 'abierta' AND p.resultado = 'vigente')` : ''})`)
     .all(l.espacioId) as FilaVigilada[];
+  const promesas = promesasVigiladas(l);
   const revisiones = l.db.prepare(`SELECT r.id, r.ficha_id, r.vence_en FROM revision r JOIN ficha f ON f.id = r.ficha_id
     WHERE f.espacio_id = ? AND r.estado = 'activa'`).all(l.espacioId) as { id: string; ficha_id: string; vence_en: string }[];
   const porFicha = new Map<string, { id: string; venceEn: string }[]>();
@@ -24,7 +47,7 @@ export function fichasVigiladas(l: Lector): FichaVigilada[] {
     revisiones: porFicha.get(f.id) ?? [],
     reaperturas: f.reaperturas,
     cambiosDeLimite: f.cambios_de_limite,
-    promesas: [],                                             // llegan con los proveedores, en F02
+    promesas: promesas.get(f.id) ?? [],
   }));
 }
 
@@ -47,6 +70,8 @@ export function proximoInstante(l: Lector, ahora: string): string | null {
   const candidatos: string[] = [];
   for (const f of fichasVigiladas(l)) {
     for (const r of f.revisiones) if (r.venceEn > ahora) candidatos.push(r.venceEn);
+    // Una promesa se incumple un segundo despues de su hora (7.2): se despierta en su hora y un segundo despues.
+    for (const p of f.promesas) if (p.venceEn >= ahora) candidatos.push(p.venceEn);
     if (f.limite) {
       // Un instante vence despues de ese segundo; un dia, al empezar el dia siguiente.
       const v = vencimientoDe(f.limite, l.zona);

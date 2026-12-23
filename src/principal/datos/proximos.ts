@@ -32,6 +32,11 @@ export function consultarProximos(l: Lector, ahora: string): Proximos {
     WHERE f.espacio_id = ? AND ${ABIERTA} AND r.estado = 'activa' AND r.vence_en > ? AND r.vence_en <= ?`).all(l.espacioId, ahora, hasta) as Fila[];
   for (const r of revisiones) agregar(r, 'recordatorio', r.cuando, false);
 
+  const promesas = l.db.prepare(`SELECT p.vence_en AS cuando, f.id, f.numero, f.version, f.titulo, f.texto_original
+    FROM promesa p JOIN solicitud s ON s.id = p.solicitud_id JOIN ficha f ON f.id = s.ficha_id
+    WHERE f.espacio_id = ? AND ${ABIERTA} AND s.estado = 'abierta' AND p.resultado = 'vigente' AND p.vence_en > ? AND p.vence_en <= ?`).all(l.espacioId, ahora, hasta) as Fila[];
+  for (const p of promesas) agregar(p, 'promesa', p.cuando, false);
+
   const conLimite = l.db.prepare(`SELECT f.id, f.numero, f.version, f.titulo, f.texto_original, f.limite_tipo, f.limite_vigente
     FROM ficha f WHERE f.espacio_id = ? AND ${ABIERTA} AND f.limite_vigente IS NOT NULL AND f.limite_tipo IS NOT NULL`).all(l.espacioId) as FilaLimite[];
   for (const f of conLimite) {

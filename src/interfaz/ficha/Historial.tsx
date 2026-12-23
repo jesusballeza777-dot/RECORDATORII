@@ -24,7 +24,7 @@ function valor(campo: string, v: unknown, m: Momento): string {
   return `«${String(v)}»`;
 }
 
-const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id', 'solicitud_id', 'contacto_id', 'contacto']);
+const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id', 'solicitud_id', 'contacto_id', 'contacto', 'gestion_id', 'promesa_id']);
 /** Lo que se liga a la ficha se dice con su nombre; el identificador nunca se muestra. */
 const LIGAS: [id: string, nombre: string][] = [['proveedor_id', 'proveedor'], ['taller_id', 'taller']];
 /** Se leen en este orden: primero con quien, luego en que etapa y para que taller. */
@@ -135,6 +135,18 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
     ];
   }
   if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];
+  // Una gestion: que dijo y, si dio fecha, la promesa nueva con su hora en las dos zonas.
+  if (e.tipo === 'gestion') {
+    const tg = textos.gestion;
+    const r = typeof despues.resumen === 'string' && despues.resumen !== '' ? [`«${despues.resumen}»`] : [];
+    if (typeof despues.promesa === 'string') {
+      const zona = typeof despues.zona_contacto === 'string' ? despues.zona_contacto : m.zona;
+      const l = lecturasDe(despues.promesa, m.zona, zona);
+      r.push(`${tg.evento.promesa(Number(despues.promesa_version ?? 1))}: ${cuando(despues.promesa, m)}${l.distintas ? ` (${ambasHoras(l, m.zona, zona)})` : ''}`);
+    }
+    return r;
+  }
+  if (e.tipo === 'promesa_incumplida') return typeof despues.vence_en === 'string' ? [`${textos.gestion.evento.eraPara}: ${cuando(despues.vence_en, m)}`] : [];
   // Una solicitud: que se pidio y, si la hay, la promesa con su hora en las dos zonas (R19).
   if (e.tipo === 'solicitud') {
     const ts = textos.solicitudes;
@@ -167,6 +179,15 @@ export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'nota') return tituloDeNota(e.antes, mapa(e.despues));
   // El recordatorio de una solicitud dice a quien hay que volver a preguntarle.
   if (e.tipo === 'revision' && typeof mapa(e.despues).contacto === 'string') return textos.solicitudes.evento.volver(String(mapa(e.despues).contacto));
+  if (e.tipo === 'gestion') {
+    const d = mapa(e.despues), tg = textos.gestion;
+    return tg.evento.titulo(Number(d.numero ?? 1), String(d.contacto ?? ''), (textos.medios as Record<string, string>)[String(d.medio)] ?? '',
+      (tg.respuestasCortas as Record<string, string>)[String(d.respuesta)] ?? '');
+  }
+  if (e.tipo === 'promesa_incumplida') {
+    const d = mapa(e.despues);
+    return textos.gestion.evento.incumplida(Number(d.version ?? 1), String(d.contacto ?? ''));
+  }
   if (e.tipo === 'solicitud') {
     const d = mapa(e.despues);
     return textos.solicitudes.evento.titulo(String(d.contacto ?? ''), typeof d.proveedor === 'string' ? d.proveedor : null);

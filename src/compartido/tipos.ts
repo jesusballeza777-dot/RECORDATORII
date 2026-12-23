@@ -21,7 +21,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'reabrir', 'fijarLimite', 'agregarEvidencia', 'archivar',
   'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion',
   // F02 · Proveedores y seguimiento
-  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro', 'resolverEtapa', 'solicitar',
+  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro', 'resolverEtapa', 'solicitar', 'registrarGestion',
   // Notas rapidas (decision L93)
   'guardarNota', 'archivarNota', 'convertirNota'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
@@ -164,13 +164,24 @@ export interface PromesaDeSolicitud {
   aqui: { dia: string; hora: string }; alla: { dia: string; hora: string }; distintas: boolean;
 }
 export interface SolicitudDeFicha {
-  id: string; contactoId: string; contacto: string; puesto: string | null; zona: string;
+  id: string; contactoId: string; contacto: string; puesto: string | null; zona: string; medio: Medio | null;
   proveedor: { id: string; nombre: string } | null;
   queSePide: string; estado: EstadoDeSolicitud; creadaEn: string;
   /** De la más nueva a la más vieja. Ninguna se borra (R05). */
   promesas: PromesaDeSolicitud[];
   /** «Volver a preguntar»: la revisión activa de esta solicitud. */
   revision: { id: string; venceEn: string; exigible: boolean } | null;
+  /** Lo que Francisco ha hecho para conseguirlo, de lo más nuevo a lo más viejo (R03, R04). */
+  gestiones: GestionDeSolicitud[];
+  /** Gestiones sin respuesta seguidas; con dos se propone escalar (R12). */
+  sinRespuesta: number; escalar: boolean;
+}
+export type RespuestaDeGestion = 'sin_respuesta' | 'acuse' | 'promesa';
+export interface GestionDeSolicitud { id: string; medio: Medio; respuesta: RespuestaDeGestion; resumen: string; ocurridaEn: string }
+export interface ResultadoGestion {
+  fichaId: string; version: number; gestionId: string;
+  /** Número de gestión dentro de la ficha: «Gestión 2». */
+  numero: number; avisosAtendidos: number; sinRespuesta: number; escalar: boolean;
 }
 export interface ResultadoSolicitar { fichaId: string; version: number; solicitudes: string[] }
 
@@ -365,7 +376,7 @@ export interface ResultadoGuardarTaller { tallerId: string }
 /** recordatorio: una revision puesta a mano; limite: vence la ficha; pospuesto: un aviso que vuelve a salir. */
 export interface Proximo {
   fichaId: string; numero: number; version: number; texto: string;
-  tipo: 'recordatorio' | 'limite' | 'pospuesto';
+  tipo: 'recordatorio' | 'limite' | 'pospuesto' | 'promesa';
   cuando: string;                         // instante UTC
   soloDia: boolean;                       // limite por dia: vence al terminar ese dia
 }

@@ -5,6 +5,7 @@ import {
 } from './tipos';
 import { TIPOS_DE_CONDICION } from '../dominio/condiciones';
 import { SITUACIONES_ELEGIBLES } from '../dominio/etapas';
+import { RESPUESTAS } from '../dominio/gestiones';
 import { DE_QUIEN } from '../dominio/solicitudes';
 import { ETAPAS } from '../dominio/expediente';
 
@@ -211,6 +212,17 @@ export const entradaSolicitar = z.strictObject({
   revision: cuandoLocal.optional(),
   minimo: z.number().int().min(1).max(12).optional(),
 });
+/**
+ * 11.4: medio, que respondio y proxima revision. Llegan opcionales para que la regla responda con su
+ * codigo (FALTA_MEDIO, FALTA_REVISION) y la pantalla conserve lo escrito.
+ */
+export const entradaRegistrarGestion = z.strictObject({
+  fichaId: id, version, solicitudId: id,
+  medio: z.enum(MEDIOS).optional(), respuesta: z.enum(RESPUESTAS).optional(),
+  resumen: z.string().trim().max(2000).optional(),
+  revision: cuandoLocal.optional(),
+  promesa: z.strictObject({ cuando: cuandoLocal, de: z.enum(DE_QUIEN) }).optional(),
+});
 export const entradaRegistrarRetro = z.strictObject({ proveedorId: id, tema: z.enum(TEMAS_DE_RETRO), nota: z.string().trim().min(1).max(2000) });
 
 export const entradaBitacora = z.strictObject({
@@ -298,6 +310,7 @@ export const esquemasDeOperacion = {
   registrarRetro: entradaRegistrarRetro,
   resolverEtapa: entradaResolverEtapa,
   solicitar: entradaSolicitar,
+  registrarGestion: entradaRegistrarGestion,
 } as const;
 
 export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;

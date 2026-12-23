@@ -295,4 +295,29 @@ Antes: en Proveedores abre un proveedor de ejemplo y agrégale dos contactos: «
 | 10 | Espera a que llegue la hora del paso 6 | **Aviso de Windows** «Toca dar seguimiento» (uno por la ficha, no uno por persona). En la ficha, «Ya toca» junto a cada persona | |
 | 11 | Mira el Historial de la ficha y la Bitácora › Seguimiento | «Solicitud a Ana · proveedor», lo que pediste, «Prometió: … (17:00 en Cancún = 16:00 en Monterrey)» y «Volver a preguntar a Ana». Ninguna clave rara | |
 
-Nota: registrar lo que contestaron (gestión, promesa nueva, entrega) llega en las historias siguientes (H02.5 y H02.6).
+Nota: registrar lo que contestaron se prueba en la sección siguiente (H02.5). La entrega llega con H02.6.
+
+## H02.5 Gestiones y promesas (incluye las pruebas T05, T06 y T47)
+
+Tiempo: 10 minutos. Con personas de ejemplo. No se ha visto en Windows: anota lo que salga distinto.
+
+Antes: ten un proveedor de ejemplo con un contacto «Carlos» (misma zona que tú). Captura «Pedir carta a Carlos», pulsa **2** en la Bandeja, elige a Carlos, escribe qué le pides, «Prometió para…» **hoy dentro de 4 minutos**, y «volver a preguntar» **hoy dentro de 2 minutos**. Guarda.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre la ficha desde Pendientes | Tarjeta «A quién le pediste» con Carlos, «Promesa 1 · … Vigente» y el botón azul «Registrar gestión» | |
+| 2 | Espera a la hora de volver a preguntar | **Aviso de Windows** «Toca dar seguimiento». En la ficha, «Ya toca» junto a Carlos | |
+| 3 | Pulsa «Registrar gestión» y luego «Guardar gestión» sin llenar nada más | No guarda. Te dice lo que falta: «Elige por dónde lo contactaste», «Elige qué respondió» y «Elige cuándo volverás a preguntar» (solo lo que falte) | |
+| 4 | Elige «Llamada», «Dijo «recibido»», y para volver a preguntar pon **hoy dentro de 5 minutos**. En «Qué te dijo» escribe «Aún en preparación». Guarda | Mensaje «Gestión guardada». La ficha **sigue «En espera»** (T06). Bajo Carlos: «1 gestión · Llamada: recibido · «Aún en preparación»». La promesa sigue «Vigente». El aviso desapareció de la campana | |
+| 5 | Espera a que pase la hora prometida (un minuto más) | **Aviso de Windows** «No llegó lo prometido». En la ficha, «Promesa 1» cambia a **«Incumplida»** en rojo. En Hoy, la ficha aparece en «Intervén» | |
+| 6 | Abre la campana de avisos y mira ese aviso | Dice «Se atiende en la ficha, al registrar qué te contestaron» (no ofrece reprogramar) | |
+| 7 | En la ficha pulsa «Registrar gestión», elige «WhatsApp», «Dio fecha», pon **mañana 09:00** y pulsa «A la hora prometida» | La fecha para volver a preguntar se llena sola con mañana 09:00 | |
+| 8 | Guarda | Ahora hay **dos promesas**: «Promesa 2 · mañana 09:00 · Vigente» y «Promesa 1 · … Incumplida». Ninguna se borró (T05). La ficha sigue «En espera». La campana queda sin avisos | |
+| 9 | Mira el Historial de la ficha y la Bitácora › Seguimiento | «Gestión 1 con Carlos · Llamada: recibido», «Promesa 1 de Carlos incumplida», «Gestión 2 con Carlos · WhatsApp: dio fecha» con «Promesa 2: …». Ninguna clave rara | |
+| 10 | Mira la burbuja (o «Lo que viene» en Hoy) | Aparece «Te lo prometieron» con la hora de mañana | |
+| 11 | Captura otra ficha, «Pedir tramos a Carlos» (tecla **2**, sin promesa). Ábrela y registra **dos** gestiones «No contestó» seguidas | Después de la segunda aparece la franja amarilla «Van 2 gestiones seguidas sin respuesta de Carlos» y «AXIOM no envía nada: tú decides y tú lo mandas» (T47) | |
+| 12 | Pulsa «Ver el historial para copiar» y luego «Copiar». Abre el Bloc de notas y pega (Ctrl + V) | Se pega el resumen: número de ficha, qué pediste, las dos gestiones y «Van 2 gestiones seguidas sin respuesta». AXIOM no abrió WhatsApp ni correo | |
+| 13 | Registra una gestión «Dijo «recibido»» y después otra «No contestó» | La franja amarilla **desaparece** con el «recibido» y **no vuelve** con una sola «No contestó» (T47) | |
+| 14 | En una ficha «En espera», busca el botón «Completar» | No existe: en espera no se cierra directo. Sí están «Lo hago yo» y «No procede» | |
+
+Nota: registrar que la entrega llegó (y aceptarla o devolverla) es la historia siguiente, H02.6.

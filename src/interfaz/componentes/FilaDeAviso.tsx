@@ -58,6 +58,7 @@ export function FilaDeAviso({ a, m, alAbrir }: { a: AvisoActivo; m: Momento; alA
         )}
       </div>
       {a.motivo === 'limite_vencido' && <p className="tenue sin-margen">{t.resolverEnFicha}</p>}
+      {a.motivo === 'promesa_incumplida' && <p className="tenue sin-margen" data-prueba="aviso-con-gestion">{t.resolverConGestion}</p>}
       {panel && (
         <form className="formulario" onSubmit={(e) => { e.preventDefault(); void (panel === 'posponer' ? posponer(hasta) : reprogramar()); }}>
           <strong>{panel === 'posponer' ? t.posponerHasta : t.reprogramarPara}</strong>

@@ -1,12 +1,13 @@
 import type Database from 'better-sqlite3';
 import type {
   AvisoActivo, Bandeja, CentroDeAvisos, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen,
-  EstadoDeSolicitud, FilaDeIntervenir, GrupoDeFichas, Hoy, ListaDeFichas, Momento, PersonaParaPedir, Personas, ResultadoDePromesa,
+  EstadoDeSolicitud, FilaDeIntervenir, GestionDeSolicitud, GrupoDeFichas, Hoy, ListaDeFichas, Momento, PersonaParaPedir, Personas, ResultadoDePromesa,
   RevisionActiva, SolicitudDeFicha,
 } from '../../compartido/tipos';
 import { hechosExigibles } from '../../dominio/avisos';
 import { horasEntre } from '../../dominio/fechas';
 import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
+import { sinRespuestaSeguidas, sugiereEscalar } from '../../dominio/gestiones';
 import { lecturasDe } from '../../dominio/solicitudes';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
 import { textoPlano } from '../../dominio/texto';
@@ -14,6 +15,7 @@ import { hechoHoy } from './bitacora';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
 import { aFicha, aResumen, type FilaFicha } from './filas';
 import { notasDeFicha } from './notas';
+import { promesasVigiladas } from './vigilancia';
 
 // Lecturas. Todas reciben el espacio: una ficha de otro espacio no existe (T16).
 
@@ -80,14 +82,14 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
 }
 
 interface FilaSolicitud {
-  id: string; contacto_id: string; contacto: string; puesto: string | null; zona: string;
+  id: string; contacto_id: string; contacto: string; puesto: string | null; zona: string; medio: SolicitudDeFicha['medio'];
   proveedor_id: string | null; proveedor: string | null; que_se_pide: string; estado: EstadoDeSolicitud; creada_en: string;
 }
 interface FilaPromesa { id: string; solicitud_id: string; version: number; vence_en: string; zona_acordada: string; resultado: ResultadoDePromesa }
 
 /** A quién se le pidió (R14): cada persona con sus promesas (todas, R05) y su «volver a preguntar». */
 export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): SolicitudDeFicha[] {
-  const filas = l.db.prepare(`SELECT s.id, s.contacto_id, c.nombre AS contacto, c.puesto, c.zona, c.proveedor_id, p.nombre AS proveedor,
+  const filas = l.db.prepare(`SELECT s.id, s.contacto_id, c.nombre AS contacto, c.puesto, c.zona, c.medio, c.proveedor_id, p.nombre AS proveedor,
       s.que_se_pide, s.estado, s.creada_en
     FROM solicitud s JOIN contacto c ON c.id = s.contacto_id LEFT JOIN proveedor p ON p.id = c.proveedor_id
     WHERE s.ficha_id = ? ORDER BY s.creada_en, s.rowid`).all(fichaId) as FilaSolicitud[];
@@ -96,10 +98,14 @@ export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): Soli
     FROM promesa pr JOIN solicitud s ON s.id = pr.solicitud_id WHERE s.ficha_id = ? ORDER BY pr.version DESC`).all(fichaId) as FilaPromesa[];
   const revisiones = l.db.prepare(`SELECT id, solicitud_id, vence_en FROM revision
     WHERE ficha_id = ? AND estado = 'activa' AND solicitud_id IS NOT NULL`).all(fichaId) as { id: string; solicitud_id: string; vence_en: string }[];
+  const gestiones = l.db.prepare(`SELECT id, solicitud_id, medio, respuesta, resumen, ocurrida_en FROM gestion
+    WHERE ficha_id = ? ORDER BY ocurrida_en, rowid`).all(fichaId) as
+    { id: string; solicitud_id: string | null; medio: GestionDeSolicitud['medio']; respuesta: GestionDeSolicitud['respuesta']; resumen: string; ocurrida_en: string }[];
   return filas.map((s) => {
     const r = revisiones.find((x) => x.solicitud_id === s.id);
+    const suyas = gestiones.filter((g) => g.solicitud_id === s.id);
     return {
-      id: s.id, contactoId: s.contacto_id, contacto: s.contacto, puesto: s.puesto, zona: s.zona,
+      id: s.id, contactoId: s.contacto_id, contacto: s.contacto, puesto: s.puesto, zona: s.zona, medio: s.medio,
       proveedor: s.proveedor_id && s.proveedor ? { id: s.proveedor_id, nombre: s.proveedor } : null,
       queSePide: s.que_se_pide, estado: s.estado, creadaEn: s.creada_en,
       promesas: promesas.filter((p) => p.solicitud_id === s.id).map((p) => ({
@@ -107,6 +113,8 @@ export function leerSolicitudes(l: Lector, fichaId: string, ahora: string): Soli
         ...lecturasDe(p.vence_en, l.zona, s.zona),
       })),
       revision: r ? { id: r.id, venceEn: r.vence_en, exigible: ahora >= r.vence_en } : null,
+      gestiones: suyas.map((g) => ({ id: g.id, medio: g.medio, respuesta: g.respuesta, resumen: g.resumen, ocurridaEn: g.ocurrida_en })).reverse(),
+      sinRespuesta: sinRespuestaSeguidas(suyas.map((g) => g.respuesta)), escalar: s.estado === 'abierta' && sugiereEscalar(suyas.map((g) => g.respuesta)),
     };
   });
 }
@@ -227,11 +235,12 @@ export function consultarHoy(l: Lector, ahora: string): Hoy {
   const revisiones = l.db.prepare(`SELECT r.id, r.ficha_id, r.vence_en, f.numero FROM revision r JOIN ficha f ON f.id = r.ficha_id
     WHERE f.espacio_id = ? AND r.estado = 'activa' ORDER BY r.vence_en`).all(l.espacioId) as { id: string; ficha_id: string; vence_en: string; numero: number }[];
 
+  const promesas = promesasVigiladas(l);
   const intervenir: (FilaDeIntervenir & { orden: [number, string, number] })[] = [];
   for (const f of [...abiertas, ...enBandeja]) {
     const limite = f.limite_tipo && f.limite_vigente ? { tipo: f.limite_tipo, valor: f.limite_vigente } : null;
     const hechos = hechosExigibles({
-      id: f.id, abierta: true, limite, promesas: [],
+      id: f.id, abierta: true, limite, promesas: promesas.get(f.id) ?? [],
       revisiones: revisiones.filter((r) => r.ficha_id === f.id).map((r) => ({ id: r.id, venceEn: r.vence_en })),
     }, ahora, l.zona);
     if (hechos.length === 0) continue;

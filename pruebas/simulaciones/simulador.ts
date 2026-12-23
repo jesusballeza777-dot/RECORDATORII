@@ -69,6 +69,7 @@ interface FilaFicha {
 export interface Resumen {
   semilla: number; pasos: number; guardadas: number; rechazadas: Record<string, number>; fichas: number; eventos: number;
   avisosEnPC: number; reinicios: number; proveedores: number; diasSimulados: number;
+  solicitudes: number; gestiones: number; promesasIncumplidas: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -174,6 +175,19 @@ export function simular(semilla: number, pasos: number): Resumen {
     const minimoDeMas = cuenta(`SELECT COUNT(*) FROM ficha f WHERE f.minimo_respuestas > 1
       AND f.minimo_respuestas > (SELECT COUNT(*) FROM solicitud s WHERE s.ficha_id = f.id)`);
     if (minimoDeMas > 0) falla(paso, `${minimoDeMas} fichas piden más respuestas que personas`);
+
+    // R05: cada promesa incumplida se anota una sola vez, y solo si de verdad paso su hora; la renegociada, antes de su hora.
+    const incumplidas = cuenta("SELECT COUNT(*) FROM promesa WHERE resultado = 'incumplida'");
+    const anotadas = cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'promesa_incumplida'");
+    if (incumplidas !== anotadas) falla(paso, `hay ${incumplidas} promesas incumplidas y ${anotadas} anotadas en el historial`);
+    const malCerradas = cuenta(`SELECT COUNT(*) FROM promesa WHERE (resultado = 'incumplida' AND resuelta_en <= vence_en)
+      OR (resultado = 'renegociada' AND resuelta_en > vence_en) OR (resultado = 'vigente' AND resuelta_en IS NOT NULL)`);
+    if (malCerradas > 0) falla(paso, `${malCerradas} promesas quedaron con un resultado que no corresponde a su hora`);
+    const dosVigentes = cuenta("SELECT COUNT(*) FROM (SELECT solicitud_id FROM promesa WHERE resultado = 'vigente' GROUP BY solicitud_id HAVING COUNT(*) > 1)");
+    if (dosVigentes > 0) falla(paso, `${dosVigentes} solicitudes tienen dos promesas vigentes`);
+    // Las versiones de promesa de cada solicitud van 1, 2, 3… sin huecos: ninguna se borra.
+    const conHueco = cuenta('SELECT COUNT(*) FROM (SELECT solicitud_id FROM promesa GROUP BY solicitud_id HAVING MAX(version) <> COUNT(*))');
+    if (conHueco > 0) falla(paso, `${conHueco} solicitudes tienen huecos en sus promesas`);
 
     // El historial solo crece: lo ya escrito no cambia ni se borra.
     const maximo = cuenta('SELECT COALESCE(MAX(id), 0) FROM evento');
@@ -322,7 +336,62 @@ export function simular(semilla: number, pasos: number): Resumen {
     const t = r.entero(1, 100);
     const f = alguna();
 
-    if (t <= 14 || !f) {
+    const pedidas = db.prepare(`SELECT s.id, s.ficha_id, s.estado, f.version, f.estado AS estado_ficha, f.numero FROM solicitud s JOIN ficha f ON f.id = s.ficha_id`).all() as
+      { id: string; ficha_id: string; estado: string; version: number; estado_ficha: string; numero: number }[];
+    const vivas = pedidas.filter((x) => x.estado === 'abierta' && !CERRADOS.includes(x.estado_ficha as never));
+
+    /** Solicitar y esperar (H02.4): a una o varias personas, con o sin lo que R02 exige. */
+    const pedir = (f: FilaFicha, cs: { id: string }[]): void => {
+    const quienes = Array.from({ length: r.uno([0, 1, 1, 1, 2, 3]) }, () => r.uno(cs).id);
+    const x = ordenar(paso, 'solicitar', {
+      fichaId: f.id, version: r.si(0.05) ? f.version + 1 : f.version,
+      personas: quienes.map((contactoId) => ({ contactoId, ...(r.si(0.5) ? { promesa: { cuando: { dia: dia(0, 9), hora: hora() }, de: r.uno(['mia', 'contacto']) } } : {}) })),
+      ...(r.si(0.9) ? { queSePide: r.si(0.05) ? '   ' : `Pedir ${r.uno(PALABRAS)}` } : {}),
+      ...(r.si(0.85) ? { revision: { dia: dia(0, 9), hora: hora() } } : {}),
+      ...(r.si(0.3) ? { minimo: r.entero(1, 4) } : {}),
+    });
+    if (x.ok) {
+      const estado = db.prepare('SELECT estado FROM ficha WHERE id = ?').pluck().get(f.id);
+      if (estado !== 'en_espera') falla(paso, `P-${f.numero} quedó en ${String(estado)} después de pedirle a alguien`);
+      const sinRevision = cuenta(`SELECT COUNT(*) FROM solicitud s WHERE s.ficha_id = ? AND s.estado = 'abierta' AND s.creada_en = (SELECT MAX(creada_en) FROM solicitud WHERE ficha_id = s.ficha_id)
+        AND NOT EXISTS (SELECT 1 FROM revision r WHERE r.solicitud_id = s.id AND r.estado = 'activa')`, f.id);
+      if (sinRevision > 0) falla(paso, `P-${f.numero} tiene ${sinRevision} solicitudes recién hechas sin fecha para volver a preguntar`);
+      // R19: al guardarse, la promesa lleva la zona en que se dijo: la del espacio o la de su contacto en ese momento.
+      // (Si el contacto cambia de zona despues, la promesa conserva la suya: el instante no se mueve.)
+      const zonaAjena = cuenta(`SELECT COUNT(*) FROM promesa p JOIN solicitud s ON s.id = p.solicitud_id JOIN contacto c ON c.id = s.contacto_id
+        JOIN ficha f ON f.id = s.ficha_id JOIN espacio e ON e.id = f.espacio_id
+        WHERE s.ficha_id = ? AND s.creada_en = (SELECT MAX(creada_en) FROM solicitud WHERE ficha_id = s.ficha_id) AND p.zona_acordada NOT IN (c.zona, e.zona)`, f.id);
+      if (zonaAjena > 0) falla(paso, `${zonaAjena} promesas de P-${f.numero} guardan una zona que no es la del contacto ni la del espacio`);
+    }
+    };
+
+    // F02 tiene su propio dado, para no quitarle lugar a lo demas: 6 de cada 100 acciones son gestiones y 6 son solicitudes.
+    const u = r.entero(1, 100);
+    if (u <= 6 && pedidas.length > 0) {
+      // Gestiones y promesas (H02.5): sin respuesta, acuse o promesa, con o sin lo que se exige.
+      const s = r.si(0.85) && vivas.length > 0 ? r.uno(vivas) : r.uno(pedidas);
+      const respuesta = r.uno(['sin_respuesta', 'sin_respuesta', 'acuse', 'promesa']);
+      const x = ordenar(paso, 'registrarGestion', {
+        fichaId: s.ficha_id, version: r.si(0.05) ? s.version + 1 : s.version, solicitudId: r.si(0.03) ? r.uuid() : s.id,
+        ...(r.si(0.95) ? { medio: r.uno(['whatsapp', 'correo', 'llamada', 'junta']) } : {}),
+        ...(r.si(0.95) ? { respuesta } : {}),
+        ...(r.si(0.5) ? { resumen: `Dijo ${r.uno(PALABRAS)}` } : {}),
+        ...(r.si(0.9) ? { revision: { dia: dia(0, 9), hora: hora() } } : {}),
+        ...((respuesta === 'promesa' ? r.si(0.9) : r.si(0.05)) ? { promesa: { cuando: { dia: dia(0, 9), hora: hora() }, de: r.uno(['mia', 'contacto']) } } : {}),
+      });
+      if (x.ok) {
+        // R06: una gestion nunca cambia el estado. Y siempre deja cuando volver a preguntar.
+        const estado = db.prepare('SELECT estado FROM ficha WHERE id = ?').pluck().get(s.ficha_id);
+        if (estado !== s.estado_ficha) falla(paso, `P-${s.numero} pasó de ${s.estado_ficha} a ${String(estado)} al registrar una gestión`);
+        if (cuenta("SELECT COUNT(*) FROM revision WHERE solicitud_id = ? AND estado = 'activa'", s.id) !== 1) falla(paso, `una solicitud de P-${s.numero} quedó sin su revisión después de una gestión`);
+      }
+    } else if (u <= 12 && f) {
+      // Pedirle a alguien es de todos los dias en F02: tramo propio. Sin personas, primero se da de alta una.
+      const cs = contactos();
+      const pedibles = abiertas.filter((x) => ['bandeja', 'lista', 'en_curso', 'en_espera'].includes(x.estado));
+      if (cs.length === 0) ordenar(paso, 'guardarContacto', { proveedorId: null, nombre: r.uno(['Carlos', 'Laura', 'Raúl', 'Finanzas']), zona: r.uno(ZONAS) });
+      else pedir(r.si(0.85) && pedibles.length > 0 ? r.uno(pedibles) : f, cs);
+    } else if (t <= 14 || !f) {
       ordenar(paso, 'capturar', { texto: r.si(0.03) ? '   ' : texto(), origen: r.uno(['whatsapp', 'correo', 'llamada', 'junta', 'sistema360', 'manual']), ...(r.si(0.3) ? { recordar: cuando() } : {}) });
     } else if (t <= 22) {
       const campos: Record<string, unknown> = {};
@@ -384,29 +453,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       const ps = proveedores(), ts = talleres(), cs = contactos();
       const que = r.entero(1, 26);
       if (que >= 20 && cs.length > 0 && fichas().length > 0) {
-        // Solicitar y esperar (H02.4): a una o varias personas, con o sin lo que R02 exige.
-        const f = r.uno(fichas());
-        const quienes = Array.from({ length: r.uno([0, 1, 1, 1, 2, 3]) }, () => r.uno(cs).id);
-        const x = ordenar(paso, 'solicitar', {
-          fichaId: f.id, version: r.si(0.05) ? f.version + 1 : f.version,
-          personas: quienes.map((contactoId) => ({ contactoId, ...(r.si(0.5) ? { promesa: { cuando: { dia: dia(0, 9), hora: hora() }, de: r.uno(['mia', 'contacto']) } } : {}) })),
-          ...(r.si(0.9) ? { queSePide: r.si(0.05) ? '   ' : `Pedir ${r.uno(PALABRAS)}` } : {}),
-          ...(r.si(0.85) ? { revision: { dia: dia(0, 9), hora: hora() } } : {}),
-          ...(r.si(0.3) ? { minimo: r.entero(1, 4) } : {}),
-        });
-        if (x.ok) {
-          const estado = db.prepare('SELECT estado FROM ficha WHERE id = ?').pluck().get(f.id);
-          if (estado !== 'en_espera') falla(paso, `P-${f.numero} quedó en ${String(estado)} después de pedirle a alguien`);
-          const sinRevision = cuenta(`SELECT COUNT(*) FROM solicitud s WHERE s.ficha_id = ? AND s.estado = 'abierta' AND s.creada_en = (SELECT MAX(creada_en) FROM solicitud WHERE ficha_id = s.ficha_id)
-            AND NOT EXISTS (SELECT 1 FROM revision r WHERE r.solicitud_id = s.id AND r.estado = 'activa')`, f.id);
-          if (sinRevision > 0) falla(paso, `P-${f.numero} tiene ${sinRevision} solicitudes recién hechas sin fecha para volver a preguntar`);
-          // R19: al guardarse, la promesa lleva la zona en que se dijo: la del espacio o la de su contacto en ese momento.
-          // (Si el contacto cambia de zona despues, la promesa conserva la suya: el instante no se mueve.)
-          const zonaAjena = cuenta(`SELECT COUNT(*) FROM promesa p JOIN solicitud s ON s.id = p.solicitud_id JOIN contacto c ON c.id = s.contacto_id
-            JOIN ficha f ON f.id = s.ficha_id JOIN espacio e ON e.id = f.espacio_id
-            WHERE s.ficha_id = ? AND s.creada_en = (SELECT MAX(creada_en) FROM solicitud WHERE ficha_id = s.ficha_id) AND p.zona_acordada NOT IN (c.zona, e.zona)`, f.id);
-          if (zonaAjena > 0) falla(paso, `${zonaAjena} promesas de P-${f.numero} guardan una zona que no es la del contacto ni la del espacio`);
-        }
+        pedir(r.uno(fichas()), cs);
       } else if (que >= 17 && ps.length > 0) {
         // Etapas (H02.3): cambiar la situacion con o sin lo que exige, y crear un pendiente sugerido ya ligado.
         const p = r.uno(ps);
@@ -552,6 +599,8 @@ export function simular(semilla: number, pasos: number): Resumen {
     if (db.pragma('integrity_check', { simple: true }) !== 'ok') falla(pasos, 'la base terminó dañada');
     return {
       semilla, pasos, guardadas, rechazadas, fichas: fichas().length, eventos: eventos(), avisosEnPC: totalEnPC, reinicios,
+      gestiones: cuenta('SELECT COUNT(*) FROM gestion'), solicitudes: cuenta('SELECT COUNT(*) FROM solicitud'),
+      promesasIncumplidas: cuenta("SELECT COUNT(*) FROM promesa WHERE resultado = 'incumplida'"),
       proveedores: proveedores().length, diasSimulados: Math.round(reloj.diff(inicio, 'days').days),
     };
   } finally {

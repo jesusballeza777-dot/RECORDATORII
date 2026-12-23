@@ -137,7 +137,10 @@ export function Burbuja() {
             <span className="burbuja-cuando"><strong data-prueba="burbuja-falta">{textos.falta(faltaDe(min))}</strong> · {horaDe(primero)}</span>
           </div>
           <div className="burbuja-acciones">
-            <button type="button" className="burbuja-accion" data-prueba="burbuja-hecho" title={t.hechoTitulo} disabled={ocupado} onClick={() => void unaVez(() => completar(primero))}><Icono nombre="listo" tamano={14} />{t.hecho}</button>
+            {/* Lo que prometio otra persona no se da por hecho con un clic: se abre la ficha (R06). */}
+            {primero.tipo !== 'promesa' && (
+              <button type="button" className="burbuja-accion" data-prueba="burbuja-hecho" title={t.hechoTitulo} disabled={ocupado} onClick={() => void unaVez(() => completar(primero))}><Icono nombre="listo" tamano={14} />{t.hecho}</button>
+            )}
             {primero.tipo === 'recordatorio' && (
               <button type="button" className="burbuja-accion" data-prueba="burbuja-mas-hora" title={t.masUnaHoraTitulo} disabled={ocupado} onClick={() => void unaVez(() => unaHoraMas(primero))}>{t.masUnaHora}</button>
             )}

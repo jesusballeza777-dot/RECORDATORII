@@ -7,7 +7,7 @@ const PASOS = Number(process.env.AXIOM_PASOS ?? 150);
 const PRIMERA = Number(process.env.AXIOM_SEMILLA ?? 1);
 const POR_TANDA = 20;
 
-const total = { guardadas: 0, rechazos: 0, fichas: 0, eventos: 0, avisos: 0, reinicios: 0, dias: 0 };
+const total = { guardadas: 0, rechazos: 0, fichas: 0, eventos: 0, avisos: 0, reinicios: 0, dias: 0, solicitudes: 0, gestiones: 0, incumplidas: 0 };
 const codigos: Record<string, number> = {};
 const tandas = Array.from({ length: Math.ceil(HISTORIAS / POR_TANDA) }, (_, i) => ({
   desde: PRIMERA + i * POR_TANDA, hasta: Math.min(PRIMERA + HISTORIAS, PRIMERA + (i + 1) * POR_TANDA) - 1,
@@ -19,6 +19,7 @@ describe('Simulaciones de uso al azar', () => {
       const r = simular(s, PASOS);
       total.guardadas += r.guardadas; total.fichas += r.fichas; total.eventos += r.eventos; total.avisos += r.avisosEnPC;
       total.reinicios += r.reinicios; total.dias += r.diasSimulados;
+      total.solicitudes += r.solicitudes; total.gestiones += r.gestiones; total.incumplidas += r.promesasIncumplidas;
       for (const [c, n] of Object.entries(r.rechazadas)) { codigos[c] = (codigos[c] ?? 0) + n; total.rechazos += n; }
     }
   }, 300_000);
@@ -27,12 +28,17 @@ describe('Simulaciones de uso al azar', () => {
     expect(total.guardadas).toBeGreaterThan(HISTORIAS * PASOS * 0.3);
     expect(total.eventos).toBeGreaterThan(total.guardadas * 0.8);
     expect(total.rechazos).toBeGreaterThan(0);
-    if (HISTORIAS * PASOS >= 2000) { expect(total.avisos).toBeGreaterThan(0); expect(total.reinicios).toBeGreaterThan(0); }
+    if (HISTORIAS * PASOS >= 2000) {
+      expect(total.avisos).toBeGreaterThan(0); expect(total.reinicios).toBeGreaterThan(0);
+      // F02: tambien pidieron a personas, registraron gestiones y vieron promesas incumplirse.
+      expect(total.solicitudes).toBeGreaterThan(0); expect(total.gestiones).toBeGreaterThan(0); expect(total.incumplidas).toBeGreaterThan(0);
+    }
   });
 
   afterAll(() => {
     console.log(`Simulaciones: ${HISTORIAS} historias de ${PASOS} acciones · ${total.guardadas} guardados · ${total.rechazos} rechazos · ${total.fichas} fichas · ` +
-      `${total.eventos} movimientos en el historial · ${total.avisos} avisos en la PC · ${total.reinicios} reinicios · ${total.dias} días simulados`);
+      `${total.eventos} movimientos en el historial · ${total.avisos} avisos en la PC · ${total.reinicios} reinicios · ${total.dias} días simulados · ` +
+      `${total.solicitudes} solicitudes · ${total.gestiones} gestiones · ${total.incumplidas} promesas incumplidas`);
     console.log(`Rechazos por motivo: ${Object.entries(codigos).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(', ')}`);
   });
 });
