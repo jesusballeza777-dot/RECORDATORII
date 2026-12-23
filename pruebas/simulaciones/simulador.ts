@@ -7,7 +7,8 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda } from '../../src/compartido/tipos';
+import type { Agenda, ResultadosDelDia } from '../../src/compartido/tipos';
+import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { aMinutosDelDia } from '../../src/dominio/calculos';
@@ -80,6 +81,7 @@ export interface Resumen {
   prontosPago: number; recalculadas: number;
   rutinas: number; ocurrencias: number; canceladasPorRutina: number;
   bloques: number; bloquesMovidos: number; bloquesQuitados: number; diasConExceso: number;
+  cambiosDeResultados: number; diasConResultados: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
@@ -134,6 +136,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   const huellaTotal = (): string => huellaDe(tablas());
   const cuenta = (sql: string, ...p: unknown[]): number => db.prepare(sql).pluck().get(...p) as number;
   let diasConExceso = 0;
+  const resultadosPasados = new Map<string, string>();          // fecha → sus resultados, tal como quedaron cuando el dia paso
   /** Rutinas que ya se vieron terminadas: no pueden volver a activarse. */
   const rutinaTerminada = new Set<string>();
   const eventos = (): number => cuenta('SELECT COUNT(*) FROM evento');
@@ -350,6 +353,21 @@ export function simular(semilla: number, pasos: number): Resumen {
       if (!deLaSemana || deLaSemana.planeados !== c.planeados || deLaSemana.exceso !== c.exceso || a.semana.length !== 7) falla(paso, 'la semana de la agenda no coincide con el día');
       if (c.exceso > 0) diasConExceso += 1;
       if (a.sugerencia && (c.exceso === 0 || (a.sugerencia.limiteDia !== null && a.sugerencia.limiteDia <= fechaA))) falla(paso, 'la agenda propone mover algo que no debe');
+      // Tres resultados (H03.6): nunca más de tres por día, sin huecos; lo de un día que ya pasó no cambia; la pantalla dice lo que hay en la base.
+      const porDia = db.prepare("SELECT fecha, COUNT(*) AS n, MAX(orden) AS mayor, group_concat(ficha_id || ':' || orden) AS lista FROM (SELECT * FROM prioridad_dia ORDER BY fecha, orden) GROUP BY fecha").all() as
+        { fecha: string; n: number; mayor: number; lista: string }[];
+      for (const d of porDia) {
+        if (d.n > 3 || d.mayor !== d.n) falla(paso, `el ${d.fecha} tiene ${d.n} resultados (lugar mayor: ${d.mayor})`);
+        if (d.fecha < hoyA) { const previa = resultadosPasados.get(d.fecha); if (previa !== undefined && previa !== d.lista) falla(paso, `cambiaron los resultados del ${d.fecha}, un día que ya pasó`); resultadosPasados.set(d.fecha, d.lista); }
+      }
+      for (const [fecha] of resultadosPasados) if (!porDia.some((d) => d.fecha === fecha)) falla(paso, `desaparecieron los resultados del ${fecha}`);
+      const res = leerPantalla<ResultadosDelDia>('resultados', () => datos.consultas.resultados(undefined));
+      const enBase = db.prepare('SELECT ficha_id FROM prioridad_dia WHERE fecha = ? ORDER BY orden').pluck().all(hoyA) as string[];
+      if (res.fecha !== hoyA || JSON.stringify(res.resultados.map((x) => x.fichaId)) !== JSON.stringify(enBase)) falla(paso, '«Tus tres resultados» no muestra lo que hay guardado para hoy');
+      if (res.resultados.some((x, i) => x.orden !== i + 1 || x.lograda !== (lista.find((f) => f.id === x.fichaId)?.estado === 'completada'))) falla(paso, 'un resultado del día está en mal lugar o mal marcado');
+      if (res.candidatas.some((cnd) => enBase.includes(cnd.fichaId) || ['bandeja', 'completada', 'cancelada'].includes(cnd.estado))) falla(paso, 'se ofrece como resultado algo cerrado, sin clasificar o ya elegido');
+      if (res.despues.some((b, i) => i > 0 && b.inicio < res.despues[i - 1]!.inicio)) falla(paso, '«Después» no va en orden');
+      if (a.sugerencia && fechaA === hoyA && enBase.includes(a.sugerencia.fichaId)) falla(paso, 'la agenda propone mover un resultado del día');
     }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
     const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
@@ -449,6 +467,8 @@ export function simular(semilla: number, pasos: number): Resumen {
       const viene = leerPantalla<Proximos>('lo que viene', () => datos.consultas.proximos(undefined));
       if (viene.proximos.some((x, i) => i > 0 && x.cuando < viene.proximos[i - 1]!.cuando)) falla(paso, '«lo que viene» no va del más cercano al más lejano');
       if (viene.proximos.some((x) => x.cuando <= viene.ahora)) falla(paso, '«lo que viene» muestra algo que ya pasó');
+      if (viene.proximos.some((x) => (x.tipo === 'bloque') !== (x.bloque !== undefined) || (x.tipo !== 'bloque' && (x.fichaId === null || x.numero === null)))) falla(paso, '«lo que viene» trae algo sin ficha que no es un bloque de la agenda');
+      if (viene.proximos.some((x) => x.fichaId !== null && ['completada', 'cancelada'].includes(lista.find((f) => f.id === x.fichaId)?.estado ?? ''))) falla(paso, '«lo que viene» anuncia algo de una ficha cerrada');
       if ((db.pragma('foreign_key_check') as unknown[]).length > 0) falla(paso, 'hay relaciones rotas en la base');
     }
   }
@@ -645,6 +665,23 @@ export function simular(semilla: number, pasos: number): Resumen {
         if (cambio && !(res && res.fichaId === id && res.planFecha === plan)) falla(paso, 'la agenda cambió el día planeado de una ficha sin decirlo');
         if (!cambio && res && res.fichaId === id && res.planFecha !== null) falla(paso, 'la agenda dijo que cambió un día planeado y no lo cambió');
       }
+    } else if (u > 42 && u <= 46) {
+      // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
+      const hoyP = hoyLocal(datos.ahora(), datos.zona), fechaP = r.si(0.12) ? dia(-2, 3) : hoyP;
+      const actuales = db.prepare('SELECT ficha_id FROM prioridad_dia WHERE fecha = ? ORDER BY orden').pluck().all(fechaP) as string[];
+      const todasLasFichas = (): string => JSON.stringify(db.prepare('SELECT * FROM ficha ORDER BY numero').raw().all());
+      const antes = todasLasFichas(), q = r.entero(1, 10);
+      const nueva = q <= 4 && abiertas.length > 0 ? [...actuales, r.uno(abiertas).id]
+        : q <= 6 && actuales.length > 1 ? moverResultado(actuales, r.entero(0, actuales.length - 1), r.si(0.5) ? 1 : -1)
+        : q <= 8 && actuales.length > 0 ? actuales.filter((_, i) => i !== r.entero(0, actuales.length - 1))
+        : q === 9 && lista.length > 0 ? ponerResultado(actuales, r.entero(1, 3), r.uno(lista).id)
+        : Array.from({ length: r.entero(0, 4) }, () => (lista.length === 0 || r.si(0.1) ? r.uuid() : r.uno(lista).id));
+      const x = ordenar(paso, 'fijarPrioridades', { fecha: fechaP, fichas: nueva });
+      if (todasLasFichas() !== antes) falla(paso, 'fijar los resultados del día cambió una ficha');
+      const quedo = JSON.stringify(db.prepare('SELECT ficha_id FROM prioridad_dia WHERE fecha = ? ORDER BY orden').pluck().all(fechaP));
+      if (x.ok && quedo !== JSON.stringify(nueva)) falla(paso, 'los resultados del día no quedaron como se pidieron');
+      if (!x.ok && quedo !== JSON.stringify(actuales)) falla(paso, 'un cambio de resultados rechazado dejó algo');
+      if (x.ok && fechaP < hoyP) falla(paso, 'se cambiaron los resultados de un día que ya pasó');
     } else if (u > 32 && u <= 36) {
       // Rutinas (H03.4): crear, editar las futuras, terminar y generar (a veces fuera de los 7 dias, o sin lo que la frecuencia exige).
       const series = db.prepare('SELECT id, activa FROM serie ORDER BY rowid').all() as { id: string; activa: number }[];
@@ -668,7 +705,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       else ordenar(paso, 'generarOcurrencias', r.si(0.5) ? {} : { hasta: dia(-2, 10) });
     } else if (t <= 14 || !f) {
       ordenar(paso, 'capturar', { texto: r.si(0.03) ? '   ' : texto(), origen: r.uno(['whatsapp', 'correo', 'llamada', 'junta', 'sistema360', 'manual']), ...(r.si(0.3) ? { recordar: cuando() } : {}) });
-    } else if (t <= 22 && r.si(0.3)) {
+    } else if (t <= 22 && r.si(0.5)) {
       // Tareas del 360 (H03.2): ligar, cambiar de tipo, desligar, anotar folio (a veces sin folio, o con un dia que no ha llegado).
       // Pronto pago (H03.3): fijar, cambiar o quitar la fecha del descuento (a veces un día que ya pasó o que no existe).
       if (r.si(0.35)) ordenar(paso, 'fijarProntoPago', { fichaId: f.id, version: versionDe(f), fecha: r.si(0.12) ? null : dia(-1, 20) });
@@ -908,6 +945,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       bloques: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloque' AND json_extract(despues, '$.accion') = 'creado'"),
       bloquesMovidos: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloque' AND json_extract(despues, '$.accion') = 'movido'"),
       bloquesQuitados: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'bloque' AND json_extract(despues, '$.accion') = 'quitado'"), diasConExceso,
+      cambiosDeResultados: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'prioridades'"), diasConResultados: cuenta('SELECT COUNT(DISTINCT fecha) FROM prioridad_dia'),
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),
       canceladasPorRutina: cuenta("SELECT COUNT(*) FROM serie_ocurrencia o JOIN ficha f ON f.id = o.ficha_id WHERE f.estado = 'cancelada' AND f.motivo_cierre IN ('La rutina cambió', 'La rutina terminó')"),
       prontosPago: cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'pronto_pago'"),

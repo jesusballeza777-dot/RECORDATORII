@@ -10,6 +10,7 @@ import { consultarProveedor, consultarProveedores, consultarTablero } from './pr
 import { consultarNotas } from './notas';
 import { consultarProximos } from './proximos';
 import { consultarAgenda } from './agenda';
+import { consultarResultados } from './prioridades';
 import { consultarRutinas } from './rutinas';
 import { consultarSeguimiento } from './seguimiento';
 import {
@@ -88,6 +89,7 @@ function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
     tablero: () => consultarTablero(lector, ahora()),
     rutinas: () => consultarRutinas(lector, ahora()),
     agenda: (e) => consultarAgenda(lector, ahora(), esquemasDeConsulta.agenda.parse(e)?.fecha),
+    resultados: (e) => consultarResultados(lector, ahora(), esquemasDeConsulta.resultados.parse(e)?.fecha),
   };
 }
 

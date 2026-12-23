@@ -169,12 +169,23 @@ function renglonesDeBloque(antes: Record<string, unknown>, despues: Record<strin
   ];
 }
 
+/** Los resultados del dia (H03.6): para que dia, como estaban y como quedaron. */
+function renglonesDePrioridades(antes: Record<string, unknown>, despues: Record<string, unknown>, m: Momento): string[] {
+  const te = textos.resultados.evento;
+  const lista = (v: unknown): string => {
+    const filas = Array.isArray(v) ? v as { numero?: unknown; titulo?: unknown }[] : [];
+    return filas.length === 0 ? te.ninguno : filas.map((x, i) => `${i + 1}. ${numeroDeFicha(Number(x.numero))} ${String(x.titulo ?? '')}`.trim()).join(' · ');
+  };
+  return [te.para(valor('plan_fecha', despues.fecha, m)), `${te.antes}: ${lista(antes.resultados)}`, `${te.ahora}: ${lista(despues.resultados)}`];
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
   // Un pendiente sugerido nace ligado: se dice con quien y en que etapa.
   if (e.tipo === 'rutina') return renglonesDeRutina(antes, despues, m);
   if (e.tipo === 'bloque') return renglonesDeBloque(antes, despues, m);
+  if (e.tipo === 'prioridades') return renglonesDePrioridades(antes, despues, m);
   if (e.tipo === 'capturada') {
     return [
       ...(typeof despues.rutina === 'string' && typeof despues.fecha === 'string' ? [textos.rutinas.evento.toca(valor('plan_fecha', despues.fecha, m))] : []),

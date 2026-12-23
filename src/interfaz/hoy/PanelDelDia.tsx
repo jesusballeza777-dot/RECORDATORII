@@ -13,7 +13,7 @@ const t = textos.panel;
  * Cabecera viva de Hoy: saludo, avance del dia en un anillo, lo que viene con su cuenta regresiva
  * y las notas fijadas. Solo lee (la misma consulta que la burbuja); no cambia ninguna regla de Hoy.
  */
-export function PanelDelDia({ alAbrir, alIrANotas }: { alAbrir: (fichaId: string) => void; alIrANotas: () => void }) {
+export function PanelDelDia({ alAbrir, alIrANotas, alIrAAgenda }: { alAbrir: (fichaId: string) => void; alIrANotas: () => void; alIrAAgenda: () => void }) {
   const { datos, recargar } = useConsulta<Proximos>('proximos');
   useEffect(() => { const r = setInterval(recargar, 30_000); return () => clearInterval(r); }, [recargar]);
   if (!datos) return null;
@@ -44,13 +44,14 @@ export function PanelDelDia({ alAbrir, alIrANotas }: { alAbrir: (fichaId: string
           {datos.proximos.slice(0, 4).map((p) => {
             const min = minutosHasta(datos.ahora, p.cuando);
             return (
-              <li key={`${p.fichaId}:${p.tipo}:${p.cuando}`}>
-                <button type="button" className={`globo urgencia-${urgenciaDe(min)}`} data-prueba={`proximo-${p.numero}`} onClick={() => alAbrir(p.fichaId)}>
+              <li key={`${p.fichaId ?? p.bloque?.id}:${p.tipo}:${p.cuando}`}>
+                <button type="button" className={`globo urgencia-${urgenciaDe(min)}`} data-prueba={p.numero !== null ? `proximo-${p.numero}` : 'proximo-bloque'} data-tipo={p.tipo}
+                  onClick={() => (p.fichaId ? alAbrir(p.fichaId) : alIrAAgenda())}>
                   <Anillo porcion={porcionDelAnillo(min)} tamano={34} />
                   <span className="globo-datos">
                     <strong className="globo-falta">{textos.falta(faltaDe(min))}</strong>
-                    <span className="globo-texto">{numeroDeFicha(p.numero)} · {p.texto}</span>
-                    <span className="globo-hora">{textos.burbuja.tipos[p.tipo]} · {horaDe(p)}</span>
+                    <span className="globo-texto">{p.numero !== null ? `${numeroDeFicha(p.numero)} · ` : ''}{p.texto}</span>
+                    <span className="globo-hora">{p.bloque ? textos.agenda.tipos[p.bloque.tipo] : textos.burbuja.tipos[p.tipo]} · {horaDe(p)}</span>
                   </span>
                 </button>
               </li>

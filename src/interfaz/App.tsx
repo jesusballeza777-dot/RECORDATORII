@@ -62,6 +62,7 @@ function Principal() {
     if (c.vistas.includes('ir:hoy')) setVista({ nombre: 'hoy' });
     if (c.vistas.includes('ir:bandeja')) setVista({ nombre: 'bandeja' });
     if (c.vistas.includes('ir:notas')) setVista({ nombre: 'notas' });
+    if (c.vistas.includes('ir:agenda')) setVista({ nombre: 'agenda' });
   }), []);
 
   const seccion: Seccion = vista.nombre === 'ficha' ? seccionDe(vista.desde) : seccionDe(vista);

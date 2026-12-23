@@ -6,10 +6,11 @@ import { cuando, dia, diaCompleto, duracion } from '../formato';
 import { atajoLegible } from '../../dominio/configuracion';
 import { esInstante, horaLocal } from '../../dominio/fechas';
 import { PanelDelDia } from '../hoy/PanelDelDia';
+import { TresResultados } from '../hoy/TresResultados';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
 const t = textos.hoy;
-type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion' | 'bitacora' | 'notas';
+type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion' | 'bitacora' | 'notas' | 'agenda';
 const mayuscula = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Hoy (11.1): primero lo que pide intervenir, despues lo planeado. Cada contador abre su lista exacta. */
@@ -54,7 +55,7 @@ export function Hoy({ alAbrir, alIr, alVerSeguimiento }: {
         <span className="tenue sin-margen" data-prueba="fecha-hoy">{mayuscula(diaCompleto(datos.hoy))} · {horaLocal(datos.ahora, datos.zona)}</span>
       </div>
 
-      <PanelDelDia alAbrir={alAbrir} alIrANotas={() => alIr('notas')} />
+      <PanelDelDia alAbrir={alAbrir} alIrANotas={() => alIr('notas')} alIrAAgenda={() => alIr('agenda')} />
 
       {sinAvisos && (
         <div className="franja franja-ambar" role="alert" data-prueba="franja-avisos">
@@ -128,6 +129,9 @@ export function Hoy({ alAbrir, alIr, alVerSeguimiento }: {
           </ul>
         </section>
       )}
+
+      {/* 11.1: despues de lo que pide intervenir van los tres resultados y lo que sigue en la agenda. */}
+      <TresResultados alAbrir={alAbrir} alIrAAgenda={() => alIr('agenda')} />
 
       {datos.planeadas.length > 0 && (
         <section ref={secciones.planeadas} tabIndex={-1} aria-labelledby="titulo-planeadas">

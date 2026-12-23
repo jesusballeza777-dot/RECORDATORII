@@ -27,6 +27,7 @@ import { solicitar } from './solicitar';
 import { ligar360, registrarFolio360 } from './tarea360';
 import { fijarProntoPago } from './prontoPago';
 import { moverBloque, quitarBloque } from './bloques';
+import { fijarPrioridades } from './prioridades';
 import { crearSerie, editarSerie, generarOcurrencias, terminarSerie } from './series';
 
 /** Catalogo del apartado 14.2: un archivo por operacion. No existe otra forma de modificar datos. */
@@ -70,6 +71,7 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   generarOcurrencias,
   moverBloque,
   quitarBloque,
+  fijarPrioridades,
   guardarNota,
   archivarNota,
   convertirNota,

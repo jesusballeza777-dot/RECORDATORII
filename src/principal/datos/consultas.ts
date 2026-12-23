@@ -10,6 +10,7 @@ import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
 import { respuestasDesde, sinRespuestaSeguidas, sugiereEscalar } from '../../dominio/gestiones';
 import { leerConfiguracion } from './configuracion';
 import { bloquesDeFicha } from './agenda';
+import { resultadoDeHoy } from './prioridades';
 import { rutinaDeFicha } from './rutinas';
 import { lecturasDe } from '../../dominio/solicitudes';
 import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
@@ -89,6 +90,7 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
     minimoRespuestas: f.minimo_respuestas ?? 1,
     ...leerBloqueo(l, f, ahora),
     rutina: rutinaDeFicha(l, fichaId),
+    resultadoDeHoy: resultadoDeHoy(l, fichaId, hoyLocal(ahora, l.zona)),
     bloques: bloquesDeFicha(l, fichaId, hoyLocal(ahora, l.zona)),
     prontoPago: f.pronto_pago_vence ? {
       vence: f.pronto_pago_vence,

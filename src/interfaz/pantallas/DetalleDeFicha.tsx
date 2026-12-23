@@ -50,6 +50,11 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
               {!datos.rutina.activa && ` · ${textos.rutinas.enFichaTerminada}`}
             </p>
           )}
+          {datos.resultadoDeHoy !== null && (
+            <p className="tenue sin-margen de-rutina" data-prueba="es-resultado">
+              <Icono nombre="listo" tamano={14} /> {textos.resultados.enFicha(datos.resultadoDeHoy)}
+            </p>
+          )}
           {datos.bloques.length > 0 && (
             <p className="tenue sin-margen de-rutina" data-prueba="en-agenda">
               <Icono nombre="agenda" tamano={14} /> {textos.agenda.enFicha(datos.bloques.map((b) => `${dia(b.fecha, datos)}, ${b.inicio} – ${b.fin}`).join(' · '))}

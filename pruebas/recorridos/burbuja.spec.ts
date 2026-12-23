@@ -219,3 +219,28 @@ test('B28 si la computadora estuvo dormida, el aviso dice lo que falta de verdad
     await expect(b(burbuja, 'burbuja-hito')).toContainText('P-001 · Llamar a Carlos · y 1 más');
   } finally { await p.cerrar(); }
 });
+
+test('B31 (H03.6) la burbuja anuncia una junta de la agenda: cuánto falta, avisa al cruzar 1 hora y al tocarla abre la Agenda', async () => {
+  const p = await abrir('2027-01-04T14:58');
+  try {
+    const burbuja = await burbujaDe(p);
+    await ordenar(p, 'moverBloque', { tipo: 'reunion', titulo: 'Junta con Finanzas', fecha: '2027-01-04', inicio: '16:00', fin: '17:00' });
+    await expect(b(burbuja, 'burbuja-falta')).toHaveText('en 1 h 2 min');
+    await expect(b(burbuja, 'burbuja-abrir')).toHaveText('Junta con Finanzas');
+    await expect(b(burbuja, 'burbuja-etiqueta')).toHaveText('Agenda · Reunión');
+    // Una junta solo se anuncia: no se da por hecha ni se mueve desde la burbuja.
+    await expect(b(burbuja, 'burbuja-hecho')).toHaveCount(0);
+    await expect(b(burbuja, 'burbuja-mas-hora')).toHaveCount(0);
+    await avanzarReloj(p, 2);
+    await expect(b(burbuja, 'burbuja-hito')).toHaveAttribute('data-hito', '60');
+    await expect(b(burbuja, 'burbuja-hito')).toContainText('Reunión · Junta con Finanzas');
+    // Al tocarla se abre la ventana principal en la Agenda.
+    await b(burbuja, 'burbuja-abrir').click();
+    await expect(p.ventana.locator('[data-prueba="agenda-fecha"]')).toHaveText('Agenda · lunes 4 de enero');
+    // La burbuja no crea avisos de Windows.
+    expect(await avisosEnPC(p)).toHaveLength(0);
+    // Cuando la junta empieza deja de anunciarse.
+    await avanzarReloj(p, 61);
+    await expect(b(burbuja, 'burbuja-vacia')).toBeVisible();
+  } finally { await p.cerrar(); }
+});

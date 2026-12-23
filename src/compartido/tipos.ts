@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -27,7 +27,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'guardarNota', 'archivarNota', 'convertirNota',
   // F03 · 360, agenda, cierre del dia y credito
   'ligar360', 'registrarFolio360', 'fijarProntoPago', 'crearSerie', 'editarSerie', 'terminarSerie', 'generarOcurrencias',
-  'moverBloque', 'quitarBloque'] as const;
+  'moverBloque', 'quitarBloque', 'fijarPrioridades'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -186,6 +186,8 @@ export interface DetalleFicha {
   dependencias: { previas: VinculoDeFicha[]; siguientes: VinculoDeFicha[] };
   /** F03 (R10): la rutina que creo esta ficha y la fecha que le toca. */
   rutina: { serieId: string; titulo: string; fecha: string; activa: boolean } | null;
+  /** H03.6: su lugar (1 a 3) entre los resultados de hoy, o null. */
+  resultadoDeHoy: number | null;
   /** H03.5: sus bloques de hoy en adelante en la agenda. */
   bloques: { id: string; fecha: string; inicio: string; fin: string }[];
   /** F03 (R17): cuando avisara AXIOM del pronto pago (su revision activa) y con cuantos dias habiles de anticipacion. */
@@ -334,6 +336,24 @@ export interface Agenda extends Momento {
   /** Pendientes abiertos y ya clasificados, para darles horario. */
   abiertas: { id: string; numero: number; titulo: string; duracionMin: number | null; planFecha: string | null }[];
 }
+/** F03 (H03.6): uno de los tres resultados del dia. */
+export interface ResultadoDelDia {
+  orden: number; fichaId: string; numero: number; version: number; titulo: string; estado: EstadoFicha;
+  lograda: boolean; cancelada: boolean; duracionMin: number | null; siguienteAccion: string | null;
+}
+export interface CandidataAResultado {
+  fichaId: string; numero: number; titulo: string; estado: EstadoFicha; duracionMin: number | null; planFecha: string | null;
+  grupo: 'del_dia' | 'atrasada' | 'otra';
+}
+/** Un bloque del dia que todavia no termina (11.1 «Despues»). */
+export interface DespuesDeHoy { bloqueId: string; inicio: string; fin: string; tipo: TipoDeBloque; enCurso: boolean; titulo: string; fichaId: string | null; numero: number | null }
+export interface ResultadosDelDia extends Momento {
+  fecha: string;
+  resultados: ResultadoDelDia[];            // de 0 a 3, en orden
+  candidatas: CandidataAResultado[];
+  despues: DespuesDeHoy[];
+}
+export interface ResultadoPrioridades { fecha: string; fichas: string[] }
 /** planFecha: el dia planeado de la ficha si este cambio lo movio (null = no cambio). rebasaLimite: R07, se advierte y no se impide. */
 export interface ResultadoBloque { bloqueId: string; fichaId: string | null; planFecha: string | null; rebasaLimite: boolean }
 
@@ -514,11 +534,14 @@ export interface ResultadoGuardarTaller { tallerId: string }
 
 /** recordatorio: una revision puesta a mano; limite: vence la ficha; pospuesto: un aviso que vuelve a salir. */
 export interface Proximo {
-  fichaId: string; numero: number; version: number; texto: string;
-  /** 'seguimiento' = volver a preguntar a alguien o revisar un bloqueo: no se mueve ni se da por hecho desde la burbuja. */
-  tipo: 'recordatorio' | 'limite' | 'pospuesto' | 'promesa' | 'seguimiento' | 'pronto_pago';
+  /** null solo en un bloque de la agenda que no es de ninguna ficha (una junta, un rato ocupado). */
+  fichaId: string | null; numero: number | null; version: number; texto: string;
+  /** 'seguimiento' = volver a preguntar a alguien o revisar un bloqueo: no se mueve ni se da por hecho desde la burbuja.
+   *  'bloque' = empieza un bloque de la agenda (H03.6): solo se anuncia. */
+  tipo: 'recordatorio' | 'limite' | 'pospuesto' | 'promesa' | 'seguimiento' | 'pronto_pago' | 'bloque';
   cuando: string;                         // instante UTC
   soloDia: boolean;                       // limite por dia: vence al terminar ese dia
+  bloque?: { id: string; tipo: TipoDeBloque; fin: string };   // fin: hora local «HH:mm»
 }
 export interface Proximos extends Momento {
   proximos: Proximo[];                    // los mas cercanos, del mas proximo al mas lejano

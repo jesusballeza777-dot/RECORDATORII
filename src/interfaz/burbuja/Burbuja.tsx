@@ -14,7 +14,9 @@ const NOTA_MS = 5_000;
 const CANDADO_MS = 700;               // tras «Hecho» o «+1 h» los botones descansan: un doble clic no alcanza al siguiente pendiente
 interface Cruzado { hito: Hito; p: Proximo; min: number; otros: number }
 
-const claveDe = (p: Proximo): string => `${p.fichaId}:${p.tipo}:${p.cuando}`;
+const claveDe = (p: Proximo): string => `${p.fichaId ?? p.bloque?.id}:${p.tipo}:${p.cuando}`;
+/** De quien se habla: el numero de la ficha o, en un bloque sin ficha, que clase de bloque es. */
+const quien = (p: Proximo): string => (p.numero !== null ? numeroDeFicha(p.numero) : textos.agenda.tipos[p.bloque?.tipo ?? 'ocupado'] ?? '');
 
 /**
  * Burbuja flotante (ventana aparte, siempre encima). Dice lo que viene y cuanto falta, y lo recuerda
@@ -67,7 +69,9 @@ export function Burbuja() {
   const config = (cambio: Partial<Proximos['burbuja']>): void => {
     void ordenar('guardarConfiguracion', nuevoId(), { clave: 'burbuja', valor: { ...datos.burbuja, ...cambio } });
   };
-  const abrir = (p: Proximo): void => { void ordenar('abrirFicha', nuevoId(), { fichaId: p.fichaId }); };
+  const abrir = (p: Proximo): void => {
+    if (p.fichaId) void ordenar('abrirFicha', nuevoId(), { fichaId: p.fichaId }); else void ordenar('abrirPrincipal', nuevoId(), { ir: 'agenda' });
+  };
   const textoDe = (p: Proximo): string => (ver ? p.texto : t.tipos[p.tipo]);
   const horaDe = (p: Proximo): string => (p.soloDia ? t.venceEl(dia(mostrarEn(sumarMinutos(p.cuando, -1), datos.zona).slice(0, 10), datos)) : cuando(p.cuando, datos));
 
@@ -80,19 +84,21 @@ export function Burbuja() {
   // Si la computadora estuvo dormida y la marca quedo lejos, se dice lo que falta de verdad.
   const tituloDelHito = (c: Cruzado): string => (c.hito - c.min > 2 ? t.viene(textos.falta(faltaDe(c.min))) : t.hitos[c.hito]!);
   async function completar(p: Proximo): Promise<void> {
+    if (!p.fichaId) return;
     const r = await ordenar('completar', nuevoId(), { fichaId: p.fichaId, version: p.version });
-    if (r.ok) setNota(t.listo(numeroDeFicha(p.numero))); else { setNota(t.noSePudo); abrir(p); }
+    if (r.ok) setNota(t.listo(quien(p))); else { setNota(t.noSePudo); abrir(p); }
   }
   async function unaHoraMas(p: Proximo): Promise<void> {
+    if (!p.fichaId) return;
     const local = mostrarEn(sumarMinutos(p.cuando, 60), datos!.zona);          // "AAAA-MM-DD HH:mm"
     const r = await ordenar('programarRevision', nuevoId(), { fichaId: p.fichaId, motivo: 'manual', cuando: { dia: local.slice(0, 10), hora: local.slice(11, 16) } });
-    if (r.ok) setNota(t.movido(numeroDeFicha(p.numero), cuando(sumarMinutos(p.cuando, 60), datos!))); else { setNota(t.noSePudo); abrir(p); }
+    if (r.ok) setNota(t.movido(quien(p), cuando(sumarMinutos(p.cuando, 60), datos!))); else { setNota(t.noSePudo); abrir(p); }
   }
 
   const aviso = hito && (
     <div className="burbuja-hito" role="status" data-prueba="burbuja-hito" data-hito={hito.hito}>
       <strong>{tituloDelHito(hito)}</strong>
-      <span>{numeroDeFicha(hito.p.numero)}{ver ? ` · ${hito.p.texto}` : ''}{hito.otros > 0 ? ` · ${t.yOtros(hito.otros)}` : ''}</span>
+      <span>{quien(hito.p)}{ver ? ` · ${hito.p.texto}` : ''}{hito.otros > 0 ? ` · ${t.yOtros(hito.otros)}` : ''}</span>
     </div>
   );
 
@@ -102,9 +108,9 @@ export function Burbuja() {
         <span className="burbuja-asa" title={t.mover}><Icono nombre="mover" tamano={14} /></span>
         <button type="button" className="burbuja-mini-texto" data-prueba="burbuja-mini" onClick={() => cambiar('normal')} title={t.agrandar}>
           {hito
-            ? <span data-prueba="burbuja-hito" data-hito={hito.hito}><strong>{tituloDelHito(hito)}</strong> · {numeroDeFicha(hito.p.numero)}</span>
+            ? <span data-prueba="burbuja-hito" data-hito={hito.hito}><strong>{tituloDelHito(hito)}</strong> · {quien(hito.p)}</span>
             : primero && min !== null
-              ? <span><strong data-prueba="burbuja-falta">{textos.falta(faltaDe(min))}</strong> · {numeroDeFicha(primero.numero)}</span>
+              ? <span><strong data-prueba="burbuja-falta">{textos.falta(faltaDe(min))}</strong> · {quien(primero)}</span>
               : <span>{t.vacioCorto}</span>}
         </button>
         {datos.vencidos > 0 && <span className="burbuja-globo" data-prueba="burbuja-vencidos" title={t.vencidos(datos.vencidos)}>{datos.vencidos}</span>}
@@ -132,13 +138,13 @@ export function Burbuja() {
         <div className="burbuja-principal" data-prueba="burbuja-siguiente">
           <Anillo porcion={porcionDelAnillo(min)} tamano={62}><span data-prueba="burbuja-anillo">{textos.faltaCorta(faltaDe(min))}</span></Anillo>
           <div className="burbuja-datos">
-            <span className="burbuja-etiqueta">{t.tipos[primero.tipo]} · {numeroDeFicha(primero.numero)}</span>
+            <span className="burbuja-etiqueta" data-prueba="burbuja-etiqueta">{t.tipos[primero.tipo]} · {quien(primero)}</span>
             <button type="button" className="burbuja-texto" data-prueba="burbuja-abrir" title={t.abrir} onClick={() => abrir(primero)}>{textoDe(primero)}</button>
             <span className="burbuja-cuando"><strong data-prueba="burbuja-falta">{textos.falta(faltaDe(min))}</strong> · {horaDe(primero)}</span>
           </div>
           <div className="burbuja-acciones">
             {/* Lo que prometio otra persona, o lo que toca preguntarle, no se da por hecho con un clic: se abre la ficha (R06). */}
-            {primero.tipo !== 'promesa' && primero.tipo !== 'seguimiento' && primero.tipo !== 'pronto_pago' && (
+            {primero.tipo !== 'promesa' && primero.tipo !== 'seguimiento' && primero.tipo !== 'pronto_pago' && primero.tipo !== 'bloque' && (
               <button type="button" className="burbuja-accion" data-prueba="burbuja-hecho" title={t.hechoTitulo} disabled={ocupado} onClick={() => void unaVez(() => completar(primero))}><Icono nombre="listo" tamano={14} />{t.hecho}</button>
             )}
             {primero.tipo === 'recordatorio' && (
@@ -163,7 +169,7 @@ export function Burbuja() {
                   <span className="burbuja-fila-falta">{m <= 120 ? textos.falta(faltaDe(m)) : horaDe(p)}</span>
                   <span className="burbuja-fila-texto">
                     {p.tipo !== 'recordatorio' && ver && <span className="burbuja-fila-tipo">{t.tipos[p.tipo]}</span>}
-                    <strong>{numeroDeFicha(p.numero)}</strong> {textoDe(p)}
+                    <strong>{quien(p)}</strong> {textoDe(p)}
                   </span>
                 </button>
               </li>

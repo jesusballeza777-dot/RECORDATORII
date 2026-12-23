@@ -76,6 +76,12 @@ describe('El historial dicho en palabras', () => {
     const quitado = evento('bloque', { fecha: '2027-01-05', inicio: '16:30', fin: '18:00', titulo: 'Dentista' }, { accion: 'quitado', bloque_id: 'b', tipo: 'ocupado', titulo: 'Dentista' });
     expect(tituloDeEvento(quitado)).toBe('Bloque quitado de la agenda');
     expect(renglonesDeEvento(quitado, M)).toEqual(['Ocupado: «Dentista»', 'mañana, 16:30 – 18:00']);
+    // H03.6: los resultados del día, cómo estaban y cómo quedaron.
+    const pr = evento('prioridades', { fecha: '2027-01-04', resultados: [{ numero: 41, titulo: 'Solicitud para Finanzas' }] },
+      { fecha: '2027-01-04', resultados: [{ numero: 38, titulo: 'Lista de precios' }, { numero: 41, titulo: 'Solicitud para Finanzas' }] });
+    expect(tituloDeEvento(pr)).toBe('Resultados del día');
+    expect(renglonesDeEvento(pr, M)).toEqual(['Para hoy', 'Antes: 1. P-041 Solicitud para Finanzas', 'Ahora: 1. P-038 Lista de precios · 2. P-041 Solicitud para Finanzas']);
+    expect(renglonesDeEvento(evento('prioridades', { fecha: '2027-01-05', resultados: [] }, { fecha: '2027-01-05', resultados: [{ numero: 7, titulo: 'Uno' }] }), M)).toEqual(['Para mañana', 'Antes: ninguno', 'Ahora: 1. P-007 Uno']);
     // La comida de la jornada (H03.5) se dice en minutos.
     const j = { dias: [1, 2, 3, 4, 5], inicio: '09:00', fin: '18:00', reservaMin: 60, inhabiles: [] as string[] };
     expect(renglonesDeEvento(evento('configuracion', { jornada: { ...j, comidaMin: 60 } }, { jornada: { ...j, comidaMin: 30 } }), M)).toEqual(['Jornada', 'Comida: 60 min → 30 min']);

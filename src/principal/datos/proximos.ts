@@ -1,5 +1,7 @@
-import type { Proximo, Proximos } from '../../compartido/tipos';
-import { hoyLocal, sumarMinutos, vencimientoDe, type Limite } from '../../dominio/fechas';
+import type { Proximo, Proximos, TipoDeBloque } from '../../compartido/tipos';
+import { aHora } from '../../dominio/calculos';
+import { hoyLocal, localAUTC, sumarDias, sumarMinutos, vencimientoDe, type Limite } from '../../dominio/fechas';
+import { hayAgenda } from './agenda';
 import { hechoHoy } from './bitacora';
 import { leerConfiguracion } from './configuracion';
 import type { Lector } from './consultas';
@@ -51,7 +53,23 @@ export function consultarProximos(l: Lector, ahora: string): Proximos {
     WHERE f.espacio_id = ? AND ${ABIERTA} AND a.estado = 'pospuesto' AND a.mostrar_desde > ? AND a.mostrar_desde <= ?`).all(l.espacioId, ahora, hasta) as Fila[];
   for (const a of pospuestos) agregar(a, 'pospuesto', a.cuando, false);
 
-  lista.sort((a, b) => a.cuando.localeCompare(b.cuando) || a.numero - b.numero || a.tipo.localeCompare(b.tipo));
+  // Los bloques de la agenda que estan por empezar (H03.6): «Junta con Finanzas en 1 h». Los de una ficha ya cerrada no se anuncian.
+  if (hayAgenda(l.db)) {
+    const bloques = l.db.prepare(`SELECT b.id AS bloque_id, b.fecha, b.inicio_min, b.fin_min, b.tipo, b.titulo AS titulo_bloque, f.id, f.numero, f.version, f.titulo, f.texto_original, f.estado
+      FROM bloque b LEFT JOIN ficha f ON f.id = b.ficha_id WHERE b.espacio_id = ? AND b.fecha >= ? AND b.fecha <= ?`).all(l.espacioId, hoy, sumarDias(hoy, DIAS_A_LA_VISTA)) as
+      { bloque_id: string; fecha: string; inicio_min: number; fin_min: number; tipo: TipoDeBloque; titulo_bloque: string | null;
+        id: string | null; numero: number | null; version: number | null; titulo: string | null; texto_original: string | null; estado: string | null }[];
+    for (const b of bloques) {
+      if (b.estado === 'completada' || b.estado === 'cancelada') continue;
+      let cuando: string;
+      try { cuando = localAUTC(`${b.fecha}T${aHora(b.inicio_min)}`, l.zona); } catch { continue; }      // una hora que ese dia no existe (cambio de horario)
+      if (cuando <= ahora || cuando > hasta) continue;
+      const texto = b.titulo_bloque && b.titulo_bloque.trim() !== '' ? b.titulo_bloque.trim().slice(0, 140) : textoDe({ titulo: b.titulo, texto_original: b.texto_original ?? '' });
+      lista.push({ fichaId: b.id, numero: b.numero, version: b.version ?? 0, texto, tipo: 'bloque', cuando, soloDia: false, bloque: { id: b.bloque_id, tipo: b.tipo, fin: aHora(b.fin_min) } });
+    }
+  }
+
+  lista.sort((a, b) => a.cuando.localeCompare(b.cuando) || (a.numero ?? 0) - (b.numero ?? 0) || a.tipo.localeCompare(b.tipo) || (a.bloque?.id ?? '').localeCompare(b.bloque?.id ?? ''));
   const cuenta = (sql: string, ...p: unknown[]): number => l.db.prepare(sql).pluck().get(l.espacioId, ...p) as number;
   const hecho = hechoHoy(l, hoy);
   return {

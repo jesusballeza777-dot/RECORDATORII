@@ -861,3 +861,63 @@ button.nota-texto:disabled { color: inherit; }
 .lista-sin-horario { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .fila-sin-horario { display: grid; gap: 8px; border-left: 4px solid var(--ambar); padding: 10px 12px; }
 .fila-sin-horario-texto { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+
+/* --- H03.6 · Tus tres resultados y «Despues» --- */
+.metas { display: grid; gap: 10px; margin: 6px 0 18px; }
+.metas-cabeza { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; justify-content: space-between; }
+.metas-cabeza .titulo-seccion { margin: 0; }
+.metas-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.meta {
+  display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center;
+  background: var(--papel); border: 1px solid var(--linea); border-left: 4px solid var(--azul); border-radius: 12px; padding: 8px 12px;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s var(--suave);
+}
+.meta:hover { box-shadow: 0 4px 14px rgba(20, 40, 80, 0.08); transform: translateY(-1px); }
+.meta-numero {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--azul); color: var(--sobre-azul); font-weight: 700; font-size: 17px;
+}
+.meta-texto { display: grid; gap: 2px; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; min-width: 0; }
+.meta-texto:focus-visible, .meta-elegir:focus-visible, .candidata:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; border-radius: 8px; }
+.meta-titulo { overflow: hidden; text-overflow: ellipsis; }
+.meta-detalle { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 14px; color: var(--tenue); }
+.meta-acciones { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; justify-content: flex-end; }
+.meta-lograda { border-left-color: var(--verde); }
+.meta-lograda .meta-numero { background: var(--verde); }
+.meta-lograda .meta-titulo { text-decoration: line-through; text-decoration-color: var(--tenue); }
+.meta-cancelada { border-left-color: var(--linea); }
+.meta-cancelada .meta-numero { background: var(--tenue); }
+.meta-vacia { border-style: dashed; border-left: 4px dashed var(--linea); background: transparent; grid-template-columns: 38px 1fr; }
+.meta-vacia:hover { box-shadow: none; transform: none; }
+.meta-vacia .meta-numero { background: transparent; color: var(--tenue); border: 2px dashed var(--linea); }
+.meta-elegir {
+  display: inline-flex; gap: 6px; align-items: center; justify-self: start; font: inherit; font-weight: 600; color: var(--azul-oscuro);
+  background: none; border: 0; padding: 6px 4px; cursor: pointer;
+}
+.meta-elegir:disabled { color: var(--tenue); cursor: default; font-weight: 400; }
+.boton-icono {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--linea);
+  background: var(--papel); color: var(--marino); cursor: pointer;
+}
+.boton-icono:hover:not(:disabled) { border-color: var(--azul); color: var(--azul-oscuro); }
+.boton-icono:disabled { opacity: 0.35; cursor: default; }
+.boton-icono:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.marca-gris { color: var(--tenue); background: var(--fondo); }
+.metas-elegir { display: grid; gap: 10px; padding: 12px 14px; }
+.metas-grupo { display: grid; gap: 6px; }
+.lista-candidatas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; }
+.candidata {
+  display: flex; flex-wrap: wrap; gap: 2px 14px; justify-content: space-between; align-items: baseline; width: 100%; text-align: left;
+  font: inherit; color: inherit; background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; padding: 7px 10px; cursor: pointer;
+}
+.candidata:hover:not(:disabled) { border-color: var(--azul); background: var(--azul-suave); }
+.titulo-menor { margin: 0; font-size: 15px; color: var(--marino); }
+.despues { display: grid; gap: 6px; }
+.despues-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.despues-bloque {
+  display: inline-flex; gap: 8px; align-items: baseline; padding: 5px 12px; border-radius: 999px; font-size: 14px;
+  background: var(--papel); border: 1px solid var(--linea);
+}
+.despues-reunion { border-color: var(--ambar); }
+.despues-ahora { background: var(--azul-suave); border-color: var(--azul); }
+@media (max-width: 760px) { .meta { grid-template-columns: 38px 1fr; } .meta-acciones { grid-column: 1 / -1; justify-content: flex-start; } }

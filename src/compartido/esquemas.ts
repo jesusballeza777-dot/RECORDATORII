@@ -122,6 +122,8 @@ export const entradaMoverBloque = z.union([
     .refine((e) => !e.fichaId || e.tipo === 'trabajo'),
 ]);
 export const entradaQuitarBloque = z.strictObject({ bloqueId: id });
+/** fijarPrioridades (14.2): la lista completa del dia, en orden. El maximo de tres y lo repetido los dice la operacion, con su texto. */
+export const entradaFijarPrioridades = z.strictObject({ fecha: dia, fichas: z.array(id).max(12) });
 /** fecha: el dia en que se pierde el descuento. null = la ficha ya no tiene pronto pago. */
 export const entradaFijarProntoPago = z.strictObject({ fichaId: id, version, fecha: dia.nullable() });
 /** fecha: el dia en que se hizo en el 360. Sin folio = «la hice, me falta el folio»: la ficha sigue abierta (R16). */
@@ -308,7 +310,7 @@ export const entradaConvertirNota = z.strictObject({ notaId: id, version, record
 export const entradaNotas = z.union([z.undefined(), z.null(), z.strictObject({ archivadas: z.boolean().optional() })]);
 
 /** Trae la ventana principal al frente; con "ir" la deja en esa pantalla. Lo usa la burbuja flotante. */
-export const entradaAbrirPrincipal = z.strictObject({ ir: z.enum(['hoy', 'avisos', 'bandeja', 'notas']).optional() });
+export const entradaAbrirPrincipal = z.strictObject({ ir: z.enum(['hoy', 'avisos', 'bandeja', 'notas', 'agenda']).optional() });
 /** Tamaño de la burbuja flotante. */
 export const entradaBurbuja = z.strictObject({ modo: z.enum(MODOS_DE_BURBUJA) });
 
@@ -336,6 +338,7 @@ export const esquemasDeConsulta = {
   personas: entradaVacia,
   rutinas: entradaVacia,
   agenda: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
+  resultados: z.union([z.undefined(), z.null(), z.strictObject({ fecha: dia.optional() })]),
 } as const;
 
 export const esquemasDeOperacion = {
@@ -368,6 +371,7 @@ export const esquemasDeOperacion = {
   generarOcurrencias: entradaGenerarOcurrencias,
   moverBloque: entradaMoverBloque,
   quitarBloque: entradaQuitarBloque,
+  fijarPrioridades: entradaFijarPrioridades,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

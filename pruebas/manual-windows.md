@@ -563,3 +563,29 @@ Así se ve: `docs/imagenes/h03-5-agenda.png`. Con dos juntas encimadas: `docs/im
 | 16 | Toca con el ratón una hora libre de la línea del día | Se abre «Nuevo bloque» con esa hora | |
 | 17 | «Configuración» › «Jornada»: cambia «Comida (minutos)» a 30 y guarda | «Jornada útil: 510 minutos» y, debajo, cuánto te queda para planear. En «Agenda»: «Jornada útil 510 min» | |
 | 18 | «Bitácora» | Aparecen «Bloque en la agenda», «Bloque movido» y «Bloque quitado de la agenda» | |
+
+## H03.6 Tres resultados del día
+
+Tiempo: 8 minutos. Usa datos ficticios. En «Hoy» eliges hasta tres pendientes que hoy sí deben quedar hechos. Elegirlos no cambia la ficha: solo los pone al frente.
+
+Así se ve: `docs/imagenes/h03-6-tres-resultados.png`. Al elegir: `docs/imagenes/h03-6-elegir-resultado.png`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Ten 4 pendientes en «Lista» (3 planeados hoy y 1 para mañana) y uno sin clasificar en la Bandeja | — | |
+| 2 | Abre «Hoy» | La sección «Tus tres resultados» con tres lugares numerados. Solo el 1 dice «Elegir resultado» en azul; los otros dos están apagados | |
+| 3 | Pulsa «Elegir resultado» | «Elige tu resultado 1» con los pendientes en grupos: «Planeado para hoy» y «Otros pendientes». El de la Bandeja no aparece | |
+| 4 | Elige uno | «P-… es resultado de hoy.» Queda en el lugar 1 con sus minutos | |
+| 5 | Elige el 2 y el 3 de la misma forma | Arriba a la derecha: «0 de 3 logrados». Ya no hay «Elegir resultado»: son máximo tres | |
+| 6 | En el tercero pulsa la flecha hacia arriba dos veces | «Orden guardado.» y ese pendiente queda en el lugar 1 | |
+| 7 | En el segundo pulsa «Cambiar» y elige otro pendiente | «Cambia tu resultado 2 por otro»; al elegir, el lugar 2 muestra el nuevo | |
+| 8 | En el primero pulsa «Quitar» | «P-… ya no es resultado de hoy. La ficha quedó igual.» El lugar 3 vuelve a decir «Elegir resultado» | |
+| 9 | Toca el nombre de un resultado para abrir su ficha | Bajo el título: «Es tu resultado … de hoy.» Su día planeado y su estado no cambiaron | |
+| 10 | Completa esa ficha y vuelve a «Hoy» | El resultado sigue en su lugar, tachado, con palomita verde y «Logrado». Arriba: «1 de 2 logrados» | |
+| 11 | En «Agenda» crea para hoy una reunión dentro de más de una hora (por ejemplo «Junta con Finanzas») y vuelve a «Hoy» | Debajo de los resultados aparece «Después» con la hora y «Reunión: Junta con Finanzas». En «Lo que viene» (arriba) también sale, con cuánto falta | |
+| 12 | Mira la burbuja flotante | Dice «Agenda · Reunión», el nombre de la junta y cuánto falta. No tiene «Hecho» ni «+1 h» | |
+| 13 | Toca el nombre de la junta en la burbuja | Se abre AXIOM en «Agenda» | |
+| 14 | Deja pasar el tiempo hasta que falte 1 hora (o crea la junta a 1 h 2 min y espera 2 minutos) | La burbuja avisa «Falta 1 hora» con «Reunión · Junta con Finanzas». No sale aviso de Windows: la burbuja solo recuerda | |
+| 15 | En «Hoy», en «Después», pulsa «Ver agenda» | Abre «Agenda» en el día de hoy | |
+| 16 | «Bitácora» › «Cambios» | Un renglón «Resultados del día» por cada cambio, con «Antes: …» y «Ahora: …» | |
+| 17 | Al día siguiente abre «Hoy» | Los tres lugares vuelven a empezar vacíos. Los pendientes de ayer que sigan abiertos se ofrecen en «De días anteriores» | |

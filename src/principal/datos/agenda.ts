@@ -9,6 +9,7 @@ import { diaDeSemanaDe, diaValido, hoyLocal, sumarDias } from '../../dominio/fec
 import { leerConfiguracion } from './configuracion';
 import type { Lector } from './consultas';
 import { ErrorOperacion } from './ejecutar';
+import { prioridadesDe } from './prioridades';
 
 // La agenda del dia (H03.5, 11.8): bloques, lo planeado sin horario y la capacidad (15.2). Solo lee.
 
@@ -84,7 +85,8 @@ export function consultarAgenda(l: Lector, ahora: string, pedida?: string): Agen
     duracionMin: p.duracion_min, enBloquesMin: porFicha.get(p.id)!.enBloques, faltaMin: porFicha.get(p.id)!.falta, limiteDia: limiteEnDia(p, l.zona),
   }));
   // Si el dia se pasa, primero se propone mover algo que todavia no tiene horario; si todo lo tiene, cualquiera de las planeadas.
-  const movibles = (lista: FilaPlaneada[]) => sugerirMovible(fecha, lista.map((p) => ({ fichaId: p.id, limiteDia: limiteEnDia(p, l.zona), enCurso: p.estado === 'en_curso' })));
+  const resultados = new Set(prioridadesDe(l.db, l.espacioId, fecha));                    // un resultado del dia no se propone mover
+  const movibles = (lista: FilaPlaneada[]) => sugerirMovible(fecha, lista.filter((p) => !resultados.has(p.id)).map((p) => ({ fichaId: p.id, limiteDia: limiteEnDia(p, l.zona), enCurso: p.estado === 'en_curso' })));
   const movible = capacidad.exceso > 0
     ? movibles(d.planeadas.filter((p) => (porFicha.get(p.id)!.falta ?? 0) > 0)) ?? movibles(d.planeadas.filter((p) => porFicha.get(p.id)!.falta === 0))
     : null;
