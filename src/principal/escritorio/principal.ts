@@ -111,7 +111,9 @@ const atajosOcupadosDePrueba = (): string[] =>
 
 export const ventanaPrincipal = (): BrowserWindow | null => ventana;
 
-export const inicioConWindowsActivo = (): boolean => app.getLoginItemSettings({ args: ['--oculto'] }).openAtLogin;
+// El nombre del registro de arranque es el appId: el desinstalador lo borra con ese nombre (recursos/instalador.nsh).
+export const inicioConWindowsActivo = (): boolean =>
+  app.getLoginItemSettings({ args: ['--oculto'] }).openAtLogin;
 
 export const iniciarConWindows = (si: boolean): void =>
-  app.setLoginItemSettings({ openAtLogin: si, args: ['--oculto'] });
+  app.setLoginItemSettings({ name: APP_ID, openAtLogin: si, args: ['--oculto'] });

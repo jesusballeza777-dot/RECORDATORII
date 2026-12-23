@@ -24,4 +24,5 @@ nsis:
   createDesktopShortcut: true
   shortcutName: AXIOM
   deleteAppDataOnUninstall: false # conserva los datos
+  include: recursos/instalador.nsh # al desinstalar quita el arranque con Windows
 publish: null

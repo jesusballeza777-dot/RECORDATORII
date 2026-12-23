@@ -35,6 +35,7 @@ export function CapturaRapida() {
   const [estado, setEstado] = useState<Estado>({ fase: 'escribiendo' });
   const [listo, setListo] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  const cierrePendiente = useRef<{ reloj: ReturnType<typeof setTimeout>; despejar: () => void } | null>(null);
   const [recordar, setRecordar] = useState<Recordar>('no');
   const [otra, setOtra] = useState<Cuando>({ dia: '', hora: '' });
   const [momento, setMomento] = useState<Momento | null>(null);
@@ -52,7 +53,14 @@ export function CapturaRapida() {
       area.current?.focus();
     });
     pedirMomento();
-    return alCambiar((c) => { if (c.vistas.includes('captura:mostrar')) { area.current?.focus(); pedirMomento(); } });
+    return alCambiar((c) => {
+      if (!c.vistas.includes('captura:mostrar')) return;
+      // Si Francisco vuelve a abrir la captura durante el segundo de "Guardado", no se le cierra en la cara:
+      // se cancela el cierre y queda lista para la siguiente.
+      const pendiente = cierrePendiente.current;
+      if (pendiente) { clearTimeout(pendiente.reloj); cierrePendiente.current = null; pendiente.despejar(); }
+      area.current?.focus(); pedirMomento();
+    });
   }, [pedirMomento]);
 
   // El borrador se guarda fuera de la interfaz: sobrevive a un cierre inesperado.
@@ -89,11 +97,11 @@ export function CapturaRapida() {
     const siguiente = nuevoId();
     await ordenar('guardarBorrador', siguiente, { texto: '', origen, operacionId: siguiente });
     setEstado({ fase: 'guardado', numero: r.datos.numero });
-    setTimeout(() => {
+    const despejar = (): void => {
       setTexto(''); setOperacionId(siguiente); setEstado({ fase: 'escribiendo' });
       setRecordar('no'); setOtra({ dia: '', hora: '' });
-      cerrar();
-    }, 1000);
+    };
+    cierrePendiente.current = { despejar, reloj: setTimeout(() => { cierrePendiente.current = null; despejar(); cerrar(); }, 1000) };
   }, [texto, origen, operacionId, estado.fase, cerrar, recordar, otra, momento]);
 
   function alTeclear(e: React.KeyboardEvent): void {

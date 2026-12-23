@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "pruebas", "electron.vite.config.ts", "vitest.config.mts", "playwright.config.ts"]
+  "include": ["src", "pruebas", "electron.vite.config.ts", "vitest.config.mts", "playwright.config.ts", "playwright.instalado.config.ts"]
 }

@@ -151,3 +151,24 @@ test('H01.5 un fallo de escritura no pierde el texto y Reintentar guarda una sol
     await p.cerrar();
   }
 });
+
+test('H01.5 reabrir la captura durante el segundo de "Guardado" no la cierra: queda lista para la siguiente', async () => {
+  const p = await abrirAxiom();
+  try {
+    const c = await abrirCaptura(p);
+    await c.locator('[data-prueba="captura-texto"]').fill('Primera captura');
+    await c.locator('[data-prueba="captura-texto"]').press('Enter');
+    await expect(c.locator('[data-prueba="captura-guardado"]')).toHaveText('Guardado P-001');
+    await abrirCaptura(p);                                       // atajo otra vez, antes de que se cierre sola
+    await expect(c.locator('[data-prueba="captura-guardado"]')).toHaveCount(0);
+    await expect(c.locator('[data-prueba="captura-texto"]')).toHaveValue('');
+    await c.waitForTimeout(1400);                                // ya paso el segundo: sigue abierta
+    expect(await p.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().find((v) => v.webContents.getURL().endsWith('#captura'))?.isVisible() ?? false)).toBe(true);
+    await c.locator('[data-prueba="captura-texto"]').fill('Segunda captura');
+    await c.locator('[data-prueba="captura-texto"]').press('Enter');
+    await expect(c.locator('[data-prueba="captura-guardado"]')).toHaveText('Guardado P-002');
+  } finally {
+    await p.cerrar();
+  }
+});

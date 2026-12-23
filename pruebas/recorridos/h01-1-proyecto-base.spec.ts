@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { abrirEnDiagnostico, type Programa } from './ayuda';
+import { version as VERSION } from '../../package.json';
 
 let p: Programa;
 test.beforeAll(async () => { p = await abrirEnDiagnostico(); });
@@ -8,7 +9,7 @@ test.afterAll(async () => { await p.cerrar(); });
 test('H01.1 el programa compilado abre su ventana y muestra el estado', async () => {
   await expect(p.ventana).toHaveTitle('AXIOM');
   await expect(p.ventana.getByRole('heading', { name: 'Estado del programa' })).toBeVisible();
-  await expect(p.ventana.locator('[data-prueba="version"]')).toContainText('0.1.0');
+  await expect(p.ventana.locator('[data-prueba="version"]')).toContainText(VERSION);
 });
 
 test('H01.1 better-sqlite3 abre dentro de Electron', async () => {

@@ -1,7 +1,7 @@
 {
   "name": "axiom",
   "productName": "AXIOM",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Seguimiento de pendientes y proveedores con avisos en la PC",
   "author": "AXIOM",
   "private": true,

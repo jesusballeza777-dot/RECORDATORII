@@ -63,6 +63,12 @@ export async function abrirEnDiagnostico(extra: string[] = [], datosExistentes?:
 }
 
 /** Pulsa "+ Capturar" y devuelve la ventana de captura rapida, ya visible. */
+/** Espera a que la ventana de captura se cierre sola (un segundo despues de "Guardado"). */
+export async function capturaCerrada(p: Programa): Promise<void> {
+  await expect.poll(() => p.app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().find((v) => v.webContents.getURL().endsWith('#captura'))?.isVisible() ?? false)).toBe(false);
+}
+
 export async function abrirCaptura(p: Programa): Promise<Page> {
   const visible = (): Promise<boolean> => p.app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows().find((v) => v.webContents.getURL().endsWith('#captura'))?.isVisible() ?? false);
