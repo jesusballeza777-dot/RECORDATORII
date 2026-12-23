@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONSULTAS, OPERACIONES, ORIGENES } from './tipos';
+import { CONSULTAS, DESTINOS_DE_MOVER, OPERACIONES, ORIGENES, TIPOS_DE_EVIDENCIA } from './tipos';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
 
@@ -48,6 +48,24 @@ export const camposEditables = z.strictObject({
 
 export const entradaEditarFicha = z.strictObject({ fichaId: id, version, campos: camposEditables });
 
+/**
+ * Datos que las reglas exigen (motivo, siguiente accion, fecha) llegan como texto libre o nulo:
+ * si faltan, la regla responde con su propio codigo (FALTA_MOTIVO...) y no con ENTRADA_INVALIDA.
+ */
+const opcionalCorto = z.string().trim().max(500).nullish();
+const opcionalLargo = z.string().trim().max(10_000).nullish();
+
+export const evidencia = z.strictObject({ tipo: z.enum(TIPOS_DE_EVIDENCIA), contenido: textoLargo });
+
+export const entradaMoverEstado = z.strictObject({
+  fichaId: id, version, destino: z.enum(DESTINOS_DE_MOVER),
+  datos: z.strictObject({ siguienteAccion: opcionalCorto, planFecha: dia.nullish() }),
+});
+export const entradaCompletar = z.strictObject({
+  fichaId: id, version, resultado: opcionalLargo, evidencia: evidencia.optional(),
+});
+export const entradaCancelar = z.strictObject({ fichaId: id, version, motivo: opcionalLargo });
+
 // --- Ordenes de escritorio (no escriben en la base) ---
 
 export const entradaGuardarBorrador = z.strictObject({
@@ -67,6 +85,7 @@ export const esquemasDeConsulta = {
   ficha: entradaFicha,
   buscar: entradaBuscar,
   borrador: entradaVacia,
+  bandeja: entradaVacia,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -77,6 +96,9 @@ export const esquemasDeOperacion = {
   abrirFicha: entradaAbrirFicha,
   capturar: entradaCapturar,
   editarFicha: entradaEditarFicha,
+  moverEstado: entradaMoverEstado,
+  completar: entradaCompletar,
+  cancelar: entradaCancelar,
 } as const;
 
 export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;

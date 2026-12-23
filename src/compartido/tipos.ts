@@ -1,7 +1,7 @@
 // Contrato del puente (apartado 12.4). Lo comparten el proceso principal y la interfaz.
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
-export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador'] as const;
+export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -14,7 +14,7 @@ export const ORDENES_DE_ESCRITORIO = ['probarAviso', 'abrirCaptura', 'cerrarCapt
 export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
-export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha'] as const;
+export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', 'completar', 'cancelar'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -113,3 +113,19 @@ export interface FichaResumen {
 
 /** Texto a medio escribir en la captura rapida. Sobrevive a un cierre inesperado (H01.5). */
 export interface Borrador { texto: string; origen: Origen; operacionId: string }
+
+/** Destinos de moverEstado. Completar, cancelar y reabrir tienen su propia operacion. */
+export const DESTINOS_DE_MOVER = ['lista', 'en_curso', 'en_espera', 'bloqueada', 'por_validar'] as const;
+export type DestinoDeMover = (typeof DESTINOS_DE_MOVER)[number];
+
+export const TIPOS_DE_EVIDENCIA = ['nota', 'referencia', 'archivo'] as const;
+export type TipoDeEvidencia = (typeof TIPOS_DE_EVIDENCIA)[number];
+
+/** puntual: true si cerro dentro del limite, false si cerro tarde, null si no tenia limite. */
+export interface ResultadoCierre extends ResultadoFicha { puntual: boolean | null }
+
+/** Toda lista trae la hora y la zona con que se calculo: la interfaz no usa su propio reloj. */
+export interface Momento { ahora: string; hoy: string; zona: string }
+
+export interface FichaDeBandeja extends FichaResumen { antigua: boolean }       // mas de dos dias sin clasificar
+export interface Bandeja extends Momento { fichas: FichaDeBandeja[] }

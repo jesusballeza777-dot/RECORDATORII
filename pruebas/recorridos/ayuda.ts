@@ -41,3 +41,60 @@ export async function abrirAxiom(extra: string[] = [], datosExistentes?: string)
     },
   };
 }
+
+/** Cambia de pantalla con la barra lateral. Funciona aunque la ventana este oculta. */
+export async function irA(p: Programa, seccion: string): Promise<void> {
+  await p.ventana.locator(`[data-prueba="nav-${seccion}"]`).dispatchEvent('click');
+}
+
+/** Abre el programa y lo deja en la pantalla de Diagnostico (donde estaban las pruebas de H01.1 a H01.4). */
+export async function abrirEnDiagnostico(extra: string[] = [], datosExistentes?: string): Promise<Programa> {
+  const p = await abrirAxiom(extra, datosExistentes);
+  await irA(p, 'diagnostico');
+  return p;
+}
+
+/** Pulsa "+ Capturar" y devuelve la ventana de captura rapida, ya visible. */
+export async function abrirCaptura(p: Programa): Promise<Page> {
+  const visible = (): Promise<boolean> => p.app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().find((v) => v.webContents.getURL().endsWith('#captura'))?.isVisible() ?? false);
+  let captura = p.app.windows().find((w) => w.url().endsWith('#captura'));
+  if (captura) {
+    await p.ventana.locator('[data-prueba="nav-capturar"]').dispatchEvent('click');
+  } else {
+    [captura] = await Promise.all([
+      p.app.waitForEvent('window'),
+      p.ventana.locator('[data-prueba="nav-capturar"]').dispatchEvent('click'),
+    ]);
+    await captura.waitForLoadState('domcontentloaded');
+  }
+  await expect.poll(visible).toBe(true);
+  return captura;
+}
+
+/** Captura un texto por la ventana de captura rapida, como lo haria Francisco. */
+export async function capturar(p: Programa, texto: string): Promise<void> {
+  const c = await abrirCaptura(p);
+  const campo = c.locator('[data-prueba="captura-texto"]');
+  await campo.fill(texto);
+  await campo.press('Enter');
+  await expect.poll(() => p.app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().find((v) => v.webContents.getURL().endsWith('#captura'))?.isVisible() ?? false)).toBe(false);
+}
+
+/** Atajo para preparar datos: llama una operacion por el puente, igual que la interfaz. */
+export function ordenar<T>(p: Programa, nombre: string, entrada: unknown): Promise<T> {
+  return p.ventana.evaluate(async ([n, e]) => {
+    const r = await window.axiom.ordenar(n as never, crypto.randomUUID(), e);
+    if (!r.ok) throw new Error(r.codigo);
+    return r.datos;
+  }, [nombre, entrada] as const) as Promise<T>;
+}
+
+export function consultar<T>(p: Programa, nombre: string, entrada?: unknown): Promise<T> {
+  return p.ventana.evaluate(async ([n, e]) => {
+    const r = await window.axiom.consultar(n as never, e);
+    if (!r.ok) throw new Error(r.codigo);
+    return r.datos;
+  }, [nombre, entrada] as const) as Promise<T>;
+}

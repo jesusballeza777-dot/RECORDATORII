@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
-import type { DetalleFicha, EventoHistorial, FichaResumen } from '../../compartido/tipos';
+import type { Bandeja, DetalleFicha, EventoHistorial, FichaResumen, Momento } from '../../compartido/tipos';
+import { diasEntre, hoyLocal } from '../../dominio/fechas';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
 import { aFicha, aResumen, type FilaFicha } from './filas';
 
@@ -57,4 +58,16 @@ export function buscarFichas(l: Lector, texto: string, exacto: boolean): FichaRe
   }
   return (l.db.prepare(`SELECT * FROM ficha WHERE espacio_id = ? AND ${condiciones.join(' AND ')}
     ORDER BY (archivada_en IS NOT NULL), numero DESC LIMIT 50`).all(...valores) as FilaFicha[]).map(aResumen);
+}
+
+export const momento = (l: Lector, ahora: string): Momento => ({ ahora, hoy: hoyLocal(ahora, l.zona), zona: l.zona });
+
+/** Bandeja (11.3): lo que falta clasificar, lo mas antiguo primero. Mas de dos dias: en ambar. */
+export function consultarBandeja(l: Lector, ahora: string): Bandeja {
+  const filas = l.db.prepare(
+    "SELECT * FROM ficha WHERE espacio_id = ? AND estado = 'bandeja' ORDER BY creada_en, numero").all(l.espacioId) as FilaFicha[];
+  return {
+    ...momento(l, ahora),
+    fichas: filas.map((f) => ({ ...aResumen(f), antigua: diasEntre(f.creada_en, ahora) >= 2 })),
+  };
 }

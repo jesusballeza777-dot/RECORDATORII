@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DetalleFicha, Respuesta, ResultadoCapturar } from '../../src/compartido/tipos';
-import { abrirAxiom } from './ayuda';
+import { abrirEnDiagnostico } from './ayuda';
 
 test('H01.4 la base se crea en la carpeta de datos y el diagnostico la reporta lista', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     await expect(p.ventana.locator('[data-prueba="base"]')).toContainText('Bien');
     expect(existsSync(join(p.datos, 'axiom.db'))).toBe(true);
@@ -15,7 +15,7 @@ test('H01.4 la base se crea en la carpeta de datos y el diagnostico la reporta l
 });
 
 test('T01 (programa) un doble envio con el mismo identificador crea una sola ficha', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     const [a, b, c] = await p.ventana.evaluate(async () => {
       const id = crypto.randomUUID();
@@ -35,7 +35,7 @@ test('T01 (programa) un doble envio con el mismo identificador crea una sola fic
 });
 
 test('H01.4 los datos persisten al salir y volver a abrir el programa', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   let fichaId = '';
   try {
     const r = await p.ventana.evaluate(() =>
@@ -45,7 +45,7 @@ test('H01.4 los datos persisten al salir y volver a abrir el programa', async ()
   } finally {
     await p.cerrar({ conservarDatos: true });
   }
-  const q = await abrirAxiom([], p.datos);
+  const q = await abrirEnDiagnostico([], p.datos);
   try {
     const d = await q.ventana.evaluate((id) => window.axiom.consultar('ficha', { fichaId: id }), fichaId) as Respuesta<DetalleFicha>;
     expect(d.ok && d.datos.ficha).toMatchObject({ numero: 1, textoOriginal: 'Preguntar por el taller nuevo', estado: 'bandeja' });
@@ -56,7 +56,7 @@ test('H01.4 los datos persisten al salir y volver a abrir el programa', async ()
 });
 
 test('T14 (programa) el puente devuelve CONFLICTO_VERSION con la ficha vigente', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     const r = await p.ventana.evaluate(async () => {
       const c = await window.axiom.ordenar<{ fichaId: string }>('capturar', crypto.randomUUID(), { texto: 'uno', origen: 'manual' });
@@ -72,7 +72,7 @@ test('T14 (programa) el puente devuelve CONFLICTO_VERSION con la ficha vigente',
 });
 
 test('H01.4 el puente rechaza campos que no estan permitidos', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     const r = await p.ventana.evaluate(() => window.axiom.ordenar('editarFicha', crypto.randomUUID(),
       { fichaId: crypto.randomUUID(), version: 1, campos: { estado: 'completada', textoOriginal: 'cambiado' } }));

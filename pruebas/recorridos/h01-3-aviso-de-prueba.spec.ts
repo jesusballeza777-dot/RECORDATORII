@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { abrirAxiom } from './ayuda';
+import { abrirEnDiagnostico } from './ayuda';
 
 // Lo que se puede comprobar sin Windows. El aviso visible, el clic y los botones (T33, T38, T39)
 // se prueban a mano en la PC: pruebas/manual-windows.md. Aqui NO se da por bueno el aviso.
 
 test('H01.3 "Probar aviso ahora" recorre el camino completo y anota la respuesta del sistema', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     await expect(p.ventana.locator('[data-prueba="registro-vacio"]')).toBeVisible();
     await p.ventana.locator('[data-prueba="probar-ahora"]').click();
@@ -23,7 +23,7 @@ test('H01.3 "Probar aviso ahora" recorre el camino completo y anota la respuesta
 });
 
 test('H01.3 un doble clic en el boton no pide dos avisos', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     await p.ventana.locator('[data-prueba="probar-ahora"]').dblclick();
     await expect(p.ventana.locator('[data-prueba="registro"] [data-tipo="solicitado"]')).toHaveCount(1);
@@ -33,7 +33,7 @@ test('H01.3 un doble clic en el boton no pide dos avisos', async () => {
 });
 
 test('H01.3 el mismo identificador de operacion repetido se atiende una sola vez', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     const id = '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b';
     const respuestas = await p.ventana.evaluate(async (operacionId) => [
@@ -50,7 +50,7 @@ test('H01.3 el mismo identificador de operacion repetido se atiende una sola vez
 });
 
 test('T35 (L) con la ventana cerrada con la X el programa sigue pidiendo avisos', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     await p.app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0]!.close(); });
     await expect.poll(() => p.app.evaluate(({ BrowserWindow }) =>
@@ -70,7 +70,7 @@ test('T35 (L) con la ventana cerrada con la X el programa sigue pidiendo avisos'
 });
 
 test('H01.3 el puente rechaza una espera que no sea 0 o 10 segundos', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     const r = await p.ventana.evaluate(() =>
       window.axiom.ordenar('probarAviso', crypto.randomUUID(), { esperaSegundos: 3600 }));

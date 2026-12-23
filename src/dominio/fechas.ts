@@ -57,3 +57,62 @@ export function diaValido(d: string): string {
   if (!x.isValid || x.toISODate() !== d) throw new Error('FECHA_INVALIDA');
   return d;
 }
+
+/** Suma dias a un dia AAAA-MM-DD (negativo resta). */
+export const sumarDias = (d: string, n: number): string =>
+  DateTime.fromISO(d, { zone: 'utc' }).plus({ days: n }).toISODate()!;
+
+/** Dias de calendario completos entre dos instantes, vistos en la zona del espacio. */
+export const diasEntre = (desdeUTC: string, hastaUTC: string): number =>
+  Math.floor(DateTime.fromISO(hastaUTC, { zone: 'utc' }).diff(DateTime.fromISO(desdeUTC, { zone: 'utc' }), 'days').days);
+
+/** Instante en que vence un limite: el propio instante, o las 00:00 del dia siguiente en la zona. */
+export const vencimientoDe = (l: Limite, zona: string): string =>
+  (l.tipo === 'instante' ? l.valor : localAUTC(`${sumarDias(l.valor, 1)}T00:00`, zona));
+
+// Textos de fecha en español de Mexico. La pantalla nunca calcula fechas por su cuenta (7.2).
+const ES = 'es-MX';
+const sinPunto = (t: string): string => t.replace(/\./g, '');
+
+/** "jue 7 ene" (o "jue 7 ene 2028" si no es el año de referencia). */
+export function textoDeDia(d: string, anioDeReferencia?: string): string {
+  const x = DateTime.fromISO(d, { zone: 'utc' }).setLocale(ES);
+  const conAnio = anioDeReferencia !== undefined && d.slice(0, 4) !== anioDeReferencia.slice(0, 4);
+  return sinPunto(x.toFormat(conAnio ? 'ccc d LLL yyyy' : 'ccc d LLL'));
+}
+
+/** "jueves 7 de enero de 2027": la fecha completa que se muestra al pasar el cursor. */
+export const textoDeDiaCompleto = (d: string): string =>
+  DateTime.fromISO(d, { zone: 'utc' }).setLocale(ES).toFormat("cccc d 'de' LLLL 'de' yyyy");
+
+/** "hoy", "mañana", "ayer" o "jue 7 ene", segun el dia de hoy que entrega el programa. */
+export function diaRelativo(d: string, hoy: string): string {
+  if (d === hoy) return 'hoy';
+  if (d === sumarDias(hoy, 1)) return 'mañana';
+  if (d === sumarDias(hoy, -1)) return 'ayer';
+  return textoDeDia(d, hoy);
+}
+
+/** "hoy 17:00" o "jue 7 ene, 17:00", en la zona indicada. */
+export function textoDeInstante(utc: string, zona: string, hoy: string): string {
+  const x = DateTime.fromISO(utc, { zone: 'utc' }).setZone(zona);
+  const d = x.toISODate()!;
+  const dia = diaRelativo(d, hoy);
+  return `${dia}${dia === textoDeDia(d, hoy) ? ',' : ''} ${x.toFormat('HH:mm')}`;
+}
+
+/** Fecha y hora completas en la zona: "jueves 7 de enero de 2027, 17:00". */
+export const textoDeInstanteCompleto = (utc: string, zona: string): string => {
+  const x = DateTime.fromISO(utc, { zone: 'utc' }).setZone(zona).setLocale(ES);
+  return x.toFormat("cccc d 'de' LLLL 'de' yyyy, HH:mm");
+};
+
+/** "19 h 59 min", "3 d 2 h" o "45 min" entre dos instantes (siempre positivo). */
+export function duracionEntre(desdeUTC: string, hastaUTC: string): string {
+  const min = Math.abs(Math.floor(
+    DateTime.fromISO(hastaUTC, { zone: 'utc' }).diff(DateTime.fromISO(desdeUTC, { zone: 'utc' }), 'minutes').minutes));
+  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+  if (d > 0) return `${d} d${h > 0 ? ` ${h} h` : ''}`;
+  if (h > 0) return `${h} h${m > 0 ? ` ${m} min` : ''}`;
+  return `${m} min`;
+}

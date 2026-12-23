@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F01            Última historia cerrada: H01.5 Captura rápida
+Fase actual: F01            Última historia cerrada: H01.6 Bandeja y clasificación
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -15,6 +15,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | H01.3 Aviso real en Windows (sin cerrar: falta la prueba en la PC) | 2026-12-23 | "H01.3 Aviso de prueba e instalador" |
 | H01.4 Base de datos y escritura única | 2026-12-23 | "H01.4 Base de datos y escritura unica" |
 | H01.5 Captura rápida | 2026-12-23 | "H01.5 Captura rapida" |
+| H01.6 Bandeja y clasificación | 2026-12-23 | "H01.6 Bandeja y clasificacion" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -42,7 +43,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T15 ficha cerrada sin aviso | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T30 aviso atrasado con hora original | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T42 cinco fichas, un resumen | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
-| npm run revisar | Pasa en limpio: tipos, 59 pruebas y compilación | Linux, 2026-12-23 |
+| npm run revisar | Pasa en limpio: tipos, 67 pruebas y compilación | Linux, 2026-12-23 |
 | Los 18 recorridos juntos, 15 veces seguidas | Aprobado 15 de 15. Antes fallaban a veces T35 y "Capturar" por un error de las propias pruebas (pedían cosas antes de que la ventana apareciera o después de apagar el programa); corregido | Linux, Playwright, 2026-12-23 |
 | Conexiones de red al abrir el programa | 0 intentos (registro de red de Chromium) | Linux, 2026-12-23 |
 | T01 guardar una sola vez | Aprobado en reglas (Vitest) y en el programa (Playwright, por el puente) | Linux, 2026-12-23 |
@@ -57,6 +58,8 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Recorrido H01.5 (6 pasos) | Aprobado 6 de 6, cuatro repeticiones seguidas | Linux, Playwright, 2026-12-23 |
 | T44 atajo ocupado | Sin ejecutar. El diagnóstico ya informa si el atajo está ocupado; elegir otro llega en H01.10 | Falta Windows (W) |
 | Tiempo de captura (10 s o menos con texto copiado) | Sin medir: se mide a mano en la PC | Falta Windows (W) |
+| T25 completar desde Bandeja | Aprobado en reglas y en el programa: se cierra en una acción; si exige validación responde "Este resultado se revisa antes de cerrar." | Linux, Vitest y Playwright, 2026-12-23 |
+| Recorrido H01.6 (4 pasos, clasificar solo con teclado) | Aprobado 4 de 4, cuatro repeticiones seguidas | Linux, Playwright, 2026-12-23 |
 
 Sin escribir todavía (son de historias posteriores): T01, T04, T08, T09, T14, T16, T21, T25, T34,
 T36, T37, T41, T43, T44, T45, T46.
@@ -108,6 +111,9 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L21 | El borrador de la captura se guarda en un archivo aparte (`borrador-captura.json`), no en la base | Así sobrevive a un cierre inesperado sin llenar el historial con cada tecla. Guarda también el identificador de operación, para que un reintento tras un apagón no duplique | El archivo se borra al guardar la ficha | Borrar `borrador.ts` |
 | L22 | Consulta nueva `borrador` y órdenes de escritorio `abrirCaptura`, `cerrarCaptura`, `guardarBorrador`, `abrirFicha` | 12.4 solo permite tres funciones en el puente; mover ventanas necesita nombres propios. Ninguna escribe en la base | Siguen validadas con Zod y por lista | Quitarlas de `tipos.ts` |
 | L23 | El texto repetido se comprueba ANTES de guardar (consulta `buscar` exacta); `capturar` además devuelve las repetidas | El flujo 1a deja elegir entre abrir la anterior o guardar de todos modos | Un Enter extra cuando el texto ya existía | Quitar la comprobación en `CapturaRapida.tsx` |
+| L24 | Los destinos de la Bandeja conservan las teclas 1, 4 y 5 del apartado 11.3 (2 y 3 llegan en F02) | Así la costumbre no cambia cuando lleguen los proveedores | En F01 no hay tecla 2 ni 3 | No aplica |
+| L25 | El programa pide a Chromium el idioma es-MX (`--lang`) | Para que el calendario muestre dd/mm/aaaa en cualquier PC | Ninguno en datos | Quitar la línea en `index.ts` |
+| L26 | Una ficha cerrada solo vuelve con `reabrir`; `moverEstado` la rechaza | 14.2 separa reabrir porque exige motivo y conserva el cierre (R08) | Ninguno | No aplica |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -128,4 +134,4 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-H01.6 Bandeja y clasificación: lista por antigüedad, clasificar con teclado, completar o cancelar directo (T25).
+H01.7 Detalle, cierre e historial: definición, límite, evidencia de texto, completar, cancelar, reabrir, archivar, línea de tiempo y conflicto por campo (T08, T09, T10, T11).

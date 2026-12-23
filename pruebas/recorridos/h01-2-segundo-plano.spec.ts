@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { spawn } from 'node:child_process';
-import { abrirAxiom, argumentos, type Programa } from './ayuda';
+import { abrirEnDiagnostico, argumentos, type Programa } from './ayuda';
 
 // Parte L (Linux) de T35 y T40. La parte W se hace a mano en Windows: pruebas/manual-windows.md.
 
@@ -13,7 +13,7 @@ const cerrarConLaX = (p: Programa) => p.app.evaluate(({ BrowserWindow }) => {
 });
 
 test('T35 (L) cerrar con la X no termina el programa; Salir si lo termina', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     await expect.poll(() => estadoDeVentanas(p)).toEqual([{ visible: true, destruida: false }]);
 
@@ -39,7 +39,7 @@ test('T35 (L) cerrar con la X no termina el programa; Salir si lo termina', asyn
 });
 
 test('T40 (L) abrirlo otra vez no crea un segundo proceso y muestra la ventana', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     await cerrarConLaX(p);
     await expect.poll(() => estadoDeVentanas(p)).toEqual([{ visible: false, destruida: false }]);
@@ -61,7 +61,7 @@ test('T40 (L) abrirlo otra vez no crea un segundo proceso y muestra la ventana',
 });
 
 test('H01.2 con --oculto arranca sin mostrar la ventana y sigue vivo', async () => {
-  const p = await abrirAxiom(['--oculto']);
+  const p = await abrirEnDiagnostico(['--oculto']);
   try {
     await p.ventana.waitForLoadState('load');
     await expect(p.ventana.getByRole('heading', { name: 'Estado del programa' })).toBeAttached();
@@ -73,7 +73,7 @@ test('H01.2 con --oculto arranca sin mostrar la ventana y sigue vivo', async () 
 });
 
 test('H01.2 el atajo Ctrl+Alt+A queda registrado o se informa que esta ocupado', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     await expect(p.ventana.locator('[data-prueba="atajo"]'))
       .toContainText(/Listo para capturar|Otro programa lo está usando/);
@@ -83,7 +83,7 @@ test('H01.2 el atajo Ctrl+Alt+A queda registrado o se informa que esta ocupado',
 });
 
 test('H01.2 el menu Capturar abre la ventana de captura aunque la principal este cerrada', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     await cerrarConLaX(p);
     await expect.poll(() => estadoDeVentanas(p)).toEqual([{ visible: false, destruida: false }]);

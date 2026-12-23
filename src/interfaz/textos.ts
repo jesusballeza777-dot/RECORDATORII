@@ -78,6 +78,7 @@ export const textos = {
 
   nav: {
     capturar: '+ Capturar',
+    bandeja: 'Bandeja',
     diagnostico: 'Diagnóstico',
     principal: 'Menú principal',
   },
@@ -105,6 +106,26 @@ export const textos = {
     sinGuardar: 'Sin guardar. Tu texto sigue aquí.',
     repetido: (numeros: string) => `Ya capturaste este mismo texto: ${numeros}.`,
     abrirAnterior: (numero: string) => `Abrir ${numero}`,
+  },
+
+  fechas: { hoy: 'Hoy', manana: 'Mañana' },
+
+  bandeja: {
+    titulo: (n: number) => (n === 0 ? 'Bandeja' : `Bandeja · ${n} sin clasificar`),
+    vacia: 'Bandeja vacía. Todo lo capturado ya tiene destino.',
+    lista: 'Capturas sin clasificar',
+    antigua: 'Más de 2 días',
+    pregunta: (numero: string) => `¿Qué es ${numero}?`,
+    destino: 'Destino',
+    destinos: { lista: 'Lo hago yo', completada: 'Ya quedó', cancelada: 'No procede' },
+    ayuda: 'Elige con las teclas 1, 4 o 5. Con las flechas cambias de ficha.',
+    accion: '¿Qué sigue?',
+    accionEjemplo: 'Ejemplo: llamar para confirmar',
+    fecha: '¿Cuándo lo harás?',
+    resultado: '¿Cómo quedó? (opcional)',
+    motivo: '¿Por qué no procede?',
+    clasificar: 'Clasificar y seguir · Enter',
+    abrir: 'Abrir ficha',
   },
 
   ficha: {

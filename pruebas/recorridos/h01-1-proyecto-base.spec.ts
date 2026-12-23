@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { abrirAxiom, type Programa } from './ayuda';
+import { abrirEnDiagnostico, type Programa } from './ayuda';
 
 let p: Programa;
-test.beforeAll(async () => { p = await abrirAxiom(); });
+test.beforeAll(async () => { p = await abrirEnDiagnostico(); });
 test.afterAll(async () => { await p.cerrar(); });
 
 test('H01.1 el programa compilado abre su ventana y muestra el estado', async () => {
@@ -66,7 +66,7 @@ test('H01.1 los datos de prueba viven aparte de los del programa instalado', asy
 });
 
 test('H01.1 el corrector de Chromium esta apagado: no baja diccionarios de internet', async () => {
-  const p = await abrirAxiom();
+  const p = await abrirEnDiagnostico();
   try {
     const estado = await p.app.evaluate(({ session }) => ({
       activo: session.defaultSession.isSpellCheckerEnabled(),

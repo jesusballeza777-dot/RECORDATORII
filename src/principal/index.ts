@@ -28,6 +28,8 @@ if (!app.isPackaged) {
 // (actualizador de componentes y servicios en segundo plano). Ver ESTADO.md, decision L03.
 app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('disable-background-networking');
+// Calendarios y controles del sistema en español de Mexico (dd/mm/aaaa), sin depender de la PC.
+app.commandLine.appendSwitch('lang', 'es-MX');
 
 /** Avisa a la interfaz que algo cambio para que vuelva a consultar (12.4). */
 function avisarCambio(cambio: Cambio): void {

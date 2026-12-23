@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { alCambiar, nuevoId, ordenar } from './api';
+import type { Bandeja as DatosBandeja } from '../compartido/tipos';
+import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { CapturaRapida } from './captura/CapturaRapida';
+import { Bandeja } from './pantallas/Bandeja';
 import { DetalleDeFicha } from './pantallas/DetalleDeFicha';
 import { Diagnostico } from './pantallas/Diagnostico';
 import { textos } from './textos';
 
+type Seccion = 'bandeja' | 'diagnostico';
 export type Vista =
-  | { nombre: 'diagnostico' }
+  | { nombre: Seccion }
   | { nombre: 'ficha'; fichaId: string; desde: Vista };
 
-const INICIO: Vista = { nombre: 'diagnostico' };
+const INICIO: Vista = { nombre: 'bandeja' };
 
 /** La misma pagina sirve a las dos ventanas: la principal y la de captura rapida (#captura). */
 export function App() {
@@ -27,6 +30,16 @@ function Principal() {
   }), []);
 
   const seccion = vista.nombre === 'ficha' ? vista.desde.nombre : vista.nombre;
+  const bandeja = useConsulta<DatosBandeja>('bandeja');
+  const abrirFicha = (fichaId: string): void =>
+    setVista((actual) => ({ nombre: 'ficha', fichaId, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
+  const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
+    <button type="button" className="lateral-boton" data-prueba={`nav-${nombre}`}
+      aria-current={seccion === nombre ? 'page' : undefined} onClick={() => setVista({ nombre })}>
+      <span>{texto}</span>
+      {cuenta !== undefined && cuenta > 0 && <span className="lateral-cuenta" data-prueba={`cuenta-${nombre}`}>{cuenta}</span>}
+    </button>
+  );
   return (
     <div className="aplicacion">
       <aside className="lateral">
@@ -34,10 +47,8 @@ function Principal() {
           <span className="barra-nombre">{textos.programa}</span>
         </div>
         <nav aria-label={textos.nav.principal}>
-          <button type="button" className="lateral-boton" data-prueba="nav-diagnostico"
-            aria-current={seccion === 'diagnostico' ? 'page' : undefined} onClick={() => setVista({ nombre: 'diagnostico' })}>
-            {textos.nav.diagnostico}
-          </button>
+          {boton('bandeja', textos.nav.bandeja, bandeja.datos?.fichas.length)}
+          {boton('diagnostico', textos.nav.diagnostico)}
         </nav>
         <button type="button" className="lateral-capturar" data-prueba="nav-capturar"
           onClick={() => void ordenar('abrirCaptura', nuevoId())}>
@@ -46,6 +57,7 @@ function Principal() {
       </aside>
       <main className="principal">
         <div className="contenido">
+          {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
           {vista.nombre === 'ficha' && <DetalleDeFicha fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} />}
         </div>

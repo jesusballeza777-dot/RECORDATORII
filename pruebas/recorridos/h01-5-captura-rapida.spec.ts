@@ -1,25 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import Database from 'better-sqlite3';
 import { join } from 'node:path';
 import type { FichaResumen, Respuesta } from '../../src/compartido/tipos';
-import { abrirAxiom, type Programa } from './ayuda';
-
-/** Pulsa "+ Capturar" y devuelve la ventana de captura rapida. */
-async function abrirCaptura(p: Programa): Promise<Page> {
-  const existente = p.app.windows().find((w) => w.url().endsWith('#captura'));
-  if (existente) {
-    await p.ventana.locator('[data-prueba="nav-capturar"]').click();
-    await expect.poll(() => visible(p)).toBe(true);
-    return existente;
-  }
-  const [captura] = await Promise.all([
-    p.app.waitForEvent('window'),
-    p.ventana.locator('[data-prueba="nav-capturar"]').click(),
-  ]);
-  await captura.waitForLoadState('domcontentloaded');
-  await expect.poll(() => visible(p)).toBe(true);
-  return captura;
-}
+import { abrirAxiom, abrirCaptura, type Programa } from './ayuda';
 
 const visible = (p: Programa) => p.app.evaluate(({ BrowserWindow }) =>
   BrowserWindow.getAllWindows().find((v) => v.webContents.getURL().endsWith('#captura'))?.isVisible() ?? false);
