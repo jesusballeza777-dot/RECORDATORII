@@ -150,7 +150,8 @@ test('T47 en pantalla: dos gestiones sin respuesta proponen escalar con el histo
     expect(texto).not.toContain('sin_respuesta');
     await escalar.locator('[data-prueba="escalar-copiar"]').click();
     await expect(escalar.locator('[data-prueba="escalar-copiado"]')).toHaveText('Copiado. Pégalo donde lo vayas a mandar.');
-    expect(await p.app.evaluate(({ clipboard }) => clipboard.readText())).toBe(texto);
+    // Windows guarda los saltos de línea a su manera (\r\n); el texto es el mismo.
+    expect((await p.app.evaluate(({ clipboard }) => clipboard.readText())).replace(/\r\n/g, '\n')).toBe(texto);
     // Copiar no envía ni guarda nada: el historial de la ficha no creció.
     const antes = (await consultar<DetalleFicha>(p, 'ficha', { fichaId: ficha.fichaId })).historial.length;
 
