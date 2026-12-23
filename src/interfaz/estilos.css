@@ -642,6 +642,56 @@ button.nota-texto:disabled { color: inherit; }
 @keyframes palomita { from { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.2); } to { transform: none; } }
 @keyframes onda { from { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); } to { box-shadow: 0 0 0 16px rgba(255, 255, 255, 0); } }
 
+/* --- H02.2: tablero por etapa y expediente ampliado --- */
+.barra-catalogo .chips { margin-left: auto; }
+.tablero-filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 12px; }
+.tablero-filtros .ayuda { flex: 1 1 260px; }
+.tablero-filtros .entrada { width: auto; min-width: 150px; }
+.tablero { display: grid; grid-template-columns: repeat(6, minmax(150px, 1fr)); gap: 10px; align-items: stretch; overflow-x: auto; padding: 4px 2px 8px; }
+.tablero-columna {
+  background: var(--azul-suave); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 8px 12px; min-height: 150px;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s var(--suave);
+}
+.tablero-sobre { border-color: var(--azul); box-shadow: 0 0 0 3px var(--azul-suave); transform: translateY(-2px); }
+.tablero-titulo { display: flex; align-items: center; gap: 6px; margin: 0 2px 10px; font-size: 14px; font-weight: 700; color: var(--marino); }
+.tablero-numero {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: var(--azul); color: var(--sobre-azul); font-size: 12px; font-weight: 700;
+}
+.tablero-cuenta { margin-left: auto; font-weight: 600; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.tablero-vacia { margin: 18px 0; text-align: center; color: var(--tenue); font-size: 13px; }
+.tablero-columna { min-width: 0; }
+.tablero-tarjetas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tarjeta-proveedor .marca { white-space: normal; text-align: left; }
+.tarjeta-proveedor {
+  display: grid; gap: 4px; justify-items: start; width: 100%; min-width: 0; box-sizing: border-box; text-align: left; font: inherit; color: var(--texto);
+  background: var(--papel); border: 1px solid var(--linea); border-left: 5px solid var(--linea); border-radius: 10px;
+  padding: 9px 10px; cursor: grab; box-shadow: var(--sombra);
+  transition: transform 0.15s var(--suave), box-shadow 0.15s, border-color 0.15s;
+}
+.tarjeta-proveedor:hover { transform: translateY(-2px); box-shadow: var(--sombra-alta); }
+.tarjeta-proveedor:active { cursor: grabbing; }
+.tarjeta-proveedor:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.tarjeta-proveedor.situacion-en_negociacion { border-left-color: var(--azul); }
+.tarjeta-proveedor.situacion-detenida { border-left-color: var(--rojo); }
+.tarjeta-proveedor.situacion-lograda { border-left-color: var(--verde); }
+.tarjeta-nombre { overflow-wrap: anywhere; line-height: 1.25; }
+.tarjeta-situacion, .tarjeta-abiertas { font-size: 13px; color: var(--tenue); overflow-wrap: anywhere; }
+.tarjeta-proveedor.situacion-detenida .tarjeta-situacion { color: var(--rojo); font-weight: 600; }
+.etapa-resaltada { outline: 3px solid var(--azul); outline-offset: 2px; }
+.condiciones { margin: 0 0 12px; display: grid; }
+.condicion { display: grid; grid-template-columns: minmax(150px, 2fr) 3fr; gap: 10px; padding: 7px 0; }
+.condicion + .condicion { border-top: 1px solid var(--linea); }
+.condicion dt { color: var(--tenue); }
+.condicion dd { margin: 0; overflow-wrap: anywhere; }
+.plegable { margin: 4px 0 12px; }
+.plegable > summary { cursor: pointer; color: var(--azul-oscuro); padding: 4px 0; }
+.plegable > summary:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.renglon-corto { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.renglon-corto .renglon-texto { flex: 1 1 160px; -webkit-line-clamp: 1; }
+.retro-texto { flex: 1 1 200px; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .tablero { grid-template-columns: repeat(6, minmax(170px, 1fr)); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
   .tostada { animation: none !important; }

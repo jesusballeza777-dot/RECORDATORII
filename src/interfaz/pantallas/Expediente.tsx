@@ -1,19 +1,25 @@
 import { useEffect, useState } from 'react';
 import {
-  ABASTOS, TIPOS_DE_PROVEEDOR, type Abasto, type CatalogoDeProveedores, type ExpedienteDeProveedor, type ResultadoGuardarProveedor,
+  ABASTOS, TIPOS_DE_PROVEEDOR, type Abasto, type CatalogoDeProveedores, type ClaveDeEtapa, type ExpedienteDeProveedor, type ResultadoGuardarProveedor,
   type TipoDeProveedor,
 } from '../../compartido/tipos';
 import { nuevoId, ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
 import { Fallas } from '../componentes/Fallas';
 import { textosDeFalla } from '../formato';
 import { FormaDeContacto } from '../proveedores/FormaDeContacto';
+import { Condiciones, FichasDelProveedor, HistorialDelProveedor, Retroalimentacion } from '../proveedores/PartesDelExpediente';
 import { TiraDeEtapas } from '../proveedores/TiraDeEtapas';
 import { textoDeError, textos } from '../textos';
 
 const t = textos.proveedores;
 
-/** Expediente del proveedor. En H02.1: sus datos, sus seis etapas, sus contactos con zona y los talleres que atiende. */
-export function Expediente({ proveedorId, alVolver, alAbrir }: { proveedorId: string; alVolver: () => void; alAbrir: (proveedorId: string) => void }) {
+/**
+ * Expediente del proveedor (11.7): sus seis etapas, sus pendientes, las condiciones vigentes, sus contactos, los talleres
+ * que atiende, la retroalimentacion y su historial.
+ */
+export function Expediente({ proveedorId, etapa = null, alVolver, alAbrir, alAbrirFicha }: {
+  proveedorId: string; etapa?: ClaveDeEtapa | null; alVolver: () => void; alAbrir: (proveedorId: string) => void; alAbrirFicha: (fichaId: string) => void;
+}) {
   const { datos, codigo } = useConsulta<ExpedienteDeProveedor>('proveedor', { proveedorId });
   const volver = <button type="button" className="enlace" data-prueba="expediente-volver" onClick={alVolver}>‹ {t.volver}</button>;
   if (codigo) return <>{volver}<div className="franja franja-roja arriba" role="alert"><span>{textoDeError(codigo)}</span></div></>;
@@ -26,18 +32,26 @@ export function Expediente({ proveedorId, alVolver, alAbrir }: { proveedorId: st
         <h1 className="titulo-pantalla" data-prueba="expediente-nombre">{p.nombre}</h1>
         {!p.activo && <span className="marca marca-ambar">{t.inactivo}</span>}
       </div>
+      <p className="tenue sin-margen" data-prueba="expediente-resumen">
+        {[p.tipo ? t.tipos[p.tipo] : null, p.abasto ? t.abastos[p.abasto] : null, p.folio360 ? t.folioCon(p.folio360) : t.folioPendiente].filter(Boolean).join(' · ')}
+      </p>
       <section className="tarjeta" aria-labelledby="titulo-etapas">
         <h2 id="titulo-etapas">{t.etapas.titulo}</h2>
         <p className="ayuda">{t.etapas.ayuda}</p>
-        <TiraDeEtapas etapas={datos.etapas} completa />
+        <TiraDeEtapas etapas={datos.etapas} completa resaltada={etapa} />
+        {etapa && <p className="franja franja-azul arriba" role="status" data-prueba="expediente-arrastre">{t.tablero.arrastrar(t.etapas.claves[etapa])}</p>}
       </section>
       <div className="dos-columnas">
         <div className="columna">
+          <FichasDelProveedor d={datos} alAbrir={alAbrirFicha} />
+          <Condiciones d={datos} />
+          <Retroalimentacion d={datos} />
           <Datos d={datos} alAbrir={alAbrir} />
-          <Cobertura d={datos} />
         </div>
         <div className="columna">
           <Contactos d={datos} />
+          <Cobertura d={datos} />
+          <HistorialDelProveedor d={datos} alAbrir={alAbrirFicha} />
         </div>
       </div>
     </div>

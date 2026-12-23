@@ -1,5 +1,5 @@
 import type { Estado } from '../../dominio/estados';
-import type { Ficha, FichaResumen, Origen } from '../../compartido/tipos';
+import type { ClaveDeEtapa, Ficha, FichaResumen, Origen } from '../../compartido/tipos';
 
 /** Renglon de la tabla ficha tal como lo guarda SQLite (apartado 21.1). */
 export interface FilaFicha {
@@ -11,6 +11,8 @@ export interface FilaFicha {
   limite_tipo: 'instante' | 'dia' | null; limite_original: string | null; limite_vigente: string | null;
   resultado_real: string | null; cerrada_en: string | null; motivo_cierre: string | null;
   archivada_en: string | null; creada_en: string; actualizada_en: string;
+  // F02 (migracion 002)
+  proveedor_id: string | null; etapa_clave: ClaveDeEtapa | null; taller_id: string | null;
 }
 
 /** Lo que viaja a la interfaz: mismos datos, con nombres de TypeScript y sin la huella. */
@@ -22,6 +24,7 @@ export const aFicha = (f: FilaFicha): Ficha => ({
   limiteTipo: f.limite_tipo, limiteOriginal: f.limite_original, limiteVigente: f.limite_vigente,
   resultadoReal: f.resultado_real, cerradaEn: f.cerrada_en, motivoCierre: f.motivo_cierre,
   archivadaEn: f.archivada_en, creadaEn: f.creada_en, actualizadaEn: f.actualizada_en,
+  proveedorId: f.proveedor_id ?? null, etapaClave: f.etapa_clave ?? null, tallerId: f.taller_id ?? null,
 });
 
 const RECORTE = 240;

@@ -1,8 +1,9 @@
 import {
   diaRelativo, duracionEntre, textoDeDia, textoDeDiaCompleto, textoDeInstante, textoDeInstanteCompleto,
 } from '../dominio/fechas';
-import type { Momento } from '../compartido/tipos';
-import { textoDeError } from './textos';
+import { pesosDe, porcentajeDe } from '../dominio/condiciones';
+import type { Momento, UnidadDeCondicion } from '../compartido/tipos';
+import { textoDeError, textos } from './textos';
 
 // La pantalla no calcula fechas: usa las funciones del dominio con la hora y la zona
 // que entrego el programa (apartado 7.2).
@@ -27,4 +28,11 @@ export function escribiendo(e: KeyboardEvent | React.KeyboardEvent): boolean {
   if (!t) return false;
   if (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return true;
   return t.tagName === 'INPUT' && !['radio', 'checkbox', 'button'].includes((t as HTMLInputElement).type);
+}
+
+/** Una cantidad acordada con el proveedor, dicha con su unidad: "30 días", "$150,000", "2.5 %". null si no lleva numero. */
+export function cantidadDeCondicion(valor: number | null, unidad: UnidadDeCondicion | null): string | null {
+  if (valor === null || unidad === null) return null;
+  const t = textos.proveedores.condiciones;
+  return unidad === 'dias' ? t.dias(valor) : unidad === 'centavos' ? t.pesos(pesosDe(valor)) : t.porcentaje(porcentajeDe(valor));
 }

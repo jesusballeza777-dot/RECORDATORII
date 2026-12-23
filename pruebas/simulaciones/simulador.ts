@@ -4,7 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DateTime } from 'luxon';
-import type { Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ListaDeFichas, Notas, Proximos } from '../../src/compartido/tipos';
+import type {
+  Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, ListaDeFichas, Notas, Proximos, Tablero,
+} from '../../src/compartido/tipos';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { nombreNormalizado } from '../../src/dominio/texto';
@@ -129,6 +131,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   // --- Lo que se recuerda entre pasos ---
   const limiteOriginal = new Map<string, string>();
   const notaAnterior = new Map<string, number>();
+  const registradoAntes = new Map<string, { condiciones: number; retro: number }>();
   const estadoAnterior = new Map<string, { estado: Estado; version: number }>();
   let huellaDelHistorial = '';
   let ultimoEvento = 0;
@@ -210,8 +213,31 @@ export function simular(semilla: number, pasos: number): Resumen {
         const n = nombreNormalizado(p.nombre);
         if (normas.has(n)) falla(paso, `hay dos proveedores con el mismo nombre: «${p.nombre}»`);
         normas.add(n);
-        leerPantalla('expediente', () => datos.consultas.proveedor({ proveedorId: p.id }));
+        const x = leerPantalla<ExpedienteDeProveedor>('expediente', () => datos.consultas.proveedor({ proveedorId: p.id }));
+        // Expediente (H02.2): sus pendientes abiertos son los de la base; de cada condicion hay a lo mas una vigente
+        // y sus versiones van 1, 2, 3… sin huecos; nada de lo registrado desaparece.
+        const suyas = cuenta("SELECT COUNT(*) FROM ficha WHERE proveedor_id = ? AND archivada_en IS NULL AND estado NOT IN ('completada','cancelada')", p.id);
+        if (x.fichas.abiertas.length !== suyas) falla(paso, `el expediente de «${p.nombre}» muestra ${x.fichas.abiertas.length} pendientes abiertos y tiene ${suyas}`);
+        const porTipo = new Map<string, number[]>();
+        for (const c of x.condiciones) porTipo.set(c.tipo, [...(porTipo.get(c.tipo) ?? []), c.version]);
+        for (const [tipo, versiones] of porTipo) {
+          if (x.condiciones.filter((c) => c.tipo === tipo && c.vigente).length > 1) falla(paso, `«${p.nombre}» tiene dos condiciones vigentes de ${tipo}`);
+          if ([...versiones].sort((a, b) => a - b).some((v, i) => v !== i + 1)) falla(paso, `las versiones de ${tipo} de «${p.nombre}» tienen huecos: ${versiones.join(', ')}`);
+        }
+        const antes = registradoAntes.get(p.id);
+        if (antes && (x.condiciones.length < antes.condiciones || x.retro.length < antes.retro)) falla(paso, `«${p.nombre}» perdió condiciones o notas de retroalimentación`);
+        registradoAntes.set(p.id, { condiciones: x.condiciones.length, retro: x.retro.length });
       }
+      // Tablero (H02.2): seis columnas, cada proveedor aparece al menos una vez y nunca dos veces en la misma columna.
+      const tab = leerPantalla<Tablero>('tablero', () => datos.consultas.tablero(undefined));
+      if (tab.columnas.length !== 6) falla(paso, `el tablero tiene ${tab.columnas.length} columnas`);
+      const enTablero = new Set<string>();
+      for (const c of tab.columnas) {
+        const ids = c.tarjetas.map((x) => x.proveedorId);
+        if (new Set(ids).size !== ids.length) falla(paso, `un proveedor aparece dos veces en la columna ${c.clave}`);
+        for (const x of c.tarjetas) { enTablero.add(x.proveedorId); if (x.abiertas < 0 || (x.abiertas === 0 && x.senal !== null)) falla(paso, `la tarjeta de «${x.nombre}» no cuadra con sus pendientes`); }
+      }
+      if (enTablero.size !== cat.proveedores.length || tab.proveedores !== cat.proveedores.length) falla(paso, `el tablero muestra ${enTablero.size} proveedores de ${cat.proveedores.length}`);
       // Notas: ninguna desaparece, su version no baja, y la pantalla cuenta todas (a la vista + archivadas).
       const todas = notas();
       for (const n of todas) {
@@ -346,8 +372,28 @@ export function simular(semilla: number, pasos: number): Resumen {
     } else if (t <= 89) {
       // Catalogos de F02.
       const ps = proveedores(), ts = talleres(), cs = contactos();
-      const que = r.entero(1, 13);
-      if (que >= 10) {
+      const que = r.entero(1, 16);
+      if (que >= 14 && ps.length > 0) {
+        // Expediente (H02.2): ligar un pendiente a su proveedor, registrar una condicion o una nota de retroalimentacion.
+        const p = r.uno(ps), fs = fichas();
+        if (que === 14 && fs.length > 0) {
+          const f = r.uno(fs);
+          ordenar(paso, 'editarFicha', { fichaId: f.id, version: f.version, campos: {
+            ...(r.si(0.85) ? { proveedorId: r.si(0.15) ? null : p.id } : {}),
+            ...(r.si(0.6) ? { etapaClave: r.uno(['acercamiento', 'credito', 'lista_precios', 'descuento_volumen', 'descuento_pronto_pago', 'contrato', null]) } : {}),
+            ...(r.si(0.3) && ts.length > 0 ? { tallerId: r.si(0.2) ? null : r.uno(ts).id } : {}),
+          } });
+        } else if (que === 15) {
+          const tipo = r.uno(['plazo_credito', 'limite_credito', 'lista_precios', 'descuento_volumen', 'descuento_pronto_pago']);
+          ordenar(paso, 'registrarCondicion', { proveedorId: p.id, tipo,
+            ...(r.si(0.8) ? { valor: r.uno([0, 15, 30, 250, 800, 5000, 15_000_000, -1]) } : {}),
+            ...(r.si(0.7) ? { detalle: `Acuerdo ${r.uno(PALABRAS)}` } : {}),
+            ...(r.si(0.4) ? { vigenteDesde: dia(-3, 20) } : {}), ...(r.si(0.2) ? { vigenteHasta: dia(-5, 90) } : {}) });
+        } else {
+          ordenar(paso, 'registrarRetro', { proveedorId: p.id, tema: r.uno(['cumplimiento', 'calidad', 'servicio', 'precio', ...(r.si(0.05) ? ['humor'] : [])]),
+            nota: r.si(0.05) ? '  ' : `Nota de ${r.uno(PALABRAS)} ${r.entero(1, 99)}` });
+        }
+      } else if (que >= 10) {
         // Notas rapidas: crear, editar, fijar, ligar, archivar, restaurar y convertir en pendiente.
         const ns = notas(), fs = fichas();
         const color = r.uno(['amarillo', 'azul', 'verde', 'rosa', 'morado', 'gris', ...(r.si(0.05) ? ['rojo'] : [])]);

@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import {
   ABASTOS, COLORES_DE_NOTA, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, MODOS_DE_BURBUJA, OPERACIONES, ORIGENES,
-  TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
+  TEMAS_DE_RETRO, TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
 } from './tipos';
+import { TIPOS_DE_CONDICION } from '../dominio/condiciones';
+import { ETAPAS } from '../dominio/expediente';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
 
@@ -51,6 +53,10 @@ export const camposEditables = z.strictObject({
   siguienteAccion: textoCorto.nullable(),
   duracionMin: z.number().int().min(1).max(24 * 60).nullable(),
   planFecha: dia.nullable(),
+  // F02: a que proveedor, etapa y taller pertenece la ficha. null la deja sin ligar.
+  proveedorId: id.nullable(),
+  etapaClave: z.enum(ETAPAS).nullable(),
+  tallerId: id.nullable(),
 }).partial().refine((c) => Object.keys(c).length > 0);
 
 export const entradaEditarFicha = z.strictObject({ fichaId: id, version, campos: camposEditables });
@@ -173,6 +179,13 @@ export const entradaGuardarTaller = z.strictObject({
 /** vinculado false quita la cobertura (para corregir un error); el historial conserva las dos cosas. */
 export const entradaVincularTaller = z.strictObject({ proveedorId: id, tallerId: id, vinculado: z.boolean().optional() });
 export const entradaProveedor = z.strictObject({ proveedorId: id });
+/** valor: dias, centavos enteros o puntos base segun el tipo; las reglas responden con su propio codigo si falta. */
+export const entradaRegistrarCondicion = z.strictObject({
+  proveedorId: id, tipo: z.enum(TIPOS_DE_CONDICION),
+  valor: z.number().int().nullish(), detalle: z.string().trim().max(1000).optional(),
+  vigenteDesde: dia.optional(), vigenteHasta: dia.nullish(),
+});
+export const entradaRegistrarRetro = z.strictObject({ proveedorId: id, tema: z.enum(TEMAS_DE_RETRO), nota: z.string().trim().min(1).max(2000) });
 
 export const entradaBitacora = z.strictObject({
   antesDe: z.number().int().positive().optional(),
@@ -213,6 +226,7 @@ export const esquemasDeConsulta = {
   bitacora: entradaBitacora,
   proveedores: entradaVacia,
   proveedor: entradaProveedor,
+  tablero: entradaVacia,
   proximos: entradaVacia,
   burbuja: entradaVacia,
   notas: entradaNotas,
@@ -253,6 +267,8 @@ export const esquemasDeOperacion = {
   guardarContacto: entradaGuardarContacto,
   guardarTaller: entradaGuardarTaller,
   vincularTaller: entradaVincularTaller,
+  registrarCondicion: entradaRegistrarCondicion,
+  registrarRetro: entradaRegistrarRetro,
 } as const;
 
 export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;

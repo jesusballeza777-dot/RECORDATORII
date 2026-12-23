@@ -56,6 +56,8 @@ test('H02.1 alta con solo el nombre, nombre repetido detectado y carga pegando u
     await expect(v.locator('[data-prueba="prov-lista-resultado"]')).toContainText('Se agregaron 5 proveedores.');
     await expect(v.locator('[data-prueba="prov-lista-resultado"]')).toContainText('Ya existían y no se repitieron: baterias demo.');
     await expect(v.locator('[data-prueba="proveedores-cuenta"]')).toHaveText('6 proveedores');
+    // La pantalla abre en el tablero (H02.2); la lista sigue a un clic.
+    await v.locator('[data-prueba="vista-lista"]').click();
     // En orden alfabetico sin importar acentos, cada uno con su tira de seis etapas.
     await expect(v.locator('[data-prueba="proveedor"] strong')).toHaveText(
       ['Baterías Demo', 'Frenos Prueba', 'Llantas Muestra', 'Motor Ficticio', 'Servicios Modelo', 'Suspensiones Ejemplo']);
@@ -101,6 +103,7 @@ test('H02.1 talleres, cobertura, contactos con su zona y personas internas; todo
     await expect(v.locator('[data-prueba="internos"] [data-nombre="Finanzas"]')).toBeVisible();
 
     // Expediente: datos opcionales.
+    await v.locator('[data-prueba="vista-lista"]').click();
     await v.locator('[data-prueba="proveedor"][data-nombre="Suspensiones Ejemplo"]').click();
     await v.locator('[data-prueba="exp-tipo"]').selectOption('suspension');
     await v.locator('[data-prueba="exp-abasto"]').selectOption('origen');

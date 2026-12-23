@@ -1,6 +1,6 @@
-import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen } from '../../compartido/tipos';
+import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen, UnidadDeCondicion } from '../../compartido/tipos';
 import { atajoLegible } from '../../dominio/configuracion';
-import { cuando, cuandoCompleto, dia, diaCorto } from '../formato';
+import { cantidadDeCondicion, cuando, cuandoCompleto, dia, diaCorto } from '../formato';
 import { numeroDeFicha, textos } from '../textos';
 
 const t = textos.historial;
@@ -17,16 +17,38 @@ function valor(campo: string, v: unknown, m: Momento): string {
   if (campo === 'resolucion') return t.resoluciones[v as 'reprogramar'] ?? String(v);
   if (campo === 'duracion_min') return textos.minutos(String(v));
   if (campo === 'tipo') return textos.evidencia.tipos[v as 'nota'] ?? String(v);
+  if (campo === 'etapa_clave') return (textos.proveedores.etapas.claves as Record<string, string>)[String(v)] ?? String(v);
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(v)) return cuando(v, m);
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return dia(v, m);
   return `«${String(v)}»`;
 }
 
-const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero']);
+const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero', 'proveedor_id', 'taller_id']);
+/** Lo que se liga a la ficha se dice con su nombre; el identificador nunca se muestra. */
+const LIGAS: [id: string, nombre: string][] = [['proveedor_id', 'proveedor'], ['taller_id', 'taller']];
+/** Se leen en este orden: primero con quien, luego en que etapa y para que taller. */
+const ORDEN_DE_LIGAS = ['proveedor', 'etapa_clave', 'taller'];
 
 // --- Catalogos de F02: proveedor, contacto, taller y cobertura ---
-const DE_CATALOGO = new Set(['proveedor', 'contacto', 'taller', 'cobertura']);
+const DE_CATALOGO = new Set(['proveedor', 'contacto', 'taller', 'cobertura', 'condicion', 'retro']);
 const tp = textos.proveedores;
+const tcd = tp.condiciones;
+const cantidad = (v: unknown, unidad: unknown): string | null =>
+  (typeof v === 'number' ? cantidadDeCondicion(v, unidad as UnidadDeCondicion) : null);
+/** Una condicion: lo acordado y su vigencia; si reemplaza a otra, que decia la anterior y cuando termina. */
+function renglonesDeCondicion(antes: Mapa, despues: Mapa, m: Momento): string[] {
+  const campos = tcd.campos;
+  const r: string[] = [];
+  const ahora = cantidad(despues.valor, despues.unidad), previa = cantidad(antes.valor, despues.unidad);
+  if (ahora !== null || previa !== null) r.push(`${campos.valor}: ${'version' in antes ? `${previa ?? t.vacio} → ` : ''}${ahora ?? t.vacio}`);
+  const dAhora = typeof despues.detalle === 'string' && despues.detalle !== '' ? despues.detalle : null;
+  const dPrevio = typeof antes.detalle === 'string' && antes.detalle !== '' ? antes.detalle : null;
+  if (dAhora !== null || dPrevio !== null) r.push(`${campos.detalle}: ${dPrevio !== null && dPrevio !== dAhora ? `«${dPrevio}» → ` : ''}${dAhora === null ? t.vacio : `«${dAhora}»`}`);
+  if (typeof despues.vigente_desde === 'string') r.push(`${campos.vigente_desde}: ${dia(despues.vigente_desde, m)}`);
+  if (typeof despues.vigente_hasta === 'string') r.push(`${campos.vigente_hasta}: ${dia(despues.vigente_hasta, m)}`);
+  if (typeof despues.anterior_termina === 'string') r.push(`${campos.anterior_termina}: ${dia(despues.anterior_termina, m)}`);
+  return r;
+}
 function valorDeCatalogo(campo: string, v: unknown): string {
   if (v === null || v === undefined || v === '') return t.vacio;
   if (campo === 'tipo') return (tp.tipos as Record<string, string>)[String(v)] ?? String(v);
@@ -36,7 +58,9 @@ function valorDeCatalogo(campo: string, v: unknown): string {
   if (campo === 'activo') return v === true || v === 1 ? t.si : t.no;
   return `«${String(v)}»`;
 }
-function renglonesDeCatalogo(e: EventoHistorial, antes: Mapa, despues: Mapa): string[] {
+function renglonesDeCatalogo(e: EventoHistorial, antes: Mapa, despues: Mapa, m: Momento): string[] {
+  if (e.tipo === 'condicion') return renglonesDeCondicion(antes, despues, m);
+  if (e.tipo === 'retro') return [`«${String(despues.nota ?? '')}»`];
   if (e.tipo === 'cobertura') return [(despues.vinculado ? tp.talleres.ahoraAtiende : tp.talleres.yaNoAtiende)(String(despues.taller ?? ''))];
   const campos = tp.campos as Record<string, string>;
   const claves = Object.keys(despues).filter((k) => k in campos);
@@ -93,14 +117,20 @@ function renglonesDeConfiguracion(antes: Mapa, despues: Mapa): string[] {
 
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
-  const antes = mapa(e.antes), despues = mapa(e.despues);
+  const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
   if (e.tipo === 'capturada') return [];
   if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];
   if (e.tipo === 'configuracion') return renglonesDeConfiguracion(antes, despues);
   if (e.tipo === 'nota') return renglonesDeNota(antes, despues);
-  if (DE_CATALOGO.has(e.tipo)) return renglonesDeCatalogo(e, antes, despues);
+  if (DE_CATALOGO.has(e.tipo)) return renglonesDeCatalogo(e, antes, despues, m);
+  // Al quitar un proveedor o un taller, el nombre solo viene en «antes»: se completa para que salga «Nombre → vacío».
+  for (const [id, nombre] of LIGAS) {
+    if (id in despues && !(nombre in despues)) despues[nombre] = null;
+    if (id in despues && !(nombre in antes)) antes[nombre] = null;
+  }
   // Un renglon que dice "vacío → vacío" no informa nada: se omite.
-  return Object.keys(despues).filter((k) => !OCULTOS.has(k) && !(k in antes && JSON.stringify(antes[k]) === JSON.stringify(despues[k]))).map((k) => {
+  const lugar = (k: string): number => { const i = ORDEN_DE_LIGAS.indexOf(k); return i === -1 ? ORDEN_DE_LIGAS.length : i; };
+  return Object.keys(despues).sort((x, y) => lugar(x) - lugar(y)).filter((k) => !OCULTOS.has(k) && !(k in antes && JSON.stringify(antes[k]) === JSON.stringify(despues[k]))).map((k) => {
     const nombre = (t.campos as Record<string, string>)[k] ?? k;
     return k in antes ? `${nombre}: ${valor(k, antes[k], m)} → ${valor(k, despues[k], m)}` : `${nombre}: ${valor(k, despues[k], m)}`;
   });
@@ -115,6 +145,8 @@ export function tituloDeEvento(e: EventoHistorial): string {
     if (e.tipo === 'proveedor') return (nuevo ? tp.evento.proveedorNuevo : tp.evento.proveedor)(String(d.proveedor ?? ''));
     if (e.tipo === 'taller') return (nuevo ? tp.evento.tallerNuevo : tp.evento.taller)(String(d.nombre ?? ''));
     if (e.tipo === 'contacto') return (nuevo ? tp.evento.contactoNuevo : tp.evento.contacto)(String(d.nombre ?? ''), typeof d.proveedor === 'string' ? d.proveedor : null);
+    if (e.tipo === 'condicion') return `${tp.evento.condicion((tcd.tipos as Record<string, string>)[String(d.condicion)] ?? '', typeof d.version === 'number' ? d.version : 1)} · ${String(d.proveedor ?? '')}`;
+    if (e.tipo === 'retro') return `${tp.evento.retro((tp.retro.temas as Record<string, string>)[String(d.tema)] ?? '')} · ${String(d.proveedor ?? '')}`;
     return tp.evento.cobertura(String(d.proveedor ?? ''));
   }
   return (t.tipos as Record<string, string>)[e.tipo] ?? e.tipo;

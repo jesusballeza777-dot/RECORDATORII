@@ -1,20 +1,29 @@
 import { useMemo, useState } from 'react';
-import type { CatalogoDeProveedores, Contacto, ResultadoGuardarProveedor, Taller } from '../../compartido/tipos';
+import type { CatalogoDeProveedores, ClaveDeEtapa, Contacto, ResultadoGuardarProveedor, Taller } from '../../compartido/tipos';
 import { nombreNormalizado, textoPlano } from '../../dominio/texto';
 import { nuevoId, ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
 import { Fallas } from '../componentes/Fallas';
 import { textosDeFalla } from '../formato';
 import { FormaDeContacto } from '../proveedores/FormaDeContacto';
+import { Tablero } from '../proveedores/Tablero';
 import { TiraDeEtapas } from '../proveedores/TiraDeEtapas';
 import { textoDeError, textos } from '../textos';
 
 const t = textos.proveedores;
 type Panel = 'nuevo' | 'lista' | null;
+type Ver = 'tablero' | 'lista';
+/** Como se vieron la ultima vez en esta sesion: al volver de un expediente se regresa a lo mismo. */
+let ultimaVista: Ver = 'tablero';
 
-/** Catalogo de proveedores (H02.1): alta con solo el nombre, carga pegando una lista, talleres y personas internas. */
-export function Proveedores({ alAbrir }: { alAbrir: (proveedorId: string) => void }) {
+/**
+ * Proveedores: el tablero por etapa (H02.2) o la lista (H02.1), con alta de un nombre, carga pegando una lista,
+ * talleres y personas internas.
+ */
+export function Proveedores({ alAbrir }: { alAbrir: (proveedorId: string, etapa?: ClaveDeEtapa) => void }) {
   const { datos, codigo } = useConsulta<CatalogoDeProveedores>('proveedores');
   const [panel, setPanel] = useState<Panel>(null);
+  const [ver, setVer] = useState<Ver>(ultimaVista);
+  const elegir = (v: Ver): void => { ultimaVista = v; setVer(v); };
   const [texto, setTexto] = useState('');
   if (codigo) return <div className="franja franja-roja" role="alert"><span>{textoDeError(codigo)}</span></div>;
   if (!datos) return <p className="tenue">{textos.cargando}</p>;
@@ -33,14 +42,25 @@ export function Proveedores({ alAbrir }: { alAbrir: (proveedorId: string) => voi
           data-prueba="prov-buscar" onChange={(e) => setTexto(e.target.value)} />
         <button type="button" className="boton boton-principal" data-prueba="prov-nuevo" onClick={() => setPanel(panel === 'nuevo' ? null : 'nuevo')}>{t.nuevo}</button>
         <button type="button" className="boton" data-prueba="prov-pegar" onClick={() => setPanel(panel === 'lista' ? null : 'lista')}>{t.pegar}</button>
+        {datos.proveedores.length > 0 && (
+          <fieldset className="chips al-final">
+            <legend className="oculto-visual">{t.vistas.titulo}</legend>
+            {(['tablero', 'lista'] as const).map((v) => (
+              <label key={v} className={`chip${ver === v ? ' chip-activo' : ''}`} data-prueba={`vista-${v}`}>
+                <input type="radio" name="vista-proveedores" checked={ver === v} onChange={() => elegir(v)} />{t.vistas[v]}
+              </label>
+            ))}
+          </fieldset>
+        )}
       </div>
 
       {panel === 'nuevo' && <NuevoProveedor alAbrir={alAbrir} alCerrar={() => setPanel(null)} />}
       {panel === 'lista' && <PegarLista catalogo={datos} alCerrar={() => setPanel(null)} />}
 
       {datos.proveedores.length === 0 && panel === null && <p className="vacio" data-prueba="proveedores-vacio">{t.vacio}</p>}
-      {datos.proveedores.length > 0 && visibles.length === 0 && <p className="vacio" data-prueba="proveedores-nada">{t.nada}</p>}
-      <ul className="lista-fichas" data-prueba="proveedores-lista">
+      {ver === 'tablero' && datos.proveedores.length > 0 && <Tablero buscado={buscado} alAbrir={alAbrir} />}
+      {ver === 'lista' && datos.proveedores.length > 0 && visibles.length === 0 && <p className="vacio vacio-busqueda" data-prueba="proveedores-nada">{t.nada}</p>}
+      {ver === 'lista' && <ul className="lista-fichas" data-prueba="proveedores-lista">
         {visibles.map((p) => (
           <li key={p.id}>
             <button type="button" className={`renglon${p.activo ? '' : ' renglon-apagado'}`} data-prueba="proveedor" data-nombre={p.nombre} onClick={() => alAbrir(p.id)}>
@@ -55,7 +75,7 @@ export function Proveedores({ alAbrir }: { alAbrir: (proveedorId: string) => voi
             </button>
           </li>
         ))}
-      </ul>
+      </ul>}
 
       <div className="dos-columnas arriba">
         <Talleres talleres={datos.talleres} />

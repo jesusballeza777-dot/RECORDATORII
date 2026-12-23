@@ -232,3 +232,25 @@ Tiempo: 8 minutos. Con datos ficticios. Nada de esto se ha visto en Windows: ano
 | 18 | En Windows: Configuración › Accesibilidad › Efectos visuales › apaga **Efectos de animación** y abre AXIOM | Todo funciona igual, sin movimiento | |
 
 Si la burbuja tapa algo que usas todo el día, o parpadea al moverla, anótalo: se puede cambiar su lugar de fábrica.
+
+## H02.2 Expediente y tablero
+
+Tiempo: 6 minutos. Con datos ficticios (los nombres de ejemplo). No se ha visto en Windows: anota lo que salga distinto.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Proveedores (Alt + 6), con al menos tres proveedores dados de alta | El **tablero**: seis columnas numeradas (Acercamiento, Crédito, Lista, Volumen, Pronto pago, Contrato) y cada proveedor en una tarjeta | |
+| 2 | Elige en los filtros «Qué vende», un taller y «Inactivos» | Solo quedan las tarjetas que cumplen; al regresar los filtros vuelven todas | |
+| 3 | Toma una tarjeta con el ratón y suéltala en otra columna | La columna se ilumina al pasar. Al soltar se abre el expediente con esa etapa marcada y el aviso «Arrastrar no cambia la etapa». **Nada cambió** | |
+| 4 | «‹ Proveedores» y luego el botón **Lista** | La lista de siempre. Si abres un proveedor y regresas, sigue en Lista | |
+| 5 | Abre un pendiente cualquiera. En el bloque **Proveedor** elige proveedor, etapa y taller, y pulsa Guardar | «Guardado». En el Historial: «Proveedor: vacío → «nombre»», con nombres, nunca con claves raras | |
+| 6 | En ese bloque, «Abrir expediente ›» | El expediente: debajo del nombre «tipo · abasto · folio 360 pendiente»; el pendiente aparece en «Pendientes con este proveedor» | |
+| 7 | «Registrar condición» › Plazo de crédito › escribe `treinta` y Guarda | No guarda y dice «Escribe los días con número» | |
+| 8 | Escribe `30` y Guarda. Luego registra otra: Límite de crédito `150,000.50` | «Plazo de crédito: 30 días» y «Límite de crédito: $150,000.50» | |
+| 9 | Registra otra vez el plazo, ahora `45` | Muestra «45 días · versión 2». En «Otras versiones (1)» sigue la de 30 días con sus fechas | |
+| 10 | En Retroalimentación elige un tema, escribe una nota y pulsa Enter | La nota queda en la lista con su fecha y su tema | |
+| 11 | Baja al «Historial del proveedor» | Todo lo anterior, lo más reciente arriba; el número del pendiente es un enlace que lo abre | |
+| 12 | Vuelve al tablero | La tarjeta del proveedor dice cuántos pendientes tiene y, si toca, «Revisar…», «Por validar» o «Límite vencido» | |
+| 13 | Cambia a tema oscuro en Configuración y regresa al tablero | Las columnas y tarjetas se leen bien | |
+
+Nota: en esta historia todas las tarjetas empiezan en Acercamiento. Las etapas se mueven con su evidencia en la historia siguiente (H02.3).

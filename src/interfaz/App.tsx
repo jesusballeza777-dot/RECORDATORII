@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Bandeja as DatosBandeja, CentroDeAvisos, Diagnostico as DatosDeDiagnostico } from '../compartido/tipos';
+import type { Bandeja as DatosBandeja, CentroDeAvisos, ClaveDeEtapa, Diagnostico as DatosDeDiagnostico } from '../compartido/tipos';
 import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { Burbuja } from './burbuja/Burbuja';
 import { Icono } from './componentes/Iconos';
@@ -32,7 +32,7 @@ const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : `Alt +
 export type Vista =
   | { nombre: Seccion }
   | { nombre: 'ficha'; fichaId: string; desde: Vista }
-  | { nombre: 'proveedor'; proveedorId: string };
+  | { nombre: 'proveedor'; proveedorId: string; etapa?: ClaveDeEtapa };
 
 const INICIO: Vista = { nombre: 'hoy' };
 /** Que boton del menu se marca: el expediente pertenece a Proveedores; una ficha, a la pantalla de donde se abrio. */
@@ -106,7 +106,7 @@ function Principal() {
   ];
   const abrirFicha = (fichaId: string): void =>
     setVista((actual) => ({ nombre: 'ficha', fichaId, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
-  const abrirProveedor = (proveedorId: string): void => setVista({ nombre: 'proveedor', proveedorId });
+  const abrirProveedor = (proveedorId: string, etapa?: ClaveDeEtapa): void => setVista({ nombre: 'proveedor', proveedorId, ...(etapa ? { etapa } : {}) });
   const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
     <button type="button" className="lateral-boton" data-prueba={`nav-${nombre}`}
       aria-current={seccion === nombre ? 'page' : undefined} onClick={() => setVista({ nombre })}>
@@ -163,12 +163,12 @@ function Principal() {
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
           {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}
           {vista.nombre === 'proveedores' && <Proveedores alAbrir={abrirProveedor} />}
-          {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} />}
+          {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} etapa={vista.etapa ?? null} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} alAbrirFicha={abrirFicha} />}
           {vista.nombre === 'notas' && <Notas alAbrir={abrirFicha} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
-          {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} />}
+          {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} alAbrirProveedor={abrirProveedor} />}
         </div>
       </main>
       <Tostadas />

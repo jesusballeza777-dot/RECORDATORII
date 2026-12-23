@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.1 Migración 002 y catálogos (después: revisión de módulos, simulaciones, burbuja flotante, notas y rediseño visual)
+Fase actual: F02 · Proveedores y promesas (F01 auditada)   Última historia cerrada: H02.2 Expediente y tablero
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -32,6 +32,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | Notas: papelitos de colores que se fijan, se ligan a una ficha, se archivan (nunca se borran) y se convierten en pendiente; migración 003 (L93, L94) | 2026-12-23 | "Notas, panel del dia y rediseno visual" |
 | Panel del día en Hoy (saludo, avance, lo que viene, notas fijadas), confirmaciones al guardar, iconos y movimiento suave (L95–L97) | 2026-12-23 | el mismo punto |
 | Segunda auditoría independiente del rediseño: 14 hallazgos (ninguno grave, 4 medianos), los 14 corregidos con prueba (L99–L101) | 2026-12-23 | "Segunda auditoria: 14 hallazgos corregidos" |
+| H02.2 Expediente y tablero (tablero por etapa con filtros y señales; expediente con pendientes, condiciones por versión, retroalimentación e historial; bloque «Proveedor» en la ficha) | 2026-12-23 | "H02.2 Expediente y tablero" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -157,6 +158,11 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | GitHub Actions del punto «Segunda auditoria» | Instalador y T43 aprobados. Pruebas en Windows: Vitest 224 de 224; recorridos 99 de 100. FALLÓ el recorrido «H02.1 alta con solo el nombre»: pulsaba Alt + 6 antes de que la pantalla terminara de dibujarse. Se corrigió la prueba (espera al menú); el programa no cambió | Windows Server de GitHub, 2026-12-23 (corrida 51276482728) |
 | Versión 0.1.2 | Vitest 224 de 224; recorridos 100 de 100 (una corrida completa); H02.1 repetido 5 veces: 15 de 15 | Linux, 2026-12-23 |
 | GitHub Actions del punto «Version 0.1.2 y recorrido de catalogos que espera a la pantalla» | Aprobado: pruebas en Windows (Vitest y los 100 recorridos), instalador 0.1.2 e instalar/actualizar/desinstalar (T43) con la burbuja encendida (corrida 51280371102) | Windows Server de GitHub, 2026-12-23 |
+| H02.2 dominio: columnas del tablero (TB01–TB05) y condiciones (CD01–CD04: centavos, puntos base, lo que pide cada tipo, versión vigente) | Aprobado 9 de 9 | Linux, Vitest, 2026-12-23 |
+| H02.2 operaciones: ligar ficha a proveedor, etapa y taller (E01–E03, con T16), expediente con fichas, condiciones por versión, rechazos, retroalimentación e historial (E04–E09), tablero (E10–E12, con T16) | Aprobado 12 de 12 | Linux, Vitest, 2026-12-23 |
+| Recorrido H02.2 (2): tablero con filtros, señal de límite vencido y arrastre con el ratón que no cambia nada; expediente completo desde la ficha, condiciones versión 1 y 2, retroalimentación e historial sin códigos | Aprobado 2 de 2; repetido aparte 3 veces: 6 de 6 | Linux, Playwright contra el programa real, 2026-12-23 |
+| Simulaciones con las acciones nuevas (ligar fichas, registrar condiciones y retroalimentación) y lectura del tablero: 60 historias de 300 acciones | Aprobado: 10 809 guardados, 5 223 rechazos, 13 722 movimientos, sin faltas | Linux, 2026-12-23 |
+| Total al cerrar H02.2 | Vitest 245 de 245; recorridos 102 de 102, tres veces seguidas; `npm run revisar` correcto | Linux, 2026-12-23 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
@@ -178,6 +184,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | H02.1 en Windows | Instalar la versión nueva encima de la 0.1.1 con fichas ya capturadas: deben seguir todas; en la carpeta de datos aparece `copias-antes-de-migrar`; abrir Proveedores (Alt + 6), agregar uno, pegar una lista de nombres y agregar un contacto de Cancún | Francisco |
 | Burbuja flotante en Windows | Al abrir AXIOM debe aparecer abajo a la derecha, encima de las demás ventanas y sin icono en la barra de tareas; no debe quitarte el cursor de donde escribes; arrástrala de la parte de arriba y cierra y abre AXIOM: debe volver al mismo lugar; con un recordatorio a 1 h 2 min, a los 2 minutos debe decir «Falta 1 hora»; probar «Hecho», «+1 h», el ojo y la ×; con dos monitores, moverla al segundo y desconectarlo: debe volver al principal | Francisco |
 | Notas, panel del día y confirmaciones en Windows | Sección «Rediseño» de pruebas/manual-windows.md (18 pasos, 8 minutos) | Francisco |
+| H02.2 en Windows | Sección «H02.2 Expediente y tablero» de `pruebas/manual-windows.md` (13 pasos, 6 minutos): tablero, filtros, arrastrar una tarjeta, ligar un pendiente, condiciones, retroalimentación e historial | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -294,6 +301,11 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L100 | Segunda auditoría, burbuja: «Hecho» y «+1 h» descansan 0.7 s tras cada clic (un doble clic ya no completa también el siguiente pendiente); si la PC estuvo dormida el letrero dice lo que falta de verdad («Viene en 31 min»); si dos cruzan su marca a la vez dice «y 1 más»; al cambiar de tamaño se acomoda dentro de su pantalla en vez de saltar a la esquina; Alt + F4 no la esconde | Hallazgos 1, 4, 11 y 13 | La burbuja solo se apaga con su × o en Configuración | Cada cambio está marcado en Burbuja.tsx y burbuja.ts |
 | L101 | Segunda auditoría, notas: «en 1 hora» y «mañana 9:00» preguntan la hora en el momento del clic y la pantalla se refresca cada minuto; mover o soltar una nota queda en el historial de la ficha de origen; archivar una fijada anota que dejó de estar fijada; la Bitácora ya encuentra notas que empiezan con fecha y no confunde el color con el texto; una nota de puras marcas invisibles se rechaza; con solo notas ya se hace el respaldo automático; la palomita verde queda solo en Hoy y Bandeja vacías; foco y rótulos legibles sobre el papel en tema oscuro | Hallazgos 2, 3, 6, 7, 8, 9, 10, 12 y 14 | El banco de pruebas tiene `pasar(minutos)`: el tiempo corre sin avisar a las pantallas | Cada cambio tiene su prueba A06–A14, B27, B28 o N25 |
 | L102 | Versión 0.1.2 para la entrega del rediseño (burbuja, notas, migraciones 003 y 004) | Distinguirla del instalador 0.1.1 entregado con F01 | Se instala encima de la 0.1.0 o la 0.1.1 y conserva los datos; antes de migrar guarda una copia | No aplica |
+| L103 | Tablero: un proveedor con las seis etapas resueltas se queda en la columna Contrato; los pendientes ligados al proveedor sin etapa cuentan en su primera columna | 11.6 dice dónde aparece si tiene etapas activas o sin resolver, pero no qué pasa cuando ya no queda ninguna; y un pendiente sin etapa no debe volverse invisible | Ningún proveedor desaparece del tablero y toda tarjeta refleja sus pendientes | Cambiar `columnasDe` en `src/dominio/tablero.ts` y `consultarTablero` |
+| L104 | `registrarCondicion` y `registrarRetro` se construyen en H02.2 (14.2 las lista para F02 sin asignarlas a una historia) | La historia pide «expediente con condiciones, retroalimentación»; sin las operaciones solo habría secciones vacías | Cada condición nueva es una versión: la anterior termina un día antes y se conserva; la retroalimentación no se edita | Quitar las dos operaciones y sus formularios |
+| L105 | Al ligar una ficha, el historial guarda también el nombre del proveedor y del taller (no solo su identificador) | El historial no se edita: si después cambia el nombre, debe seguir diciendo con quién se ligó; y un identificador no le dice nada a quien lo lee | El evento «editada» lleva `proveedor` y `taller` además de los ids; la pantalla oculta los ids | Dejar de pasar los nombres en `editarFicha` |
+| L106 | Arrastrar una tarjeta abre el expediente con la etapa destino resaltada y un aviso; el formulario de evidencia llega en H02.3 | 11.6: «Arrastrar no cambia la etapa: abre el formulario que pide evidencia»; ese formulario es `resolverEtapa`, de la historia siguiente | Hoy el arrastre no cambia nada (probado con el ratón real); en H02.3 abrirá el formulario | Quitar `onDrop` de `Tablero.tsx` |
+| L107 | La pantalla Proveedores abre en el tablero y la lista queda a un clic («Tablero · Lista»); se recuerda la elección mientras el programa esté abierto | 11.6 dibuja el tablero como la pantalla de proveedores; la lista de H02.1 sigue sirviendo para ver las seis etapas de cada uno | Los recorridos de H02.1 pulsan «Lista» antes de usarla | Cambiar el valor inicial de `ultimaVista` en `Proveedores.tsx` |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -315,6 +327,6 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-La petición de Francisco del 2026-12-23 quedó hecha: 1) revisión de módulos (16 hallazgos corregidos), 2) simulaciones (800 historias de 300 acciones en total), 3) rediseño dinámico (burbuja flotante, notas, panel del día, confirmaciones, iconos y movimiento), 4) segunda auditoría (14 hallazgos corregidos) y simulaciones de nuevo. Documento con fotos y 10 preguntas: `docs/REDISENO-DINAMICO.md`.
+H02.2 cerrada. Lo que sigue: **H02.3 Etapas** (operación `resolverEtapa` con evidencia, prueba T28). Al construirla: el arrastre del tablero y la tira del expediente deben abrir su formulario (L106).
 
-Lo que sigue: **H02.2 Expediente y tablero** (F02). Antes, lo que solo Francisco puede hacer: instalar `AXIOM Setup 0.1.2.exe` en su PC y seguir `pruebas/manual-windows.md` (sobre todo H01.3, el aviso real, y la sección «Rediseño»). Recordar al llegar a F03: su migración será la 005 (L93, L99).
+Lo que solo Francisco puede hacer: instalar el instalador más reciente en su PC y seguir `pruebas/manual-windows.md` (sobre todo H01.3, el aviso real; la sección «Rediseño» y la nueva «H02.2»). Recordar al llegar a F03: su migración será la 005 (L93, L99).

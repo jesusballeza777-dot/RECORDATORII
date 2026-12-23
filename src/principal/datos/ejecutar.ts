@@ -51,14 +51,16 @@ export function fichaVigente(tx: Tx, id: string, version: number): FilaFicha {
 
 /** Cambia campos de la ficha, sube la version y deja evento. */
 export function cambiarFicha(
-  tx: Tx, f: FilaFicha, tipo: string, cambios: Partial<FilaFicha>, motivo?: string): FilaFicha {
+  tx: Tx, f: FilaFicha, tipo: string, cambios: Partial<FilaFicha>, motivo?: string,
+  /** Solo para el historial: los nombres de lo que se ligo (un identificador no le dice nada a quien lo lee). */
+  nombres?: { antes?: Record<string, unknown>; despues?: Record<string, unknown> }): FilaFicha {
   const c = { ...cambios, version: f.version + 1, actualizada_en: tx.o.ahora };
   const ks = Object.keys(c);
   tx.db.prepare(`UPDATE ficha SET ${ks.map((k) => `${k} = @${k}`).join(', ')} WHERE id = @id`)
     .run({ ...c, id: f.id });
   const antes = Object.fromEntries(
     (Object.keys(cambios) as (keyof FilaFicha)[]).map((k) => [k, f[k]]));
-  tx.evento({ fichaId: f.id, tipo, antes, despues: cambios, motivo });
+  tx.evento({ fichaId: f.id, tipo, antes: { ...antes, ...nombres?.antes }, despues: { ...cambios, ...nombres?.despues }, motivo });
   return { ...f, ...c };
 }
 

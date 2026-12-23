@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'proximos', 'burbuja', 'notas'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -21,7 +21,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'reabrir', 'fijarLimite', 'agregarEvidencia', 'archivar',
   'programarRevision', 'posponerAviso', 'atenderAviso', 'revisarReloj', 'guardarConfiguracion',
   // F02 · Proveedores y seguimiento
-  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller',
+  'guardarProveedor', 'guardarContacto', 'guardarTaller', 'vincularTaller', 'registrarCondicion', 'registrarRetro',
   // Notas rapidas (decision L93)
   'guardarNota', 'archivarNota', 'convertirNota'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
@@ -98,11 +98,13 @@ export interface Ficha {
   limiteTipo: 'instante' | 'dia' | null; limiteOriginal: string | null; limiteVigente: string | null;
   resultadoReal: string | null; cerradaEn: string | null; motivoCierre: string | null;
   archivadaEn: string | null; creadaEn: string; actualizadaEn: string;
+  /** F02: a que proveedor, etapa y taller pertenece. null = a ninguno. */
+  proveedorId: string | null; etapaClave: ClaveDeEtapa | null; tallerId: string | null;
 }
 
 /** Campos que editarFicha permite cambiar. El texto original, el estado y el limite no entran. */
 export const CAMPOS_EDITABLES = ['titulo', 'resultadoEsperado', 'criterio', 'requiereValidacion',
-  'requiereEvidencia', 'siguienteAccion', 'duracionMin', 'planFecha'] as const;
+  'requiereEvidencia', 'siguienteAccion', 'duracionMin', 'planFecha', 'proveedorId', 'etapaClave', 'tallerId'] as const;
 export type CampoEditable = (typeof CAMPOS_EDITABLES)[number];
 
 export interface ReferenciaFicha { id: string; numero: number }
@@ -142,6 +144,9 @@ export interface DetalleFicha {
   revisiones: RevisionActiva[]; avisos: AvisoActivo[];
   /** Notas a la vista que acompañan a esta ficha. */
   notas: Nota[];
+  /** F02: el proveedor y el taller de la ficha, con su nombre. */
+  proveedor: { id: string; nombre: string; activo: boolean } | null;
+  taller: { id: string; nombre: string } | null;
 }
 
 export interface ResultadoRevision { fichaId: string; revisionId: string; venceEn: string }
@@ -278,6 +283,40 @@ export interface ExpedienteDeProveedor extends Momento {
   etapas: EtapaDeProveedor[];
   contactos: Contacto[];
   talleres: Taller[];                     // los que atiende
+  fichas: { abiertas: FichaDeProveedor[]; cerradas: FichaDeProveedor[]; totalCerradas: number };   // cerradas: las 20 mas recientes
+  condiciones: Condicion[];               // todas las versiones, la mas nueva primero
+  retro: Retro[];                         // la mas reciente primero
+  historial: EventoDeBitacora[];          // lo que se ha hecho con el proveedor, lo mas reciente primero (hasta 100)
+}
+
+export type TipoDeCondicion = 'plazo_credito' | 'limite_credito' | 'lista_precios' | 'descuento_volumen' | 'descuento_pronto_pago';
+export type UnidadDeCondicion = 'dias' | 'centavos' | 'puntos_base';
+/** valor: dias, centavos o puntos base segun la unidad. vigente: es la que vale hoy para su tipo. */
+export interface Condicion {
+  id: string; tipo: TipoDeCondicion; version: number; valor: number | null; unidad: UnidadDeCondicion | null;
+  detalle: string; vigenteDesde: string; vigenteHasta: string | null; vigente: boolean;
+}
+export const TEMAS_DE_RETRO = ['cumplimiento', 'calidad', 'servicio', 'precio'] as const;
+export type TemaDeRetro = (typeof TEMAS_DE_RETRO)[number];
+export interface Retro { id: string; tema: TemaDeRetro; nota: string; creadaEn: string }
+export interface FichaDeProveedor {
+  id: string; numero: number; texto: string; estado: EstadoFicha; etapaClave: ClaveDeEtapa | null;
+  planFecha: string | null; limiteTipo: 'instante' | 'dia' | null; limiteVigente: string | null; cerradaEn: string | null;
+}
+export interface ResultadoCondicion { condicionId: string; version: number }
+export interface ResultadoRetro { retroId: string }
+
+/** Lo que la tarjeta dice sin abrir el expediente: limite vencido, algo por validar o cuando toca revisar. */
+export type SenalDeTablero = { clase: 'vencida' } | { clase: 'por_validar' } | { clase: 'revisar'; cuando: string };
+export interface TarjetaDeTablero {
+  proveedorId: string; nombre: string; tipo: TipoDeProveedor | null; activo: boolean; talleres: string[];
+  situacion: SituacionDeEtapa; motivo: string | null; abiertas: number; senal: SenalDeTablero | null;
+}
+/** Tablero por etapa (11.6): las seis columnas en su orden, con los proveedores que van en cada una. */
+export interface Tablero extends Momento {
+  columnas: { clave: ClaveDeEtapa; tarjetas: TarjetaDeTablero[] }[];
+  talleres: Taller[];
+  proveedores: number;
 }
 export interface ResultadoGuardarProveedor { proveedorId: string; version: number }
 export interface ResultadoGuardarContacto { contactoId: string }

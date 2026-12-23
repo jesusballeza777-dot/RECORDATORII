@@ -8,6 +8,7 @@ import { Evidencias } from '../ficha/Evidencias';
 import { Historial } from '../ficha/Historial';
 import { Limite } from '../ficha/Limite';
 import { Recordatorio } from '../ficha/Recordatorio';
+import { Vinculo } from '../ficha/Vinculo';
 import { cuando } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
@@ -17,7 +18,7 @@ const COLOR: Record<string, string> = {
 };
 
 /** Detalle de ficha (11.4). El texto original y el historial no se editan. */
-export function DetalleDeFicha({ fichaId, alVolver }: { fichaId: string; alVolver: () => void }) {
+export function DetalleDeFicha({ fichaId, alVolver, alAbrirProveedor }: { fichaId: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string) => void }) {
   const { datos, codigo, recargar } = useConsulta<DetalleFicha>('ficha', { fichaId });
   const [focoEvidencia, setFocoEvidencia] = useState(0);
   const t = textos.ficha;
@@ -46,6 +47,7 @@ export function DetalleDeFicha({ fichaId, alVolver }: { fichaId: string; alVolve
               <Acciones d={datos} alPedirEvidencia={() => setFocoEvidencia((n) => n + 1)} />
               <Recordatorio d={datos} />
               <Definicion ficha={datos.ficha} />
+              <Vinculo d={datos} alAbrirProveedor={alAbrirProveedor} />
               <Limite d={datos} />
               <Evidencias d={datos} pedirFoco={focoEvidencia} />
               <NotasDeFicha d={datos} />

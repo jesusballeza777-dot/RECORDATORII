@@ -55,6 +55,12 @@ export function leerEvidencias(l: Lector, fichaId: string): Evidencia[] {
     .map((e) => ({ id: e.id, tipo: e.tipo, contenido: e.contenido, creadaEn: e.creada_en }));
 }
 
+/** El nombre de lo que la ficha tiene ligado (proveedor o taller), para mostrarlo sin otra consulta. */
+function nombreDe(l: Lector, tabla: 'proveedor' | 'taller', id: string): { id: string; nombre: string; activo: boolean } {
+  const x = l.db.prepare(`SELECT id, nombre, activo FROM ${tabla} WHERE id = ? AND espacio_id = ?`).get(id, l.espacioId) as { id: string; nombre: string; activo: number };
+  return { id: x.id, nombre: x.nombre, activo: x.activo === 1 };
+}
+
 export function consultarFicha(l: Lector, fichaId: string, ahora: string): DetalleFicha {
   const f = leerFicha(l, fichaId);
   return {
@@ -64,6 +70,8 @@ export function consultarFicha(l: Lector, fichaId: string, ahora: string): Detal
     revisiones: leerRevisiones(l, fichaId, ahora),
     avisos: leerAvisos(l, fichaId),
     notas: notasDeFicha(l, fichaId),
+    proveedor: f.proveedor_id ? nombreDe(l, 'proveedor', f.proveedor_id) : null,
+    taller: f.taller_id ? (({ id, nombre }) => ({ id, nombre }))(nombreDe(l, 'taller', f.taller_id)) : null,
   };
 }
 
