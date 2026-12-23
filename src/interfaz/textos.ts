@@ -4,6 +4,7 @@ export const textos = {
   programa: 'AXIOM',
   cargando: 'Cargando…',
   reintentar: 'Reintentar',
+  cancelar: 'Cancelar',
 
   estado: {
     titulo: 'Estado del programa',
@@ -79,6 +80,8 @@ export const textos = {
   nav: {
     capturar: '+ Capturar',
     bandeja: 'Bandeja',
+    abiertas: 'Pendientes',
+    cerradas: 'Archivo',
     diagnostico: 'Diagnóstico',
     principal: 'Menú principal',
   },
@@ -131,8 +134,104 @@ export const textos = {
   ficha: {
     volver: 'Volver',
     textoOriginal: 'Texto original',
-    historial: 'Historial',
     capturadaDesde: (origen: string) => `Capturada desde ${origen}`,
+    cerrada: (cuando: string) => `Cerrada ${cuando}`,
+  },
+
+  fichas: {
+    abiertas: { titulo: 'Pendientes', vacia: 'No hay pendientes clasificados. Lo nuevo está en la Bandeja.' },
+    cerradas: { titulo: 'Archivo', vacia: 'Todavía no hay fichas completadas ni canceladas.' },
+    archivada: 'Archivada',
+    plan: (dia: string) => `Plan: ${dia}`,
+  },
+
+  acciones: {
+    titulo: 'Qué hacer con esta ficha',
+    loHagoYo: 'Lo hago yo',
+    iniciar: 'Iniciar',
+    pausar: 'Pausar',
+    devolver: 'Regresar a En curso',
+    enviarAValidar: 'Pasar a Por validar',
+    completar: 'Completar',
+    cancelar: 'No procede',
+    reabrir: 'Reabrir',
+    archivar: 'Archivar',
+    archivada: 'Esta ficha está archivada: ya no aparece en las vistas del día.',
+    motivoCancelar: '¿Por qué no procede?',
+    motivoReabrir: '¿Por qué se reabre?',
+    evidencia: 'Evidencia',
+    agregarEvidencia: 'Agregar evidencia',
+    adjuntarYConfirmar: 'Adjuntar y confirmar',
+    confirmar: { lista: 'Pasar a Lista', completar: 'Completar', adjuntar: 'Adjuntar y confirmar', cancelar: 'Cancelar la ficha', reabrir: 'Reabrir' },
+  },
+
+  definicion: {
+    titulo: 'Definición',
+    campos: {
+      titulo: 'Título', resultadoEsperado: 'Resultado esperado', criterio: '¿Cómo sabré que quedó bien?',
+      siguienteAccion: 'Qué sigue', planFecha: 'Cuándo lo haré', duracionMin: 'Minutos que tomará',
+      requiereEvidencia: 'Pide evidencia para cerrar', requiereValidacion: 'Se revisa antes de cerrar',
+    },
+    guardar: 'Guardar cambios',
+    descartar: 'Descartar',
+    guardado: 'Guardado',
+    duracionInvalida: 'Los minutos van de 1 a 1440.',
+    conflicto: {
+      titulo: 'Esta ficha cambió mientras la editabas.',
+      ayuda: 'Elige qué se queda en cada campo.',
+      campo: 'Campo', guardado: 'Lo que está guardado', escrito: 'Lo que escribiste',
+      guardar: 'Guardar lo elegido',
+    },
+  },
+
+  limite: {
+    titulo: 'Límite',
+    sinLimite: 'Sin fecha límite.',
+    fijar: 'Poner límite',
+    cambiar: 'Cambiar límite',
+    tipo: 'Tipo de límite',
+    tipos: { instante: 'Día y hora', dia: 'Día completo' },
+    fecha: 'Día',
+    hora: 'Hora',
+    motivo: '¿Por qué cambia?',
+    guardar: 'Guardar límite',
+    faltaFecha: 'Elige el día y, si aplica, la hora.',
+    faltan: (d: string) => `faltan ${d}`,
+    vencido: (d: string) => `venció hace ${d}`,
+    original: (cuando: string) => `Límite original: ${cuando}`,
+  },
+
+  evidencia: {
+    titulo: 'Evidencia',
+    opcional: 'Opcional.',
+    obligatoriaFalta: 'Obligatoria · aún sin registrar',
+    obligatoriaLista: 'Obligatoria · registrada',
+    tipo: 'Tipo de evidencia',
+    tipos: { nota: 'Nota', referencia: 'Referencia', archivo: 'Archivo' },
+    contenido: 'Evidencia',
+    ejemploNota: 'Ejemplo: recibí la carta firmada por correo',
+    ejemploReferencia: 'Ejemplo: folio, liga o nombre del documento',
+    agregar: 'Agregar evidencia',
+    vacia: 'Escribe la evidencia.',
+  },
+
+  historial: {
+    titulo: 'Historial',
+    vacio: 'vacío', si: 'sí', no: 'no',
+    motivo: 'Motivo',
+    puntual: 'a tiempo', tarde: 'tarde',
+    actores: { francisco: '', reloj: 'automático', sistema: 'programa' },
+    tipos: {
+      capturada: 'Capturada', editada: 'Editada', estado: 'Cambio de estado', completada: 'Completada',
+      cancelada: 'Cancelada', reabierta: 'Reabierta', limite: 'Límite', evidencia: 'Evidencia', archivada: 'Archivada',
+    },
+    campos: {
+      titulo: 'Título', resultado_esperado: 'Resultado esperado', criterio: 'Criterio', estado: 'Estado',
+      requiere_validacion: 'Se revisa antes de cerrar', requiere_evidencia: 'Pide evidencia',
+      siguiente_accion: 'Qué sigue', duracion_min: 'Duración', plan_fecha: 'Plan',
+      limite_original: 'Límite original', limite_vigente: 'Límite', resultado_real: 'Resultado',
+      cerrada_en: 'Cierre', motivo_cierre: 'Motivo del cierre', archivada_en: 'Archivada',
+    },
   },
 
   errores: {

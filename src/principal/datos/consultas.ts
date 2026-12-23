@@ -1,10 +1,14 @@
 import type Database from 'better-sqlite3';
-import type { Bandeja, DetalleFicha, EventoHistorial, FichaResumen, Momento } from '../../compartido/tipos';
-import { diasEntre, hoyLocal } from '../../dominio/fechas';
+import type {
+  Bandeja, DetalleFicha, EstadoDelLimite, EventoHistorial, Evidencia, FichaResumen, GrupoDeFichas, ListaDeFichas, Momento,
+} from '../../compartido/tipos';
+import { diasEntre, estaVencido, hoyLocal, vencimientoDe } from '../../dominio/fechas';
 import { ErrorOperacion, huellaTexto } from './ejecutar';
 import { aFicha, aResumen, type FilaFicha } from './filas';
 
 // Lecturas. Todas reciben el espacio: una ficha de otro espacio no existe (T16).
+
+export const momento = (l: Lector, ahora: string): Momento => ({ ahora, hoy: hoyLocal(ahora, l.zona), zona: l.zona });
 
 export interface Lector { db: Database.Database; espacioId: string; zona: string }
 
@@ -31,8 +35,27 @@ export function leerHistorial(l: Lector, fichaId: string): EventoHistorial[] {
   }));
 }
 
-export const consultarFicha = (l: Lector, fichaId: string): DetalleFicha =>
-  ({ ficha: aFicha(leerFicha(l, fichaId)), historial: leerHistorial(l, fichaId) });
+/** Estado del limite con la hora del programa (T11): un dia completo vence al empezar el dia siguiente. */
+export function estadoDelLimite(f: FilaFicha, ahora: string, zona: string): EstadoDelLimite | null {
+  if (f.limite_tipo === null || f.limite_vigente === null) return null;
+  const l = { tipo: f.limite_tipo, valor: f.limite_vigente };
+  return { venceEn: vencimientoDe(l, zona), vencido: estaVencido(l, ahora, zona), cambiado: f.limite_original !== f.limite_vigente };
+}
+
+export function leerEvidencias(l: Lector, fichaId: string): Evidencia[] {
+  return (l.db.prepare('SELECT id, tipo, contenido, creada_en FROM evidencia WHERE ficha_id = ? ORDER BY creada_en, rowid')
+    .all(fichaId) as { id: string; tipo: Evidencia['tipo']; contenido: string; creada_en: string }[])
+    .map((e) => ({ id: e.id, tipo: e.tipo, contenido: e.contenido, creadaEn: e.creada_en }));
+}
+
+export function consultarFicha(l: Lector, fichaId: string, ahora: string): DetalleFicha {
+  const f = leerFicha(l, fichaId);
+  return {
+    ahora, hoy: hoyLocal(ahora, l.zona), zona: l.zona,
+    ficha: aFicha(f), historial: leerHistorial(l, fichaId), evidencias: leerEvidencias(l, fichaId),
+    limite: estadoDelLimite(f, ahora, l.zona),
+  };
+}
 
 const comodin = (t: string): string => `%${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
@@ -60,7 +83,7 @@ export function buscarFichas(l: Lector, texto: string, exacto: boolean): FichaRe
     ORDER BY (archivada_en IS NOT NULL), numero DESC LIMIT 50`).all(...valores) as FilaFicha[]).map(aResumen);
 }
 
-export const momento = (l: Lector, ahora: string): Momento => ({ ahora, hoy: hoyLocal(ahora, l.zona), zona: l.zona });
+
 
 /** Bandeja (11.3): lo que falta clasificar, lo mas antiguo primero. Mas de dos dias: en ambar. */
 export function consultarBandeja(l: Lector, ahora: string): Bandeja {
@@ -70,4 +93,14 @@ export function consultarBandeja(l: Lector, ahora: string): Bandeja {
     ...momento(l, ahora),
     fichas: filas.map((f) => ({ ...aResumen(f), antigua: diasEntre(f.creada_en, ahora) >= 2 })),
   };
+}
+
+/** Listas simples: lo abierto ya clasificado, o lo cerrado (lo mas reciente primero; lo archivado al final). */
+export function consultarFichas(l: Lector, grupo: GrupoDeFichas, ahora: string): ListaDeFichas {
+  const sql = grupo === 'abiertas'
+    ? `SELECT * FROM ficha WHERE espacio_id = ? AND estado NOT IN ('bandeja', 'completada', 'cancelada')
+       ORDER BY coalesce(plan_fecha, '9999'), numero`
+    : `SELECT * FROM ficha WHERE espacio_id = ? AND estado IN ('completada', 'cancelada')
+       ORDER BY (archivada_en IS NOT NULL), cerrada_en DESC, numero DESC LIMIT 500`;
+  return { ...momento(l, ahora), fichas: (l.db.prepare(sql).all(l.espacioId) as FilaFicha[]).map(aResumen) };
 }

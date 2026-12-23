@@ -1,7 +1,7 @@
 // Contrato del puente (apartado 12.4). Lo comparten el proceso principal y la interfaz.
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
-export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja'] as const;
+export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -14,7 +14,8 @@ export const ORDENES_DE_ESCRITORIO = ['probarAviso', 'abrirCaptura', 'cerrarCapt
 export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
-export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', 'completar', 'cancelar'] as const;
+export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', 'completar', 'cancelar',
+  'reabrir', 'fijarLimite', 'agregarEvidencia', 'archivar'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -101,7 +102,15 @@ export interface EventoHistorial {
   antes: unknown; despues: unknown; motivo: string | null; ocurridoEn: string;
 }
 
-export interface DetalleFicha { ficha: Ficha; historial: EventoHistorial[] }
+export interface Evidencia { id: string; tipo: 'nota' | 'referencia' | 'archivo'; contenido: string; creadaEn: string }
+
+/** venceEn: instante desde el que cuenta como vencido. vencido: calculado con la hora del programa. */
+export interface EstadoDelLimite { venceEn: string; vencido: boolean; cambiado: boolean }
+
+export interface DetalleFicha {
+  ahora: string; hoy: string; zona: string;
+  ficha: Ficha; historial: EventoHistorial[]; evidencias: Evidencia[]; limite: EstadoDelLimite | null;
+}
 
 /** Renglon de una lista de fichas. El texto va recortado: la lista no necesita mas. */
 export interface FichaResumen {
@@ -129,3 +138,7 @@ export interface Momento { ahora: string; hoy: string; zona: string }
 
 export interface FichaDeBandeja extends FichaResumen { antigua: boolean }       // mas de dos dias sin clasificar
 export interface Bandeja extends Momento { fichas: FichaDeBandeja[] }
+
+export const GRUPOS_DE_FICHAS = ['abiertas', 'cerradas'] as const;
+export type GrupoDeFichas = (typeof GRUPOS_DE_FICHAS)[number];
+export interface ListaDeFichas extends Momento { fichas: FichaResumen[] }

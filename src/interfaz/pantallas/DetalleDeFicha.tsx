@@ -1,25 +1,61 @@
+import { useEffect, useState } from 'react';
 import type { DetalleFicha } from '../../compartido/tipos';
 import { useConsulta } from '../api';
+import { Acciones } from '../ficha/Acciones';
+import { Definicion } from '../ficha/Definicion';
+import { Evidencias } from '../ficha/Evidencias';
+import { Historial } from '../ficha/Historial';
+import { Limite } from '../ficha/Limite';
+import { cuando } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
-/** Detalle de ficha. En H01.5 solo muestra el texto original; el resto llega en H01.7. */
+const COLOR: Record<string, string> = {
+  completada: 'marca-verde', cancelada: 'marca-rojo', bloqueada: 'marca-rojo', bandeja: 'marca-ambar',
+  en_espera: 'marca-ambar', por_validar: 'marca-ambar', lista: 'marca-azul', en_curso: 'marca-azul',
+};
+
+/** Detalle de ficha (11.4). El texto original y el historial no se editan. */
 export function DetalleDeFicha({ fichaId, alVolver }: { fichaId: string; alVolver: () => void }) {
-  const { datos, codigo } = useConsulta<DetalleFicha>('ficha', { fichaId });
+  const { datos, codigo, recargar } = useConsulta<DetalleFicha>('ficha', { fichaId });
+  const [focoEvidencia, setFocoEvidencia] = useState(0);
   const t = textos.ficha;
+  // "Faltan 19 h 50 min" se vuelve a pedir al programa cada minuto: la pantalla no lleva su propio reloj.
+  useEffect(() => { const r = setInterval(recargar, 60_000); return () => clearInterval(r); }, [recargar]);
+
   return (
     <>
-      <div><button type="button" className="enlace" onClick={alVolver}>← {t.volver}</button></div>
+      <div><button type="button" className="enlace" onClick={alVolver} data-prueba="volver">← {t.volver}</button></div>
       {codigo && <div className="franja franja-roja" role="alert"><span>{textoDeError(codigo)}</span></div>}
       {datos && (
-        <section className="tarjeta" data-prueba="detalle-ficha">
+        <div data-prueba="detalle-ficha" className="detalle">
           <div className="cabeza-ficha">
             <h1>{numeroDeFicha(datos.ficha.numero)}{datos.ficha.titulo ? ` · ${datos.ficha.titulo}` : ''}</h1>
-            <span className="marca marca-ambar">{textos.estados[datos.ficha.estado]}</span>
+            <span className={`marca ${COLOR[datos.ficha.estado] ?? ''}`} data-prueba="estado-ficha">{textos.estados[datos.ficha.estado]}</span>
           </div>
-          <p className="tenue">{t.capturadaDesde(textos.origenes[datos.ficha.origen])}</p>
-          <h2>{t.textoOriginal}</h2>
-          <p className="texto-original" data-prueba="texto-original">{datos.ficha.textoOriginal}</p>
-        </section>
+          {datos.ficha.cerradaEn && (
+            <p className="tenue sin-margen" data-prueba="cierre">
+              {t.cerrada(cuando(datos.ficha.cerradaEn, datos))}
+              {datos.ficha.resultadoReal ? ` · ${datos.ficha.resultadoReal}` : ''}
+              {datos.ficha.motivoCierre ? ` · ${datos.ficha.motivoCierre}` : ''}
+            </p>
+          )}
+          <div className="dos-columnas">
+            <div className="columna">
+              <Acciones d={datos} alPedirEvidencia={() => setFocoEvidencia((n) => n + 1)} />
+              <Definicion ficha={datos.ficha} />
+              <Limite d={datos} />
+              <Evidencias d={datos} pedirFoco={focoEvidencia} />
+            </div>
+            <div className="columna">
+              <Historial d={datos} />
+              <section className="tarjeta" aria-labelledby="titulo-texto-original">
+                <h2 id="titulo-texto-original">{t.textoOriginal}</h2>
+                <p className="tenue">{t.capturadaDesde(textos.origenes[datos.ficha.origen])} · {cuando(datos.ficha.creadaEn, datos)}</p>
+                <p className="texto-original" data-prueba="texto-original">{datos.ficha.textoOriginal}</p>
+              </section>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

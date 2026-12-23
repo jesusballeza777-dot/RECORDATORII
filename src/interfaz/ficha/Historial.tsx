@@ -1,0 +1,60 @@
+import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen } from '../../compartido/tipos';
+import { cuando, cuandoCompleto, dia } from '../formato';
+import { textos } from '../textos';
+
+const t = textos.historial;
+type Mapa = Record<string, unknown>;
+const mapa = (x: unknown): Mapa => (x !== null && typeof x === 'object' ? (x as Mapa) : {});
+
+/** Un valor del historial dicho en palabras: sin codigos ni nombres de columna. */
+function valor(campo: string, v: unknown, m: Momento): string {
+  if (v === null || v === undefined || v === '') return t.vacio;
+  if (campo === 'estado') return textos.estados[v as EstadoFicha] ?? String(v);
+  if (campo === 'origen') return textos.origenes[v as Origen] ?? String(v);
+  if (campo.startsWith('requiere_')) return v === 1 || v === true ? t.si : t.no;
+  if (campo === 'duracion_min') return `${String(v)} min`;
+  if (campo === 'tipo') return textos.evidencia.tipos[v as 'nota'] ?? String(v);
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:]+Z$/.test(v)) return cuando(v, m);
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return dia(v, m);
+  return `«${String(v)}»`;
+}
+
+const OCULTOS = new Set(['limite_tipo', 'limite_original', 'numero']);
+
+function renglones(e: EventoHistorial, m: Momento): string[] {
+  const antes = mapa(e.antes), despues = mapa(e.despues);
+  if (e.tipo === 'capturada') return [];
+  if (e.tipo === 'evidencia') return [`${valor('tipo', despues.tipo, m)}: ${valor('contenido', despues.contenido, m)}`];
+  return Object.keys(despues).filter((k) => !OCULTOS.has(k)).map((k) => {
+    const nombre = (t.campos as Record<string, string>)[k] ?? k;
+    return k in antes ? `${nombre}: ${valor(k, antes[k], m)} → ${valor(k, despues[k], m)}` : `${nombre}: ${valor(k, despues[k], m)}`;
+  });
+}
+
+function titulo(e: EventoHistorial): string {
+  if (e.tipo === 'capturada') return textos.ficha.capturadaDesde(textos.origenes[mapa(e.despues).origen as Origen] ?? '');
+  if (e.tipo === 'completada' && e.motivo) return `${t.tipos.completada} · ${e.motivo === 'tarde' ? t.tarde : t.puntual}`;
+  return (t.tipos as Record<string, string>)[e.tipo] ?? e.tipo;
+}
+
+/** Linea de tiempo (11.4). Lo mas reciente arriba. No se edita ni se borra. */
+export function Historial({ d }: { d: DetalleFicha }) {
+  return (
+    <section className="tarjeta" aria-labelledby="titulo-historial">
+      <h2 id="titulo-historial">{t.titulo}</h2>
+      <ol className="linea-de-tiempo" data-prueba="historial">
+        {d.historial.map((e) => (
+          <li key={e.id} data-tipo={e.tipo}>
+            <time dateTime={e.ocurridoEn} title={cuandoCompleto(e.ocurridoEn, d)}>{cuando(e.ocurridoEn, d)}</time>
+            <div>
+              <strong>{titulo(e)}</strong>
+              {e.actor !== 'francisco' && <span className="tenue sin-margen"> · {t.actores[e.actor]}</span>}
+              {renglones(e, d).map((r) => <div key={r} className="cambio">{r}</div>)}
+              {e.motivo && e.tipo !== 'completada' && <div className="cambio">{t.motivo}: «{e.motivo}»</div>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

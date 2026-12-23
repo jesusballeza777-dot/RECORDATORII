@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F01            Última historia cerrada: H01.6 Bandeja y clasificación
+Fase actual: F01            Última historia cerrada: H01.7 Detalle, cierre e historial
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -16,6 +16,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | H01.4 Base de datos y escritura única | 2026-12-23 | "H01.4 Base de datos y escritura unica" |
 | H01.5 Captura rápida | 2026-12-23 | "H01.5 Captura rapida" |
 | H01.6 Bandeja y clasificación | 2026-12-23 | "H01.6 Bandeja y clasificacion" |
+| H01.7 Detalle, cierre e historial | 2026-12-23 | "H01.7 Detalle, cierre e historial" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -43,7 +44,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T15 ficha cerrada sin aviso | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T30 aviso atrasado con hora original | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T42 cinco fichas, un resumen | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
-| npm run revisar | Pasa en limpio: tipos, 67 pruebas y compilación | Linux, 2026-12-23 |
+| npm run revisar | Pasa en limpio: tipos, 83 pruebas y compilación | Linux, 2026-12-23 |
 | Los 18 recorridos juntos, 15 veces seguidas | Aprobado 15 de 15. Antes fallaban a veces T35 y "Capturar" por un error de las propias pruebas (pedían cosas antes de que la ventana apareciera o después de apagar el programa); corregido | Linux, Playwright, 2026-12-23 |
 | Conexiones de red al abrir el programa | 0 intentos (registro de red de Chromium) | Linux, 2026-12-23 |
 | T01 guardar una sola vez | Aprobado en reglas (Vitest) y en el programa (Playwright, por el puente) | Linux, 2026-12-23 |
@@ -60,6 +61,12 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Tiempo de captura (10 s o menos con texto copiado) | Sin medir: se mide a mano en la PC | Falta Windows (W) |
 | T25 completar desde Bandeja | Aprobado en reglas y en el programa: se cierra en una acción; si exige validación responde "Este resultado se revisa antes de cerrar." | Linux, Vitest y Playwright, 2026-12-23 |
 | Recorrido H01.6 (4 pasos, clasificar solo con teclado) | Aprobado 4 de 4, cuatro repeticiones seguidas | Linux, Playwright, 2026-12-23 |
+| T08 completar sin evidencia | Aprobado en reglas y en el programa: "Agrega la evidencia para cerrar." y botón que lleva a agregarla | Linux, Vitest y Playwright, 2026-12-23 |
+| T09 reabrir | Aprobado en reglas y en el programa: pide motivo, acción y fecha; el cierre anterior sigue en el historial | Linux, Vitest y Playwright, 2026-12-23 |
+| T10 límite exacto | Aprobado en reglas: 13:00:00 puntual, 13:00:01 tarde | Linux, Vitest, 2026-12-23 |
+| T11 límite de día completo | Aprobado en reglas (23:59:59 vigente, 00:00 del 9 vencido) y en el programa (un día pasado se muestra vencido) | Linux, Vitest y Playwright, 2026-12-23 |
+| T14 pantalla de conflicto | Aprobado en el programa: dos columnas, selección por campo, no pisa lo guardado | Linux, Playwright, 2026-12-23 |
+| Recorrido H01.7 (9 pasos) | Aprobado 9 de 9, tres repeticiones seguidas | Linux, Playwright, 2026-12-23 |
 
 Sin escribir todavía (son de historias posteriores): T01, T04, T08, T09, T14, T16, T21, T25, T34,
 T36, T37, T41, T43, T44, T45, T46.
@@ -114,6 +121,10 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L24 | Los destinos de la Bandeja conservan las teclas 1, 4 y 5 del apartado 11.3 (2 y 3 llegan en F02) | Así la costumbre no cambia cuando lleguen los proveedores | En F01 no hay tecla 2 ni 3 | No aplica |
 | L25 | El programa pide a Chromium el idioma es-MX (`--lang`) | Para que el calendario muestre dd/mm/aaaa en cualquier PC | Ninguno en datos | Quitar la línea en `index.ts` |
 | L26 | Una ficha cerrada solo vuelve con `reabrir`; `moverEstado` la rechaza | 14.2 separa reabrir porque exige motivo y conserva el cierre (R08) | Ninguno | No aplica |
+| L27 | Consulta nueva `fichas` (grupo abiertas o cerradas) y pantallas "Pendientes" y "Archivo" | Hace falta un lugar para encontrar una ficha cerrada y reabrirla (T09). 12.4 no trae una consulta para eso | Dos entradas más en la barra lateral | Quitar `Fichas.tsx` y la consulta |
+| L28 | `agregarEvidencia` no cambia la versión de la ficha | 14.2 no le pide versión en la entrada | Agregar evidencia nunca provoca conflicto | No aplica |
+| L29 | `completar` acepta evidencia opcional: es el botón "Adjuntar y confirmar" de 6.3 (evidencia, Por validar y Completada en una sola operación) | 6.3 lo pide como un solo botón con tres eventos | Ninguno | No aplica |
+| L30 | Un límite ya fijado no se puede quitar, solo cambiar con motivo | La base (21.1) exige que original y vigente existan juntos y el original no cambia | No hay botón "quitar límite" | Requeriría una migración nueva |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -134,4 +145,4 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-H01.7 Detalle, cierre e historial: definición, límite, evidencia de texto, completar, cancelar, reabrir, archivar, línea de tiempo y conflicto por campo (T08, T09, T10, T11).
+H01.8 Recordatorios y programador: programar revisión, avisos reales guardados antes de llamar a Windows, posponer, atender, silencio nocturno, agrupación y repaso de la mañana (T04, T15, T30, T37, T41, T42, T46).

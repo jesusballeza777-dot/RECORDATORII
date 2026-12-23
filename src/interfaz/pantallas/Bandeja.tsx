@@ -148,13 +148,13 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
                   <button type="submit" className="boton boton-principal" disabled={ocupado} data-prueba="clasificar-y-seguir">
                     {t.clasificar}
                   </button>
-                  <button type="button" className="boton" onClick={() => alAbrir(actual.id)} data-prueba="bandeja-abrir">
-                    {t.abrir}
-                  </button>
                 </div>
               </form>
             )}
-            {!destino && <p className="tenue sin-margen">{t.ayuda}</p>}
+            {!destino && <p className="tenue">{t.ayuda}</p>}
+            <div className="arriba">
+              <button type="button" className="enlace" onClick={() => alAbrir(actual.id)} data-prueba="bandeja-abrir">{t.abrir}</button>
+            </div>
           </section>
         </div>
       )}

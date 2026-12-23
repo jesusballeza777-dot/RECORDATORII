@@ -5,9 +5,10 @@ import { CapturaRapida } from './captura/CapturaRapida';
 import { Bandeja } from './pantallas/Bandeja';
 import { DetalleDeFicha } from './pantallas/DetalleDeFicha';
 import { Diagnostico } from './pantallas/Diagnostico';
+import { Fichas } from './pantallas/Fichas';
 import { textos } from './textos';
 
-type Seccion = 'bandeja' | 'diagnostico';
+type Seccion = 'bandeja' | 'abiertas' | 'cerradas' | 'diagnostico';
 export type Vista =
   | { nombre: Seccion }
   | { nombre: 'ficha'; fichaId: string; desde: Vista };
@@ -48,6 +49,8 @@ function Principal() {
         </div>
         <nav aria-label={textos.nav.principal}>
           {boton('bandeja', textos.nav.bandeja, bandeja.datos?.fichas.length)}
+          {boton('abiertas', textos.nav.abiertas)}
+          {boton('cerradas', textos.nav.cerradas)}
           {boton('diagnostico', textos.nav.diagnostico)}
         </nav>
         <button type="button" className="lateral-capturar" data-prueba="nav-capturar"
@@ -58,6 +61,7 @@ function Principal() {
       <main className="principal">
         <div className="contenido">
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
+          {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
           {vista.nombre === 'ficha' && <DetalleDeFicha fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} />}
         </div>

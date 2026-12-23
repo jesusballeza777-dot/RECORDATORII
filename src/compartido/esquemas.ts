@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONSULTAS, DESTINOS_DE_MOVER, OPERACIONES, ORIGENES, TIPOS_DE_EVIDENCIA } from './tipos';
+import { CONSULTAS, DESTINOS_DE_MOVER, GRUPOS_DE_FICHAS, OPERACIONES, ORIGENES, TIPOS_DE_EVIDENCIA } from './tipos';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
 
@@ -66,6 +66,18 @@ export const entradaCompletar = z.strictObject({
 });
 export const entradaCancelar = z.strictObject({ fichaId: id, version, motivo: opcionalLargo });
 
+export const entradaReabrir = z.strictObject({
+  fichaId: id, version, motivo: opcionalLargo, siguienteAccion: opcionalCorto, planFecha: dia.nullish(),
+});
+/** El dia y la hora llegan como los ve Francisco; el programa los convierte con la zona del espacio. */
+export const limite = z.discriminatedUnion('tipo', [
+  z.strictObject({ tipo: z.literal('dia'), dia }),
+  z.strictObject({ tipo: z.literal('instante'), dia, hora }),
+]);
+export const entradaFijarLimite = z.strictObject({ fichaId: id, version, limite, motivo: opcionalLargo });
+export const entradaAgregarEvidencia = z.strictObject({ fichaId: id, tipo: z.enum(TIPOS_DE_EVIDENCIA), contenido: textoLargo });
+export const entradaArchivar = z.strictObject({ fichaId: id, version });
+
 // --- Ordenes de escritorio (no escriben en la base) ---
 
 export const entradaGuardarBorrador = z.strictObject({
@@ -76,6 +88,7 @@ export const entradaAbrirFicha = z.strictObject({ fichaId: id });
 // --- Consultas ---
 
 /** exacto: mismo texto sin importar mayusculas ni espacios de mas (R13). Si no, busca por palabras. */
+export const entradaFichas = z.strictObject({ grupo: z.enum(GRUPOS_DE_FICHAS) });
 export const entradaBuscar = z.strictObject({ texto: z.string().max(10_000), exacto: z.boolean() });
 
 export const entradaFicha = z.strictObject({ fichaId: id });
@@ -86,6 +99,7 @@ export const esquemasDeConsulta = {
   buscar: entradaBuscar,
   borrador: entradaVacia,
   bandeja: entradaVacia,
+  fichas: entradaFichas,
 } as const;
 
 export const esquemasDeOperacion = {
@@ -99,6 +113,10 @@ export const esquemasDeOperacion = {
   moverEstado: entradaMoverEstado,
   completar: entradaCompletar,
   cancelar: entradaCancelar,
+  reabrir: entradaReabrir,
+  fijarLimite: entradaFijarLimite,
+  agregarEvidencia: entradaAgregarEvidencia,
+  archivar: entradaArchivar,
 } as const;
 
 export type Entrada<K extends keyof typeof esquemasDeOperacion> = z.infer<(typeof esquemasDeOperacion)[K]>;

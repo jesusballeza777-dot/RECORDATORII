@@ -38,7 +38,7 @@ body { background: var(--fondo); }
 .barra-version { color: #c9d6ee; font-size: 13px; }
 
 .contenido {
-  width: 100%; max-width: 920px; margin: 0 auto; padding: 24px;
+  width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px;
   display: flex; flex-direction: column; gap: 18px;
 }
 
@@ -61,6 +61,7 @@ body { background: var(--fondo); }
 .marca-verde { color: var(--verde); background: var(--verde-suave); }
 .marca-ambar { color: var(--ambar); background: var(--ambar-suave); }
 .marca-rojo { color: var(--rojo); background: var(--rojo-suave); }
+.marca-azul { color: var(--azul-oscuro); background: var(--azul-suave); }
 
 .boton {
   font: inherit; font-weight: 600; cursor: pointer;
@@ -187,3 +188,25 @@ kbd {
 textarea.entrada { resize: vertical; min-height: 70px; }
 .entrada-fecha, .entrada-hora { width: auto; }
 button.chip { font: inherit; font-size: 14px; }
+
+/* --- Detalle de ficha (11.4) --- */
+.detalle { display: grid; gap: 14px; }
+.columna { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.arriba { margin-top: 14px; }
+.fila-campos { display: flex; flex-wrap: wrap; gap: 16px; }
+.entrada-corta { width: 90px; }
+.casilla { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.casilla input { width: 18px; height: 18px; accent-color: var(--azul); }
+.linea-de-tiempo { list-style: none; margin: 8px 0 0; padding: 0; border-left: 3px solid var(--azul); }
+.linea-de-tiempo li { display: grid; grid-template-columns: 120px 1fr; gap: 10px; padding: 8px 0 8px 14px; }
+.linea-de-tiempo li + li { border-top: 1px solid var(--linea); }
+.linea-de-tiempo time { color: var(--tenue); font-variant-numeric: tabular-nums; }
+.cambio { color: var(--tinta); overflow-wrap: anywhere; }
+.lista-evidencias { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.lista-evidencias li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; }
+.conflicto { background: var(--ambar-suave); border-left: 5px solid var(--ambar); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; }
+.conflicto p { margin: 0; color: var(--ambar); }
+.conflicto table { border-collapse: collapse; width: 100%; background: var(--papel); border-radius: 6px; }
+.conflicto th, .conflicto td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; overflow-wrap: anywhere; }
+.conflicto thead th { color: var(--tenue); font-weight: 600; }
+@media (max-width: 1100px) { .dos-columnas { grid-template-columns: 1fr; } }
