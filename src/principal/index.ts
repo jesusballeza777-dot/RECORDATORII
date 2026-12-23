@@ -1,11 +1,14 @@
 import { app, BrowserWindow, ipcMain, Menu, session } from 'electron';
 import { DateTime } from 'luxon';
 import { join } from 'node:path';
-import type { Cambio, EstadoBase } from '../compartido/tipos';
+import type { Entrada } from '../compartido/esquemas';
+import type { Cambio, EstadoBase, OrdenDeEscritorio } from '../compartido/tipos';
 import { abrirBase } from './datos/conexion';
 import { ErrorOperacion } from './datos/ejecutar';
 import { crearDatos, type Datos } from './datos/nucleo';
 import { textos } from '../interfaz/textos';
+import { crearBorrador } from './escritorio/borrador';
+import { crearCaptura } from './escritorio/captura';
 import { leerDiagnostico } from './escritorio/diagnostico';
 import { atenderActivaciones, mostrarEnPC } from './escritorio/notificador';
 import { arrancar, mostrarVentana, type Nucleo } from './escritorio/principal';
@@ -34,6 +37,10 @@ function avisarCambio(cambio: Cambio): void {
 }
 
 const registro = crearRegistro(() => avisarCambio({ fichas: [], vistas: ['diagnostico'] }));
+
+// H01.5: captura rapida y su borrador.
+const captura = crearCaptura(() => avisarCambio({ fichas: [], vistas: ['captura:mostrar'] }));
+const borrador = crearBorrador(join(app.getPath('userData'), 'borrador-captura.json'));
 
 // H01.3: aviso de prueba por el mismo camino que usaran los avisos reales (21.12).
 const prueba = crearPruebaDeAviso({
@@ -79,12 +86,28 @@ function crearNucleo(): Nucleo {
     return datos;
   };
 
+  /** Ordenes que mueven ventanas o archivos de trabajo. Ninguna escribe en la base. */
+  const escritorio: { [K in OrdenDeEscritorio]: (operacionId: string, e: Entrada<K>) => unknown } = {
+    probarAviso: (operacionId, e) => prueba.probar(operacionId, e.esperaSegundos),
+    abrirCaptura: () => { captura.abrir(); return null; },
+    cerrarCaptura: () => { captura.cerrar(); return null; },
+    guardarBorrador: (_id, e) => { borrador.guardar(e); return null; },
+    abrirFicha: (_id, e) => {
+      mostrarVentana();
+      avisarCambio({ fichas: [e.fichaId], vistas: ['ir:ficha'] });
+      return null;
+    },
+  };
+  const esDeEscritorio = (n: string): n is OrdenDeEscritorio => n in escritorio;
+
   registrarPuente(ipcMain, {
-    consultar: (nombre, entrada) => (nombre === 'diagnostico'
-      ? leerDiagnostico(registro, estado)
-      : conDatos().consultas[nombre](entrada as never)),
+    consultar: (nombre, entrada) => {
+      if (nombre === 'diagnostico') return leerDiagnostico(registro, estado);
+      if (nombre === 'borrador') return borrador.leer();
+      return conDatos().consultas[nombre](entrada as never);
+    },
     ordenar: (nombre, operacionId, entrada) => {
-      if (nombre === 'probarAviso') return prueba.probar(operacionId, (entrada as { esperaSegundos: number }).esperaSegundos);
+      if (esDeEscritorio(nombre)) return escritorio[nombre](operacionId, entrada as never);
       const resultado = conDatos().ordenar(nombre, operacionId, entrada as never);
       // Despues de confirmar la transaccion: las pantallas vuelven a consultar (12.5).
       avisarCambio({ fichas: [], vistas: ['*'] });
@@ -100,10 +123,7 @@ function crearNucleo(): Nucleo {
   return { revisar: () => {}, siguienteHecho: () => null, cerrar: () => { datos?.db.close(); } };
 }
 
-/** Menu "Capturar" y atajo Ctrl+Alt+A. La ventana de captura rapida llega en H01.5. */
-function abrirCaptura(): void {
-  mostrarVentana();
-  avisarCambio({ fichas: [], vistas: ['captura'] });
-}
+/** Menu "Capturar" y atajo Ctrl+Alt+A: abren la ventana de captura rapida. */
+const abrirCaptura = (): void => captura.abrir();
 
 arrancar(crearNucleo, abrirCaptura);

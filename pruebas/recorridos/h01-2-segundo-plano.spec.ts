@@ -82,18 +82,19 @@ test('H01.2 el atajo Ctrl+Alt+A queda registrado o se informa que esta ocupado',
   }
 });
 
-test('H01.2 pedir Capturar muestra la ventana y avisa que la captura llega despues', async () => {
+test('H01.2 el menu Capturar abre la ventana de captura aunque la principal este cerrada', async () => {
   const p = await abrirAxiom();
   try {
     await cerrarConLaX(p);
     await expect.poll(() => estadoDeVentanas(p)).toEqual([{ visible: false, destruida: false }]);
     // Lo mismo que elegir "Capturar" en el menu del icono o pulsar el atajo.
-    await p.app.evaluate(({ BrowserWindow }) => {
-      const v = BrowserWindow.getAllWindows()[0]!;
-      v.show();
-      v.webContents.send('axiom:cambio', { fichas: [], vistas: ['captura'] });
-    });
-    await expect(p.ventana.locator('[data-prueba="captura-pendiente"]')).toBeVisible();
+    const [captura] = await Promise.all([
+      p.app.waitForEvent('window'),
+      p.ventana.evaluate(() => window.axiom.ordenar('abrirCaptura', crypto.randomUUID(), undefined)),
+    ]);
+    await expect(captura.locator('[data-prueba="captura-texto"]')).toBeVisible();
+    // La ventana principal sigue oculta: capturar no obliga a abrir todo el programa.
+    expect((await estadoDeVentanas(p)).some((v) => !v.visible)).toBe(true);
   } finally {
     await p.cerrar();
   }

@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
-import type { DetalleFicha, EventoHistorial } from '../../compartido/tipos';
-import { ErrorOperacion } from './ejecutar';
-import { aFicha, type FilaFicha } from './filas';
+import type { DetalleFicha, EventoHistorial, FichaResumen } from '../../compartido/tipos';
+import { ErrorOperacion, huellaTexto } from './ejecutar';
+import { aFicha, aResumen, type FilaFicha } from './filas';
 
 // Lecturas. Todas reciben el espacio: una ficha de otro espacio no existe (T16).
 
@@ -32,3 +32,29 @@ export function leerHistorial(l: Lector, fichaId: string): EventoHistorial[] {
 
 export const consultarFicha = (l: Lector, fichaId: string): DetalleFicha =>
   ({ ficha: aFicha(leerFicha(l, fichaId)), historial: leerHistorial(l, fichaId) });
+
+const comodin = (t: string): string => `%${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/**
+ * buscar: con "exacto" devuelve las fichas con el mismo texto sin importar mayusculas ni espacios (R13).
+ * Sin "exacto" busca cada palabra en el texto, el titulo, la siguiente accion o el numero (P-041).
+ */
+export function buscarFichas(l: Lector, texto: string, exacto: boolean): FichaResumen[] {
+  if (exacto) {
+    return (l.db.prepare('SELECT * FROM ficha WHERE espacio_id = ? AND huella_texto = ? ORDER BY numero DESC')
+      .all(l.espacioId, huellaTexto(texto)) as FilaFicha[]).map(aResumen);
+  }
+  const palabras = texto.trim().split(/\s+/).filter(Boolean).slice(0, 8);
+  if (palabras.length === 0) return [];
+  const condiciones: string[] = [];
+  const valores: unknown[] = [l.espacioId];
+  for (const p of palabras) {
+    const numero = /^p?-?(\d+)$/i.exec(p)?.[1];
+    condiciones.push(`(texto_original LIKE ? ESCAPE '\\' OR coalesce(titulo, '') LIKE ? ESCAPE '\\'
+      OR coalesce(siguiente_accion, '') LIKE ? ESCAPE '\\'${numero ? ' OR numero = ?' : ''})`);
+    valores.push(comodin(p), comodin(p), comodin(p));
+    if (numero) valores.push(Number(numero));
+  }
+  return (l.db.prepare(`SELECT * FROM ficha WHERE espacio_id = ? AND ${condiciones.join(' AND ')}
+    ORDER BY (archivada_en IS NOT NULL), numero DESC LIMIT 50`).all(...valores) as FilaFicha[]).map(aResumen);
+}

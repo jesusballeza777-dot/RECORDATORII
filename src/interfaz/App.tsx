@@ -1,64 +1,54 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { Diagnostico } from '../compartido/tipos';
-import { EstadoDelPrograma } from './pantallas/EstadoDelPrograma';
-import { PruebaDeAviso } from './pantallas/PruebaDeAviso';
-import { RespuestaDeWindows } from './pantallas/RespuestaDeWindows';
-import { textoDeError, textos } from './textos';
+import { useEffect, useState } from 'react';
+import { alCambiar, nuevoId, ordenar } from './api';
+import { CapturaRapida } from './captura/CapturaRapida';
+import { DetalleDeFicha } from './pantallas/DetalleDeFicha';
+import { Diagnostico } from './pantallas/Diagnostico';
+import { textos } from './textos';
 
+export type Vista =
+  | { nombre: 'diagnostico' }
+  | { nombre: 'ficha'; fichaId: string; desde: Vista };
+
+const INICIO: Vista = { nombre: 'diagnostico' };
+
+/** La misma pagina sirve a las dos ventanas: la principal y la de captura rapida (#captura). */
 export function App() {
-  const [diagnostico, setDiagnostico] = useState<Diagnostico | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [capturaPedida, setCapturaPedida] = useState(false);
+  return window.location.hash === '#captura' ? <CapturaRapida /> : <Principal />;
+}
 
-  const cargar = useCallback(async () => {
-    const r = await window.axiom.consultar<Diagnostico>('diagnostico', undefined);
-    if (r.ok) {
-      setDiagnostico(r.datos);
-      setError(null);
-    } else {
-      setError(textoDeError(r.codigo));
+function Principal() {
+  const [vista, setVista] = useState<Vista>(INICIO);
+
+  useEffect(() => alCambiar((c) => {
+    const id = c.fichas[0];
+    if (c.vistas.includes('ir:ficha') && id) {
+      setVista((actual) => ({ nombre: 'ficha', fichaId: id, desde: actual.nombre === 'ficha' ? actual.desde : actual }));
     }
-  }, []);
+  }), []);
 
-  useEffect(() => {
-    void cargar();
-    return window.axiom.alCambiar((cambio) => {
-      if (cambio.vistas.includes('diagnostico')) void cargar();
-      if (cambio.vistas.includes('captura')) setCapturaPedida(true);
-    });
-  }, [cargar]);
-
+  const seccion = vista.nombre === 'ficha' ? vista.desde.nombre : vista.nombre;
   return (
-    <div className="marco">
-      <header className="barra">
-        <span className="barra-nombre">{textos.programa}</span>
-        {diagnostico && <span className="barra-version">{diagnostico.version}</span>}
-      </header>
-      <main className="contenido">
-        {error && (
-          <div className="franja franja-roja" role="alert">
-            <span>{textos.errores.sinEstado}</span>
-            <button type="button" className="boton" onClick={() => void cargar()}>
-              {textos.reintentar}
-            </button>
-          </div>
-        )}
-        {capturaPedida && (
-          <div className="franja franja-azul" role="status" data-prueba="captura-pendiente">
-            <span>{textos.captura.pendiente}</span>
-            <button type="button" className="boton" onClick={() => setCapturaPedida(false)}>
-              {textos.captura.cerrar}
-            </button>
-          </div>
-        )}
-        {!diagnostico && !error && <p className="tenue">{textos.cargando}</p>}
-        {diagnostico && <PruebaDeAviso soportado={diagnostico.avisosSoportados} />}
-        {diagnostico && <RespuestaDeWindows registro={diagnostico.registro} zona={diagnostico.zona} />}
-        {diagnostico && <EstadoDelPrograma d={diagnostico} />}
-        <section className="tarjeta" aria-labelledby="titulo-segundo-plano">
-          <h2 id="titulo-segundo-plano">{textos.segundoPlano.titulo}</h2>
-          <p className="tenue sin-margen">{textos.segundoPlano.ayuda}</p>
-        </section>
+    <div className="aplicacion">
+      <aside className="lateral">
+        <div className="lateral-marca">
+          <span className="barra-nombre">{textos.programa}</span>
+        </div>
+        <nav aria-label={textos.nav.principal}>
+          <button type="button" className="lateral-boton" data-prueba="nav-diagnostico"
+            aria-current={seccion === 'diagnostico' ? 'page' : undefined} onClick={() => setVista({ nombre: 'diagnostico' })}>
+            {textos.nav.diagnostico}
+          </button>
+        </nav>
+        <button type="button" className="lateral-capturar" data-prueba="nav-capturar"
+          onClick={() => void ordenar('abrirCaptura', nuevoId())}>
+          {textos.nav.capturar}
+        </button>
+      </aside>
+      <main className="principal">
+        <div className="contenido">
+          {vista.nombre === 'diagnostico' && <Diagnostico />}
+          {vista.nombre === 'ficha' && <DetalleDeFicha fichaId={vista.fichaId} alVolver={() => setVista(vista.desde)} />}
+        </div>
       </main>
     </div>
   );

@@ -1,5 +1,5 @@
 # Estado de AXIOM
-Fase actual: F01            Última historia cerrada: H01.4 Base de datos y escritura única
+Fase actual: F01            Última historia cerrada: H01.5 Captura rápida
 H01.3 sigue SIN cerrar: falta que Francisco vea el aviso en su PC. El 2026-12-23 Francisco pidió continuar con todas las fases sin esperar esa prueba; las pruebas W quedan pendientes en cada fase.
 Windows: sin comprobar (falta que Francisco lo anote, ver "Pendiente de Windows")
 Node: 24.24.0            Electron: 45.8.2
@@ -14,6 +14,7 @@ mismo (decisión L12). Instalar y ver los avisos solo se puede comprobar en la P
 | H01.2 Programa en segundo plano | 2026-12-23 | "H01.2 Programa en segundo plano" |
 | H01.3 Aviso real en Windows (sin cerrar: falta la prueba en la PC) | 2026-12-23 | "H01.3 Aviso de prueba e instalador" |
 | H01.4 Base de datos y escritura única | 2026-12-23 | "H01.4 Base de datos y escritura unica" |
+| H01.5 Captura rápida | 2026-12-23 | "H01.5 Captura rapida" |
 
 ## Pruebas (id, resultado real, dónde se ejecutó)
 Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pura, sin base ni pantalla.
@@ -41,7 +42,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | T15 ficha cerrada sin aviso | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T30 aviso atrasado con hora original | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
 | T42 cinco fichas, un resumen | Aprobado solo en dominio. Falta en el programa (H01.8) | Linux, Vitest |
-| npm run revisar | Pasa en limpio: tipos, 51 pruebas y compilación | Linux, 2026-12-23 |
+| npm run revisar | Pasa en limpio: tipos, 59 pruebas y compilación | Linux, 2026-12-23 |
 | Los 18 recorridos juntos, 15 veces seguidas | Aprobado 15 de 15. Antes fallaban a veces T35 y "Capturar" por un error de las propias pruebas (pedían cosas antes de que la ventana apareciera o después de apagar el programa); corregido | Linux, Playwright, 2026-12-23 |
 | Conexiones de red al abrir el programa | 0 intentos (registro de red de Chromium) | Linux, 2026-12-23 |
 | T01 guardar una sola vez | Aprobado en reglas (Vitest) y en el programa (Playwright, por el puente) | Linux, 2026-12-23 |
@@ -50,6 +51,12 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Candados 13.2 (historial, límite original, versión, borrado, espacio, cierre) | Aprobado 6 de 6 | Linux, Vitest, 2026-12-23 |
 | Conexión 13.3 (WAL, llaves, base más nueva, copia antes de migrar, migración fallida se deshace, datos persisten) | Aprobado 7 de 7 | Linux, Vitest, 2026-12-23 |
 | Recorrido H01.4 (5 pasos, incluye salir y volver a abrir) | Aprobado 5 de 5 | Linux, Playwright, 2026-12-23 |
+| T34 texto repetido | Aprobado en reglas y en el programa: avisa, ofrece abrir la anterior y deja guardar | Linux, Vitest y Playwright, 2026-12-23 |
+| El borrador sobrevive a un cierre inesperado | Aprobado: se mata el proceso sin aviso y al volver a abrir el texto sigue | Linux, Playwright, 2026-12-23 |
+| Un fallo de escritura no pierde el texto | Aprobado: con la base ocupada por otro proceso muestra "Sin guardar. Tu texto sigue aquí."; Reintentar guarda una sola vez | Linux, Playwright, 2026-12-23 |
+| Recorrido H01.5 (6 pasos) | Aprobado 6 de 6, cuatro repeticiones seguidas | Linux, Playwright, 2026-12-23 |
+| T44 atajo ocupado | Sin ejecutar. El diagnóstico ya informa si el atajo está ocupado; elegir otro llega en H01.10 | Falta Windows (W) |
+| Tiempo de captura (10 s o menos con texto copiado) | Sin medir: se mide a mano en la PC | Falta Windows (W) |
 
 Sin escribir todavía (son de historias posteriores): T01, T04, T08, T09, T14, T16, T21, T25, T34,
 T36, T37, T41, T43, T44, T45, T46.
@@ -63,6 +70,7 @@ T36, T37, T41, T43, T44, T45, T46.
 | T38 (W) aviso con la ventana cerrada, clic, Abrir, Posponer, programa cerrado | Ver `pruebas/manual-windows.md`. Es la puerta para pasar a H01.4 | Francisco |
 | T33 (W) avisos de AXIOM apagados | Ver `pruebas/manual-windows.md` | Francisco |
 | T39 (W) No molestar | Ver `pruebas/manual-windows.md` | Francisco |
+| T44 (W) atajo ocupado | Se añade a `pruebas/manual-windows.md` en H01.10 | Francisco |
 
 ## Aviso de Windows: texto real de "arguments" al hacer clic y al usar cada botón
 Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene el botón "Copiar todo".
@@ -85,7 +93,7 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L06 | En desarrollo los datos viven en `%APPDATA%\AXIOM-desarrollo`; en pruebas, en una carpeta temporal | 12.8 pide base ficticia separada | El programa instalado nunca comparte datos con desarrollo | Editar `src/principal/index.ts` |
 | L07 | `docs/AXIOM.pdf` está en la carpeta pero NO se sube a GitHub (`.gitignore`) | El repositorio es público y el PDF trae nombre y empresa | Una copia nueva del repositorio no trae el PDF: hay que ponerlo a mano en `docs/` | Quitar la línea de `.gitignore` si Francisco lo aprueba |
 | L09 | El icono es provisional: una A blanca sobre azul marino con un punto ámbar (`recursos/icono.svg`) | La especificación no trae icono | Se ve en el reloj, la ventana y el instalador | Sustituir los tres archivos de `recursos/` |
-| L10 | El menú "Capturar" y el atajo Ctrl+Alt+A solo muestran la ventana con un mensaje | `principal.ts` (21.11) ya los registra, pero la captura rápida es de H01.5 | Ninguno en datos | Se reemplaza en H01.5 |
+| L10 | (Resuelta en H01.5) El menú "Capturar" y el atajo abren la ventana de captura rápida | — | — | — |
 | L11 | No se compila better-sqlite3: la versión 13.2.0 ya trae binarios listos para Windows, Linux y Mac | Comprobado al instalar: carpeta `prebuilds/` con `win32-x64.node` | No hace falta Visual Studio en la PC | No aplica |
 | L12 | Desde Linux el instalador se genera con `npm run instalador:linux`, que usa `herramientas/sin-wine/wine` en lugar de Wine | electron-builder solo usa Wine para sacar el desinstalador de un instalador intermedio. En Mac hace eso mismo con su lector propio (`UninstallerReader`); el sustituto llama a ese lector. En Windows no hace falta: `npm run instalador` funciona directo | El instalador se puede generar en la nube sin instalar nada en la PC | Borrar la carpeta `herramientas/` y el comando `instalador:linux` |
 | L16 | Tarea opcional en GitHub (`.github/workflows/instalador-windows.yml`): genera el instalador y corre `npm run revisar` y los recorridos en un Windows real | Da una segunda comprobación en Windows sin tocar la PC. Francisco autorizó guardar en GitHub | Solo corre cuando se sube código. El instalador queda 14 días en la pestaña Actions; como el repositorio es público, cualquiera con cuenta de GitHub puede bajarlo. No se publica como versión | Borrar ese archivo |
@@ -97,6 +105,9 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 | L18 | Al abrir una base nueva se crea el único espacio ("Principal", zona America/Monterrey) con `iniciarEspacio`, que usa `ejecutar()` pero no es una de las 41 operaciones | La especificación no dice quién crea el espacio | Un solo usuario, un solo espacio | No aplica |
 | L19 | En `ejecutar.ts` (21.9) se cambiaron los `any` por el tipo `FilaFicha` y el conflicto entrega la ficha ya convertida | CLAUDE.md pide código sin `any` | Ninguno en el comportamiento | No aplica |
 | L20 | `revisarReloj` y las demás operaciones se validan con su esquema Zod también dentro del núcleo, no solo en el puente | El programador y las pruebas no pasan por el puente | Una entrada inválida da ENTRADA_INVALIDA en cualquier camino | No aplica |
+| L21 | El borrador de la captura se guarda en un archivo aparte (`borrador-captura.json`), no en la base | Así sobrevive a un cierre inesperado sin llenar el historial con cada tecla. Guarda también el identificador de operación, para que un reintento tras un apagón no duplique | El archivo se borra al guardar la ficha | Borrar `borrador.ts` |
+| L22 | Consulta nueva `borrador` y órdenes de escritorio `abrirCaptura`, `cerrarCaptura`, `guardarBorrador`, `abrirFicha` | 12.4 solo permite tres funciones en el puente; mover ventanas necesita nombres propios. Ninguna escribe en la base | Siguen validadas con Zod y por lista | Quitarlas de `tipos.ts` |
+| L23 | El texto repetido se comprueba ANTES de guardar (consulta `buscar` exacta); `capturar` además devuelve las repetidas | El flujo 1a deja elegir entre abrir la anterior o guardar de todos modos | Un Enter extra cuando el texto ya existía | Quitar la comprobación en `CapturaRapida.tsx` |
 
 ## Contradicciones encontradas en la especificación
 | Id | Contradicción | Qué se sigue |
@@ -117,4 +128,4 @@ Sin datos todavía. La pantalla "Lo que respondió Windows" los muestra y tiene 
 - Ningún instalador se ha ejecutado todavía en un Windows. Hay dos: el generado en Linux (entregado en el chat) y el que genera GitHub en Windows (pestaña Actions, L16). Si el primero falla al instalar, se usa el segundo.
 
 ## Siguiente paso exacto
-H01.5 Captura rápida: ventana pequeña siempre encima, atajo global, guardar con Enter, borrador que sobrevive a un cierre y aviso de texto repetido (T34, T44).
+H01.6 Bandeja y clasificación: lista por antigüedad, clasificar con teclado, completar o cancelar directo (T25).

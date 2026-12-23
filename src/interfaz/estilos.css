@@ -79,6 +79,7 @@ body { background: var(--fondo); }
 .franja-roja { background: var(--rojo-suave); border-color: var(--rojo); color: var(--rojo); }
 .franja-ambar { background: var(--ambar-suave); border-color: var(--ambar); color: var(--ambar); }
 .franja-azul { background: var(--azul-suave); border-color: var(--azul); color: var(--marino); }
+.franja-verde { background: var(--verde-suave); border-color: var(--verde); color: var(--verde); }
 
 .pasos { margin: 0 0 16px; padding-left: 22px; display: grid; gap: 6px; }
 .pasos li::marker { color: var(--azul-oscuro); font-weight: 700; }
@@ -105,3 +106,52 @@ body { background: var(--fondo); }
 
 .tarjeta > .franja { margin-bottom: 12px; }
 .tarjeta > .estado-pedido { margin: 14px 0 0; }
+
+/* --- Marco con barra lateral (apartado 11) --- */
+.aplicacion { display: grid; grid-template-columns: 220px 1fr; min-height: 100%; }
+.lateral {
+  background: var(--marino); color: #fff; display: flex; flex-direction: column; gap: 4px;
+  padding: 16px 12px; position: sticky; top: 0; height: 100vh;
+}
+.lateral-marca { display: flex; align-items: baseline; gap: 8px; padding: 4px 10px 14px; }
+.lateral nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.lateral-boton {
+  font: inherit; text-align: left; cursor: pointer; color: #e6edf9; background: none; border: 0;
+  padding: 9px 10px; border-radius: 8px; display: flex; justify-content: space-between; gap: 8px;
+}
+.lateral-boton:hover { background: rgba(255, 255, 255, 0.1); }
+.lateral-boton[aria-current='page'] { background: #fff; color: var(--marino); font-weight: 700; }
+.lateral-boton:focus-visible { outline-color: #fff; }
+.lateral-capturar {
+  font: inherit; font-weight: 700; cursor: pointer; padding: 10px; border-radius: 8px;
+  border: 0; background: #fff; color: var(--marino);
+}
+.lateral-capturar:hover { background: var(--azul-suave); }
+.principal { min-width: 0; }
+
+.oculto-visual {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.enlace { font: inherit; color: var(--azul-oscuro); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.texto-original { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; margin: 0; }
+.cabeza-ficha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.cabeza-ficha h1 { margin: 0; font-size: 20px; color: var(--marino); }
+
+/* --- Captura rapida (11.2) --- */
+.captura { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; height: 100vh; background: var(--papel); }
+.captura-cabeza { display: flex; justify-content: space-between; align-items: baseline; }
+.captura-cabeza h1 { margin: 0; font-size: 17px; color: var(--marino); }
+.captura-texto {
+  flex: 1; min-height: 90px; resize: none; font: inherit; color: var(--tinta); padding: 10px;
+  border: 1px solid var(--linea); border-radius: 8px; background: var(--fondo);
+}
+.chips { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  cursor: pointer; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--linea);
+  background: var(--papel); color: var(--tinta); font-size: 14px;
+}
+.chip input { position: absolute; opacity: 0; width: 0; height: 0; }
+.chip-activo { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
+.chip:focus-within { outline: 3px solid var(--azul); outline-offset: 2px; }
+.captura-pie { justify-content: flex-start; }
+.captura .franja { padding: 6px 10px; }

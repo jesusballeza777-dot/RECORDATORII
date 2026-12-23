@@ -1,5 +1,5 @@
 import type { Estado } from '../../dominio/estados';
-import type { Ficha, Origen } from '../../compartido/tipos';
+import type { Ficha, FichaResumen, Origen } from '../../compartido/tipos';
 
 /** Renglon de la tabla ficha tal como lo guarda SQLite (apartado 21.1). */
 export interface FilaFicha {
@@ -22,4 +22,13 @@ export const aFicha = (f: FilaFicha): Ficha => ({
   limiteTipo: f.limite_tipo, limiteOriginal: f.limite_original, limiteVigente: f.limite_vigente,
   resultadoReal: f.resultado_real, cerradaEn: f.cerrada_en, motivoCierre: f.motivo_cierre,
   archivadaEn: f.archivada_en, creadaEn: f.creada_en, actualizadaEn: f.actualizada_en,
+});
+
+const RECORTE = 240;
+export const aResumen = (f: FilaFicha): FichaResumen => ({
+  id: f.id, numero: f.numero, version: f.version, titulo: f.titulo,
+  texto: f.texto_original.length > RECORTE ? `${f.texto_original.slice(0, RECORTE)}…` : f.texto_original,
+  origen: f.origen, estado: f.estado, siguienteAccion: f.siguiente_accion, planFecha: f.plan_fecha,
+  limiteTipo: f.limite_tipo, limiteVigente: f.limite_vigente,
+  creadaEn: f.creada_en, cerradaEn: f.cerrada_en, archivadaEn: f.archivada_en,
 });

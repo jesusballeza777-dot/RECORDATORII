@@ -1,0 +1,128 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ORIGENES, type Borrador, type FichaResumen, type Origen, type ResultadoCapturar } from '../../compartido/tipos';
+import { alCambiar, consultar, nuevoId, ordenar } from '../api';
+import { numeroDeFicha, textoDeError, textos } from '../textos';
+
+const CLAVE_ORIGEN = 'axiom.captura.origen';
+const origenRecordado = (): Origen => {
+  const o = localStorage.getItem(CLAVE_ORIGEN);
+  return (ORIGENES as readonly string[]).includes(o ?? '') ? (o as Origen) : 'manual';
+};
+
+type Estado =
+  | { fase: 'escribiendo' }
+  | { fase: 'guardando' }
+  | { fase: 'repetido'; anteriores: FichaResumen[] }
+  | { fase: 'guardado'; numero: number }
+  | { fase: 'fallo'; codigo: string };
+
+/** Captura rapida (11.2). El texto es el unico dato obligatorio. */
+export function CapturaRapida() {
+  const t = textos.captura;
+  const [texto, setTexto] = useState('');
+  const [origen, setOrigen] = useState<Origen>(origenRecordado);
+  const [operacionId, setOperacionId] = useState(nuevoId);
+  const [estado, setEstado] = useState<Estado>({ fase: 'escribiendo' });
+  const [listo, setListo] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+
+  // Al abrir no pega solo (11.2): solo recupera lo que quedo a medio escribir.
+  useEffect(() => {
+    void consultar<Borrador | null>('borrador').then((r) => {
+      if (r.ok && r.datos) { setTexto(r.datos.texto); setOrigen(r.datos.origen); setOperacionId(r.datos.operacionId); }
+      setListo(true);
+      area.current?.focus();
+    });
+    return alCambiar((c) => { if (c.vistas.includes('captura:mostrar')) area.current?.focus(); });
+  }, []);
+
+  // El borrador se guarda fuera de la interfaz: sobrevive a un cierre inesperado.
+  useEffect(() => {
+    if (!listo) return undefined;
+    const espera = setTimeout(() => { void ordenar('guardarBorrador', operacionId, { texto, origen, operacionId }); }, 250);
+    return () => clearTimeout(espera);
+  }, [texto, origen, operacionId, listo]);
+
+  const cerrar = useCallback(() => { void ordenar('cerrarCaptura', nuevoId()); }, []);
+
+  const guardar = useCallback(async (aunqueSeRepita: boolean) => {
+    if (texto.trim().length === 0 || estado.fase === 'guardando' || estado.fase === 'guardado') return;
+    setEstado({ fase: 'guardando' });
+    if (!aunqueSeRepita) {
+      const previas = await consultar<FichaResumen[]>('buscar', { texto, exacto: true });
+      if (previas.ok && previas.datos.length > 0) { setEstado({ fase: 'repetido', anteriores: previas.datos }); return; }
+    }
+    const r = await ordenar<ResultadoCapturar>('capturar', operacionId, { texto, origen });
+    if (!r.ok) {
+      // Un identificador ya usado con otros datos se cambia por uno nuevo (14.3). El texto sigue aqui.
+      if (r.codigo === 'OPERACION_REUTILIZADA') setOperacionId(nuevoId());
+      setEstado({ fase: 'fallo', codigo: r.codigo });
+      return;
+    }
+    localStorage.setItem(CLAVE_ORIGEN, origen);
+    const siguiente = nuevoId();
+    await ordenar('guardarBorrador', siguiente, { texto: '', origen, operacionId: siguiente });
+    setEstado({ fase: 'guardado', numero: r.datos.numero });
+    setTimeout(() => {
+      setTexto(''); setOperacionId(siguiente); setEstado({ fase: 'escribiendo' });
+      cerrar();
+    }, 1000);
+  }, [texto, origen, operacionId, estado.fase, cerrar]);
+
+  function alTeclear(e: React.KeyboardEvent): void {
+    if (e.key === 'Escape') { e.preventDefault(); cerrar(); }            // conserva el borrador
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void guardar(estado.fase === 'repetido'); }
+  }
+
+  const ocupado = estado.fase === 'guardando' || estado.fase === 'guardado';
+  return (
+    <form className="captura" onKeyDown={alTeclear}
+      onSubmit={(e) => { e.preventDefault(); void guardar(estado.fase === 'repetido'); }}>
+      <div className="captura-cabeza">
+        <h1>{t.titulo}</h1>
+        <span className="tenue sin-margen">{t.atajo}</span>
+      </div>
+      <label className="oculto-visual" htmlFor="captura-texto">{t.texto}</label>
+      <textarea id="captura-texto" ref={area} className="captura-texto" value={texto} maxLength={10_000}
+        placeholder={t.ejemplo} disabled={ocupado} autoFocus data-prueba="captura-texto"
+        onChange={(e) => { setTexto(e.target.value); if (estado.fase !== 'escribiendo') setEstado({ fase: 'escribiendo' }); }} />
+      <fieldset className="chips" disabled={ocupado}>
+        <legend className="oculto-visual">{t.origen}</legend>
+        {ORIGENES.map((o) => (
+          <label key={o} className={`chip${origen === o ? ' chip-activo' : ''}`}>
+            <input type="radio" name="origen" value={o} checked={origen === o} onChange={() => setOrigen(o)} />
+            {textos.origenes[o]}
+          </label>
+        ))}
+      </fieldset>
+
+      {estado.fase === 'repetido' && (
+        <div className="franja franja-ambar" role="alert" data-prueba="captura-repetido">
+          <span>{t.repetido(estado.anteriores.map((f) => numeroDeFicha(f.numero)).join(', '))}</span>
+          <button type="button" className="boton" data-prueba="captura-abrir-anterior"
+            onClick={() => { void ordenar('abrirFicha', nuevoId(), { fichaId: estado.anteriores[0]!.id }); cerrar(); }}>
+            {t.abrirAnterior(numeroDeFicha(estado.anteriores[0]!.numero))}
+          </button>
+        </div>
+      )}
+      {estado.fase === 'fallo' && (
+        <div className="franja franja-roja" role="alert" data-prueba="captura-fallo">
+          <span>{t.sinGuardar} {textoDeError(estado.codigo)}</span>
+        </div>
+      )}
+      {estado.fase === 'guardado' && (
+        <div className="franja franja-verde" role="status" data-prueba="captura-guardado">
+          <span>{t.guardado(numeroDeFicha(estado.numero))}</span>
+        </div>
+      )}
+
+      <div className="botones captura-pie">
+        <button type="submit" className="boton boton-principal" disabled={ocupado || texto.trim().length === 0}
+          data-prueba="captura-guardar">
+          {estado.fase === 'fallo' ? t.reintentar : estado.fase === 'repetido' ? t.guardarDeTodosModos : t.guardar}
+        </button>
+        <button type="button" className="boton" onClick={cerrar} disabled={estado.fase === 'guardado'}>{t.cancelar}</button>
+      </div>
+    </form>
+  );
+}

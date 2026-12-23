@@ -1,14 +1,16 @@
 // Contrato del puente (apartado 12.4). Lo comparten el proceso principal y la interfaz.
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 
-export const CONSULTAS = ['diagnostico', 'ficha'] as const;
+export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
  * Nombres que acepta ordenar(). 'probarAviso' es una orden de escritorio: no escribe datos,
  * por eso no cuenta entre las 41 operaciones del apartado 14 (ver ESTADO.md, decision L02).
  */
-export const ORDENES_DE_ESCRITORIO = ['probarAviso'] as const;
+/** Ordenes que mueven ventanas o archivos de trabajo. No escriben en la base. */
+export const ORDENES_DE_ESCRITORIO = ['probarAviso', 'abrirCaptura', 'cerrarCaptura', 'guardarBorrador',
+  'abrirFicha'] as const;
 export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
@@ -100,3 +102,14 @@ export interface EventoHistorial {
 }
 
 export interface DetalleFicha { ficha: Ficha; historial: EventoHistorial[] }
+
+/** Renglon de una lista de fichas. El texto va recortado: la lista no necesita mas. */
+export interface FichaResumen {
+  id: string; numero: number; version: number; titulo: string | null; texto: string; origen: Origen;
+  estado: EstadoFicha; siguienteAccion: string | null; planFecha: string | null;
+  limiteTipo: 'instante' | 'dia' | null; limiteVigente: string | null;
+  creadaEn: string; cerradaEn: string | null; archivadaEn: string | null;
+}
+
+/** Texto a medio escribir en la captura rapida. Sobrevive a un cierre inesperado (H01.5). */
+export interface Borrador { texto: string; origen: Origen; operacionId: string }

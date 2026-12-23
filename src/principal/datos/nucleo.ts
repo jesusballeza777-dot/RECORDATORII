@@ -4,7 +4,7 @@ import type { Consulta, OperacionDeDatos } from '../../compartido/tipos';
 import { instanteDe } from '../../dominio/fechas';
 import { catalogo } from '../operaciones';
 import { iniciarEspacio } from '../operaciones/iniciarEspacio';
-import { consultarFicha, type Lector } from './consultas';
+import { buscarFichas, consultarFicha, type Lector } from './consultas';
 import { ejecutar, ErrorOperacion } from './ejecutar';
 
 /**
@@ -18,7 +18,8 @@ export interface Datos extends Lector {
   consultas: { [K in ConsultaDeDatos]: (entrada: EntradaConsulta<K>) => unknown };
 }
 
-export type ConsultaDeDatos = Exclude<Consulta, 'diagnostico'>;
+/** Consultas que leen la base. Las demas las atiende el escritorio. */
+export type ConsultaDeDatos = Exclude<Consulta, 'diagnostico' | 'borrador'>;
 
 /** SQLite ocupado o disco lleno: no se guardo nada y la pantalla conserva el texto (14.3, 17.4). */
 function traducir(e: unknown): never {
@@ -55,6 +56,7 @@ export function crearDatos(db: Database.Database, reloj: () => Date, espacio?: s
     },
     consultas: {
       ficha: (e) => consultarFicha(lector, esquemasDeConsulta.ficha.parse(e).fichaId),
+      buscar: (e) => buscarFichas(lector, e.texto, e.exacto),
     },
   };
 }

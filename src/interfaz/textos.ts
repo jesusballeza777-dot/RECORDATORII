@@ -76,9 +76,42 @@ export const textos = {
     },
   },
 
+  nav: {
+    capturar: '+ Capturar',
+    diagnostico: 'Diagnóstico',
+    principal: 'Menú principal',
+  },
+
+  origenes: {
+    whatsapp: 'WhatsApp', correo: 'Correo', llamada: 'Llamada', junta: 'Junta', sistema360: '360', manual: 'Otro',
+  },
+
+  estados: {
+    bandeja: 'En Bandeja', lista: 'Lista', en_curso: 'En curso', en_espera: 'En espera', bloqueada: 'Bloqueada',
+    por_validar: 'Por validar', completada: 'Completada', cancelada: 'Cancelada',
+  },
+
   captura: {
-    pendiente: 'La captura rápida todavía no está lista. Llega en un paso posterior.',
-    cerrar: 'Entendido',
+    titulo: 'Capturar',
+    atajo: 'Ctrl + Alt + A',
+    texto: 'Texto del pendiente',
+    ejemplo: 'Pega o escribe el pendiente. Enter guarda; Mayús + Enter agrega un renglón.',
+    origen: 'De dónde llegó',
+    guardar: 'Guardar · Enter',
+    guardarDeTodosModos: 'Guardar de todos modos · Enter',
+    reintentar: 'Reintentar · Enter',
+    cancelar: 'Cancelar · Esc',
+    guardado: (numero: string) => `Guardado ${numero}`,
+    sinGuardar: 'Sin guardar. Tu texto sigue aquí.',
+    repetido: (numeros: string) => `Ya capturaste este mismo texto: ${numeros}.`,
+    abrirAnterior: (numero: string) => `Abrir ${numero}`,
+  },
+
+  ficha: {
+    volver: 'Volver',
+    textoOriginal: 'Texto original',
+    historial: 'Historial',
+    capturadaDesde: (origen: string) => `Capturada desde ${origen}`,
   },
 
   errores: {
@@ -87,13 +120,43 @@ export const textos = {
   } as const,
 };
 
+/** Textos del apartado 14.3. El codigo nunca se muestra solo. */
 const TEXTO_POR_CODIGO: Record<string, string> = {
   ERROR_INTERNO: textos.errores.porDefecto,
+  OPERACION_REUTILIZADA: 'Este guardado ya se usó con otros datos. Vuelve a intentarlo.',
+  CONFLICTO_VERSION: 'Esta ficha cambió mientras la editabas. Revisa las diferencias.',
+  NO_ENCONTRADA: 'No encontramos esta ficha.',
+  TRANSICION_NO_PERMITIDA: 'No se puede pasar directo a ese estado.',
+  FALTA_SIGUIENTE_ACCION: 'Escribe qué sigue.',
+  FALTA_FECHA: 'Elige cuándo lo harás o cuándo lo revisarás.',
+  FALTA_SOLICITUD: 'Indica a quién se lo pediste y qué le pediste.',
+  FALTA_REVISION: 'Elige cuándo volverás a preguntar.',
+  FALTA_CAUSA: 'Escribe qué lo detiene.',
+  FALTA_RESPONSABLE: 'Indica quién puede resolverlo.',
+  FALTA_ENTREGA: 'Registra qué recibiste o agrega evidencia.',
+  DEBE_VALIDARSE: 'Este resultado se revisa antes de cerrar.',
+  FALTA_EVIDENCIA: 'Agrega la evidencia para cerrar.',
+  FALTA_FOLIO_360: 'Anota el folio o la referencia del 360.',
+  FALTA_FECHA_360: 'Anota cuándo se hizo en el 360.',
+  FALTA_MOTIVO: 'Escribe el motivo.',
+  FECHA_INVALIDA: 'Esa fecha u hora no existe.',
+  SIN_DIAS_LABORALES: 'Configura tus días laborales para calcular esta fecha.',
+  BASE_OCUPADA: 'No se pudo guardar. Tu texto sigue aquí.',
+  BASE_DANADA: 'La base de datos tiene un problema. No se modificó nada.',
+  BASE_MAS_NUEVA: 'Estos datos son de una versión más nueva de AXIOM. Instala la versión más reciente.',
+  FRASE_INCORRECTA_O_ARCHIVO_DANADO: 'La frase no abre este respaldo o el archivo está dañado.',
+  RESPALDO_INVALIDO: 'La frase no abre este respaldo o el archivo está dañado.',
+  RELACIONES_ROTAS: 'La frase no abre este respaldo o el archivo está dañado.',
+  ATAJO_OCUPADO: 'Otro programa usa Ctrl + Alt + A.',
+  ENTRADA_INVALIDA: 'Revisa lo que escribiste: falta un dato o no tiene el formato esperado.',
 };
 
 /** El codigo nunca se muestra solo (apartado 14.3). */
 export const textoDeError = (codigo: string): string =>
   TEXTO_POR_CODIGO[codigo] ?? textos.errores.porDefecto;
+
+/** P-041: asi se muestra el numero de una ficha. */
+export const numeroDeFicha = (numero: number): string => `P-${String(numero).padStart(3, '0')}`;
 
 const SISTEMAS: Record<string, string> = { win32: 'Windows', linux: 'Linux', darwin: 'macOS' };
 export const nombreDeSistema = (plataforma: string): string => SISTEMAS[plataforma] ?? plataforma;

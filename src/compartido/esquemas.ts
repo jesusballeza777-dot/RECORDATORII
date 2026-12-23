@@ -48,17 +48,33 @@ export const camposEditables = z.strictObject({
 
 export const entradaEditarFicha = z.strictObject({ fichaId: id, version, campos: camposEditables });
 
+// --- Ordenes de escritorio (no escriben en la base) ---
+
+export const entradaGuardarBorrador = z.strictObject({
+  texto: z.string().max(10_000), origen: z.enum(ORIGENES), operacionId: id,
+});
+export const entradaAbrirFicha = z.strictObject({ fichaId: id });
+
 // --- Consultas ---
+
+/** exacto: mismo texto sin importar mayusculas ni espacios de mas (R13). Si no, busca por palabras. */
+export const entradaBuscar = z.strictObject({ texto: z.string().max(10_000), exacto: z.boolean() });
 
 export const entradaFicha = z.strictObject({ fichaId: id });
 
 export const esquemasDeConsulta = {
   diagnostico: entradaVacia,
   ficha: entradaFicha,
+  buscar: entradaBuscar,
+  borrador: entradaVacia,
 } as const;
 
 export const esquemasDeOperacion = {
   probarAviso: entradaProbarAviso,
+  abrirCaptura: entradaVacia,
+  cerrarCaptura: entradaVacia,
+  guardarBorrador: entradaGuardarBorrador,
+  abrirFicha: entradaAbrirFicha,
   capturar: entradaCapturar,
   editarFicha: entradaEditarFicha,
 } as const;
