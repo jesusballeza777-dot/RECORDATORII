@@ -9,6 +9,7 @@ import { cuando, diaCompleto, diaCorto, textosDeFalla } from '../formato';
 import { renglonesDeEvento, tituloDeEvento } from '../ficha/Historial';
 import { textoDeError, textos } from '../textos';
 import { Hitos } from './PlanHitos';
+import { FichasDelPlan, HistorialDelPlan, Proyecto, Proyectos, TarjetaDeProyecto } from './PlanProyectos';
 
 const t = textos.plan, to = t.objetivos;
 const valor = (v: number | null, unidad: UnidadDeObjetivo): string => (v === null ? to.sinDatos : valorDeObjetivoLegible(v, unidad));
@@ -20,12 +21,35 @@ const plazo = (o: ObjetivoResumen): string => (o.diasAlCorte >= 0 ? to.faltanDia
 
 interface Sugerencia { nombre: string; indicador: string; razon: string; fuente: FuenteDeObjetivo; unidad: UnidadDeObjetivo; corte: string }
 
-/** Plan (F04): las metas del año y cómo van. Las demás pestañas (proyectos, decisiones, resumen) llegan con sus historias. */
-export function Plan({ alIr }: { alIr: (seccion: 'credito') => void }) {
-  const [abierto, setAbierto] = useState<string | null>(null);
-  return abierto === null
-    ? <Objetivos alAbrir={setAbierto} />
-    : <Objetivo key={abierto} objetivoId={abierto} alVolver={() => setAbierto(null)} alIr={alIr} />;
+export const PESTANAS_DEL_PLAN = ['objetivos', 'proyectos'] as const;
+export type PestanaDelPlan = (typeof PESTANAS_DEL_PLAN)[number];
+/** En qué parte del plan está Francisco. Lo guarda la aplicación: al volver de una ficha regresa al mismo lugar. */
+export interface LugarDelPlan { pestana?: PestanaDelPlan; objetivoId?: string; proyectoId?: string }
+
+/** Plan (F04): las metas del año, los proyectos y cómo van. Las demás pestañas (decisiones, resumen) llegan con sus historias. */
+export function Plan({ lugar, alCambiar, alIr, alAbrir }: {
+  lugar: LugarDelPlan; alCambiar: (lugar: LugarDelPlan) => void; alIr: (seccion: 'credito') => void; alAbrir: (fichaId: string) => void;
+}) {
+  const abrirProyecto = (proyectoId: string): void => alCambiar({ pestana: 'proyectos', proyectoId });
+  const abrirObjetivo = (objetivoId: string): void => alCambiar({ pestana: 'objetivos', objetivoId });
+  if (lugar.objetivoId) {
+    return <Objetivo key={lugar.objetivoId} objetivoId={lugar.objetivoId} alVolver={() => alCambiar({ pestana: 'objetivos' })} alIr={alIr} alAbrirFicha={alAbrir} alAbrirProyecto={abrirProyecto} />;
+  }
+  if (lugar.proyectoId) {
+    return <Proyecto key={lugar.proyectoId} proyectoId={lugar.proyectoId} alVolver={() => alCambiar({ pestana: 'proyectos' })} alAbrirFicha={alAbrir} alAbrirObjetivo={abrirObjetivo} />;
+  }
+  const pestana = lugar.pestana ?? 'objetivos';
+  return (
+    <div className="plan-con-pestanas">
+      <div className="plan-pestanas" role="tablist" aria-label={t.verPestana}>
+        {PESTANAS_DEL_PLAN.map((p) => (
+          <button key={p} type="button" role="tab" aria-selected={pestana === p} className={`plan-pestana${pestana === p ? ' plan-pestana-activa' : ''}`}
+            data-prueba={`plan-pestana-${p}`} onClick={() => alCambiar({ pestana: p })}>{t.pestanas[p]}</button>
+        ))}
+      </div>
+      {pestana === 'objetivos' ? <Objetivos alAbrir={abrirObjetivo} /> : <Proyectos alAbrir={abrirProyecto} />}
+    </div>
+  );
 }
 
 function Objetivos({ alAbrir }: { alAbrir: (id: string) => void }) {
@@ -114,6 +138,7 @@ function TarjetaDeObjetivo({ o, alAbrir }: { o: ObjetivoResumen; alAbrir: () => 
           <span className="marca marca-gris">{to.fuentes[o.fuente]}</span>
           {o.archivadoEn !== null && <span className="marca marca-gris">{to.archivadoMarca}</span>}
           {o.hitos.total > 0 && <span className="marca marca-gris" data-prueba="objetivo-hitos-cuenta">{t.hitos.enTarjeta(o.hitos.aceptados, o.hitos.total)}</span>}
+          {o.fichas.total > 0 && <span className="marca marca-gris" data-prueba="objetivo-fichas-marca">{to.fichas.enTarjeta(o.fichas.total)}</span>}
           <span className="tenue">{to.corte(diaCorto(o.corte))} · {plazo(o)}</span>
         </span>
       </span>
@@ -212,7 +237,9 @@ function FormaDeObjetivo({ hoy, sugerencia, hayCredito, actual, alGuardar, alCan
 }
 
 /** Un objetivo abierto: de dónde parte, dónde va y a dónde debe llegar; de dónde sale el número; y todo lo que le ha pasado. */
-function Objetivo({ objetivoId, alVolver, alIr }: { objetivoId: string; alVolver: () => void; alIr: (seccion: 'credito') => void }) {
+function Objetivo({ objetivoId, alVolver, alIr, alAbrirFicha, alAbrirProyecto }: {
+  objetivoId: string; alVolver: () => void; alIr: (seccion: 'credito') => void; alAbrirFicha: (fichaId: string) => void; alAbrirProyecto: (proyectoId: string) => void;
+}) {
   const { datos, codigo } = useConsulta<ObjetivoDetalle>('objetivo', { objetivoId });
   const [editando, setEditando] = useState(false);
   const [dicho, setDicho] = useState('');
@@ -315,21 +342,27 @@ function Objetivo({ objetivoId, alVolver, alIr }: { objetivoId: string; alVolver
 
       <Hitos o={o} hitos={datos.hitos} momento={datos} alDecir={setDicho} />
 
-      <section className="tarjeta" data-prueba="objetivo-historial">
-        <h2>{to.historial}</h2>
-        <ol className="linea-de-tiempo">
-          {datos.historial.map((e) => (
-            <li key={e.id} data-tipo={e.tipo}>
-              <time dateTime={e.ocurridoEn}>{cuando(e.ocurridoEn, datos)}</time>
-              <div>
-                <strong>{tituloDeEvento(e)}</strong>
-                {renglonesDeEvento(e, datos).map((r) => <div key={r} className="cambio">{r}</div>)}
-                {e.motivo && <div className="cambio">{textos.historial.motivo}: «{e.motivo}»</div>}
-              </div>
-            </li>
-          ))}
-        </ol>
+      <section className="tarjeta" data-prueba="objetivo-fichas" data-fichas={o.fichas.total}>
+        <h2>{to.fichas.titulo}</h2>
+        <p className="tenue sin-margen">{to.fichas.ayuda}</p>
+        {datos.fichas.length === 0 ? <p className="vacio" data-prueba="objetivo-sin-fichas">{to.fichas.vacio}</p> : (
+          <>
+            <p className="sin-margen" data-prueba="objetivo-fichas-cuenta"><strong>{t.proyectos.cuenta(o.fichas.total, o.fichas.completadas, o.fichas.abiertas, o.fichas.canceladas)}</strong></p>
+            <FichasDelPlan fichas={datos.fichas} alAbrir={alAbrirFicha} conLlegada />
+          </>
+        )}
       </section>
+
+      {datos.proyectos.length > 0 && (
+        <section className="tarjeta" data-prueba="objetivo-proyectos">
+          <h2>{to.proyectosTitulo}</h2>
+          <div className="plan-objetivos">
+            {datos.proyectos.map((p) => <TarjetaDeProyecto key={p.id} p={p} alAbrir={() => alAbrirProyecto(p.id)} />)}
+          </div>
+        </section>
+      )}
+
+      <HistorialDelPlan historial={datos.historial} momento={datos} prueba="objetivo-historial" />
     </section>
   );
 }

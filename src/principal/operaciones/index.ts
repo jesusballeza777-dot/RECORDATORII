@@ -34,6 +34,7 @@ import { guardarVista, quitarVista } from './vistas';
 import { anotarJornada, empezarPiloto, marcarRequisito } from './piloto';
 import { crearSerie, editarSerie, generarOcurrencias, terminarSerie } from './series';
 import { aceptarHito, archivarObjetivo, crearObjetivo, editarObjetivo, guardarHitos, reabrirHito, registrarLectura } from './plan';
+import { cambiarSituacionDeProyecto, crearProyecto, desvincularFicha, editarProyecto, vincularFicha } from './proyectos';
 
 /** Catalogo del apartado 14.2: un archivo por operacion. No existe otra forma de modificar datos. */
 export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: Ctx) => unknown } = {
@@ -93,6 +94,11 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   guardarHitos,
   aceptarHito,
   reabrirHito,
+  crearProyecto,
+  editarProyecto,
+  cambiarSituacionDeProyecto,
+  vincularFicha,
+  desvincularFicha,
   guardarNota,
   archivarNota,
   convertirNota,

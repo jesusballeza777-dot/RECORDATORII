@@ -70,6 +70,7 @@ export function Hitos({ o, hitos, momento, alDecir }: { o: ObjetivoResumen; hito
                       : <span className={`marca marca-${h.atrasado ? 'rojo' : 'azul'}`} data-prueba="hito-estado">{h.atrasado ? th.atrasado : th.pendiente}</span>}
                     <span className="tenue">{h.fecha ? th.para(diaCorto(h.fecha)) : th.sinFecha}</span>
                     {h.aceptadoNota && <span className="tenue">«{h.aceptadoNota}»</span>}
+                    {h.fichas > 0 && <span className="marca marca-gris" data-prueba="hito-fichas">{th.fichas(h.fichas)}</span>}
                   </span>
                   {accion?.hitoId === h.id && (
                     <form className="hito-accion" noValidate data-prueba="hito-forma" onSubmit={(ev) => { ev.preventDefault(); void confirmar(h); }}>

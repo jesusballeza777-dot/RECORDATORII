@@ -772,3 +772,27 @@ Tiempo: 8 minutos. Usa datos ficticios. Los hitos son los pasos de un objetivo; 
 | 15 | Cierra AXIOM por completo y ábrelo otra vez. Alt + O | Todo sigue igual | |
 
 Si un hito tiene fecha, ya pasó y no está aceptado, dice «Atrasado» en rojo y su tramo de la barra se marca en rojo.
+
+## H04.4 Proyectos, con lista y tablero de sus fichas
+
+Tiempo: 10 minutos. Usa datos ficticios. Necesitas un objetivo con hitos (el de «H04.3») y tres fichas capturadas (Ctrl + Alt + A, tres veces).
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Alt + O. Arriba, pulsa la pestaña «Proyectos» | «Plan · Proyectos» y «Todavía no hay proyectos…» | |
+| 2 | «+ Nuevo proyecto» › «Guardar proyecto» sin escribir nada | En rojo: «Escribe el nombre del proyecto.» | |
+| 3 | Nombre «Crédito con proveedor de prueba», «Empieza» 1 de julio y «Termina» 30 de junio. Guarda | En rojo: «El último día no puede ser antes del primero.» | |
+| 4 | Corrige «Empieza», elige tu objetivo en «Objetivo al que sirve» y guarda | «Proyecto guardado.» Aparece su tarjeta con «Sin fichas todavía» | |
+| 5 | Abre una de tus fichas (Ctrl + K y parte de su texto). Baja a «Pertenece a» | «Todavía no pertenece a nada del plan.» y una lista para elegir | |
+| 6 | Elige el proyecto y pulsa «Vincular». Luego elige un hito y «Vincular». Luego el objetivo y «Vincular» | Cada vez: «Vinculada a «…».» Quedan tres renglones: Proyecto, Hito y Objetivo | |
+| 7 | Vincula las otras dos fichas solo al proyecto | — | |
+| 8 | En «Pertenece a», pulsa el nombre del proyecto | Se abre el proyecto: «3 fichas · 0 completadas · 3 abiertas» y las tres en lista | |
+| 9 | Pulsa «Tablero» | Seis columnas: Por hacer, En curso, En espera, Bloqueadas, Por validar, Cerradas. Las tres fichas en «Por hacer» | |
+| 10 | Abre una ficha del tablero, complétala y pulsa «← Volver» | Regresas al mismo proyecto. Esa ficha ya está en «Cerradas» y dice «33.3%» completado | |
+| 11 | Pulsa el nombre del objetivo en «Sirve al objetivo» | En «Fichas que trabajan para este objetivo»: **3 fichas** (no 5): la que ligaste tres veces sale una sola vez y dice «Llega por: Proyecto… · Hito… · Objetivo…» | |
+| 12 | Regresa al proyecto. «Pausar» › «Pausar» sin escribir | En rojo: «Escribe el motivo.» | |
+| 13 | Escribe un motivo y confirma. Luego «Reanudar» | «Proyecto en pausa.» y después «El proyecto está activo otra vez.» | |
+| 14 | «Terminar» | «Quedan 2 fichas abiertas. Terminar el proyecto no las cierra.» Confirma: «Proyecto terminado.» | |
+| 15 | «Volver a los proyectos» | «No hay proyectos abiertos.» y un enlace «Ver terminados y cancelados · 1» | |
+| 16 | Abre una de las dos fichas que seguían abiertas | Sigue como estaba (terminar el proyecto no la tocó). Su historial dice «Se vinculó al proyecto…» | |
+| 17 | Cierra AXIOM por completo y ábrelo otra vez | Todo sigue igual | |

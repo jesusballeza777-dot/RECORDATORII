@@ -2,7 +2,7 @@ import { MAXIMO_DE_CAPTURA_S, REQUISITOS } from '../dominio/piloto';
 import { z } from 'zod';
 import {
   ABASTOS, COLORES_DE_NOTA, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, MODOS_DE_BURBUJA, OPERACIONES, ORIGENES,
-  TAREAS_360, TEMAS_DE_RETRO, TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
+  TAREAS_360, TEMAS_DE_RETRO, TIPOS_DE_DESTINO, TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
 } from './tipos';
 import { TIPOS_DE_CONDICION } from '../dominio/condiciones';
 import { SITUACIONES_ELEGIBLES } from '../dominio/etapas';
@@ -12,6 +12,7 @@ import { FRECUENCIAS, REGLAS_DE_INHABIL } from '../dominio/rutinas';
 import { DE_QUIEN } from '../dominio/solicitudes';
 import { ETAPAS } from '../dominio/expediente';
 import { FUENTES_DE_OBJETIVO, UNIDADES_DE_OBJETIVO } from '../dominio/plan';
+import { SITUACIONES_DE_PROYECTO } from '../dominio/proyectos';
 
 // Todo lo que cruza el puente se valida aqui (apartado 12.4).
 
@@ -382,6 +383,9 @@ export const esquemasDeConsulta = {
   piloto: entradaVacia,
   objetivos: entradaVacia,
   objetivo: z.strictObject({ objetivoId: id }),
+  proyectos: entradaVacia,
+  proyecto: z.strictObject({ proyectoId: id }),
+  vinculosDeFicha: z.strictObject({ fichaId: id }),
 } as const;
 
 /** Piloto (H03.10). Los requisitos del 17.1 los marca Francisco; AXIOM no los comprueba. */
@@ -413,6 +417,18 @@ export const entradaGuardarHitos = z.strictObject({
 /** version: la del objetivo. */
 export const entradaAceptarHito = z.strictObject({ hitoId: id, version, nota: opcionalCorto });
 export const entradaReabrirHito = z.strictObject({ hitoId: id, version, motivo: z.string().max(500) });
+/** Proyectos (H04.4). Las reglas (nombre, fechas en orden) las revisa la operacion para responder con su codigo. */
+export const entradaCrearProyecto = z.strictObject({
+  nombre: z.string().max(200), alcance: opcionalLargo, resultado: opcionalLargo, inicio: dia.nullish(), fin: dia.nullish(), objetivoId: id.nullish(),
+});
+/** Lo que no llega, se queda como esta; null lo deja vacio. */
+export const entradaEditarProyecto = z.strictObject({
+  proyectoId: id, version, nombre: z.string().max(200).optional(), alcance: opcionalLargo, resultado: opcionalLargo, inicio: dia.nullish(), fin: dia.nullish(), objetivoId: id.nullish(),
+});
+export const entradaCambiarSituacionDeProyecto = z.strictObject({ proyectoId: id, version, situacion: z.enum(SITUACIONES_DE_PROYECTO), motivo: z.string().max(500).nullish() });
+const destinoDePlan = z.strictObject({ tipo: z.enum(TIPOS_DE_DESTINO), id });
+export const entradaVincularFicha = z.strictObject({ fichaId: id, destino: destinoDePlan });
+export const entradaDesvincularFicha = z.strictObject({ fichaId: id, destino: destinoDePlan });
 
 export const esquemasDeOperacion = {
   probarAviso: entradaProbarAviso,
@@ -461,6 +477,11 @@ export const esquemasDeOperacion = {
   guardarHitos: entradaGuardarHitos,
   aceptarHito: entradaAceptarHito,
   reabrirHito: entradaReabrirHito,
+  crearProyecto: entradaCrearProyecto,
+  editarProyecto: entradaEditarProyecto,
+  cambiarSituacionDeProyecto: entradaCambiarSituacionDeProyecto,
+  vincularFicha: entradaVincularFicha,
+  desvincularFicha: entradaDesvincularFicha,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

@@ -5,7 +5,7 @@ import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
-  'objetivos', 'objetivo'] as const;
+  'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -32,7 +32,8 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'moverBloque', 'quitarBloque', 'fijarPrioridades', 'decidirEnCierre', 'cerrarJornada', 'registrarMedicion', 'fijarMeta', 'guardarVista', 'quitarVista',
   'marcarRequisito', 'empezarPiloto', 'anotarJornada',
   // F04 · Plan, proyectos, decisiones y resumen semanal
-  'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo', 'guardarHitos', 'aceptarHito', 'reabrirHito'] as const;
+  'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo', 'guardarHitos', 'aceptarHito', 'reabrirHito',
+  'crearProyecto', 'editarProyecto', 'cambiarSituacionDeProyecto', 'vincularFicha', 'desvincularFicha'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -674,10 +675,12 @@ export interface ObjetivoResumen {
   archivadoEn: string | null; creadoEn: string;
   /** Sus hitos, en resumen. En un objetivo «por hitos» ese avance es su valor de hoy; en los demas es solo un apoyo. */
   hitos: ResumenDeHitos;
+  /** Las fichas que trabajan para el: directas, de sus hitos y de sus proyectos. Cada una cuenta una vez. */
+  fichas: CuentaDeFichas;
 }
 export interface ResumenDeHitos { total: number; aceptados: number; avancePb: number | null }
 /** Un paso del objetivo. pesoPb: su parte del 100 %. atrasado: su fecha ya paso y no esta aceptado. */
-export interface HitoDeObjetivo { id: string; nombre: string; fecha: string | null; pesoPb: number; aceptadoEn: string | null; aceptadoNota: string | null; atrasado: boolean }
+export interface HitoDeObjetivo { id: string; nombre: string; fecha: string | null; pesoPb: number; aceptadoEn: string | null; aceptadoNota: string | null; atrasado: boolean; /** Fichas ligadas a este hito. */ fichas: number }
 export interface LecturaDeObjetivo { numero: number; fecha: string; valor: number; nota: string | null; registradaEn: string; vigente: boolean }
 /** Un mes de «Credito» visto desde su objetivo: la medicion original, sin volver a capturarla. */
 export interface MesDeObjetivo { mes: string; version: number; totalCentavos: number; creditoCentavos: number; acumuladoPb: number | null }
@@ -689,6 +692,10 @@ export interface ObjetivoDetalle extends Momento {
   meses: MesDeObjetivo[];
   /** En su orden. */
   hitos: HitoDeObjetivo[];
+  /** Las fichas que trabajan para el objetivo, cada una UNA vez, con los vinculos por los que llega. */
+  fichas: FichaDelPlan[];
+  /** Los proyectos que le sirven. */
+  proyectos: ProyectoResumen[];
   historial: EventoHistorial[];
 }
 export interface Plan extends Momento {
@@ -701,3 +708,35 @@ export interface ResultadoObjetivo { objetivoId: string; version: number; cambio
 /** corrige: ese dia ya tenia un valor y este lo sustituye (el anterior queda en la lista). */
 export interface ResultadoHitos { objetivoId: string; version: number; cambio: boolean; avancePb: number | null }
 export interface ResultadoLectura { objetivoId: string; numero: number; nueva: boolean; corrige: boolean }
+
+// --- F04 · Proyectos y vinculos de las fichas con el plan (H04.4) ---
+export type SituacionDeProyecto = import('../dominio/proyectos').SituacionDeProyecto;
+export type CuentaDeFichas = import('../dominio/proyectos').CuentaDeFichas;
+export const TIPOS_DE_DESTINO = ['objetivo', 'hito', 'proyecto'] as const;
+export type TipoDeDestino = (typeof TIPOS_DE_DESTINO)[number];
+/** A que puede servir una ficha. de: en un hito, el nombre de su objetivo. vigente: ahi todavia se pueden ligar fichas. */
+export interface DestinoDePlan { tipo: TipoDeDestino; id: string; nombre: string; de: string | null; /** En un hito: el objetivo al que pertenece. */ objetivoId: string | null; vigente: boolean }
+/** Una ficha vista desde el plan: cuantas evidencias tiene y por cuales vinculos llega. Aparece UNA vez aunque llegue por varios. */
+export interface FichaDelPlan extends FichaResumen { evidencias: number; por: DestinoDePlan[] }
+export interface ProyectoResumen {
+  id: string; version: number; nombre: string; alcance: string | null; resultado: string | null; inicio: string | null; fin: string | null;
+  situacion: SituacionDeProyecto; motivo: string | null; cerradoEn: string | null; creadoEn: string;
+  /** El objetivo al que sirve, si lo dijo. */
+  objetivo: { id: string; nombre: string; archivado: boolean } | null;
+  /** Sus fichas, cada una contada una vez. */
+  fichas: CuentaDeFichas;
+  /** Su fecha de fin ya paso y sigue abierto. */
+  atrasado: boolean;
+}
+export interface Proyectos extends Momento {
+  disponible: boolean;
+  /** Activos y en pausa. */
+  proyectos: ProyectoResumen[];
+  /** Terminados y cancelados. */
+  cerrados: ProyectoResumen[];
+}
+export interface ProyectoDetalle extends Momento { proyecto: ProyectoResumen; fichas: FichaDelPlan[]; historial: EventoHistorial[] }
+/** «Pertenece a» de una ficha: sus vinculos vivos y a donde mas se puede ligar. */
+export interface VinculosDeFicha { disponible: boolean; vinculos: DestinoDePlan[]; opciones: DestinoDePlan[] }
+export interface ResultadoProyecto { proyectoId: string; version: number; cambio: boolean }
+export interface ResultadoVinculo { fichaId: string; cambio: boolean }

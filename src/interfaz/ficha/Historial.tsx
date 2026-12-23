@@ -296,6 +296,23 @@ function renglonesDeHito(antes: Mapa, despues: Mapa): string[] {
   ];
 }
 
+/** Proyectos y vinculos con el plan (H04.4). */
+const tpp = textos.plan.proyectos, tpv = textos.plan.vinculos.evento;
+function renglonesDeProyecto(antes: Mapa, despues: Mapa): string[] {
+  const campos = tpp.evento.campos as Record<string, string>;
+  const v = (c: string, x: unknown): string => (x === null || x === undefined || x === '' ? tpp.evento.vacio : (c === 'inicio' || c === 'fin') && typeof x === 'string' ? diaCompleto(x) : `«${String(x)}»`);
+  if (despues.accion === 'creado') return Object.keys(campos).filter((c) => c !== 'nombre' && despues[c] !== null && despues[c] !== undefined).map((c) => `${campos[c]}: ${v(c, despues[c])}`);
+  if (despues.accion === 'editado') return Object.keys(campos).filter((c) => c in antes).map((c) => `${campos[c]}: ${v(c, antes[c])} → ${v(c, despues[c])}`);
+  return [
+    ...(typeof antes.situacion === 'string' ? [tpp.evento.estaba((tpp.situacion as Record<string, string>)[antes.situacion] ?? antes.situacion)] : []),
+    ...(despues.situacion === 'terminado' && typeof despues.fichas_abiertas === 'number' && despues.fichas_abiertas > 0 ? [tpp.evento.abiertas(despues.fichas_abiertas)] : []),
+  ];
+}
+const tituloDeVinculo = (d: Mapa): string => {
+  const grupo = d.accion === 'desvinculada' ? tpv.desvinculada : tpv.vinculada, nombre = String(d.nombre ?? '');
+  return d.destino === 'hito' ? grupo.hito(nombre, String(d.de ?? '')) : d.destino === 'objetivo' ? grupo.objetivo(nombre) : grupo.proyecto(nombre);
+};
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
@@ -312,6 +329,8 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'lectura_objetivo') return renglonesDeLectura(antes, despues);
   if (e.tipo === 'hitos') return renglonesDeHitos(despues);
   if (e.tipo === 'hito') return renglonesDeHito(antes, despues);
+  if (e.tipo === 'proyecto') return renglonesDeProyecto(antes, despues);
+  if (e.tipo === 'vinculo_plan') return typeof despues.numero === 'number' ? [tpv.ficha(numeroDeFicha(despues.numero))] : [];
   if (e.tipo === 'capturada') {
     return [
       ...(typeof despues.rutina === 'string' && typeof despues.fecha === 'string' ? [textos.rutinas.evento.toca(valor('plan_fecha', despues.fecha, m))] : []),
@@ -419,6 +438,12 @@ export function tituloDeEvento(e: EventoHistorial): string {
     const habia = Array.isArray(a.hitos) && a.hitos.length > 0, hay = Array.isArray(d.hitos) && d.hitos.length > 0;
     return !hay ? tph.sinHitos(nombre) : habia ? tph.cambiados(nombre) : tph.definidos(nombre);
   }
+  if (e.tipo === 'proyecto') {
+    const d = mapa(e.despues), nombre = String(d.nombre ?? '');
+    if (d.accion === 'situacion') return ((tpp.evento.situacion as Record<string, (n: string) => string>)[String(d.situacion)] ?? tpp.evento.editado)(nombre);
+    return d.accion === 'creado' ? tpp.evento.creado(nombre) : tpp.evento.editado(nombre);
+  }
+  if (e.tipo === 'vinculo_plan') return tituloDeVinculo(mapa(e.despues));
   if (e.tipo === 'hito') {
     const d = mapa(e.despues);
     return (d.accion === 'reabierto' ? tph.reabierto : tph.aceptado)(String(d.hito ?? ''), String(d.nombre ?? ''));

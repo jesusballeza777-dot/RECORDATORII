@@ -13,6 +13,7 @@ import { Limite } from '../ficha/Limite';
 import { Recordatorio } from '../ficha/Recordatorio';
 import { Solicitudes } from '../ficha/Solicitudes';
 import { Tarea360 } from '../ficha/Tarea360';
+import { PerteneceA, type DestinoEnElPlan } from '../ficha/PerteneceA';
 import { Vinculo } from '../ficha/Vinculo';
 import { Icono } from '../componentes/Iconos';
 import { cuando, dia } from '../formato';
@@ -24,8 +25,9 @@ const COLOR: Record<string, string> = {
 };
 
 /** Detalle de ficha (11.4). El texto original y el historial no se editan. */
-export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor, alAbrirFicha }: {
+export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor, alAbrirFicha, alIrAlPlan }: {
   fichaId: string; mensajeDe?: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string, etapa?: ClaveDeEtapa) => void; alAbrirFicha: (fichaId: string) => void;
+  alIrAlPlan: (destino: DestinoEnElPlan) => void;
 }) {
   const { datos, codigo, recargar } = useConsulta<DetalleFicha>('ficha', { fichaId });
   const [focoEvidencia, setFocoEvidencia] = useState(0);
@@ -90,6 +92,7 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
               <Recordatorio d={datos} />
               <Definicion ficha={datos.ficha} />
               <Vinculo d={datos} alAbrirProveedor={alAbrirProveedor} />
+              <PerteneceA fichaId={fichaId} alIr={alIrAlPlan} />
               <Dependencias d={datos} alAbrir={alAbrirFicha} />
               <Limite d={datos} />
               <Evidencias d={datos} pedirFoco={focoEvidencia} />

@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda, CierreDelDia, CreditoDelAnio, EstadoDelPiloto, Plan, ResultadosDelDia } from '../../src/compartido/tipos';
+import type { Agenda, CierreDelDia, CreditoDelAnio, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
@@ -90,6 +90,7 @@ export interface Resumen {
   mediciones: number; correcciones: number; metasFijadas: number;
   objetivosCreados: number; objetivosCambiados: number; objetivosArchivados: number; objetivosRegresados: number; lecturasAnotadas: number; lecturasCorregidas: number;
   hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
+  proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
@@ -154,6 +155,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   const lecturasVistas = new Map<string, string>();             // objetivo#numero → lo anotado, que no cambia
   let objetivosCreados = 0, objetivosCambiados = 0, objetivosArchivados = 0, objetivosRegresados = 0, lecturasAnotadas = 0, lecturasCorregidas = 0;
   let hitosVistos = 0, hitosGuardados = 0, hitosAceptados = 0, hitosReabiertos = 0;
+  let proyectosVistos = 0, vinculosVistos = 0, proyectosCreados = 0, proyectosCambiados = 0, situacionesDeProyecto = 0, vinculosPuestos = 0, vinculosQuitados = 0;
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
   let pilotoAntes = { terminadas: '', omitidos: 0 };
@@ -485,6 +487,42 @@ export function simular(semilla: number, pasos: number): Resumen {
           .get(o.id) as { total: number; aceptados: number; avance: number };
         if (o.hitos.total !== suyos.total || o.hitos.aceptados !== suyos.aceptados || o.hitos.avancePb !== (suyos.total === 0 ? null : suyos.avance)) falla(paso, `el objetivo «${o.nombre}» muestra ${o.hitos.aceptados} de ${o.hitos.total} hitos (${String(o.hitos.avancePb)}) y la base dice ${suyos.aceptados} de ${suyos.total} (${suyos.avance})`);
         if (o.fuente === 'hitos' && o.actual !== o.hitos.avancePb) falla(paso, `el objetivo por hitos «${o.nombre}» vale ${String(o.actual)} y sus hitos aceptados suman ${String(o.hitos.avancePb)}`);
+      }
+      // Proyectos y vínculos (H04.4): nada desaparece; lo que muestra «Proyectos» es lo que hay; y cada cuenta de fichas —la del
+      // proyecto y la del objetivo, por sus tres caminos— es la de fichas DISTINTAS: una ficha con varios vínculos cuenta una vez.
+      const proyectosEnBase = cuenta('SELECT COUNT(*) FROM proyecto'), vinculosEnBase = cuenta('SELECT COUNT(*) FROM vinculo_plan');
+      if (proyectosEnBase < proyectosVistos) falla(paso, 'desapareció un proyecto');
+      if (vinculosEnBase < vinculosVistos) falla(paso, 'desapareció un vínculo de una ficha con el plan');
+      proyectosVistos = proyectosEnBase; vinculosVistos = vinculosEnBase;
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'vinculo_plan' AND json_extract(despues, '$.accion') = 'vinculada'") !== vinculosEnBase) falla(paso, 'un vínculo no dejó su renglón en el historial (o dejó dos)');
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'vinculo_plan' AND json_extract(despues, '$.accion') = 'desvinculada'") !== cuenta('SELECT COUNT(*) FROM vinculo_plan WHERE quitado_en IS NOT NULL')) falla(paso, 'un vínculo quitado no dejó su renglón en el historial (o dejó dos)');
+      const py = leerPantalla<Proyectos>('proyectos', () => datos.consultas.proyectos(undefined));
+      if (!py.disponible || py.proyectos.length + py.cerrados.length !== proyectosEnBase) falla(paso, `«Proyectos» muestra ${py.proyectos.length + py.cerrados.length} y hay ${proyectosEnBase}`);
+      if (py.proyectos.some((p) => p.situacion === 'terminado' || p.situacion === 'cancelado') || py.cerrados.some((p) => p.situacion === 'activo' || p.situacion === 'en_pausa')) falla(paso, 'un proyecto está en la lista que no le toca');
+      const estadosDe = (sql: string, id: string): { total: number; completadas: number; canceladas: number } =>
+        db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(estado = 'completada'), 0) AS completadas, COALESCE(SUM(estado = 'cancelada'), 0) AS canceladas FROM ficha WHERE id IN (${sql})`).get({ id }) as never;
+      const mismaCuenta = (c: { total: number; abiertas: number; completadas: number; canceladas: number; avancePb: number | null }, n: { total: number; completadas: number; canceladas: number }): boolean =>
+        c.total === n.total && c.completadas === n.completadas && c.canceladas === n.canceladas && c.abiertas === n.total - n.completadas - n.canceladas
+        && c.avancePb === (n.total - n.canceladas === 0 ? null : Math.floor((n.completadas * 10_000) / (n.total - n.canceladas)));
+      for (const p of [...py.proyectos, ...py.cerrados]) {
+        const n = estadosDe('SELECT ficha_id FROM vinculo_plan WHERE proyecto_id = @id AND quitado_en IS NULL', p.id);
+        if (!mismaCuenta(p.fichas, n)) falla(paso, `el proyecto «${p.nombre}» dice ${JSON.stringify(p.fichas)} y la base dice ${JSON.stringify(n)}`);
+        if ((p.cerradoEn !== null) !== (p.situacion === 'terminado' || p.situacion === 'cancelado')) falla(paso, `el proyecto «${p.nombre}» está ${p.situacion} y su fecha de cierre no corresponde`);
+        if ((p.situacion === 'en_pausa' || p.situacion === 'cancelado') && !p.motivo) falla(paso, `el proyecto «${p.nombre}» está ${p.situacion} sin motivo`);
+      }
+      for (const o of enPantalla) {
+        const n = estadosDe(`SELECT ficha_id FROM vinculo_plan WHERE quitado_en IS NULL AND (objetivo_id = @id
+          OR hito_id IN (SELECT id FROM hito WHERE objetivo_id = @id AND quitado_en IS NULL)
+          OR proyecto_id IN (SELECT id FROM proyecto WHERE objetivo_id = @id AND situacion <> 'cancelado'))`, o.id);
+        if (!mismaCuenta(o.fichas, n)) falla(paso, `el objetivo «${o.nombre}» dice ${JSON.stringify(o.fichas)} fichas y la base dice ${JSON.stringify(n)}`);
+      }
+      // «Pertenece a» de la última ficha vinculada dice exactamente sus vínculos vivos (sin los de hitos quitados) y no ofrece lo que ya tiene.
+      const ultimaVinculada = db.prepare('SELECT ficha_id FROM vinculo_plan ORDER BY rowid DESC LIMIT 1').pluck().get() as string | undefined;
+      if (ultimaVinculada) {
+        const va = leerPantalla<VinculosDeFicha>('vinculosDeFicha', () => datos.consultas.vinculosDeFicha({ fichaId: ultimaVinculada }));
+        const suyos = cuenta('SELECT COUNT(*) FROM vinculo_plan v WHERE v.ficha_id = ? AND v.quitado_en IS NULL AND (v.hito_id IS NULL OR v.hito_id IN (SELECT id FROM hito WHERE quitado_en IS NULL))', ultimaVinculada);
+        if (va.vinculos.length !== suyos) falla(paso, `«Pertenece a» muestra ${va.vinculos.length} vínculos y la ficha tiene ${suyos}`);
+        if (va.opciones.some((o) => va.vinculos.some((v) => v.tipo === o.tipo && v.id === o.id))) falla(paso, '«Pertenece a» ofrece algo a lo que la ficha ya pertenece');
       }
     }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
@@ -1110,6 +1148,74 @@ export function simular(semilla: number, pasos: number): Resumen {
         }
       }
       if (todasLasFichas() !== antesF) falla(paso, 'una orden de hitos cambió una ficha');
+    } else if (u > 67 && u <= 72) {
+      // Proyectos y vínculos (H04.4): crear (a veces sin nombre, con fechas al revés o con un objetivo que no existe), cambiar,
+      // pausar, terminar, cancelar y reabrir (a veces sin motivo o con una versión vieja); vincular y desvincular fichas
+      // (a veces a algo que no existe, que está cerrado o dos veces). Nada de esto cambia una ficha.
+      const todasLasFichas = (): string => JSON.stringify(db.prepare('SELECT * FROM ficha ORDER BY numero').raw().all());
+      const antesF = todasLasFichas();
+      const proys = db.prepare('SELECT id, version, situacion FROM proyecto ORDER BY rowid').all() as { id: string; version: number; situacion: string }[];
+      const objs = db.prepare('SELECT id, archivado_en FROM objetivo ORDER BY rowid').all() as { id: string; archivado_en: string | null }[];
+      const w = r.entero(1, 10);
+      if (proys.length === 0 || w <= 2) {
+        const x = ordenar(paso, 'crearProyecto', {
+          nombre: r.si(0.93) ? `Proyecto ${r.uno(PALABRAS)} ${r.entero(1, 60)}` : '  ',
+          ...(r.si(0.5) ? { resultado: `Que quede ${r.uno(PALABRAS)}` } : {}), ...(r.si(0.3) ? { alcance: `Solo ${r.uno(PALABRAS)}` } : {}),
+          ...(r.si(0.4) ? { inicio: dia(-20, 10) } : {}), ...(r.si(0.4) ? { fin: dia(-12, 60) } : {}),
+          ...(objs.length > 0 && r.si(0.55) ? { objetivoId: r.si(0.95) ? r.uno(objs).id : r.uuid() } : {}),
+        });
+        if (x.ok) proyectosCreados += 1;
+      } else if (w <= 5) {
+        const p = r.uno(proys), viejo = r.si(0.08), ver = viejo ? p.version + 1 : p.version;
+        const cerrado = p.situacion === 'terminado' || p.situacion === 'cancelado';
+        if (r.si(0.4)) {
+          const x = ordenar(paso, 'editarProyecto', {
+            proyectoId: r.si(0.97) ? p.id : r.uuid(), version: ver, ...(r.si(0.5) ? { nombre: `Proyecto ${r.uno(PALABRAS)} ${r.entero(1, 60)}` } : {}),
+            ...(r.si(0.4) ? { fin: r.si(0.2) ? null : dia(-12, 60) } : {}), ...(r.si(0.3) ? { resultado: r.si(0.2) ? null : `Que quede ${r.uno(PALABRAS)}` } : {}),
+            ...(r.si(0.3) ? { objetivoId: objs.length > 0 && r.si(0.8) ? r.uno(objs).id : null } : {}),
+          });
+          if (x.ok) {
+            const res = x.resultado as { version: number; cambio: boolean };
+            if (viejo || cerrado) falla(paso, 'se editó un proyecto cerrado o con una versión que no era la suya');
+            if (res.version !== p.version + (res.cambio ? 1 : 0)) falla(paso, `editar un proyecto lo dejó en la versión ${res.version} y estaba en la ${p.version}`);
+            if (res.cambio) proyectosCambiados += 1;
+          }
+        } else {
+          const destino = r.uno(['activo', 'en_pausa', 'terminado', 'cancelado', 'terminado']), conMotivo = r.si(0.85);
+          const x = ordenar(paso, 'cambiarSituacionDeProyecto', { proyectoId: p.id, version: ver, situacion: destino, ...(conMotivo ? { motivo: `Porque ${r.uno(PALABRAS)}` } : {}) });
+          if (x.ok) {
+            const res = x.resultado as { version: number; cambio: boolean };
+            if (viejo) falla(paso, 'se cambió la situación de un proyecto con una versión que no era la suya');
+            if (res.cambio !== (destino !== p.situacion)) falla(paso, 'cambiar la situación de un proyecto dijo que cambió cuando no, o al revés');
+            if (res.cambio && !conMotivo && (destino === 'en_pausa' || destino === 'cancelado')) falla(paso, 'un proyecto se pausó o se canceló sin motivo');
+            if ((db.prepare('SELECT situacion FROM proyecto WHERE id = ?').pluck().get(p.id) as string) !== destino) falla(paso, 'la situación del proyecto no quedó como se pidió');
+            if (res.cambio) situacionesDeProyecto += 1;
+          }
+        }
+      } else if (lista.length > 0) {
+        const vivos = db.prepare('SELECT ficha_id, objetivo_id, hito_id, proyecto_id FROM vinculo_plan WHERE quitado_en IS NULL').all() as { ficha_id: string; objetivo_id: string | null; hito_id: string | null; proyecto_id: string | null }[];
+        const destinoDe = (v: { objetivo_id: string | null; hito_id: string | null; proyecto_id: string | null }): { tipo: string; id: string } =>
+          (v.proyecto_id ? { tipo: 'proyecto', id: v.proyecto_id } : v.hito_id ? { tipo: 'hito', id: v.hito_id } : { tipo: 'objetivo', id: v.objetivo_id! });
+        if (vivos.length > 0 && r.si(0.28)) {
+          const v = r.uno(vivos), antes = cuenta('SELECT COUNT(*) FROM vinculo_plan WHERE quitado_en IS NULL');
+          const x = ordenar(paso, 'desvincularFicha', { fichaId: v.ficha_id, destino: destinoDe(v) });
+          // Un hito quitado ya no se encuentra: su vínculo se queda como estaba.
+          if (x.ok && (x.resultado as { cambio: boolean }).cambio) { vinculosQuitados += 1; if (cuenta('SELECT COUNT(*) FROM vinculo_plan WHERE quitado_en IS NULL') !== antes - 1) falla(paso, 'quitar un vínculo no quitó exactamente uno'); }
+        } else {
+          const hitos = db.prepare('SELECT id FROM hito WHERE quitado_en IS NULL').pluck().all() as string[];
+          // Casi siempre repite una ficha que ya tiene vínculos: así una misma ficha llega por varios caminos.
+          const fichaId = vivos.length > 0 && r.si(0.55) ? r.uno(vivos).ficha_id : r.si(0.97) ? r.uno(lista).id : r.uuid();
+          const tipo = r.uno(['proyecto', 'proyecto', 'objetivo', 'hito', 'hito']);
+          const id = r.si(0.04) ? r.uuid() : tipo === 'proyecto' ? (proys.length > 0 ? r.uno(proys).id : r.uuid()) : tipo === 'objetivo' ? (objs.length > 0 ? r.uno(objs).id : r.uuid()) : (hitos.length > 0 ? r.uno(hitos) : r.uuid());
+          const antes = cuenta('SELECT COUNT(*) FROM vinculo_plan');
+          const x = ordenar(paso, 'vincularFicha', { fichaId, destino: { tipo, id } });
+          const nuevos = cuenta('SELECT COUNT(*) FROM vinculo_plan') - antes;
+          if (x.ok && nuevos !== ((x.resultado as { cambio: boolean }).cambio ? 1 : 0)) falla(paso, 'vincular dijo una cosa y escribió otra');
+          if (!x.ok && nuevos !== 0) falla(paso, 'un vínculo rechazado dejó un renglón');
+          if (x.ok && (x.resultado as { cambio: boolean }).cambio) vinculosPuestos += 1;
+        }
+      }
+      if (todasLasFichas() !== antesF) falla(paso, 'una orden de proyectos o de vínculos cambió una ficha');
     } else if (u > 42 && u <= 46) {
       // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
       const hoyP = hoyLocal(datos.ahora(), datos.zona), fechaP = r.si(0.12) ? dia(-2, 3) : hoyP;
@@ -1402,6 +1508,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       mediciones, correcciones, metasFijadas,
       objetivosCreados, objetivosCambiados, objetivosArchivados, objetivosRegresados, lecturasAnotadas, lecturasCorregidas,
       hitosGuardados, hitosAceptados, hitosReabiertos,
+      proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

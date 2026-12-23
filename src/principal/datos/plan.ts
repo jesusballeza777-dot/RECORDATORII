@@ -1,10 +1,11 @@
 import type Database from 'better-sqlite3';
-import type { EventoHistorial, HitoDeObjetivo, LecturaDeObjetivo, MesDeObjetivo, ObjetivoDetalle, ObjetivoResumen, Plan } from '../../compartido/tipos';
+import type { EventoHistorial, FichaDelPlan, HitoDeObjetivo, LecturaDeObjetivo, MesDeObjetivo, ObjetivoDetalle, ObjetivoResumen, Plan } from '../../compartido/tipos';
 import { diasDeUnDiaAOtro, hoyLocal } from '../../dominio/fechas';
 import { avanceDeObjetivo, avancePorHitos, faltaParaLaMeta, lecturaVigente, situacionDeObjetivo, type FuenteDeObjetivo, type UnidadDeObjetivo } from '../../dominio/plan';
 import type { Lector } from './consultas';
 import { consultarCredito } from './credito';
 import { ErrorOperacion } from './ejecutar';
+import { cuentaDe, fichasDe, fichasPorHito, llegadasAObjetivo, proyectosDeObjetivo } from './proyectos';
 
 // Plan maestro (F04). Solo lee. El objetivo de credito no guarda numeros propios: los toma de «Credito» (H04.2).
 
@@ -44,7 +45,7 @@ export const hitosVivos = (db: Database.Database, objetivoId: string): FilaHito[
 export const avanceDeHitos = (filas: readonly FilaHito[]): number | null => avancePorHitos(filas.map((h) => ({ pesoPb: h.peso_pb, aceptado: h.aceptado_en !== null })));
 
 /** El objetivo con su valor de hoy. El de credito lo lee de las mediciones; el manual, de su lectura vigente; el de hitos, de los aceptados. */
-function resumir(l: Lector, f: FilaObjetivo, ahora: string, hoy: string): { objetivo: ObjetivoResumen; meses: MesDeObjetivo[]; lecturas: LecturaDeObjetivo[]; hitos: HitoDeObjetivo[] } {
+function resumir(l: Lector, f: FilaObjetivo, ahora: string, hoy: string): { objetivo: ObjetivoResumen; meses: MesDeObjetivo[]; lecturas: LecturaDeObjetivo[]; hitos: HitoDeObjetivo[]; fichas: FichaDelPlan[] } {
   let actual: number | null = null, actualDe: string | null = null, meta = f.meta, metaFijada = true;
   let meses: MesDeObjetivo[] = [], lecturas: LecturaDeObjetivo[] = [];
   if (f.fuente === 'credito' && f.anio !== null) {
@@ -57,9 +58,10 @@ function resumir(l: Lector, f: FilaObjetivo, ahora: string, hoy: string): { obje
     actual = v?.valor ?? null; actualDe = v?.fecha ?? null;
   }
   const filas = hitosVivos(l.db, f.id), porHitos = avanceDeHitos(filas);
+  const fichas = fichasDe(l, llegadasAObjetivo(l.db, f.id)), deCadaHito = fichasPorHito(l.db, f.id);
   const hitos: HitoDeObjetivo[] = filas.map((h) => ({
     id: h.id, nombre: h.nombre, fecha: h.fecha, pesoPb: h.peso_pb, aceptadoEn: h.aceptado_en, aceptadoNota: h.aceptado_nota,
-    atrasado: h.aceptado_en === null && h.fecha !== null && h.fecha < hoy,
+    atrasado: h.aceptado_en === null && h.fecha !== null && h.fecha < hoy, fichas: deCadaHito.get(h.id) ?? 0,
   }));
   if (f.fuente === 'hitos') {
     // Su numero es el avance por hitos; es «de» el dia de la ultima aceptacion.
@@ -68,12 +70,13 @@ function resumir(l: Lector, f: FilaObjetivo, ahora: string, hoy: string): { obje
   }
   const avancePb = avanceDeObjetivo(f.base, meta, actual);
   return {
-    meses, lecturas, hitos,
+    meses, lecturas, hitos, fichas,
     objetivo: {
       id: f.id, version: f.version, nombre: f.nombre, razon: f.razon, indicador: f.indicador, unidad: f.unidad, fuente: f.fuente, fuenteNota: f.fuente_nota,
       base: f.base, meta, metaFijada, actual, actualDe, avancePb, faltaParaLaMeta: faltaParaLaMeta(meta, actual), situacion: situacionDeObjetivo(avancePb, f.corte, hoy),
       corte: f.corte, diasAlCorte: diasDeUnDiaAOtro(hoy, f.corte), anio: f.anio, archivadoEn: f.archivado_en, creadoEn: f.creado_en,
       hitos: { total: filas.length, aceptados: filas.filter((h) => h.aceptado_en !== null).length, avancePb: porHitos },
+      fichas: cuentaDe(fichas),
     },
   };
 }
@@ -100,5 +103,5 @@ export function historialDelPlan(l: Lector, campo: 'objetivo_id' | 'proyecto_id'
 export function consultarObjetivo(l: Lector, id: string, ahora: string): ObjetivoDetalle {
   const hoy = hoyLocal(ahora, l.zona);
   const r = resumir(l, objetivoDelEspacio(l.db, l.espacioId, id), ahora, hoy);
-  return { ahora, hoy, zona: l.zona, objetivo: r.objetivo, lecturas: r.lecturas, meses: r.meses, hitos: r.hitos, historial: historialDelPlan(l, 'objetivo_id', id) };
+  return { ahora, hoy, zona: l.zona, objetivo: r.objetivo, lecturas: r.lecturas, meses: r.meses, hitos: r.hitos, fichas: r.fichas, proyectos: proyectosDeObjetivo(l, id, hoy), historial: historialDelPlan(l, 'objetivo_id', id) };
 }

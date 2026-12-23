@@ -18,7 +18,7 @@ import { Bitacora } from './pantallas/Bitacora';
 import { CierreDelDia } from './pantallas/CierreDelDia';
 import { Credito } from './pantallas/Credito';
 import { Piloto } from './pantallas/Piloto';
-import { Plan } from './pantallas/Plan';
+import { Plan, type LugarDelPlan } from './pantallas/Plan';
 import { useTema } from './tema';
 import { Avisos } from './pantallas/Avisos';
 import { Bandeja } from './pantallas/Bandeja';
@@ -40,7 +40,7 @@ const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores',
 type Seccion = (typeof MENU)[number] | 'rescate' | 'cierre';
 const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : MENU[i] === 'agenda' ? 'Alt + A' : MENU[i] === 'credito' ? 'Alt + C' : MENU[i] === 'piloto' ? 'Alt + P' : MENU[i] === 'plan' ? 'Alt + O' : `Alt + ${i + 1}`);
 export type Vista =
-  | { nombre: Seccion; seguimiento?: VistaDeSeguimiento }
+  | { nombre: Seccion; seguimiento?: VistaDeSeguimiento; plan?: LugarDelPlan }
   | { nombre: 'ficha'; fichaId: string; desde: Vista; mensajeDe?: string }
   | { nombre: 'proveedor'; proveedorId: string; etapa?: ClaveDeEtapa };
 
@@ -198,12 +198,13 @@ function Principal() {
           {vista.nombre === 'agenda' && <Agenda alAbrir={abrirFicha} />}
           {vista.nombre === 'credito' && <Credito />}
           {vista.nombre === 'piloto' && <Piloto />}
-          {vista.nombre === 'plan' && <Plan alIr={(nombre) => setVista({ nombre })} />}
+          {vista.nombre === 'plan' && <Plan lugar={vista.plan ?? {}} alCambiar={(plan) => setVista({ nombre: 'plan', plan })} alIr={(nombre) => setVista({ nombre })} alAbrir={abrirFicha} />}
           {vista.nombre === 'cierre' && <CierreDelDia alAbrir={abrirFicha} alVolver={() => setVista({ nombre: 'hoy' })} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}
           {vista.nombre === 'diagnostico' && <Diagnostico />}
-          {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} {...(vista.mensajeDe ? { mensajeDe: vista.mensajeDe } : {})} alVolver={() => setVista(vista.desde)} alAbrirProveedor={abrirProveedor} alAbrirFicha={abrirFicha} />}
+          {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} {...(vista.mensajeDe ? { mensajeDe: vista.mensajeDe } : {})} alVolver={() => setVista(vista.desde)} alAbrirProveedor={abrirProveedor} alAbrirFicha={abrirFicha}
+            alIrAlPlan={(d) => setVista({ nombre: 'plan', plan: d.tipo === 'proyecto' ? { pestana: 'proyectos', proyectoId: d.id } : { pestana: 'objetivos', objetivoId: d.objetivoId ?? d.id } })} />}
         </div>
       </main>
       <Tostadas />

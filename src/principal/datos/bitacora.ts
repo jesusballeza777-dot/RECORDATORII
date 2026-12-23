@@ -19,7 +19,7 @@ const TIPOS: Record<Exclude<GrupoDeBitacora, 'todo'>, string[]> = {
     'bloqueada', 'dependencia', 'dependencia_quitada', 'dependencia_liberada'],
   proveedores: ['proveedor', 'contacto', 'taller', 'cobertura', 'condicion', 'retro', 'etapa'],
   notas: ['nota'],
-  plan: ['objetivo', 'lectura_objetivo', 'hitos', 'hito'],
+  plan: ['objetivo', 'lectura_objetivo', 'hitos', 'hito', 'proyecto', 'vinculo_plan'],
 };
 
 interface Fila {

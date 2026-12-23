@@ -1160,3 +1160,44 @@ button.nota-texto:disabled { color: inherit; }
 .hitos-suma-bien { color: var(--verde); }
 .hitos-suma-mal { color: var(--ambar); }
 .hitos-fila .entrada { width: 100%; min-width: 0; }
+
+/* Plan: pestañas, proyectos, fichas del plan y «Pertenece a» (H04.4) */
+.plan-con-pestanas { display: grid; gap: 14px; }
+.plan-pestanas { display: flex; gap: 6px; border-bottom: 1px solid var(--linea); }
+.plan-pestana { font: inherit; font-weight: 600; color: var(--tenue); background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; border-radius: 8px 8px 0 0; }
+.plan-pestana:hover { color: var(--tinta); background: var(--azul-suave); }
+.plan-pestana-activa { color: var(--azul-oscuro); border-bottom-color: var(--azul); }
+.plan-fichas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.plan-ficha { display: grid; gap: 4px; width: 100%; text-align: left; font: inherit; color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-left: 4px solid var(--linea);
+  border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease; }
+.plan-ficha:hover { transform: translateY(-1px); border-color: var(--azul); box-shadow: 0 4px 14px rgb(16 42 84 / 10%); }
+.plan-ficha[data-estado="completada"] { border-left-color: var(--verde); }
+.plan-ficha[data-estado="bloqueada"] { border-left-color: var(--rojo); }
+.plan-ficha[data-estado="en_curso"] { border-left-color: var(--azul); }
+.plan-ficha[data-estado="en_espera"], .plan-ficha[data-estado="por_validar"] { border-left-color: var(--ambar); }
+.plan-ficha[data-estado="cancelada"] { opacity: 0.7; }
+.plan-ficha-cabeza { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.plan-ficha-cabeza .tenue { font-size: 13px; }
+.plan-fichas, .plan-tablero { margin-top: 10px; }
+.plan-ficha-texto { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.plan-ficha-por { font-size: 13px; }
+.plan-modos { display: flex; gap: 6px; }
+.plan-modo-activo { background: var(--azul); border-color: var(--azul); color: #fff; }
+.plan > * { min-width: 0; }
+.plan-tablero { display: grid; grid-template-columns: repeat(6, minmax(148px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.plan-columna { display: grid; gap: 8px; align-content: start; background: var(--fondo); border: 1px solid var(--linea); border-top: 4px solid var(--linea); border-radius: 10px; padding: 10px; min-height: 120px; }
+.plan-columna h3 { margin: 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+.plan-columna-cuenta { background: var(--papel); border: 1px solid var(--linea); border-radius: 999px; padding: 0 8px; font-size: 12px; color: var(--tenue); }
+.plan-columna-en_curso { border-top-color: var(--azul); }
+.plan-columna-en_espera, .plan-columna-por_validar { border-top-color: var(--ambar); }
+.plan-columna-bloqueada { border-top-color: var(--rojo); }
+.plan-columna-cerrada { border-top-color: var(--verde); }
+.plan-columna .plan-ficha { padding: 8px 10px; }
+.pertenece-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pertenece-renglon { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pertenece-quitar { margin-left: auto; font-size: 18px; line-height: 1; text-decoration: none; padding: 0 6px; }
+.pertenece-forma { display: flex; gap: 8px; align-items: center; }
+.pertenece-forma .entrada { flex: 1; min-width: 0; }
+.plan-ficha .tenue, .pertenece-renglon .tenue { margin: 0; }
+.pertenece-lista { margin: 10px 0; }
+.pertenece-forma { margin-top: 10px; }
