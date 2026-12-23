@@ -16,6 +16,7 @@ import { ErrorOperacion, huellaTexto } from './ejecutar';
 import { listaParaReanudar } from '../../dominio/bloqueos';
 import { aFicha, aResumen, nombreCorto, type FilaFicha } from './filas';
 import { notasDeFicha } from './notas';
+import { leerSeguimiento } from './seguimiento';
 import { promesasVigiladas } from './vigilancia';
 
 // Lecturas. Todas reciben el espacio: una ficha de otro espacio no existe (T16).
@@ -310,5 +311,6 @@ export function consultarHoy(l: Lector, ahora: string): Hoy {
     bandeja: enBandeja.length, avisos: avisos.length, avisosFallidos: avisos.filter((a) => a.canalPc === 'fallido').length,
     siguienteRevision: proxima ? { fichaId: proxima.ficha_id, numero: proxima.numero, venceEn: proxima.vence_en } : null,
     hecho: hechoHoy(l, m.hoy),
+    seguimiento: leerSeguimiento(l, ahora).cuentas,
   };
 }

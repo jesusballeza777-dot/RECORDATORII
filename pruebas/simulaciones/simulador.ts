@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DateTime } from 'luxon';
 import type {
-  Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, ListaDeFichas, Notas, Proximos, Tablero,
+  Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
@@ -253,7 +253,29 @@ export function simular(semilla: number, pasos: number): Resumen {
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
     const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
     if (bandeja.fichas.length !== enBandeja) falla(paso, `la Bandeja muestra ${bandeja.fichas.length} y hay ${enBandeja}`);
-    leerPantalla('hoy', () => datos.consultas.hoy(undefined));
+    const hoy = leerPantalla<Hoy>('hoy', () => datos.consultas.hoy(undefined));
+    // Seguimiento (H02.8): Hoy y Seguimiento cuentan lo mismo; cada persona a la que se espera y cada ficha bloqueada
+    // ocupa exactamente una fila; lo vencido de Seguimiento está en «Intervén ahora» con esos mismos motivos.
+    const seg = leerPantalla<Seguimiento>('seguimiento', () => datos.consultas.seguimiento(undefined));
+    if (JSON.stringify(hoy.seguimiento) !== JSON.stringify(seg.cuentas)) falla(paso, `Hoy cuenta ${JSON.stringify(hoy.seguimiento)} y Seguimiento ${JSON.stringify(seg.cuentas)}`);
+    for (const p of ['vencido', 'hoy', 'proximo', 'por_validar'] as const) {
+      const n = seg.filas.filter((x) => x.pestana === p).length;
+      if (n !== seg.cuentas[p]) falla(paso, `la pestaña ${p} de Seguimiento dice ${seg.cuentas[p]} y abre ${n} filas`);
+    }
+    if (new Set(seg.filas.map((x) => x.clave)).size !== seg.filas.length) falla(paso, 'Seguimiento repite una fila');
+    const esperadas = [
+      ...(db.prepare(`SELECT s.id FROM solicitud s JOIN ficha f ON f.id = s.ficha_id
+        WHERE s.estado IN ('abierta', 'recibida') AND f.estado NOT IN ('completada', 'cancelada')`).pluck().all() as string[]),
+      ...lista.filter((f) => f.estado === 'bloqueada').map((f) => `bloqueo:${f.id}`),
+    ].sort();
+    if (JSON.stringify(seg.filas.map((x) => x.clave).sort()) !== JSON.stringify(esperadas)) falla(paso, `Seguimiento muestra ${seg.filas.length} filas y se espera algo de ${esperadas.length}`);
+    for (const fila of seg.filas) {
+      const urgente = hoy.intervenir.find((x) => x.ficha.id === fila.ficha.id);
+      if (fila.pestana === 'vencido' && !urgente) falla(paso, `P-${fila.ficha.numero} está vencida en Seguimiento y no en «Intervén ahora»`);
+      if (fila.pestana !== 'por_validar' && (fila.pestana === 'vencido') !== fila.motivos.length > 0) falla(paso, `P-${fila.ficha.numero}: la pestaña ${fila.pestana} no cuadra con sus motivos`);
+      for (const m of fila.motivos) if (!urgente?.motivos.some((x) => x.motivo === m.motivo && x.desde === m.desde)) falla(paso, `P-${fila.ficha.numero}: Seguimiento dice «${m.motivo}» y Hoy no`);
+      if (fila.pestana === 'por_validar' && fila.motivos.some((m) => m.motivo !== 'limite_vencido')) falla(paso, `P-${fila.ficha.numero}: una entrega por revisar no debe promesa ni seguimiento`);
+    }
     const centro = leerPantalla<CentroDeAvisos>('avisos', () => datos.consultas.avisos(undefined));
     for (const a of centro.avisos) {
       const f = lista.find((x) => x.id === a.fichaId);

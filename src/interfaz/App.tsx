@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Bandeja as DatosBandeja, CentroDeAvisos, ClaveDeEtapa, Diagnostico as DatosDeDiagnostico } from '../compartido/tipos';
+import type {
+  Bandeja as DatosBandeja, CentroDeAvisos, ClaveDeEtapa, Diagnostico as DatosDeDiagnostico, Seguimiento as DatosDeSeguimiento,
+} from '../compartido/tipos';
 import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { Burbuja } from './burbuja/Burbuja';
 import { Icono } from './componentes/Iconos';
@@ -22,15 +24,17 @@ import { Fichas } from './pantallas/Fichas';
 import { Hoy } from './pantallas/Hoy';
 import { Proveedores } from './pantallas/Proveedores';
 import { Rescate } from './pantallas/Rescate';
+import { Seguimiento, type VistaDeSeguimiento } from './pantallas/Seguimiento';
 import { textos } from './textos';
 
 /** Las pantallas del menu, en su orden. Alt + 1 abre la primera, Alt + 2 la segunda... */
 // El orden fija Alt + 1 … Alt + 9. Notas llego despues: va con Alt + N para no mover los numeros ya aprendidos.
-const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas'] as const;
+// Seguimiento (H02.8) tambien llego despues: Alt + S.
+const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas', 'seguimiento'] as const;
 type Seccion = (typeof MENU)[number] | 'rescate';
-const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : `Alt + ${i + 1}`);
+const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : `Alt + ${i + 1}`);
 export type Vista =
-  | { nombre: Seccion }
+  | { nombre: Seccion; seguimiento?: VistaDeSeguimiento }
   | { nombre: 'ficha'; fichaId: string; desde: Vista }
   | { nombre: 'proveedor'; proveedorId: string; etapa?: ClaveDeEtapa };
 
@@ -62,6 +66,7 @@ function Principal() {
   const seccion: Seccion = vista.nombre === 'ficha' ? seccionDe(vista.desde) : seccionDe(vista);
   const bandeja = useConsulta<DatosBandeja>('bandeja');
   const avisos = useConsulta<CentroDeAvisos>('avisos');
+  const seguimiento = useConsulta<DatosDeSeguimiento>('seguimiento');
   // Estado de la base y de la ultima restauracion (14.3, 17.4): se dice arriba de todas las pantallas.
   const diag = useConsulta<DatosDeDiagnostico>('diagnostico').datos;
   const [avisoVisto, setAvisoVisto] = useState(false);
@@ -78,6 +83,7 @@ function Principal() {
         // Alt + numeros del teclado numerico es como se escribe ñ o @ en algunos teclados: no es un atajo.
         if (e.code.startsWith('Numpad')) return;
         if (e.key.toLowerCase() === 'n' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'notas' }); return; }
+        if (e.key.toLowerCase() === 's' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'seguimiento' }); return; }
         const destino = MENU[Number(e.key) - 1];
         if (destino && /^[1-9]$/.test(e.key) && !sinLectura) { e.preventDefault(); setVista({ nombre: destino }); }
         return;
@@ -125,6 +131,8 @@ function Principal() {
           {boton('hoy', textos.nav.hoy)}
           {boton('avisos', textos.nav.avisos, avisos.datos?.avisos.length)}
           {boton('bandeja', textos.nav.bandeja, bandeja.datos?.fichas.length)}
+          {/* El numero es lo vencido: lo que abre la pantalla al entrar (cada contador abre exactamente sus fichas). */}
+          {boton('seguimiento', textos.nav.seguimiento, seguimiento.datos?.cuentas.vencido)}
           {boton('abiertas', textos.nav.abiertas)}
           {boton('cerradas', textos.nav.cerradas)}
           {boton('notas', textos.nav.notas)}
@@ -158,7 +166,10 @@ function Principal() {
           )}
           {vista.nombre !== 'rescate' && <Buscador alAbrir={abrirFicha} acciones={acciones} />}
           {vista.nombre === 'rescate' && <Rescate soloLectura={diag?.soloLectura ?? false} />}
-          {vista.nombre === 'hoy' && <Hoy alAbrir={abrirFicha} alIr={(nombre) => setVista({ nombre })} />}
+          {vista.nombre === 'hoy' && <Hoy alAbrir={abrirFicha} alIr={(nombre) => setVista({ nombre })} alVerSeguimiento={(pestana) => setVista({ nombre: 'seguimiento', seguimiento: { pestana } })} />}
+          {vista.nombre === 'seguimiento' && (
+            <Seguimiento alAbrir={abrirFicha} vista={vista.seguimiento ?? {}} alCambiar={(seguimiento) => setVista({ nombre: 'seguimiento', seguimiento })} />
+          )}
           {vista.nombre === 'avisos' && <Avisos alAbrir={abrirFicha} />}
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
           {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} alAbrir={abrirFicha} />}

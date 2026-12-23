@@ -374,4 +374,28 @@ Tiempo: 10 minutos. Con fichas de ejemplo. No se ha visto en Windows: anota lo q
 | 15 | Con la ficha bloqueada pulsa «Lo hago yo», escribe qué sigue y **no** pongas fecha | No lo permite: pide la fecha (la revisión del bloqueo no cuenta como plan) | |
 | 16 | En una ficha nueva liga otra por error y pulsa «Quitar» en ese renglón | Mensaje «Vínculo quitado». El renglón desaparece y el Historial dice «Ya no depende de P-00X». Ahora sí se pueden ligar al revés | |
 
-Nota: la pantalla Seguimiento (todo lo que esperas de otros, en una sola lista) es la historia siguiente, H02.8.
+## H02.8 Seguimiento (incluye la prueba T23)
+
+Tiempo: 10 minutos. Con proveedores y fichas de ejemplo. No se ha visto en Windows: anota lo que salga distinto.
+
+![Seguimiento: lo vencido, agrupado por proveedor](../docs/imagenes/h02-8-seguimiento.png)
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Con el programa recién instalado (sin fichas en espera) pulsa **Alt + S** o «Seguimiento» en la barra de la izquierda | Pantalla «Seguimiento» con cuatro pestañas en cero y el texto «No esperas nada de nadie…» | |
+| 2 | Captura «Carta de crédito». En la Bandeja pulsa **2** (Depende de alguien): elige a una persona de un proveedor, marca que prometió algo para **hoy dentro de 4 minutos**, y en «¿Cuándo vuelves a preguntar?» pon **hoy dentro de 3 minutos** | La ficha queda «En espera» | |
+| 3 | Abre esa ficha y ponle límite **hoy dentro de 5 minutos** | Se guarda el límite | |
+| 4 | Captura otras dos fichas y pídelas a personas de **otro** proveedor: una con revisión hoy en la tarde y otra con revisión pasado mañana | Las dos quedan «En espera» | |
+| 5 | Abre «Seguimiento» | Pestañas: «Hoy · 2» y «Próximo · 1». Abre sola la pestaña «Hoy». Cada renglón dice **Quién**, **Me debe** (P-00X y lo que pediste), **Prometió** (la hora o «Sin promesa»), **Volver a preguntar** y **Sin respuesta** (0) | |
+| 6 | Espera 6 minutos sin tocar nada (T23) | Llega **un solo aviso de Windows** por la carta de crédito. En «Seguimiento» la barra de la izquierda muestra **1** | |
+| 7 | Abre «Hoy» | En «Intervén ahora» la carta de crédito aparece **una sola vez** con tres motivos: «Venció el límite», «No llegó lo prometido» y «Toca dar seguimiento». Debajo de los contadores dice «Lo que esperas de otros: Vencido · 1, Hoy · 1, Próximo · 1, Por validar · 0» | |
+| 8 | Pulsa «Vencido · 1» | Abre «Seguimiento» en la pestaña «Vencido» con **una sola fila**: la carta de crédito con los tres motivos en rojo y «Incumplida» junto a la hora prometida | |
+| 9 | Regresa a «Hoy» y pulsa «Hoy · 1»; después «Próximo · 1» | Cada uno abre su pestaña con exactamente ese número de filas | |
+| 10 | En «Seguimiento» cambia «Agrupar por» a «Persona» | Los renglones se juntan por persona y junto al nombre dice su proveedor | |
+| 11 | Pulsa el renglón azul «P-00X · Carta de crédito» y luego «Volver» | Se abre la ficha; al volver sigues en la misma pestaña y agrupado por persona | |
+| 12 | En la ficha de la carta registra dos gestiones seguidas con «No contestó» | En «Seguimiento», columna «Sin respuesta»: **2** y la marca «Escalar» | |
+| 13 | En otra ficha en espera pulsa «Registrar entrega» junto a la persona y describe lo que llegó | Esa fila pasa a la pestaña «Por validar» con la marca «Entrega por revisar» | |
+| 14 | Bloquea una ficha (tecla 3 en la Bandeja) con revisión mañana | En «Próximo» aparece un grupo «Fichas bloqueadas»: quién puede resolverlo, qué la detiene y cuándo revisas | |
+| 15 | Completa o cancela una de las fichas en espera | Su fila desaparece de «Seguimiento» y los números de «Hoy» y de las pestañas bajan igual | |
+
+Nota: el mensaje sugerido para copiar (sin enviar nada) es la historia siguiente, H02.9.

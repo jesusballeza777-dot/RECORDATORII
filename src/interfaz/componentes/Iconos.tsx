@@ -9,6 +9,7 @@ const TRAZOS: Record<string, ReactNode> = {
   abiertas: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" /></>,
   cerradas: <><path d="M3 5h18v4H3z" /><path d="M5 9v10h14V9M10 13h4" /></>,
   proveedores: <><path d="M3 20V9l9-5 9 5v11" /><path d="M9 20v-6h6v6M3 20h18" /></>,
+  seguimiento: <><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M17 7v4l2.5 1.5" /></>,
   notas: <><path d="M5 3h14v12l-6 6H5z" /><path d="M19 15h-6v6M8 8h8M8 12h5" /></>,
   bitacora: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   configuracion: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>,

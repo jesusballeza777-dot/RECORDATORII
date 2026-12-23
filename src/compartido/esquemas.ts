@@ -275,6 +275,7 @@ export const esquemasDeConsulta = {
   configuracion: entradaVacia,
   momento: entradaVacia,
   hoy: entradaVacia,
+  seguimiento: entradaVacia,
   acercaDe: entradaVacia,
   respaldos: entradaVacia,
   bitacora: entradaBitacora,

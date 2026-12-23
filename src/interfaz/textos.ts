@@ -109,6 +109,7 @@ export const textos = {
   nav: {
     capturar: '+ Capturar',
     notas: 'Notas',
+    seguimiento: 'Seguimiento',
     hoy: 'Hoy',
     configuracion: 'Configuración',
     avisos: 'Avisos',
@@ -689,7 +690,7 @@ export const textos = {
       cerrar: 'Cerrar lo que esté abierto o salir de un campo',
       bandeja: 'En la Bandeja: moverse entre fichas y clasificar',
     },
-    teclasBandeja: '↑ ↓  ·  1 4 5  ·  Enter',
+    teclasBandeja: '↑ ↓  ·  1 a 5  ·  Enter',
   },
 
   rescate: {
@@ -984,6 +985,24 @@ export const textos = {
     plan: (dia: string) => `Plan: ${dia}`,
   },
 
+  seguimiento: {
+    titulo: 'Seguimiento',
+    pestanasEtiqueta: 'Qué tan pronto toca',
+    pestanas: { vencido: 'Vencido', hoy: 'Hoy', proximo: 'Próximo', por_validar: 'Por validar' },
+    agrupar: 'Agrupar por', porProveedor: 'Proveedor', porPersona: 'Persona',
+    columnas: { quien: 'Quién', meDebe: 'Me debe', prometio: 'Prometió', volver: 'Volver a preguntar', sinRespuesta: 'Sin respuesta' },
+    sinProveedor: 'Sin proveedor', grupoBloqueos: 'Fichas bloqueadas',
+    sinPromesa: 'Sin promesa', sinFecha: 'Sin fecha', incumplida: 'Incumplida', escalar: 'Escalar', noAplica: 'No aplica',
+    porRevisar: 'Entrega por revisar',
+    vacio: 'No esperas nada de nadie. Cuando le pidas algo a alguien o bloquees una ficha, aparecerá aquí.',
+    vacias: {
+      vencido: 'Nada vencido. Nadie te debe algo que ya tendría que haber llegado.',
+      hoy: 'Nada para hoy.',
+      proximo: 'Nada para los próximos días.',
+      por_validar: 'No hay entregas por revisar.',
+    },
+    enHoy: 'Lo que esperas de otros',
+  },
   bloqueo: {
     titulo: 'Qué la detiene',
     accion: 'Algo lo impide',

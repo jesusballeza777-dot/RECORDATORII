@@ -3,7 +3,7 @@
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
-  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas'] as const;
+  'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -256,6 +256,23 @@ export interface ListaDeFichas extends Momento { fichas: FichaResumen[] }
 export interface FilaDeIntervenir {
   ficha: FichaResumen; motivos: { motivo: MotivoDeAviso; desde: string }[]; limite: EstadoDelLimite | null;
 }
+/** Seguimiento (11.5): lo que se espera de alguien, o una ficha bloqueada. Una fila por persona y ficha. */
+export type PestanaDeSeguimiento = 'vencido' | 'hoy' | 'proximo' | 'por_validar';
+export interface FilaDeSeguimiento {
+  /** Identifica el renglon: la solicitud, o el bloqueo de la ficha. */
+  clave: string; tipo: 'solicitud' | 'bloqueo'; pestana: PestanaDeSeguimiento;
+  ficha: { id: string; numero: number; texto: string; estado: EstadoFicha };
+  /** La persona a la que se le pidio, o quien puede resolver el bloqueo. */
+  quien: string; contactoId: string | null; proveedor: { id: string; nombre: string } | null;
+  /** Que se le pidio, o que detiene a la ficha. */
+  meDebe: string;
+  promesa: { venceEn: string; incumplida: boolean } | null;
+  volverEn: string | null;
+  sinRespuesta: number; escalar: boolean;
+  /** Lo que ya es exigible en esta fila, todo junto (T23). */
+  motivos: { motivo: MotivoDeAviso; desde: string }[];
+}
+export interface Seguimiento extends Momento { filas: FilaDeSeguimiento[]; cuentas: Record<PestanaDeSeguimiento, number> }
 /** Bitacora: el historial de todas las fichas en una sola linea de tiempo. */
 export const GRUPOS_DE_BITACORA = ['todo', 'capturas', 'cierres', 'cambios', 'avisos', 'seguimiento', 'proveedores', 'notas'] as const;
 export type GrupoDeBitacora = (typeof GRUPOS_DE_BITACORA)[number];
@@ -281,6 +298,8 @@ export interface Hoy extends Momento {
   /** Hay fichas y el ultimo respaldo verificado tiene 48 horas o mas, o no existe (17.3). */
   respaldo: { atrasado: boolean; ultimo: string | null };
   hecho: HechoHoy;
+  /** Las mismas cuentas que muestran las pestañas de Seguimiento (puerta de F02). */
+  seguimiento: Record<PestanaDeSeguimiento, number>;
 }
 
 /** Configuracion › Acerca de y estado real de lo que depende de Windows (11.11). */

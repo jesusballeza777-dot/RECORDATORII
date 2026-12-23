@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import type { Diagnostico, FichaResumen, Hoy as Datos } from '../../compartido/tipos';
+import type { Diagnostico, FichaResumen, Hoy as Datos, PestanaDeSeguimiento } from '../../compartido/tipos';
+import { PESTANAS_DE_SEGUIMIENTO } from '../../dominio/seguimiento';
 import { useConsulta } from '../api';
 import { cuando, dia, diaCompleto, duracion } from '../formato';
 import { atajoLegible } from '../../dominio/configuracion';
@@ -12,7 +13,9 @@ type Destino = 'avisos' | 'bandeja' | 'diagnostico' | 'configuracion' | 'bitacor
 const mayuscula = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Hoy (11.1): primero lo que pide intervenir, despues lo planeado. Cada contador abre su lista exacta. */
-export function Hoy({ alAbrir, alIr }: { alAbrir: (fichaId: string) => void; alIr: (seccion: Destino) => void }) {
+export function Hoy({ alAbrir, alIr, alVerSeguimiento }: {
+  alAbrir: (fichaId: string) => void; alIr: (seccion: Destino) => void; alVerSeguimiento: (pestana: PestanaDeSeguimiento) => void;
+}) {
   const { datos, codigo, recargar } = useConsulta<Datos>('hoy');
   const diagnostico = useConsulta<Diagnostico>('diagnostico');
   const secciones = { intervenir: useRef<HTMLElement>(null), planeadas: useRef<HTMLElement>(null), anteriores: useRef<HTMLElement>(null) };
@@ -84,6 +87,18 @@ export function Hoy({ alAbrir, alIr }: { alAbrir: (fichaId: string) => void; alI
         {contador(textos.nav.bandeja, datos.bandeja, 'bandeja', () => alIr('bandeja'))}
         {contador(textos.nav.avisos, datos.avisos, 'avisos', () => alIr('avisos'))}
       </div>
+      {/* Las mismas cuentas que las pestañas de Seguimiento; cada una abre su pestaña (T23, puerta de F02). */}
+      {Object.values(datos.seguimiento).some((n) => n > 0) && (
+        <div className="contadores contadores-seguimiento" role="group" aria-label={textos.seguimiento.enHoy} data-prueba="hoy-seguimiento">
+          <span className="tenue sin-margen">{textos.seguimiento.enHoy}</span>
+          {PESTANAS_DE_SEGUIMIENTO.map((p) => (
+            <button key={p} type="button" className={`chip${p === 'vencido' && datos.seguimiento[p] > 0 ? ' chip-alerta' : ''}`} onClick={() => alVerSeguimiento(p)}
+              data-prueba={`contador-seguimiento-${p}`} data-cuenta={datos.seguimiento[p]}>
+              {textos.seguimiento.pestanas[p]} · <strong>{datos.seguimiento[p]}</strong>
+            </button>
+          ))}
+        </div>
+      )}
 
       {vacio && (
         <p className="vacio vacio-logro" data-prueba="hoy-vacio">

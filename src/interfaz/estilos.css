@@ -757,6 +757,30 @@ button.nota-texto:disabled { color: inherit; }
 .vinculo-ficha[data-libre="si"] { border-left: 3px solid var(--verde); }
 .vinculo-texto { overflow-wrap: anywhere; }
 
+/* ---------- H02.8 · Seguimiento ---------- */
+.seguimiento-barra { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.pestanas { display: flex; flex-wrap: wrap; gap: 6px; }
+.pestana { border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); border-radius: 999px; padding: 7px 14px; font: inherit; cursor: pointer; }
+.pestana:hover { border-color: var(--azul); }
+.pestana:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.pestana-activa { background: var(--azul); border-color: var(--azul); color: var(--sobre-azul); font-weight: 600; }
+.pestana-alerta:not(.pestana-activa) { border-color: var(--rojo); color: var(--rojo); }
+.seguimiento-agrupar { display: flex; align-items: center; gap: 8px; color: var(--tenue); }
+.seguimiento-agrupar select { width: auto; }
+.tabla-envoltura { overflow-x: auto; background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; box-shadow: var(--sombra); }
+.tabla-seguimiento { width: 100%; border-collapse: collapse; }
+.tabla-seguimiento th, .tabla-seguimiento td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--linea); }
+.tabla-seguimiento thead th { font-size: 13px; color: var(--tenue); font-weight: 600; white-space: nowrap; }
+.tabla-seguimiento tbody:last-child tr:last-child td { border-bottom: 0; }
+.tabla-seguimiento .fila-grupo th { background: var(--fondo); color: var(--marino); font-size: 14px; }
+.tabla-seguimiento td .marca { margin-left: 6px; }
+.tabla-seguimiento td div > .marca:first-child { margin-left: 0; }
+.sin-corte { white-space: nowrap; }
+.tabla-seguimiento td .enlace { text-align: left; font-weight: 600; overflow-wrap: anywhere; }
+.tabla-seguimiento td .motivos { margin-top: 3px; font-size: 14px; }
+.contadores-seguimiento { align-items: center; margin-top: 8px; }
+.chip-alerta { border-color: var(--rojo); color: var(--rojo); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
   .tostada { animation: none !important; }
