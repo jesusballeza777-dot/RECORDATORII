@@ -19,6 +19,7 @@ import { CierreDelDia } from './pantallas/CierreDelDia';
 import { Credito } from './pantallas/Credito';
 import { Piloto } from './pantallas/Piloto';
 import { Plan, type LugarDelPlan } from './pantallas/Plan';
+import { Rendimiento, type LugarDeRendimiento } from './pantallas/Rendimiento';
 import { useTema } from './tema';
 import { Avisos } from './pantallas/Avisos';
 import { Bandeja } from './pantallas/Bandeja';
@@ -36,11 +37,11 @@ import { textos } from './textos';
 /** Las pantallas del menu, en su orden. Alt + 1 abre la primera, Alt + 2 la segunda... */
 // El orden fija Alt + 1 … Alt + 9. Notas llego despues: va con Alt + N para no mover los numeros ya aprendidos.
 // Seguimiento (H02.8) tambien llego despues: Alt + S. Agenda (H03.4): Alt + A.
-const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas', 'seguimiento', 'agenda', 'credito', 'piloto', 'plan'] as const;
+const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas', 'seguimiento', 'agenda', 'credito', 'piloto', 'plan', 'rendimiento'] as const;
 type Seccion = (typeof MENU)[number] | 'rescate' | 'cierre';
-const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : MENU[i] === 'agenda' ? 'Alt + A' : MENU[i] === 'credito' ? 'Alt + C' : MENU[i] === 'piloto' ? 'Alt + P' : MENU[i] === 'plan' ? 'Alt + O' : `Alt + ${i + 1}`);
+const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : MENU[i] === 'agenda' ? 'Alt + A' : MENU[i] === 'credito' ? 'Alt + C' : MENU[i] === 'piloto' ? 'Alt + P' : MENU[i] === 'plan' ? 'Alt + O' : MENU[i] === 'rendimiento' ? 'Alt + R' : `Alt + ${i + 1}`);
 export type Vista =
-  | { nombre: Seccion; seguimiento?: VistaDeSeguimiento; plan?: LugarDelPlan }
+  | { nombre: Seccion; seguimiento?: VistaDeSeguimiento; plan?: LugarDelPlan; rendimiento?: LugarDeRendimiento }
   | { nombre: 'ficha'; fichaId: string; desde: Vista; mensajeDe?: string }
   | { nombre: 'proveedor'; proveedorId: string; etapa?: ClaveDeEtapa };
 
@@ -98,6 +99,7 @@ function Principal() {
         if (e.key.toLowerCase() === 'c' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'credito' }); return; }
         if (e.key.toLowerCase() === 'p' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'piloto' }); return; }
         if (e.key.toLowerCase() === 'o' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'plan' }); return; }
+        if (e.key.toLowerCase() === 'r' && !sinLectura) { e.preventDefault(); setVista({ nombre: 'rendimiento' }); return; }
         const destino = MENU[Number(e.key) - 1];
         if (destino && /^[1-9]$/.test(e.key) && !sinLectura) { e.preventDefault(); setVista({ nombre: destino }); }
         return;
@@ -152,6 +154,7 @@ function Principal() {
           {boton('agenda', textos.nav.agenda)}
           {boton('credito', textos.nav.credito)}
           {boton('plan', textos.nav.plan)}
+          {boton('rendimiento', textos.nav.rendimiento)}
           {boton('cerradas', textos.nav.cerradas)}
           {boton('notas', textos.nav.notas)}
           {boton('proveedores', textos.nav.proveedores)}
@@ -199,6 +202,7 @@ function Principal() {
           {vista.nombre === 'credito' && <Credito />}
           {vista.nombre === 'piloto' && <Piloto />}
           {vista.nombre === 'plan' && <Plan lugar={vista.plan ?? {}} alCambiar={(plan) => setVista({ nombre: 'plan', plan })} alIr={(nombre) => setVista({ nombre })} alAbrir={abrirFicha} />}
+          {vista.nombre === 'rendimiento' && <Rendimiento lugar={vista.rendimiento ?? {}} alCambiar={(rendimiento) => setVista({ nombre: 'rendimiento', rendimiento })} alAbrir={abrirFicha} />}
           {vista.nombre === 'cierre' && <CierreDelDia alAbrir={abrirFicha} alVolver={() => setVista({ nombre: 'hoy' })} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}

@@ -7,7 +7,8 @@ import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
-  'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal'] as const;
+  'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal',
+  'indicadores'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -785,3 +786,25 @@ export interface ResumenSemanal {
 }
 export interface ResultadoResumen { informeId: string; periodo: string; version: number; cambio: boolean }
 export interface ResultadoDecision { decisionId: string; numero: number; version: number; cambio: boolean; fichaId: string | null; fichaCerrada: boolean }
+
+// ---------------------------------------------------------------------------
+// F05 · Rendimiento y tiempo
+// ---------------------------------------------------------------------------
+export type ClaveDeIndicador = import('../dominio/indicadores').ClaveDeIndicador;
+export type TipoDePeriodo = import('../dominio/indicadores').TipoDePeriodo;
+/**
+ * Un renglon de un indicador: lo que se conto y la ficha a la que pertenece. a y b son el dia o el instante que explican el renglon
+ * (por ejemplo, el limite original y la hora de cierre); nota, el motivo de una devolucion o la clase de revision.
+ */
+export interface RenglonDeIndicador {
+  id: string; fichaId: string; numero: number; titulo: string; estado: EstadoFicha;
+  a: string | null; b: string | null; contacto: string | null; dias: number | null; nota: string | null;
+}
+export type GrupoDeIndicador = import('../dominio/indicadores').GrupoArmado<RenglonDeIndicador>;
+/** pb: el porcentaje en puntos base; null es «sin datos» (sin denominador), nunca 0 %. */
+export type Indicador = import('../dominio/indicadores').IndicadorArmado<RenglonDeIndicador>;
+/** periodo: el lunes de la semana o el mes AAAA-MM. siguiente es null en el periodo actual: no se miran periodos que no han empezado. */
+export interface DatosDeIndicadores {
+  tipo: TipoDePeriodo; periodo: string; desde: string; hasta: string; anterior: string; siguiente: string | null; esActual: boolean;
+  hoy: string; corte: string; zona: string; indicadores: Indicador[];
+}

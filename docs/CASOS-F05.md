@@ -1,0 +1,260 @@
+# Casos de cálculo hechos a mano (fase F05)
+
+El documento pide: **«Antes de programar cada indicador escribe tres casos resueltos a mano, uno sin datos»** y, al final, que el programa dé exactamente lo mismo.
+
+Este archivo son esos casos. Cada uno se resolvió **a mano, antes de escribir el cálculo**, y después se convirtió en una prueba automática que compara el resultado del programa con el de aquí. Todos los datos son ficticios.
+
+## Cómo leerlo
+
+- La semana de todos los ejemplos va del **lunes 1 al domingo 7 de marzo de 2027**.
+- «Corte» es el momento en que se leen los datos. Se usan dos: el **lunes 8 a las 9:00** (la semana ya terminó) y el **miércoles 3 a las 12:00** (a media semana).
+- Las horas son de Monterrey.
+- Un porcentaje se escribe con un decimal: 2 de 3 es 66.7 %.
+- **Sin denominador no hay porcentaje:** se escribe «Sin datos», nunca 0 %.
+
+```mermaid
+flowchart LR
+    A["Arriba<br/>lo que sí cumplió"] --> D["÷"]
+    B["Abajo<br/>todo lo que ya se decidió"] --> D
+    D --> R["Porcentaje"]
+    C["Aparte<br/>lo que no cuenta<br/>(se enseña, no se suma)"] -.-> R
+```
+
+## 1. Puntualidad interna
+
+**Regla.** Arriba: fichas completadas dentro de su límite **original**. Abajo: fichas cuyo límite original cayó en el periodo y ya se decidieron (completadas, o abiertas con el límite ya pasado). Aparte: canceladas y las que todavía están a tiempo. Un límite por día vence al terminar ese día; uno con hora, pasada esa hora.
+
+### Caso 1A · semana terminada (corte: lunes 8, 9:00)
+
+| Ficha | Límite original | Qué pasó | Grupo |
+|---|---|---|---|
+| P-001 | martes 2 | Completada el martes 2 a las 17:00 | A tiempo |
+| P-002 | miércoles 3 | Completada el jueves 4 | Tarde |
+| P-003 | viernes 5 a las 12:00 | Completada el viernes 5 a las 11:30 | A tiempo |
+| P-004 | jueves 4 | Sigue abierta | Vencida |
+| P-005 | viernes 5 | Cancelada con motivo | Aparte: cancelada |
+| P-006 | martes 2, después movido al viernes 5 | Completada el jueves 4 | Tarde (cuenta el original) |
+| P-007 | lunes 8 | Sigue abierta | Fuera: es de otra semana |
+
+A tiempo 2 · Tarde 2 · Vencida 1 → **2 de 5 = 40.0 %**. Aparte: 1 cancelada.
+
+### Caso 1B · a media semana (corte: miércoles 3, 12:00)
+
+| Ficha | Límite original | Qué pasó | Grupo |
+|---|---|---|---|
+| P-001 | martes 2 | Completada el martes 2 | A tiempo |
+| P-002 | miércoles 3 | Sigue abierta (el día 3 no ha terminado) | Aparte: todavía a tiempo |
+| P-003 | viernes 5 | Completada el martes 2 | A tiempo |
+| P-004 | lunes 1 | Sigue abierta | Vencida |
+
+A tiempo 2 · Vencida 1 → **2 de 3 = 66.7 %**. Aparte: 1 todavía a tiempo.
+
+### Caso 1C · sin datos
+
+Una ficha con límite el lunes 8, una ficha sin límite y una cancelada con límite el martes 2.
+
+Nada que contar → **Sin datos**. Aparte: 1 cancelada.
+
+## 2. Promesas cumplidas
+
+**Regla.** Solo la **primera** promesa de cada persona en cada ficha. Arriba: cumplidas (la entrega llegó a tiempo). Abajo: cumplidas más incumplidas. Aparte: las renegociadas antes de vencer y las que todavía no vencen. Una promesa cae en el periodo por el día en que vencía.
+
+### Caso 2A · semana terminada (corte: lunes 8, 9:00)
+
+| Persona | Primera promesa | Qué pasó | Grupo |
+|---|---|---|---|
+| Ana | martes 2 a las 10:00 | Entregó el martes 2 a las 9:00 | Cumplida |
+| Beto | miércoles 3 a las 10:00 | No entregó | Incumplida |
+| Carla | jueves 4 a las 10:00 | El miércoles 3 pidió cambiarla al viernes 5 | Aparte: renegociada. La segunda promesa no es «primera»: no cuenta |
+| Dany | viernes 5 a las 10:00 | Entregó el sábado 6 | Incumplida |
+| Eli | lunes 8 a las 10:00 | — | Fuera: es de otra semana |
+
+Cumplidas 1 · Incumplidas 2 → **1 de 3 = 33.3 %**. Aparte: 1 renegociada.
+
+### Caso 2B · a media semana (corte: miércoles 3, 12:00)
+
+| Persona | Primera promesa | Qué pasó | Grupo |
+|---|---|---|---|
+| Ana | martes 2 a las 10:00 | Entregó el martes 2 a las 9:00 | Cumplida |
+| Beto | viernes 5 a las 10:00 | Todavía no vence | Aparte: por vencer |
+
+Cumplidas 1 → **1 de 1 = 100.0 %**. Aparte: 1 por vencer.
+
+### Caso 2C · sin datos
+
+Solo hay una promesa, del jueves 4, renegociada el miércoles 3.
+
+Nada que contar → **Sin datos**. Aparte: 1 renegociada.
+
+## 3. Aceptación a la primera
+
+**Regla.** Solo la **primera** entrega de cada persona en cada ficha. Arriba: aceptadas. Abajo: revisadas (aceptadas más devueltas). Una entrega cae en el periodo por el día en que la revisaste. Aparte: las que llegaron en el periodo y siguen sin revisar.
+
+### Caso 3A · semana terminada
+
+| Persona | Primera entrega | Grupo |
+|---|---|---|
+| Ana | Revisada el martes 2: aceptada | Aceptada |
+| Beto | Revisada el miércoles 3: devuelta. Su segunda entrega se aceptó el viernes 5 | Devuelta (la segunda no cuenta) |
+| Carla | Revisada el jueves 4: aceptada | Aceptada |
+| Dany | Llegó el viernes 5 y sigue sin revisar | Aparte: por revisar |
+
+Aceptadas 2 · Devueltas 1 → **2 de 3 = 66.7 %**. Aparte: 1 por revisar.
+
+### Caso 3B · una sola, devuelta
+
+La única primera entrega de la semana se devolvió el miércoles 3.
+
+Aceptadas 0 · Devueltas 1 → **0 de 1 = 0.0 %**. Aquí el cero sí es un resultado: hubo algo que contar.
+
+### Caso 3C · sin datos
+
+No se revisó ninguna primera entrega en la semana (solo una segunda entrega, aceptada el jueves 4).
+
+Nada que contar → **Sin datos**.
+
+## 4. Seguimiento oportuno
+
+**Regla.** Una revisión es «exigible» cuando llega su hora y sigue pendiente. Arriba: las que se atendieron (o se reprogramaron) el mismo día en que tocaban. Abajo: todas las exigibles ya decididas. Aparte: las retiradas porque llegó la entrega o se cerró la ficha, y las que tocan hoy y todavía están a tiempo. Una revisión resuelta **antes** de su hora nunca fue exigible: no cuenta.
+
+### Caso 4A · semana terminada (corte: lunes 8, 9:00)
+
+| Revisión | Tocaba | Qué pasó | Grupo |
+|---|---|---|---|
+| R1 | martes 2 a las 10:00 | Atendida el martes 2 a las 16:00 | El mismo día |
+| R2 | miércoles 3 a las 10:00 | Atendida el jueves 4 a las 9:00 | Después |
+| R3 | jueves 4 a las 10:00 | Reprogramada el jueves 4 a las 11:00 | El mismo día |
+| R4 | viernes 5 a las 10:00 | Sigue pendiente | Sin atender |
+| R5 | viernes 5 a las 15:00 | La ficha se cerró el sábado 6 | Aparte: retirada |
+| R6 | jueves 4 a las 10:00 | Atendida el miércoles 3 (adelantada) | No cuenta: nunca fue exigible |
+| R7 | martes 2 a las 23:30 | Atendida el miércoles 3 a las 0:10 | Después (cambió el día, aunque solo pasaron 40 minutos) |
+
+El mismo día 2 · Después 2 · Sin atender 1 → **2 de 5 = 40.0 %**. Aparte: 1 retirada.
+
+### Caso 4B · a media semana (corte: miércoles 3, 12:00)
+
+| Revisión | Tocaba | Qué pasó | Grupo |
+|---|---|---|---|
+| R1 | martes 2 a las 10:00 | Atendida el martes 2 | El mismo día |
+| R2 | miércoles 3 a las 10:00 | Sigue pendiente | Aparte: toca hoy |
+| R3 | miércoles 3 a las 16:00 | Todavía no llega su hora | No cuenta |
+
+El mismo día 1 → **1 de 1 = 100.0 %**. Aparte: 1 que toca hoy.
+
+### Caso 4C · sin datos
+
+La única revisión de la semana tocaba el jueves 4 y se atendió el miércoles 3.
+
+Nada que contar → **Sin datos**.
+
+## 5. Arrastre
+
+**Regla.** Arriba: resultados del día que seguían abiertos al terminar ese día. Abajo: todos los resultados fijados en días ya terminados. Aparte: los de hoy. **Aquí menos es mejor.**
+
+### Caso 5A · semana terminada
+
+| Día | Resultado | Qué pasó | Grupo |
+|---|---|---|---|
+| Lunes 1 | P-001 | Completado el lunes 1 | Cerrado ese día |
+| Lunes 1 | P-002 | Completado el lunes 1 | Cerrado ese día |
+| Lunes 1 | P-003 | Sigue abierto | Siguió abierto |
+| Martes 2 | P-004 | Completado el miércoles 3 | Siguió abierto |
+| Martes 2 | P-005 | Cancelado el martes 2 | Cerrado ese día |
+| Martes 2 | P-006 | Completado el martes 2 y reabierto el miércoles 3 | Cerrado ese día (al terminar el martes estaba cerrado) |
+
+Siguieron abiertos 2 · Cerrados 4 → **2 de 6 = 33.3 %**.
+
+### Caso 5B · a media semana (corte: miércoles 3, 12:00)
+
+Lunes 1: un resultado, completado ese día. Miércoles 3 (hoy): dos resultados fijados.
+
+Siguieron abiertos 0 · Cerrados 1 → **0 de 1 = 0.0 %**. Aparte: 2 de hoy.
+
+### Caso 5C · sin datos
+
+No se fijó ningún resultado en la semana.
+
+Nada que contar → **Sin datos**.
+
+## 6. Sin control
+
+**Regla.** Es una foto de **hoy**, no de un periodo. Cuenta las fichas abiertas y ya clasificadas que no tienen siguiente acción, ni revisión pendiente, ni aviso pendiente. La Bandeja va aparte, por antigüedad.
+
+### Caso 6A
+
+| Ficha | Estado | Siguiente acción | Revisión | Aviso | Grupo |
+|---|---|---|---|---|---|
+| P-001 | Lista | «Llamar a Ana» | — | — | Con control |
+| P-002 | Lista | — | — | — | **Sin control** |
+| P-003 | En curso | — | Pendiente | — | Con control |
+| P-004 | En curso | — | — | Pendiente (límite vencido) | Con control |
+| P-005 | En curso | — | — | — | **Sin control** |
+| P-006 | Completada | — | — | — | No cuenta: está cerrada |
+
+Bandeja: una ficha de hoy, una de hace 2 días, una de hace 5 días y una de hace 10 días.
+
+**Sin control: 2** de 5 fichas abiertas. Bandeja aparte: de hoy 1 · de 1 a 3 días 1 · de 4 a 7 días 1 · de más de 7 días 1.
+
+### Caso 6B · todo con control
+
+Tres fichas abiertas, las tres con siguiente acción.
+
+**Sin control: 0** de 3 fichas abiertas. Aquí el cero sí es un resultado.
+
+### Caso 6C · sin datos
+
+No hay fichas abiertas (solo dos completadas y una en Bandeja de hoy).
+
+Nada que contar → **Sin datos**. Bandeja aparte: de hoy 1.
+
+---
+
+# Avance de proveedores por etapa (H05.2)
+
+**Regla.** No se captura nada nuevo: todo sale del historial de «Etapas» de cada proveedor.
+
+- Cada etapa de cada proveedor empieza en «Sin iniciar» el día en que el proveedor se dio de alta.
+- Cada cambio de situación que ya está en el historial parte el tiempo en tramos. Un tramo dura **de la fecha en que empezó a la fecha en que terminó** (o a hoy, si es el último).
+- Los días se cuentan por **fecha local**: de lunes a miércoles son 2 días. Dos cambios el mismo día dan 0 días.
+- «Días detenida» es la suma de todos los tramos en situación «Detenida». Si hoy sigue detenida, el contador sigue corriendo.
+- La suma de todos los tramos de una etapa siempre da los días que lleva el proveedor dado de alta. Si no, la cuenta está mal.
+
+Resumen por etapa (solo proveedores activos): **logradas ÷ proveedores a los que les aplica**. A los que tienen la etapa en «No aplica» no se les cuenta. Si a ninguno le aplica, o no hay proveedores: **Sin datos**.
+
+## Caso 7A · una etapa que se detuvo y se logró
+
+Proveedor ficticio «Neumáticos Ejemplo», dado de alta el lunes 1 de marzo de 2027 a las 9:00. Etapa «Acercamiento». Hoy es lunes 15 de marzo.
+
+| Cuándo | Cambio | Tramo que termina | Días |
+|---|---|---|---|
+| lun 1, 10:00 | Sin iniciar → En negociación | Sin iniciar: del 1 al 1 | 0 |
+| mié 3, 12:00 | En negociación → Detenida («No contestan») | En negociación: del 1 al 3 | 2 |
+| lun 8, 9:00 | Detenida → En negociación | Detenida: del 3 al 8 | 5 |
+| mié 10, 16:00 | En negociación → Lograda | En negociación: del 8 al 10 | 2 |
+| hoy, lun 15 | (sigue lograda) | Lograda: del 10 al 15 | 5 |
+
+**Acercamiento: Lograda desde hace 5 días · en negociación 4 días · detenida 5 días.** Comprobación: 0 + 2 + 5 + 2 + 5 = 14, y del 1 al 15 de marzo hay 14 días. ✔
+
+## Caso 7B · sigue detenida (y un cambio casi a medianoche)
+
+Mismo proveedor, etapa «Crédito». Un solo cambio: el **viernes 5 a las 23:30** (hora de Monterrey) pasó de «Sin iniciar» a «Detenida» («Piden aval»). En la base ese instante es sábado 6 a las 05:30 UTC; la cuenta usa la fecha local, viernes 5.
+
+| Tramo | Días |
+|---|---|
+| Sin iniciar: del 1 al 5 | 4 |
+| Detenida: del 5 a hoy (15) | 10 |
+
+**Crédito: Detenida desde hace 10 días · detenida 10 días (y contando) · en negociación 0 días.** Comprobación: 4 + 10 = 14. ✔
+
+## Caso 7C · sin datos
+
+1. Segundo proveedor ficticio, «Rines Muestra», dado de alta el lunes 8 de marzo y sin ningún cambio: sus seis etapas dicen **«Sin iniciar» desde hace 7 días**, con 0 días detenida y 0 en negociación.
+2. Resumen con los dos proveedores, hoy lunes 15:
+
+| Etapa | Situaciones | Cuenta |
+|---|---|---|
+| Acercamiento | 1 lograda, 1 sin iniciar | **1 de 2 = 50.0 %** |
+| Crédito | 1 detenida, 1 sin iniciar | **0 de 2 = 0.0 %** · 1 detenida, la más vieja lleva 10 días |
+| Descuento por volumen | las dos en «No aplica» | a ninguno le aplica → **Sin datos** |
+
+3. Una base sin proveedores: las seis etapas dicen **Sin datos**. Nunca 0 %.

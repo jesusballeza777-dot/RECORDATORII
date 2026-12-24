@@ -878,3 +878,20 @@ Tiempo: 15 minutos. Usa datos ficticios. Cada paso comprueba una corrección de 
 | 9 | En «Resumen semanal» pulsa «Armar el resumen» y, sin cambiar nada, «Volver a leer los datos» dos veces | «Tus datos siguen igual que en la versión 1. No hizo falta guardar otra.» Sigue habiendo una sola versión | |
 | 10 | Agrega un renglón a mano, guarda, completa una ficha y pulsa «Volver a leer los datos» | Versión nueva: la ficha aparece en «Logros» y tu renglón a mano sigue ahí | |
 | 11 | Cambia un proyecto de un objetivo a otro («Cambiar» en el proyecto) y abre el objetivo que lo perdió | En su historial: «Cambiaste el proyecto «…»» con el renglón «Objetivo: «el de antes» → «el nuevo»» | |
+
+## H05.1 Indicadores por semana y mes (T18)
+
+Tiempo: 10 minutos. Usa datos ficticios. Es la primera pantalla de la fase F05: entra con «Rendimiento» en el menú o con Alt + R.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | En un AXIOM recién instalado (sin fichas), pulsa Alt + R | Título «Rendimiento · Indicadores» y seis tarjetas. **Las seis dicen «Sin datos»**. En ninguna parte aparece «0%» ni un aviso rojo (T18) | |
+| 2 | Pulsa «Mes» y luego «← Mes anterior» | El mes actual y el anterior: las seis siguen en «Sin datos» | |
+| 3 | Pulsa «Ir a este mes». Mira el botón «Mes siguiente →» | Está apagado: no se pueden mirar periodos que no han empezado | |
+| 4 | Captura una ficha, clasifícala con siguiente acción y ponle límite para hoy. Complétala. Regresa a Rendimiento › «Semana» | «Puntualidad interna» dice «100.0%» y «1 de 1 fichas con límite». Las demás de porcentaje siguen en «Sin datos» | |
+| 5 | Pulsa el botón «1 A tiempo» de esa tarjeta | Abajo se abre la lista «Puntualidad interna · A tiempo (1)» con tu ficha, su límite original y cuándo se cerró | |
+| 6 | Pulsa el renglón de la ficha | Se abre la ficha. «← Volver» te regresa a la misma semana con la misma lista abierta | |
+| 7 | Pulsa otra vez «1 A tiempo» | La lista se cierra | |
+| 8 | Captura dos fichas más: clasifica una con su siguiente acción y deja la otra en la Bandeja. Regresa a Rendimiento | «Sin control» muestra un número (no un porcentaje), la leyenda «Foto de hoy» y «0 de 1 fichas abiertas». La de la Bandeja aparece en «Aparte · 1 Bandeja: de hoy» | |
+| 9 | En cualquier tarjeta pulsa «Cómo se calcula» | Una explicación corta de qué se divide entre qué y qué va aparte | |
+| 10 | Mira «Bitácora» antes y después de pasear por Rendimiento | Mirar indicadores no agrega ningún renglón al historial | |

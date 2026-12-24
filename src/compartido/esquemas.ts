@@ -1,3 +1,4 @@
+import { TIPOS_DE_PERIODO } from '../dominio/indicadores';
 import { MAXIMO_DE_CAPTURA_S, REQUISITOS } from '../dominio/piloto';
 import { z } from 'zod';
 import {
@@ -391,6 +392,8 @@ export const esquemasDeConsulta = {
   decision: z.strictObject({ decisionId: id }),
   decisionesDeFicha: z.strictObject({ fichaId: id }),
   resumenSemanal: z.strictObject({ semana: dia.nullable().optional(), version: z.number().int().min(1).nullable().optional() }),
+  // F05. periodo: el lunes de la semana (AAAA-MM-DD) o el mes (AAAA-MM); sin el, el periodo de hoy.
+  indicadores: z.union([z.undefined(), z.null(), z.strictObject({ tipo: z.enum(TIPOS_DE_PERIODO).optional(), periodo: z.string().max(10).nullable().optional() })]),
 } as const;
 
 /** Piloto (H03.10). Los requisitos del 17.1 los marca Francisco; AXIOM no los comprueba. */

@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda, CierreDelDia, CreditoDelAnio, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
+import type { Agenda, CierreDelDia, CreditoDelAnio, DatosDeIndicadores, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
@@ -17,6 +17,7 @@ import { enSilencio } from '../../src/dominio/avisos';
 import { aMinutosDelDia } from '../../src/dominio/calculos';
 import { minutosUtiles } from '../../src/dominio/configuracion';
 import { hoyLocal, inicioDelDia, lunesDe, sumarDias } from '../../src/dominio/fechas';
+import { INDICADORES } from '../../src/dominio/indicadores';
 import { SECCIONES_DE_RESUMEN, SECCION_DE_CLASE, type ContenidoDeResumen } from '../../src/dominio/resumen';
 import { repartirParejo } from '../../src/dominio/plan';
 import { instanteDeRevision } from '../../src/dominio/prontoPago';
@@ -94,6 +95,7 @@ export interface Resumen {
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
   resumenesArmados: number; resumenesEditados: number; resumenesSinCambio: number;
+  indicadoresConDatos: number; indicadoresSinDatos: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
@@ -162,6 +164,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   let decisionesVistas = 0, evaluadasVistas = 0, decisionesRegistradas = 0, decisionesCambiadas = 0, decisionesEvaluadas = 0;
   const informesVistos = new Map<string, string>();             // versión de un resumen → lo guardado, que no cambia
   let resumenesArmados = 0, resumenesEditados = 0, resumenesSinCambio = 0;
+  let indicadoresConDatos = 0, indicadoresSinDatos = 0;
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
   let pilotoAntes = { terminadas: '', omitidos: 0 };
@@ -578,6 +581,61 @@ export function simular(semilla: number, pasos: number): Resumen {
         if (va.vinculos.length !== suyos) falla(paso, `«Pertenece a» muestra ${va.vinculos.length} vínculos y la ficha tiene ${suyos}`);
         if (va.opciones.some((o) => va.vinculos.some((v) => v.tipo === o.tipo && v.id === o.id))) falla(paso, '«Pertenece a» ofrece algo a lo que la ficha ya pertenece');
       }
+    }
+    // Indicadores (H05.1): mirar no escribe; cada cifra es la suma de sus grupos; «sin datos» si y solo si no hay entre qué dividir;
+    // lo que abre cada cifra son fichas que existen, sin repetir; y los totales coinciden con la base contada por otro camino.
+    if (completo || paso % 4 === 0) {
+      const antesDeMirar = completo ? huellaTotal() : null;
+      const hoyI = hoyLocal(datos.ahora(), datos.zona);
+      const pedidos: { tipo: 'semana' | 'mes'; periodo?: string }[] = [{ tipo: 'semana' }, { tipo: 'mes' }, { tipo: 'semana', periodo: sumarDias(lunesDe(hoyI), -7) }];
+      for (const pedido of pedidos) {
+        const ind = leerPantalla<DatosDeIndicadores>('indicadores', () => datos.consultas.indicadores(pedido));
+        const dice = `indicadores de ${ind.tipo} ${ind.periodo}`;
+        if (ind.indicadores.map((i) => i.clave).join() !== INDICADORES.join()) falla(paso, `${dice}: no vienen los seis indicadores en su orden`);
+        if (ind.desde > ind.hasta || ind.desde > hoyI || ind.esActual !== (ind.desde <= hoyI && hoyI <= ind.hasta) || (ind.siguiente === null) !== ind.esActual) falla(paso, `${dice}: el periodo no cuadra con hoy (${hoyI})`);
+        for (const i of ind.indicadores) {
+          const de = (papel: string): number => i.grupos.filter((g) => g.papel === papel).reduce((n, g) => n + g.cuenta, 0);
+          if (i.numerador !== de('arriba') || i.denominador !== de('arriba') + de('abajo')) falla(paso, `${dice}: ${i.clave} dice ${i.numerador} de ${i.denominador} y sus grupos suman otra cosa`);
+          if ((i.pb === null) !== (i.denominador === 0)) falla(paso, `${dice}: ${i.clave} con denominador ${i.denominador} dice ${i.pb === null ? '«sin datos»' : i.pb}`);
+          if (i.pb !== null && (i.pb !== Math.round((i.numerador * 10000) / i.denominador) || i.pb < 0 || i.pb > 10000)) falla(paso, `${dice}: ${i.clave} ${i.numerador} de ${i.denominador} no da ${i.pb}`);
+          const vistos = new Set<string>();
+          for (const g of i.grupos) {
+            if (g.renglones.length !== Math.min(g.cuenta, 500)) falla(paso, `${dice}: ${i.clave} · ${g.clave} dice ${g.cuenta} y abre ${g.renglones.length}`);
+            for (const x of g.renglones) {
+              if (vistos.has(x.id)) falla(paso, `${dice}: ${i.clave} cuenta dos veces el mismo renglón`);
+              vistos.add(x.id);
+              if (!lista.some((f) => f.id === x.fichaId)) falla(paso, `${dice}: ${i.clave} abre una ficha que no existe`);
+            }
+          }
+          if (i.denominador > 0) indicadoresConDatos += 1; else indicadoresSinDatos += 1;
+        }
+        const grupo = (clave: string, g: string): number => ind.indicadores.find((i) => i.clave === clave)!.grupos.find((y) => y.clave === g)?.cuenta ?? 0;
+        const todos = (clave: string): number => ind.indicadores.find((i) => i.clave === clave)!.grupos.reduce((n, g) => n + g.cuenta, 0);
+        // Por otro camino: los instantes que limitan el periodo y conteos directos de la base.
+        const desdeI = inicioDelDia(ind.desde, datos.zona), hastaI = inicioDelDia(sumarDias(ind.hasta, 1), datos.zona);
+        const promesas = cuenta('SELECT COUNT(*) FROM promesa p JOIN solicitud s ON s.id = p.solicitud_id JOIN ficha f ON f.id = s.ficha_id WHERE f.espacio_id = ? AND p.version = 1 AND p.vence_en >= ? AND p.vence_en < ?', datos.espacioId, desdeI, hastaI);
+        if (todos('promesas') !== promesas) falla(paso, `${dice}: se enseñan ${todos('promesas')} primeras promesas y en el periodo vencían ${promesas}`);
+        const revisadas = cuenta("SELECT COUNT(*) FROM entrega e JOIN solicitud s ON s.id = e.solicitud_id JOIN ficha f ON f.id = s.ficha_id WHERE f.espacio_id = ? AND e.numero = 1 AND e.resultado <> 'por_revisar' AND e.revisada_en >= ? AND e.revisada_en < ?", datos.espacioId, desdeI, hastaI);
+        if (grupo('aceptacion', 'aceptada') + grupo('aceptacion', 'devuelta') !== revisadas) falla(paso, `${dice}: aceptación cuenta ${grupo('aceptacion', 'aceptada') + grupo('aceptacion', 'devuelta')} primeras entregas revisadas y hay ${revisadas}`);
+        const fijados = cuenta('SELECT COUNT(*) FROM prioridad_dia WHERE espacio_id = ? AND fecha >= ? AND fecha <= ?', datos.espacioId, ind.desde, ind.hasta < hoyI ? ind.hasta : hoyI);
+        if (todos('arrastre') !== fijados) falla(paso, `${dice}: arrastre enseña ${todos('arrastre')} resultados y se fijaron ${fijados}`);
+        if (grupo('arrastre', 'de_hoy') !== (ind.esActual ? cuenta('SELECT COUNT(*) FROM prioridad_dia WHERE espacio_id = ? AND fecha = ?', datos.espacioId, hoyI) : 0)) falla(paso, `${dice}: los resultados de hoy no van aparte`);
+        const limitadas = cuenta("SELECT COUNT(*) FROM ficha WHERE espacio_id = ? AND limite_original IS NOT NULL AND substr(limite_original, 1, 10) BETWEEN ? AND ?", datos.espacioId, sumarDias(ind.desde, -1), sumarDias(ind.hasta, 1));
+        if (todos('puntualidad') > limitadas) falla(paso, `${dice}: puntualidad enseña ${todos('puntualidad')} fichas y con límite original cerca del periodo solo hay ${limitadas}`);
+        // «Sin control» es la foto de hoy: no depende del periodo.
+        const abiertasI = lista.filter((f) => !['bandeja', 'completada', 'cancelada'].includes(f.estado)).length;
+        if (grupo('sin_control', 'sin_control') + grupo('sin_control', 'con_control') !== abiertasI) falla(paso, `${dice}: «Sin control» reparte ${grupo('sin_control', 'sin_control') + grupo('sin_control', 'con_control')} fichas abiertas y hay ${abiertasI}`);
+        const sueltas = cuenta(`SELECT COUNT(*) FROM ficha f WHERE f.espacio_id = ? AND f.estado NOT IN ('bandeja', 'completada', 'cancelada') AND trim(COALESCE(f.siguiente_accion, '')) = ''
+          AND NOT EXISTS (SELECT 1 FROM revision r WHERE r.ficha_id = f.id AND r.estado = 'activa')
+          AND NOT EXISTS (SELECT 1 FROM aviso a WHERE a.ficha_id = f.id AND a.estado IN ('pendiente', 'mostrado', 'pospuesto'))`, datos.espacioId);
+        if (grupo('sin_control', 'sin_control') !== sueltas) falla(paso, `${dice}: «Sin control» dice ${grupo('sin_control', 'sin_control')} y por la base son ${sueltas}`);
+        const enBandejaI = lista.filter((f) => f.estado === 'bandeja').length;
+        if (todos('sin_control') - abiertasI !== enBandejaI) falla(paso, `${dice}: la Bandeja aparte suma ${todos('sin_control') - abiertasI} y hay ${enBandejaI}`);
+      }
+      // Un periodo que no ha empezado no se puede mirar, y el intento no cambia nada.
+      try { datos.consultas.indicadores({ tipo: 'semana', periodo: sumarDias(lunesDe(hoyI), 7) }); falla(paso, 'se pudieron mirar los indicadores de una semana que no ha empezado'); }
+      catch (e) { if (!(e instanceof ErrorOperacion) || e.codigo !== 'PERIODO_FUTURO') throw e; }
+      if (antesDeMirar !== null && huellaTotal() !== antesDeMirar) falla(paso, 'mirar los indicadores cambió algo en la base');
     }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
     const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
@@ -1348,7 +1406,9 @@ export function simular(semilla: number, pasos: number): Resumen {
           const c = JSON.parse(fila!.contenido) as ContenidoDeResumen;
           const desde = inicioDelDia(c.lunes, datos.zona), hasta = inicioDelDia(sumarDias(c.domingo, 1), datos.zona);
           const terminadaR = datos.ahora() >= hasta, referenciaR = terminadaR ? hasta : datos.ahora();
-          const anteriorR = res.cambio ? informes.filter((y) => y.periodo === res.periodo).at(-1) : informes.filter((y) => y.periodo === res.periodo).at(-2);
+          // «informes» es la lista de antes de este paso. Si se guardó una versión, se compara con la que era la más nueva. Si no hubo
+          // cambios, la que contesta ES la más nueva: sus renglones a mano pueden venir de una edición, y no hay nada nuevo que comparar.
+          const anteriorR = informes.filter((y) => y.periodo === res.periodo).at(-1);
           const aManoAntes = anteriorR === undefined ? [] : SECCIONES_DE_RESUMEN.flatMap((s) => (JSON.parse(anteriorR.contenido) as ContenidoDeResumen).secciones[s].filter((g) => g.de === 'mano').map((g) => g.id));
           for (const s of SECCIONES_DE_RESUMEN) for (const g of c.secciones[s]) {
             if (g.de === 'mano') { if (!aManoAntes.includes(g.id)) falla(paso, 'al armar el resumen apareció un renglón «a mano» que nadie escribió'); continue; }
@@ -1699,6 +1759,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,
+      indicadoresConDatos, indicadoresSinDatos,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

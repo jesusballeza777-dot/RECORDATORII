@@ -32,6 +32,7 @@ const TRAZOS: Record<string, ReactNode> = {
   alfiler: <><path d="M9 3h6l-1 6 3 3H7l3-3z" /><path d="M12 12v9" /></>,
   rayo: <path d="M13 2L5 13h6l-1 9 8-11h-6z" />,
   plan: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
+  rendimiento: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
   lapiz: <><path d="M4 20l1-4L16 5l3 3L8 19z" /><path d="M14 7l3 3" /></>,
 };
 export type NombreDeIcono = keyof typeof TRAZOS;

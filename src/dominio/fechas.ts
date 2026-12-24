@@ -204,3 +204,12 @@ export function minutosHasta(ahoraUTC: string, cuandoUTC: string): number {
   return s > 0 ? Math.ceil(s / 60) : 0 - Math.floor(-s / 60);            // 0 - x: nunca devuelve -0
 }
 
+
+/** true si es un mes AAAA-MM que existe. */
+export const mesValido = (mes: string): boolean => /^\d{4}-(0[1-9]|1[0-2])$/.test(mes);
+
+/** Ultimo dia de un mes AAAA-MM: "2027-02" da "2027-02-28". */
+export const ultimoDiaDelMes = (mes: string): string => DateTime.fromISO(`${mes}-01`, { zone: 'utc' }).endOf('month').toISODate()!;
+
+/** Suma meses a un mes AAAA-MM (negativo resta): "2027-01" menos 1 da "2026-12". */
+export const sumarMeses = (mes: string, n: number): string => DateTime.fromISO(`${mes}-01`, { zone: 'utc' }).plus({ months: n }).toFormat('yyyy-MM');

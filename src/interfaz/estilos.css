@@ -1263,3 +1263,40 @@ button.resumen-renglon-boton:hover, button.resumen-renglon-boton:focus-visible {
 .resumen-ficha-campo { display: grid; gap: 2px; flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--tenue); }
 .resumen-ficha { width: 96px; }
 .resumen-fila-botones { display: flex; gap: 4px; flex-shrink: 0; margin-top: 2px; }
+
+/* --- F05 · Rendimiento: indicadores (H05.1) --- */
+.rendimiento { display: grid; gap: 14px; }
+.indicadores-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.indicadores-barra strong { font-size: 17px; color: var(--marino); }
+.conmutador { display: inline-flex; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; background: var(--papel); }
+.conmutador button { font: inherit; font-weight: 600; color: var(--tenue); background: none; border: 0; padding: 6px 14px; cursor: pointer; }
+.conmutador button[aria-pressed="true"] { background: var(--azul-suave); color: var(--azul-oscuro); }
+.conmutador button:focus-visible { outline: 3px solid var(--azul); outline-offset: -3px; }
+.indicadores-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+.indicador { display: grid; gap: 8px; background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; padding: 16px 18px; box-shadow: var(--sombra); }
+.indicador-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.indicador-cabeza h2 { margin: 0; font-size: 17px; color: var(--marino); }
+.indicador-cifra { font-size: 44px; line-height: 1.05; color: var(--marino); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; font-weight: 700; }
+.indicador-sin-datos .indicador-cifra { font-size: 30px; color: var(--tenue); font-weight: 600; padding: 7px 0; }
+.indicador-medidor { height: 8px; border-radius: 99px; background: var(--azul-suave); overflow: hidden; }
+.indicador-medidor span { display: block; height: 100%; border-radius: 99px; background: var(--serie-acumulado); transition: width 0.35s ease; }
+.indicador-grupos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.indicador-aparte { font-size: 12px; font-weight: 700; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.04em; }
+.grupo { display: inline-flex; align-items: baseline; gap: 6px; font: inherit; font-size: 13px; color: var(--tinta); background: var(--fondo); border: 1px solid var(--linea); border-radius: 99px; padding: 4px 12px; cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.12s ease; }
+.grupo strong { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--marino); }
+.grupo:hover:not(:disabled) { border-color: var(--azul); background: var(--azul-suave); transform: translateY(-1px); }
+.grupo:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.grupo:disabled { cursor: default; opacity: 0.55; }
+.grupo-arriba { border-color: var(--azul); }
+.grupo-aparte { border-style: dashed; }
+.grupo[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: var(--sobre-azul); }
+.grupo[aria-pressed="true"] strong { color: var(--sobre-azul); }
+.indicador-formula summary { cursor: pointer; font-size: 13px; color: var(--azul-oscuro); font-weight: 600; }
+.indicador-formula p { margin: 6px 0 0; font-size: 13px; color: var(--tenue); }
+.indicador-lista { display: grid; gap: 10px; scroll-margin-top: 12px; }
+.indicador-lista-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.indicador-lista-cabeza h2 { margin: 0; }
+.indicador-renglon-titulo { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
+.indicador-renglon-detalle { font-size: 13px; color: var(--tenue); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .grupo, .indicador-medidor span { transition: none; } }
