@@ -2,7 +2,7 @@ import type { Entrada } from '../../compartido/esquemas';
 import type { ResultadoResumen } from '../../compartido/tipos';
 import { hoyLocal, lunesDe } from '../../dominio/fechas';
 import {
-  SECCIONES_DE_RESUMEN, aplicarEdicion, conLoEscritoAMano, cuentaDeRenglones, faltaEnResumen, mismoResumen, notaLimpia, repartir, semanaQueContiene,
+  SECCIONES_DE_RESUMEN, aplicarEdicion, conLoEscritoAMano, cuentaDeRenglones, faltaEnResumen, mismaLectura, mismoResumen, notaLimpia, repartir, semanaQueContiene,
   type ContenidoDeResumen, type SeccionesEditadas,
 } from '../../dominio/resumen';
 import { decisionDelEspacio } from '../datos/decisiones';
@@ -25,7 +25,8 @@ function guardar(tx: Tx, periodo: string, version: number, corte: string, origen
 /**
  * generarResumen: lee los datos ahora (ese instante es el corte) y guarda una version nueva del resumen de la semana.
  * Sin semana, es la de hoy. Una semana que todavia no empieza no se puede resumir. Volver a generar no borra lo anterior:
- * agrega otra version, que conserva la nota y los renglones escritos a mano.
+ * agrega otra version, que conserva la nota y los renglones escritos a mano. Si los datos siguen igual que en la version
+ * mas nueva, no se guarda otra identica: se dice que no hubo cambios.
  */
 export function generarResumen(tx: Tx, e: Entrada<'generarResumen'>, ctx: Ctx): ResultadoResumen {
   if (!hayPlan(tx.db)) throw new ErrorOperacion('NO_ENCONTRADA');
@@ -34,12 +35,13 @@ export function generarResumen(tx: Tx, e: Entrada<'generarResumen'>, ctx: Ctx): 
   if (lunes > lunesDe(hoy)) throw new ErrorOperacion('SEMANA_FUTURA');
   const leido = leerParaResumen({ db: tx.db, espacioId: tx.o.espacioId, zona: ctx.zona }, lunes, domingo, tx.o.ahora);
   // Lo escrito a mano en la version anterior (la nota y los renglones propios) pasa a la nueva; lo del programa se vuelve a leer.
-  const previa = tx.db.prepare("SELECT contenido FROM informe WHERE espacio_id = ? AND tipo = 'semanal' AND periodo = ? ORDER BY version DESC LIMIT 1")
-    .pluck().get(tx.o.espacioId, lunes) as string | undefined;
-  const anterior = previa === undefined ? null : JSON.parse(previa) as ContenidoDeResumen;
+  const previa = tx.db.prepare("SELECT id, version, contenido FROM informe WHERE espacio_id = ? AND tipo = 'semanal' AND periodo = ? ORDER BY version DESC LIMIT 1")
+    .get(tx.o.espacioId, lunes) as { id: string; version: number; contenido: string } | undefined;
+  const anterior = previa === undefined ? null : JSON.parse(previa.contenido) as ContenidoDeResumen;
   const contenido: ContenidoDeResumen = {
     forma: 1, lunes, domingo, nota: anterior?.nota ?? null, secciones: conLoEscritoAMano(repartir(leido.renglones), anterior?.secciones ?? null), cifras: leido.cifras,
   };
+  if (previa !== undefined && anterior !== null && mismaLectura(anterior, contenido)) return { informeId: previa.id, periodo: lunes, version: previa.version, cambio: false };
   const version = ultimaVersion(tx.db, tx.o.espacioId, lunes) + 1;
   const id = guardar(tx, lunes, version, tx.o.ahora, 'generado', contenido);
   tx.evento({ tipo: 'informe', despues: { accion: 'generado', informe_id: id, clase: 'semanal', periodo: lunes, domingo, version, renglones: cuentaDeRenglones(contenido.secciones) } });

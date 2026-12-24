@@ -120,7 +120,9 @@ function EditorDeHitos({ o, hitos, alGuardar, alCancelar }: { o: ObjetivoResumen
     });
     if (seGuardoOSeGasto(r)) renovar();
     if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
-    alGuardar(!r.datos.cambio ? te.sinCambio : escritas.length === 0 ? te.quitados : te.guardado);
+    const dicho = !r.datos.cambio ? te.sinCambio : escritas.length === 0 ? te.quitados : te.guardado;
+    const pasadas = r.datos.fichasPasadas ?? 0;
+    alGuardar(pasadas > 0 ? `${dicho} ${te.fichasPasadas(pasadas)}` : dicho);
   }
 
   return (

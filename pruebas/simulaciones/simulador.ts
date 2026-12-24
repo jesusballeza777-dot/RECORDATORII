@@ -93,7 +93,7 @@ export interface Resumen {
   hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
-  resumenesArmados: number; resumenesEditados: number;
+  resumenesArmados: number; resumenesEditados: number; resumenesSinCambio: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
@@ -161,7 +161,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   let proyectosVistos = 0, vinculosVistos = 0, proyectosCreados = 0, proyectosCambiados = 0, situacionesDeProyecto = 0, vinculosPuestos = 0, vinculosQuitados = 0;
   let decisionesVistas = 0, evaluadasVistas = 0, decisionesRegistradas = 0, decisionesCambiadas = 0, decisionesEvaluadas = 0;
   const informesVistos = new Map<string, string>();             // versión de un resumen → lo guardado, que no cambia
-  let resumenesArmados = 0, resumenesEditados = 0;
+  let resumenesArmados = 0, resumenesEditados = 0, resumenesSinCambio = 0;
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
   let pilotoAntes = { terminadas: '', omitidos: 0 };
@@ -466,8 +466,12 @@ export function simular(semilla: number, pasos: number): Resumen {
       if (new Set(deCredito).size !== deCredito.length) falla(paso, 'hay dos objetivos de crédito vivos para el mismo año');
       for (const o of enPantalla) {
         if (o.avancePb !== null && (!Number.isInteger(o.avancePb) || o.avancePb < 0 || o.avancePb > 10_000)) falla(paso, `el avance del objetivo «${o.nombre}» (${o.avancePb}) no es un porcentaje`);
-        if ((o.situacion === 'logrado') !== (o.avancePb === 10_000)) falla(paso, `el objetivo «${o.nombre}» dice «${o.situacion}» con avance ${String(o.avancePb)}`);
-        if (o.situacion === 'sin_datos' && (o.avancePb !== null || o.diasAlCorte < 0)) falla(paso, `el objetivo «${o.nombre}» dice «sin datos» y no debería`);
+        // El de crédito se juzga por el año completo (más abajo, contra «Crédito»); los demás, por su avance.
+        if (o.fuente !== 'credito') {
+          if ((o.situacion === 'logrado') !== (o.avancePb === 10_000)) falla(paso, `el objetivo «${o.nombre}» dice «${o.situacion}» con avance ${String(o.avancePb)}`);
+          if (o.situacion === 'sin_datos' && (o.avancePb !== null || o.diasAlCorte < 0)) falla(paso, `el objetivo «${o.nombre}» dice «sin datos» y no debería`);
+          if (o.aviso !== null) falla(paso, `el objetivo «${o.nombre}» trae un aviso que es solo del de crédito`);
+        }
         if (o.fuente === 'manual') {
           const vale = db.prepare('SELECT fecha, valor FROM lectura_objetivo WHERE objetivo_id = ? ORDER BY fecha DESC, numero DESC LIMIT 1').get(o.id) as { fecha: string; valor: number } | undefined;
           if ((vale?.valor ?? null) !== o.actual || (vale?.fecha ?? null) !== o.actualDe) falla(paso, `el objetivo «${o.nombre}» muestra ${String(o.actual)} y su valor más reciente es ${String(vale?.valor)}`);
@@ -477,6 +481,14 @@ export function simular(semilla: number, pasos: number): Resumen {
           if (o.anio === null || o.unidad !== 'porcentaje') falla(paso, `el objetivo de crédito «${o.nombre}» no tiene año o no es un porcentaje`);
           const suyo = leerPantalla<CreditoDelAnio>('credito', () => datos.consultas.credito({ anio: o.anio ?? undefined }));
           if (o.actual !== suyo.resumen.avancePb || o.meta !== suyo.meta.objetivoPb || o.actualDe !== suyo.resumen.ultimoMes) falla(paso, `el objetivo «${o.nombre}» muestra ${String(o.actual)} de ${String(o.meta)} y «Crédito» dice ${String(suyo.resumen.avancePb)} de ${suyo.meta.objetivoPb}`);
+          // «Logrado» solo cuando «Crédito» da la meta del año por asegurada; «no se logró» solo con diciembre medido y el corte pasado.
+          const debe = suyo.resumen.avancePb === null ? 'sin_datos' : suyo.resumen.situacion === 'meta_asegurada' ? 'logrado' : suyo.resumen.anioCerrado && o.diasAlCorte < 0 ? 'vencido' : 'en_curso';
+          if (o.situacion !== debe) falla(paso, `el objetivo de crédito «${o.nombre}» dice «${o.situacion}» y por «Crédito» (${suyo.resumen.situacion}) debe decir «${debe}»`);
+          const sinCamino = o.base !== null && o.base >= suyo.meta.objetivoPb;
+          if (sinCamino !== (o.aviso === 'partida_sin_camino') || (sinCamino && o.avancePb !== null)) falla(paso, `el objetivo de crédito «${o.nombre}» parte de ${String(o.base)} con meta ${suyo.meta.objetivoPb} y no lo avisa`);
+          if (o.aviso === 'arriba_sin_asegurar' && (o.situacion !== 'en_curso' || o.actual === null || o.actual < suyo.meta.objetivoPb)) falla(paso, `el objetivo de crédito «${o.nombre}» dice «arriba de la meta» y no lo está`);
+          if (o.aviso === 'falta_el_cierre' && (o.diasAlCorte >= 0 || suyo.resumen.anioCerrado)) falla(paso, `el objetivo de crédito «${o.nombre}» pide diciembre y no hace falta`);
+          if (o.situacion === 'en_curso' && !sinCamino && o.aviso === null && o.actual !== null && o.actual >= suyo.meta.objetivoPb) falla(paso, `el objetivo de crédito «${o.nombre}» va arriba de la meta sin asegurarla y no lo avisa`);
         }
         if (o.fuente === 'hitos' && (o.base !== 0 || o.meta !== 10_000 || o.unidad !== 'porcentaje')) falla(paso, `el objetivo por hitos «${o.nombre}» no va de 0 a 100 %`);
       }
@@ -502,6 +514,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       proyectosVistos = proyectosEnBase; vinculosVistos = vinculosEnBase;
       if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'vinculo_plan' AND json_extract(despues, '$.accion') = 'vinculada'") !== vinculosEnBase) falla(paso, 'un vínculo no dejó su renglón en el historial (o dejó dos)');
       if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'vinculo_plan' AND json_extract(despues, '$.accion') = 'desvinculada'") !== cuenta('SELECT COUNT(*) FROM vinculo_plan WHERE quitado_en IS NOT NULL')) falla(paso, 'un vínculo quitado no dejó su renglón en el historial (o dejó dos)');
+      if (cuenta('SELECT COUNT(*) FROM vinculo_plan v JOIN hito h ON h.id = v.hito_id WHERE v.quitado_en IS NULL AND h.quitado_en IS NOT NULL') > 0) falla(paso, 'una ficha quedó ligada a un hito que ya se quitó del objetivo');
       const py = leerPantalla<Proyectos>('proyectos', () => datos.consultas.proyectos(undefined));
       if (!py.disponible || py.proyectos.length + py.cerrados.length !== proyectosEnBase) falla(paso, `«Proyectos» muestra ${py.proyectos.length + py.cerrados.length} y hay ${proyectosEnBase}`);
       if (py.proyectos.some((p) => p.situacion === 'terminado' || p.situacion === 'cancelado') || py.cerrados.some((p) => p.situacion === 'activo' || p.situacion === 'en_pausa')) falla(paso, 'un proyecto está en la lista que no le toca');
@@ -1319,32 +1332,48 @@ export function simular(semilla: number, pasos: number): Resumen {
         const semana = r.si(0.5) ? undefined : dia(-25, 9);
         const x = ordenar(paso, 'generarResumen', semana === undefined ? {} : { semana });
         if (x.ok) {
-          resumenesArmados += 1;
-          const res = x.resultado as { informeId: string; periodo: string; version: number };
+          const res = x.resultado as { informeId: string; periodo: string; version: number; cambio: boolean };
           const fila = db.prepare('SELECT id, periodo, version, corte, origen, contenido FROM informe WHERE id = ?').get(res.informeId) as FilaI | undefined;
-          if (!fila || fila.corte !== datos.ahora() || fila.origen !== 'generado' || fila.periodo !== res.periodo) falla(paso, `el resumen armado quedó mal guardado: ${JSON.stringify(fila).slice(0, 200)}`);
           if (res.periodo !== lunesDe(semana ?? hoyR) || res.periodo > lunesDe(hoyR)) falla(paso, `se pidió el resumen de ${semana ?? hoyR} y se armó el de la semana ${res.periodo}`);
-          if (res.version !== ultima(res.periodo) + 1) falla(paso, `el resumen de ${res.periodo} quedó en la versión ${res.version} y la última era la ${ultima(res.periodo)}`);
+          if (!res.cambio) {
+            // Los datos siguen igual que en la versión más nueva: no se guarda otra idéntica y contesta esa misma.
+            resumenesSinCambio += 1;
+            if (cuenta('SELECT COUNT(*) FROM informe') !== informes.length || res.version !== ultima(res.periodo) || !fila || fila.version !== res.version) falla(paso, 'volver a leer sin cambios guardó otra versión o contestó una que no es la más nueva');
+          } else {
+            resumenesArmados += 1;
+            if (!fila || fila.corte !== datos.ahora() || fila.origen !== 'generado' || fila.periodo !== res.periodo) falla(paso, `el resumen armado quedó mal guardado: ${JSON.stringify(fila).slice(0, 200)}`);
+            if (res.version !== ultima(res.periodo) + 1) falla(paso, `el resumen de ${res.periodo} quedó en la versión ${res.version} y la última era la ${ultima(res.periodo)}`);
+          }
           // Cada renglón sale de una ficha que existe y que está como el renglón dice; los logros se cerraron dentro de esa semana.
           const c = JSON.parse(fila!.contenido) as ContenidoDeResumen;
           const desde = inicioDelDia(c.lunes, datos.zona), hasta = inicioDelDia(sumarDias(c.domingo, 1), datos.zona);
-          const anteriorR = informes.filter((y) => y.periodo === res.periodo).at(-1);
+          const terminadaR = datos.ahora() >= hasta, referenciaR = terminadaR ? hasta : datos.ahora();
+          const anteriorR = res.cambio ? informes.filter((y) => y.periodo === res.periodo).at(-1) : informes.filter((y) => y.periodo === res.periodo).at(-2);
           const aManoAntes = anteriorR === undefined ? [] : SECCIONES_DE_RESUMEN.flatMap((s) => (JSON.parse(anteriorR.contenido) as ContenidoDeResumen).secciones[s].filter((g) => g.de === 'mano').map((g) => g.id));
           for (const s of SECCIONES_DE_RESUMEN) for (const g of c.secciones[s]) {
             if (g.de === 'mano') { if (!aManoAntes.includes(g.id)) falla(paso, 'al armar el resumen apareció un renglón «a mano» que nadie escribió'); continue; }
             if (g.de !== 'programa' || g.clase === null || SECCION_DE_CLASE[g.clase] !== s) falla(paso, `el renglón «${g.texto.slice(0, 40)}» cayó en ${s} siendo ${g.clase}`);
-            const fi = g.fichaId === null ? undefined : db.prepare('SELECT numero, estado, cerrada_en, limite_vigente FROM ficha WHERE id = ?').get(g.fichaId) as { numero: number; estado: string; cerrada_en: string | null; limite_vigente: string | null } | undefined;
+            const fi = g.fichaId === null ? undefined : db.prepare('SELECT numero, estado, cerrada_en, limite_tipo, limite_vigente FROM ficha WHERE id = ?').get(g.fichaId) as { numero: number; estado: string; cerrada_en: string | null; limite_tipo: 'dia' | 'instante' | null; limite_vigente: string | null } | undefined;
             if (!fi || fi.numero !== g.numero) { falla(paso, `un renglón del resumen (${g.clase}) no apunta a una ficha que exista`); continue; }
             const bien = g.clase === 'completada' ? fi.estado === 'completada' && fi.cerrada_en! >= desde && fi.cerrada_en! < hasta
               : g.clase === 'cancelada' ? fi.estado === 'cancelada' && fi.cerrada_en! >= desde && fi.cerrada_en! < hasta
+              // Vencida: sigue abierta y su límite ya había pasado al terminar esa semana (o ahora, si la semana sigue).
               : g.clase === 'vencida' ? !['completada', 'cancelada'].includes(fi.estado) && fi.limite_vigente !== null
+                && (fi.limite_tipo === 'dia' ? fi.limite_vigente < hoyLocal(referenciaR, datos.zona) : fi.limite_vigente < referenciaR)
               : g.clase === 'bloqueada' ? fi.estado === 'bloqueada' : g.clase === 'por_validar' ? fi.estado === 'por_validar' : g.decisionId !== null;
             if (!bien) falla(paso, `el resumen puso como ${g.clase} la ficha ${fi.numero}, que está ${fi.estado}`);
           }
+          // Lo escrito a mano tiene su lugar asegurado: del programa caben los que dejan libres hasta el tope de 60.
           const delPrograma = (s: 'logros' | 'bloqueos'): number => c.secciones[s].filter((g) => g.de === 'programa').length;
-          if (delPrograma('logros') !== Math.min(60, c.cifras.completadas) || delPrograma('bloqueos') !== Math.min(60, c.cifras.bloqueadas)) falla(paso, 'los renglones del resumen no coinciden con lo que contó');
+          const aMano = (s: 'logros' | 'bloqueos'): number => c.secciones[s].filter((g) => g.de === 'mano').length;
+          if (delPrograma('logros') !== Math.min(60 - aMano('logros'), c.cifras.completadas) || delPrograma('bloqueos') !== Math.min(60 - aMano('bloqueos'), c.cifras.bloqueadas)) falla(paso, 'los renglones del resumen no coinciden con lo que contó');
+          for (const s of SECCIONES_DE_RESUMEN) for (const id of (anteriorR === undefined ? [] : (JSON.parse(anteriorR.contenido) as ContenidoDeResumen).secciones[s].filter((g) => g.de === 'mano').map((g) => g.id))) {
+            if (!c.secciones[s].some((g) => g.id === id)) falla(paso, 'al volver a leer los datos se perdió un renglón escrito a mano');
+          }
           if (c.cifras.completadas !== cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'completada' AND cerrada_en >= ? AND cerrada_en < ?", desde, hasta)) falla(paso, 'el resumen contó mal lo completado en la semana');
-          if (c.cifras.bloqueadas !== cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'bloqueada' AND archivada_en IS NULL")) falla(paso, 'el resumen contó mal lo detenido');
+          // Lo detenido: en la semana en curso, todo lo que está detenido ahora; en una que ya terminó, solo lo que ya lo estaba.
+          const detenidas = cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'bloqueada' AND archivada_en IS NULL");
+          if (terminadaR ? c.cifras.bloqueadas > detenidas : c.cifras.bloqueadas !== detenidas) falla(paso, 'el resumen contó mal lo detenido');
         } else if (cuenta('SELECT COUNT(*) FROM informe') !== informes.length) falla(paso, 'un resumen rechazado dejó una versión');
       } else {
         const i = r.si(0.8) ? informes.filter((y) => y.version === ultima(y.periodo)).at(-1)! : r.uno(informes), c = JSON.parse(i.contenido) as ContenidoDeResumen;
@@ -1669,7 +1698,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       objetivosCreados, objetivosCambiados, objetivosArchivados, objetivosRegresados, lecturasAnotadas, lecturasCorregidas,
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
-      decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados,
+      decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

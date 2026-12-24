@@ -252,8 +252,13 @@ describe('H04.6 resumen semanal', () => {
     // El resumen de una semana pasada se arma con los datos de hoy: lo dice su corte.
     expect(p.informe!.corte).toBe('2027-01-13T15:00:00Z');
     expect(a.semanas).toEqual([{ lunes: '2027-01-11', versiones: 1 }, { lunes: '2027-01-04', versiones: 1 }]);
+    // Volver a leer sin que nada haya cambiado no guarda otra versión idéntica: contesta la que ya está.
+    expect(generar('2027-01-04')).toMatchObject({ periodo: '2027-01-04', version: 1, cambio: false, informeId: pasada.informeId });
+    expect(resumen({ semana: '2027-01-04' }).versiones).toHaveLength(1);
     // Las versiones se cuentan por semana.
-    expect(generar('2027-01-04')).toMatchObject({ periodo: '2027-01-04', version: 2 });
+    expect(ord<ResultadoResumen>('editarResumen', { informeId: pasada.informeId, nota: 'Semana de inventario', secciones: { ...VACIAS, logros: p.informe!.contenido.secciones.logros.map((x) => ({ id: x.id, texto: x.texto })) } }))
+      .toMatchObject({ periodo: '2027-01-04', version: 2, cambio: true });
+    expect(resumen({ semana: '2027-01-04' }).versiones).toHaveLength(2);
     expect(resumen().versiones).toHaveLength(1);
     // Una semana vacía también se puede resumir: queda en ceros.
     const vacia = crearBaseDePrueba();

@@ -1438,6 +1438,7 @@ export const textos = {
         evaluada: (folio: string, valoracion: string) => `Evaluaste la decisión ${folio}: ${valoracion}`,
         recordatorioCreado: (folio: string) => `Recordatorio creado por la decisión ${folio}`,
         revision: (folio: string) => `Se programó el aviso para evaluar la decisión ${folio}`,
+        revisionAtendida: (folio: string) => `La decisión ${folio} ya se evaluó: esta ficha dejó de recordarla`,
         campos: {
           problema: 'Problema', alternativas: 'Otras opciones', decision: 'Decisión', razon: 'Por qué', resultado_esperado: 'Se espera',
           tomada_el: 'Se decidió el', evaluar_el: 'Se evalúa el', objetivo: 'Objetivo', proyecto: 'Proyecto',
@@ -1501,6 +1502,7 @@ export const textos = {
         armado: (version: number) => (version === 1 ? 'Resumen armado.' : `Resumen armado de nuevo: versión ${version}.`),
         editado: (version: number) => `Cambios guardados como versión ${version}.`,
         sinCambio: 'No cambiaste nada.',
+        mismosDatos: (version: number) => `Tus datos siguen igual que en la versión ${version}. No hizo falta guardar otra.`,
       },
       renglon: {
         completada: (titulo: string, resultado: string | null) => (resultado ? `${titulo} · Resultado: ${resultado}` : titulo),
@@ -1551,6 +1553,9 @@ export const textos = {
           hito: (nombre: string, de: string) => `Se quitó del hito «${nombre}» de «${de}»`,
         },
         ficha: (folio: string) => `Ficha ${folio}`,
+        // Cuando se quita un hito del objetivo, sus fichas pasan directo al objetivo.
+        hitoQuitado: (nombre: string, de: string) => `El hito «${nombre}» se quitó de «${de}»: la ficha dejó de pertenecer a él`,
+        pasoAlObjetivo: (nombre: string) => `Quedó ligada directo al objetivo «${nombre}»`,
       },
     },
     objetivos: {
@@ -1575,6 +1580,13 @@ export const textos = {
       ocultarArchivados: 'Ocultar archivados',
       abrir: (nombre: string) => `Abrir el objetivo ${nombre}`,
       situacion: { sin_datos: 'Sin datos', en_curso: 'En curso', logrado: 'Logrado', vencido: 'No se logró a tiempo' },
+      // El objetivo de credito se juzga por el año completo: estos avisos dicen lo que el numero de hoy no dice.
+      aviso: {
+        arriba_sin_asegurar: 'Hoy vas en la meta o arriba. Se dará por lograda cuando el crédito del año ya la asegure: eso se ve en «Crédito».',
+        falta_el_cierre: 'Ya pasó el corte. Para saber cómo cerró el año falta anotar diciembre en «Crédito».',
+        partida_sin_camino: 'El punto de partida no es menor que la meta de «Crédito», así que no hay avance que medir. Corrígelo con el botón «Cambiar».',
+      },
+      avisoCorto: { arriba_sin_asegurar: 'Arriba de la meta, sin asegurar', falta_el_cierre: 'Falta anotar diciembre', partida_sin_camino: 'Revisa el punto de partida' },
       fuentes: { credito: 'Se toma de Crédito', hitos: 'Avanza por hitos', manual: 'Se anota a mano' },
       unidades: { porcentaje: 'Porcentaje', cantidad: 'Cantidad', dinero: 'Dinero' },
       sinDatos: 'Sin datos',
@@ -1680,6 +1692,7 @@ export const textos = {
         completo: 'Suman 100 %. Listo para guardar.',
         pesoInvalido: 'Cada peso es un porcentaje mayor que cero, por ejemplo 20.',
         guardar: 'Guardar hitos', guardado: 'Hitos guardados.', sinCambio: 'No había nada que cambiar.', quitados: 'El objetivo quedó sin hitos.',
+        fichasPasadas: (n: number) => (n === 1 ? 'La ficha del hito que quitaste quedó ligada directo al objetivo.' : `Las ${n} fichas de los hitos que quitaste quedaron ligadas directo al objetivo.`),
         nombre: 'Hito', peso: 'Peso (%)', fecha: 'Fecha (opcional)',
         nombreDe: (n: number) => `Nombre del hito ${n}`, pesoDe: (n: number) => `Peso del hito ${n}, en porcentaje`, fechaDe: (n: number) => `Fecha del hito ${n}`,
         quitarDe: (n: number) => `Quitar el hito ${n}`,
@@ -2312,6 +2325,7 @@ const TEXTO_POR_CODIGO: Record<string, string> = {
   FALTA_META_DE_OBJETIVO: 'Escribe la meta: a qué número hay que llegar.',
   VALOR_DE_OBJETIVO_INVALIDO: 'Ese número no sirve para esta unidad. Revisa que no sea negativo ni demasiado grande.',
   META_IGUAL_A_PARTIDA: 'La meta no puede ser igual al punto de partida.',
+  PARTIDA_NO_MENOR_QUE_META: 'El punto de partida debe ser menor que la meta que está en «Crédito».',
   META_SE_CAMBIA_EN_CREDITO: 'La meta de crédito se cambia en la pantalla «Crédito».',
   LECTURA_EN_OBJETIVO_DE_CREDITO: 'Este objetivo toma su número de «Crédito»: anota ahí las compras del mes.',
   LECTURA_EN_OBJETIVO_DE_HITOS: 'Este objetivo avanza al aceptar sus hitos.',

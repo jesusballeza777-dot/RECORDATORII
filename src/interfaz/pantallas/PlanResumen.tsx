@@ -42,6 +42,7 @@ export function ResumenSemanal({ semana, alCambiarSemana, alAbrirFicha, alAbrirD
   const [fallas, setFallas] = useState<string[]>([]);
   const [operacionId, renovar] = useOperacionId();
   const areaDeTexto = useRef<HTMLTextAreaElement>(null);
+  const ocupado = useRef(false);
 
   if (codigo) return <div className="franja franja-roja" role="alert"><span>{textoDeError(codigo)}</span></div>;
   if (!datos) return <p className="tenue">{textos.cargando}</p>;
@@ -51,12 +52,16 @@ export function ResumenSemanal({ semana, alCambiarSemana, alAbrirFicha, alAbrirD
   const irA = (lunes: string | null): void => { setVersion(null); setEditando(false); setVerTexto(false); limpiar(); alCambiarSemana(lunes); };
 
   async function armar(): Promise<void> {
+    if (ocupado.current) return;
+    ocupado.current = true;
     limpiar();
-    const r = await ordenar<ResultadoResumen>('generarResumen', operacionId, { semana: datos!.lunes });
-    if (seGuardoOSeGasto(r)) renovar();
-    if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
-    setVersion(null);
-    setDicho(tr.dicho.armado(r.datos.version));
+    try {
+      const r = await ordenar<ResultadoResumen>('generarResumen', operacionId, { semana: datos!.lunes });
+      if (seGuardoOSeGasto(r)) renovar();
+      if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
+      setVersion(null);
+      setDicho(r.datos.cambio ? tr.dicho.armado(r.datos.version) : tr.dicho.mismosDatos(r.datos.version));
+    } finally { ocupado.current = false; }
   }
   async function copiar(texto: string): Promise<void> {
     try { await navigator.clipboard.writeText(texto); setCopiado('si'); } catch {
@@ -224,6 +229,7 @@ function FormaDeResumen({ informe, alGuardar, alCancelar }: { informe: InformeSe
     { id: r.id, texto: r.texto, de: r.de, numero: r.numero, ficha: r.de === 'mano' && r.numero !== null ? String(r.numero) : '' }))])) as FilasDeForma);
   const [fallas, setFallas] = useState<string[]>([]);
   const [operacionId, renovar] = useOperacionId();
+  const ocupado = useRef(false);
 
   const cambiar = (s: SeccionDeResumen, hacer: (lista: FilaDeForma[]) => FilaDeForma[]): void => { setFilas((f) => ({ ...f, [s]: hacer(f[s]) })); setFallas([]); };
   const mover = (s: SeccionDeResumen, de: number, a: number): void => cambiar(s, (lista) => {
@@ -239,10 +245,14 @@ function FormaDeResumen({ informe, alGuardar, alCancelar }: { informe: InformeSe
     const secciones = Object.fromEntries(SECCIONES_DE_RESUMEN.map((s) => [s, filas[s].map((r) => (r.de === 'mano'
       ? { id: r.id, texto: r.texto, fichaNumero: r.ficha.trim() === '' ? null : Number(/\d+/.exec(r.ficha)![0]) }
       : { id: r.id, texto: r.texto }))]));
-    const r = await ordenar<ResultadoResumen>('editarResumen', operacionId, { informeId: informe.id, nota, secciones });
-    if (seGuardoOSeGasto(r)) renovar();
-    if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
-    alGuardar(r.datos.cambio ? tr.dicho.editado(r.datos.version) : tr.dicho.sinCambio);
+    if (ocupado.current) return;
+    ocupado.current = true;
+    try {
+      const r = await ordenar<ResultadoResumen>('editarResumen', operacionId, { informeId: informe.id, nota, secciones });
+      if (seGuardoOSeGasto(r)) renovar();
+      if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
+      alGuardar(r.datos.cambio ? tr.dicho.editado(r.datos.version) : tr.dicho.sinCambio);
+    } finally { ocupado.current = false; }
   }
 
   return (

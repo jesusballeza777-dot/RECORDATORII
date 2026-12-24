@@ -64,7 +64,9 @@ export function editarProyecto(tx: Tx, e: Entrada<'editarProyecto'>): ResultadoP
   tx.db.prepare('UPDATE proyecto SET nombre = ?, nombre_norm = ?, alcance = ?, resultado = ?, inicio = ?, fin = ?, objetivo_id = ?, version = ?, actualizado_en = ? WHERE id = ?')
     .run(p.nombre, nombreNormalizado(p.nombre), p.alcance, p.resultado, p.inicio, p.fin, objetivoId, f.version + 1, tx.o.ahora, f.id);
   const solo = (m: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(cambiados.map((k) => [k, m[k]]));
-  tx.evento({ tipo: 'proyecto', antes: solo(antes), despues: { accion: 'editado', proyecto_id: f.id, ...(objetivoId ? { objetivo_id: objetivoId } : {}), nombre: p.nombre, ...solo(despues) } });
+  // Si cambio de objetivo, el movimiento nombra tambien al que deja: asi sale en el historial de los dos.
+  const deja = f.objetivo_id !== null && f.objetivo_id !== objetivoId ? { objetivo_id: f.objetivo_id } : {};
+  tx.evento({ tipo: 'proyecto', antes: { ...solo(antes), ...deja }, despues: { accion: 'editado', proyecto_id: f.id, ...(objetivoId ? { objetivo_id: objetivoId } : {}), nombre: p.nombre, ...solo(despues) } });
   return { proyectoId: f.id, version: f.version + 1, cambio: true };
 }
 

@@ -32,7 +32,7 @@ describe('H04.3 hitos con peso', () => {
     const id = ord<ResultadoObjetivo>('crearObjetivo', POR_HITOS).objetivoId;
     // Sin hitos todavía: sin datos.
     expect(plan().objetivos[0]).toMatchObject({ actual: null, avancePb: null, situacion: 'sin_datos', hitos: { total: 0, aceptados: 0, avancePb: null } });
-    expect(ord<ResultadoHitos>('guardarHitos', { objetivoId: id, version: 1, hitos: EJEMPLO })).toEqual({ objetivoId: id, version: 2, cambio: true, avancePb: 0 });
+    expect(ord<ResultadoHitos>('guardarHitos', { objetivoId: id, version: 1, hitos: EJEMPLO })).toEqual({ objetivoId: id, version: 2, cambio: true, avancePb: 0, fichasPasadas: 0 });
     // Definidos y ninguno aceptado: 0 %, en curso.
     expect(plan().objetivos[0]).toMatchObject({ version: 2, actual: 0, actualDe: null, base: 0, meta: 10000, avancePb: 0, faltaParaLaMeta: 10000, situacion: 'en_curso', hitos: { total: 4, aceptados: 0, avancePb: 0 } });
     expect(hitos(id).map((h) => [h.nombre, h.pesoPb, h.fecha, h.aceptadoEn, h.atrasado])).toEqual([
@@ -103,7 +103,7 @@ describe('H04.3 hitos con peso', () => {
     // Guardar lo mismo no escribe ni sube la versión.
     const eventos = cuenta('evento');
     const iguales = hs.map((h) => ({ id: h.id, nombre: h.nombre, pesoPb: h.pesoPb, fecha: h.fecha }));
-    expect(ord<ResultadoHitos>('guardarHitos', { objetivoId: id, version: 3, hitos: iguales })).toEqual({ objetivoId: id, version: 3, cambio: false, avancePb: 2000 });
+    expect(ord<ResultadoHitos>('guardarHitos', { objetivoId: id, version: 3, hitos: iguales })).toEqual({ objetivoId: id, version: 3, cambio: false, avancePb: 2000, fichasPasadas: 0 });
     expect(cuenta('evento')).toBe(eventos);
     // Se renombra uno, cambian pesos, se quita «Implementación», entra «Arranque» y cambia el orden.
     const nuevos = [
@@ -112,7 +112,7 @@ describe('H04.3 hitos con peso', () => {
       { id: hs[2]!.id, nombre: 'Firma', pesoPb: 3000, fecha: '2027-05-14' },
       { nombre: 'Arranque', pesoPb: 2000 },
     ];
-    expect(ord<ResultadoHitos>('guardarHitos', { objetivoId: id, version: 3, hitos: nuevos })).toEqual({ objetivoId: id, version: 4, cambio: true, avancePb: 2500 });
+    expect(ord<ResultadoHitos>('guardarHitos', { objetivoId: id, version: 3, hitos: nuevos })).toEqual({ objetivoId: id, version: 4, cambio: true, avancePb: 2500, fichasPasadas: 0 });
     hs = hitos(id);
     expect(hs.map((h) => [h.nombre, h.pesoPb, h.fecha, h.aceptadoEn !== null])).toEqual([
       ['Negociación de condiciones', 2500, '2027-03-31', false], ['Diagnóstico', 2500, '2027-01-29', true], ['Firma', 3000, '2027-05-14', false], ['Arranque', 2000, null, false],
@@ -137,7 +137,7 @@ describe('H04.3 hitos con peso', () => {
     expect(hitos(id)).toHaveLength(4);
     // Con la aceptación retirada, sí: la lista vacía deja al objetivo sin hitos y «sin datos».
     ord('reabrirHito', { hitoId: hitos(id)[2]!.id, version: 5, motivo: 'Se aceptó por error' });
-    expect(ord<ResultadoHitos>('guardarHitos', { objetivoId: id, version: 6, hitos: [] })).toEqual({ objetivoId: id, version: 7, cambio: true, avancePb: null });
+    expect(ord<ResultadoHitos>('guardarHitos', { objetivoId: id, version: 6, hitos: [] })).toEqual({ objetivoId: id, version: 7, cambio: true, avancePb: null, fichasPasadas: 0 });
     expect(plan().objetivos[0]).toMatchObject({ actual: null, situacion: 'sin_datos', hitos: { total: 0, aceptados: 0, avancePb: null } });
     expect(cuenta('hito')).toBe(5);
     // La base no deja borrar un hito, ni regresar uno quitado, ni dejar quitado uno aceptado.

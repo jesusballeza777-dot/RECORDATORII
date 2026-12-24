@@ -45,11 +45,12 @@ describe('H04.2 objetivos', () => {
     const eventos = cuenta('evento');
     ord('registrarMedicion', { mes: '2027-04', totalCentavos: 1_000_000 * P, creditoCentavos: 1_000_000 * P, fuente: 'Reporte mensual de compras (ficticio)' });
     o = plan().objetivos[0]!;
-    expect(o).toMatchObject({ version: 1, actual: 7100, actualDe: '2027-04', avancePb: 10000, situacion: 'logrado' });
+    // Abril deja el acumulado en 71 %: arriba de la meta, pero el año no la asegura todavía (15.1). No es «Logrado».
+    expect(o).toMatchObject({ version: 1, actual: 7100, actualDe: '2027-04', avancePb: 10000, faltaParaLaMeta: 0, situacion: 'en_curso', aviso: 'arriba_sin_asegurar' });
     expect(cuenta('evento')).toBe(eventos + 1);
     // Corregir abril (otra versión en Crédito) también llega solo.
     ord('registrarMedicion', { mes: '2027-04', totalCentavos: 1_000_000 * P, creditoCentavos: 0, fuente: 'Reporte corregido (ficticio)' });
-    expect(plan().objetivos[0]).toMatchObject({ actual: 2100, situacion: 'en_curso' });
+    expect(plan().objetivos[0]).toMatchObject({ actual: 2100, situacion: 'en_curso', aviso: null });
     expect(detalle(id).meses.at(-1)).toMatchObject({ mes: '2027-04', version: 2, creditoCentavos: 0 });
 
     // La meta vive en «Crédito»: cambiarla ahí cambia la del objetivo; aquí no se puede escribir otra.

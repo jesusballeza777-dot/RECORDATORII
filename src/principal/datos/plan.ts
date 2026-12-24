@@ -1,7 +1,10 @@
 import type Database from 'better-sqlite3';
 import type { EventoHistorial, FichaDelPlan, HitoDeObjetivo, LecturaDeObjetivo, MesDeObjetivo, ObjetivoDetalle, ObjetivoResumen, Plan } from '../../compartido/tipos';
 import { diasDeUnDiaAOtro, hoyLocal } from '../../dominio/fechas';
-import { avanceDeObjetivo, avancePorHitos, faltaParaLaMeta, lecturaVigente, situacionDeObjetivo, type FuenteDeObjetivo, type UnidadDeObjetivo } from '../../dominio/plan';
+import {
+  avanceDeObjetivo, avanceDeObjetivoDeCredito, avancePorHitos, avisoDeObjetivoDeCredito, faltaParaLaMeta, lecturaVigente, situacionDeObjetivo, situacionDeObjetivoDeCredito,
+  type FuenteDeObjetivo, type UnidadDeObjetivo,
+} from '../../dominio/plan';
 import type { Lector } from './consultas';
 import { consultarCredito } from './credito';
 import { ErrorOperacion } from './ejecutar';
@@ -48,10 +51,12 @@ export const avanceDeHitos = (filas: readonly FilaHito[]): number | null => avan
 /** El objetivo con su valor de hoy. El de credito lo lee de las mediciones; el manual, de su lectura vigente; el de hitos, de los aceptados. */
 function resumir(l: Lector, f: FilaObjetivo, ahora: string, hoy: string): { objetivo: ObjetivoResumen; meses: MesDeObjetivo[]; lecturas: LecturaDeObjetivo[]; hitos: HitoDeObjetivo[]; fichas: FichaDelPlan[] } {
   let actual: number | null = null, actualDe: string | null = null, meta = f.meta, metaFijada = true;
+  let credito: { asegurada: boolean; anioCerrado: boolean; meta: number } | null = null;
   let meses: MesDeObjetivo[] = [], lecturas: LecturaDeObjetivo[] = [];
   if (f.fuente === 'credito' && f.anio !== null) {
     const c = consultarCredito(l, ahora, f.anio);
     actual = c.resumen.avancePb; actualDe = c.resumen.ultimoMes; meta = c.meta.objetivoPb; metaFijada = c.meta.fijada;
+    credito = { asegurada: c.resumen.situacion === 'meta_asegurada', anioCerrado: c.resumen.anioCerrado, meta: c.meta.objetivoPb };
     meses = c.meses.map((m) => ({ mes: m.mes, version: m.version, totalCentavos: m.totalCentavos, creditoCentavos: m.creditoCentavos, acumuladoPb: m.acumuladoPb }));
   } else if (f.fuente === 'manual') {
     lecturas = lecturasDe(l.db, f.id);
@@ -69,12 +74,17 @@ function resumir(l: Lector, f: FilaObjetivo, ahora: string, hoy: string): { obje
     const ultima = filas.reduce<string | null>((m, h) => (h.aceptado_en !== null && (m === null || h.aceptado_en > m) ? h.aceptado_en : m), null);
     actual = porHitos; actualDe = ultima === null ? null : hoyLocal(ultima, l.zona);
   }
-  const avancePb = avanceDeObjetivo(f.base, meta, actual);
+  const avancePb = credito ? avanceDeObjetivoDeCredito(f.base, credito.meta, actual) : avanceDeObjetivo(f.base, meta, actual);
+  // El de credito se juzga por el año completo (15.1): ir arriba de la meta en febrero no es haberla logrado.
+  const situacion = credito
+    ? situacionDeObjetivoDeCredito({ hayDatos: actual !== null, asegurada: credito.asegurada, anioCerrado: credito.anioCerrado, corte: f.corte, hoy })
+    : situacionDeObjetivo(avancePb, f.corte, hoy);
+  const aviso = credito ? avisoDeObjetivoDeCredito({ base: f.base, meta: credito.meta, actual, situacion, anioCerrado: credito.anioCerrado, corte: f.corte, hoy }) : null;
   return {
     meses, lecturas, hitos, fichas,
     objetivo: {
       id: f.id, version: f.version, nombre: f.nombre, razon: f.razon, indicador: f.indicador, unidad: f.unidad, fuente: f.fuente, fuenteNota: f.fuente_nota,
-      base: f.base, meta, metaFijada, actual, actualDe, avancePb, faltaParaLaMeta: faltaParaLaMeta(meta, actual), situacion: situacionDeObjetivo(avancePb, f.corte, hoy),
+      base: f.base, meta, metaFijada, actual, actualDe, avancePb, faltaParaLaMeta: credito ? (actual === null ? null : Math.max(0, credito.meta - actual)) : faltaParaLaMeta(meta, actual), situacion, aviso,
       corte: f.corte, diasAlCorte: diasDeUnDiaAOtro(hoy, f.corte), anio: f.anio, archivadoEn: f.archivado_en, creadoEn: f.creado_en,
       hitos: { total: filas.length, aceptados: filas.filter((h) => h.aceptado_en !== null).length, avancePb: porHitos },
       fichas: cuentaDe(fichas),
@@ -92,10 +102,14 @@ export function consultarObjetivos(l: Lector, ahora: string): Plan {
 }
 
 interface FilaEvento { id: number; tipo: string; actor: EventoHistorial['actor']; antes: string | null; despues: string | null; motivo: string | null; ocurrido_en: string }
-/** Los movimientos que nombran a algo del plan (un objetivo, un proyecto...), del mas nuevo al mas viejo. El historial no se edita. */
+/**
+ * Los movimientos que nombran a algo del plan (un objetivo, un proyecto...), del mas nuevo al mas viejo. El historial no se edita.
+ * Cuenta tambien el movimiento que lo nombra en «antes»: el proyecto o la decision que dejo de servirle.
+ */
 export function historialDelPlan(l: Lector, campo: 'objetivo_id' | 'proyecto_id' | 'decision_id', id: string): EventoHistorial[] {
   return (l.db.prepare(`SELECT id, tipo, actor, antes, despues, motivo, ocurrido_en FROM evento
-    WHERE espacio_id = ? AND json_valid(despues) AND json_extract(despues, '$.${campo}') = ? ORDER BY id DESC`).all(l.espacioId, id) as FilaEvento[])
+    WHERE espacio_id = ? AND ((json_valid(despues) AND json_extract(despues, '$.${campo}') = ?) OR (json_valid(antes) AND json_extract(antes, '$.${campo}') = ?))
+    ORDER BY id DESC`).all(l.espacioId, id, id) as FilaEvento[])
     .map((e) => ({ id: e.id, tipo: e.tipo, actor: e.actor, antes: e.antes === null ? null : JSON.parse(e.antes) as unknown,
       despues: e.despues === null ? null : JSON.parse(e.despues) as unknown, motivo: e.motivo, ocurridoEn: e.ocurrido_en }));
 }

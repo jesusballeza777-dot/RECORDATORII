@@ -22,7 +22,8 @@ export interface RenglonDeResumen {
 export type SeccionesDeResumen = Record<SeccionDeResumen, RenglonDeResumen[]>;
 
 /** Lo que se conto al leer los datos. No se edita: es el dato del corte. */
-export interface CifrasDeResumen { completadas: number; canceladas: number; vencidas: number; bloqueadas: number; porValidar: number; decisiones: number }
+export const CLAVES_DE_CIFRAS = ['completadas', 'canceladas', 'vencidas', 'bloqueadas', 'porValidar', 'decisiones'] as const;
+export type CifrasDeResumen = Record<typeof CLAVES_DE_CIFRAS[number], number>;
 
 export interface ContenidoDeResumen {
   forma: 1; lunes: string; domingo: string; nota: string | null; secciones: SeccionesDeResumen; cifras: CifrasDeResumen;
@@ -52,13 +53,17 @@ export function repartir(renglones: readonly RenglonDeResumen[]): SeccionesDeRes
 }
 
 /**
- * Al volver a leer los datos, lo escrito a mano no se pierde: los renglones «a mano» de la version anterior pasan a la nueva,
- * al final de su parte y hasta el tope. Lo que puso el programa se vuelve a armar con los datos de ahora.
+ * Al volver a leer los datos, lo escrito a mano no se pierde: los renglones «a mano» de la version anterior pasan TODOS a la
+ * nueva, al final de su parte. Si la parte llega al tope, lo que se recorta es lo del programa (que se puede volver a leer),
+ * nunca lo escrito a mano. Lo que puso el programa se vuelve a armar con los datos de ahora.
  */
 export function conLoEscritoAMano(nuevas: SeccionesDeResumen, anteriores: SeccionesDeResumen | null): SeccionesDeResumen {
   if (anteriores === null) return nuevas;
   const s = seccionesVacias();
-  for (const k of SECCIONES_DE_RESUMEN) s[k] = [...nuevas[k], ...anteriores[k].filter((r) => r.de === 'mano')].slice(0, MAX_RENGLONES);
+  for (const k of SECCIONES_DE_RESUMEN) {
+    const mano = anteriores[k].filter((r) => r.de === 'mano').slice(0, MAX_RENGLONES);
+    s[k] = [...nuevas[k].slice(0, MAX_RENGLONES - mano.length), ...mano];
+  }
   return s;
 }
 
@@ -83,8 +88,8 @@ export function faltaEnResumen(secciones: SeccionesEditadas): string[] {
 
 /**
  * Arma las secciones de la version nueva a partir de lo editado. Un renglon que ya existia conserva quien lo puso y por que
- * (la pantalla no puede hacer pasar por dato del programa lo escrito a mano); uno nuevo es «a mano». numeroDe: el folio de
- * cada ficha, leido de la base.
+ * (la pantalla no puede hacer pasar por dato del programa lo escrito a mano); uno nuevo es «a mano». A un renglon del programa
+ * solo se le corrige el texto: su ficha y su decision no se cambian. numeroDe: el folio de cada ficha, leido de la base.
  */
 export function aplicarEdicion(base: SeccionesDeResumen, editadas: SeccionesEditadas, numeroDe: (fichaId: string) => number): SeccionesDeResumen {
   const antes = new Map(SECCIONES_DE_RESUMEN.flatMap((s) => base[s]).map((r) => [r.id, r]));
@@ -93,8 +98,9 @@ export function aplicarEdicion(base: SeccionesDeResumen, editadas: SeccionesEdit
     nuevas[s] = editadas[s].map((r) => {
       const previo = antes.get(r.id);
       // Lo que no llega (undefined) se queda como estaba; null lo quita.
-      const fichaId = r.fichaId === undefined ? previo?.fichaId ?? null : r.fichaId;
-      const decisionId = r.decisionId === undefined ? previo?.decisionId ?? null : r.decisionId;
+      const fijo = previo?.de === 'programa';
+      const fichaId = fijo || r.fichaId === undefined ? previo?.fichaId ?? null : r.fichaId;
+      const decisionId = fijo || r.decisionId === undefined ? previo?.decisionId ?? null : r.decisionId;
       return {
         id: r.id, texto: r.texto.trim(), fichaId, numero: fichaId === null ? null : numeroDe(fichaId), decisionId,
         de: previo?.de ?? 'mano', clase: previo?.clase ?? null,
@@ -106,6 +112,10 @@ export function aplicarEdicion(base: SeccionesDeResumen, editadas: SeccionesEdit
 
 const limpia = (nota: string | null | undefined): string | null => (nota === null || nota === undefined || nota.trim() === '' ? null : nota.trim());
 export const notaLimpia = limpia;
+
+/** Volver a leer no cambio nada: mismos renglones, misma nota y mismas cifras. */
+export const mismaLectura = (a: ContenidoDeResumen, b: ContenidoDeResumen): boolean =>
+  mismoResumen(a, b) && CLAVES_DE_CIFRAS.every((k) => a.cifras[k] === b.cifras[k]);
 
 /** Dos versiones dicen lo mismo: misma nota y los mismos renglones, en el mismo orden. */
 export const mismoResumen = (a: { nota: string | null; secciones: SeccionesDeResumen }, b: { nota: string | null; secciones: SeccionesDeResumen }): boolean =>

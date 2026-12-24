@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lunesDe } from '../../src/dominio/fechas';
 import {
-  MAX_RENGLONES, aplicarEdicion, conLoEscritoAMano, cuentaDeRenglones, faltaEnResumen, mismoResumen, notaLimpia, repartir, seccionesVacias, semanaQueContiene,
+  MAX_RENGLONES, aplicarEdicion, conLoEscritoAMano, cuentaDeRenglones, faltaEnResumen, mismaLectura, mismoResumen, notaLimpia, repartir, seccionesVacias, semanaQueContiene,
   type ClaseDeRenglon, type RenglonDeResumen, type SeccionesEditadas,
 } from '../../src/dominio/resumen';
 
@@ -60,8 +60,13 @@ describe('H04.6 reglas del resumen semanal', () => {
     expect(nuevas.bloqueos).toEqual([{ id: 'decision:f5', texto: 'Evaluar la decisión', fichaId: 'f5', numero: 5, decisionId: 'd5', de: 'programa', clase: 'decision' }]);
     expect(nuevas.decisiones).toEqual([{ id: 'mano:2', texto: 'Pedir permiso para el pago', fichaId: null, numero: null, decisionId: null, de: 'mano', clase: null }]);
     expect(nuevas.desvios).toEqual([]);
-    // null quita la liga; lo que no llega la conserva.
-    expect(aplicarEdicion(base, editadas({ logros: [{ id: 'completada:f1', texto: 'Ficha 1', fichaId: null }] }), numeroDe).logros[0]).toMatchObject({ fichaId: null, numero: null, de: 'programa' });
+    // A un renglón del programa solo se le corrige el texto: ni se le quita su ficha ni se le cambia por otra.
+    expect(aplicarEdicion(base, editadas({ logros: [{ id: 'completada:f1', texto: 'Ficha 1', fichaId: null }] }), numeroDe).logros[0]).toMatchObject({ fichaId: 'f1', numero: 1, de: 'programa' });
+    expect(aplicarEdicion(base, editadas({ logros: [{ id: 'completada:f1', texto: 'Inventado', fichaId: 'f2', decisionId: 'd9' }] }), numeroDe).logros[0])
+      .toEqual({ id: 'completada:f1', texto: 'Inventado', fichaId: 'f1', numero: 1, decisionId: null, de: 'programa', clase: 'completada' });
+    // En uno escrito a mano, null quita la liga; lo que no llega la conserva.
+    expect(aplicarEdicion(nuevas, editadas({ logros: [{ id: 'mano:1', texto: 'Se firmó el contrato', fichaId: null }] }), numeroDe).logros[0]).toMatchObject({ fichaId: null, numero: null, de: 'mano' });
+    expect(aplicarEdicion(nuevas, editadas({ logros: [{ id: 'mano:1', texto: 'Se firmó el contrato' }] }), numeroDe).logros[0]).toMatchObject({ fichaId: 'f9', numero: 9, de: 'mano' });
     // Un identificador nuevo que dice ser del programa entra como «a mano».
     expect(aplicarEdicion(base, editadas({ logros: [{ id: 'completada:inventada', texto: 'No salió de los datos' }] }), numeroDe).logros[0]).toMatchObject({ de: 'mano', clase: null });
 
@@ -79,7 +84,19 @@ describe('H04.6 reglas del resumen semanal', () => {
     expect(releido.decisiones.map((x) => x.id)).toEqual(['mano:2']);
     expect(conLoEscritoAMano(base, null)).toEqual(base);
     const lleno = repartir(Array.from({ length: MAX_RENGLONES }, (_, n) => r('completada', n + 1)));
-    expect(conLoEscritoAMano(lleno, nuevas).logros).toHaveLength(MAX_RENGLONES);          // el tope sigue valiendo
+    // Con la parte llena, el tope sigue valiendo y lo que se recorta es lo del programa: lo escrito a mano no se pierde.
+    const alTope = conLoEscritoAMano(lleno, nuevas).logros;
+    expect(alTope).toHaveLength(MAX_RENGLONES);
+    expect(alTope.at(-1)).toMatchObject({ id: 'mano:1', de: 'mano' });
+    expect(alTope.filter((x) => x.de === 'programa')).toHaveLength(MAX_RENGLONES - 1);
+    const todoAMano = { ...seccionesVacias(), logros: Array.from({ length: MAX_RENGLONES }, (_, n) => ({ id: `mano:${n}`, texto: `Mío ${n}`, fichaId: null, numero: null, decisionId: null, de: 'mano' as const, clase: null })) };
+    expect(conLoEscritoAMano(lleno, todoAMano).logros.every((x) => x.de === 'mano')).toBe(true);
+    // Volver a leer sin que nada cambie: misma lectura. Con otra cifra, ya no.
+    const cifras = { completadas: 1, canceladas: 0, vencidas: 0, bloqueadas: 0, porValidar: 0, decisiones: 0 };
+    const uno = { forma: 1 as const, lunes: '2027-01-04', domingo: '2027-01-10', nota: null, secciones: base, cifras };
+    expect(mismaLectura(uno, { ...uno, secciones: igual })).toBe(true);
+    expect(mismaLectura(uno, { ...uno, cifras: { ...cifras, vencidas: 1 } })).toBe(false);
+    expect(mismaLectura(uno, { ...uno, nota: 'Algo' })).toBe(false);
     // Cambiar solo el orden ya es otro resumen.
     const alReves = aplicarEdicion(base, editadas({ logros: [...base.logros].reverse(), decisiones: base.decisiones }), numeroDe);
     expect(mismoResumen({ nota: null, secciones: base }, { nota: null, secciones: alReves })).toBe(false);

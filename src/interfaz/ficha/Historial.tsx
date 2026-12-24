@@ -287,6 +287,7 @@ function renglonesDeHitos(despues: Mapa): string[] {
   return [
     ...lista.map((h) => tph.renglon(String(h.nombre ?? ''), pct(h.peso), typeof h.fecha === 'string' ? diaCompleto(h.fecha) : null)),
     ...quitados.map((n) => tph.quitado(String(n))),
+    ...(typeof despues.fichas_pasadas === 'number' ? [textos.plan.hitos.editor.fichasPasadas(despues.fichas_pasadas)] : []),
   ];
 }
 function renglonesDeHito(antes: Mapa, despues: Mapa): string[] {
@@ -310,6 +311,7 @@ function renglonesDeProyecto(antes: Mapa, despues: Mapa): string[] {
   ];
 }
 const tituloDeVinculo = (d: Mapa): string => {
+  if (d.por === 'hito_quitado') return d.accion === 'desvinculada' ? tpv.hitoQuitado(String(d.nombre ?? ''), String(d.de ?? '')) : tpv.pasoAlObjetivo(String(d.nombre ?? ''));
   const grupo = d.accion === 'desvinculada' ? tpv.desvinculada : tpv.vinculada, nombre = String(d.nombre ?? '');
   return d.destino === 'hito' ? grupo.hito(nombre, String(d.de ?? '')) : d.destino === 'objetivo' ? grupo.objetivo(nombre) : grupo.proyecto(nombre);
 };
@@ -473,6 +475,7 @@ export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'informe') return tituloDeInforme(mapa(e.despues));
   if (e.tipo === 'capturada' && typeof mapa(e.despues).decision === 'string') return tpd.recordatorioCreado(String(mapa(e.despues).decision));
   if (e.tipo === 'revision' && mapa(e.despues).por === 'decision') return tpd.revision(String(mapa(e.despues).decision ?? ''));
+  if (e.tipo === 'revision' && mapa(e.despues).por === 'decision_evaluada') return tpd.revisionAtendida(String(mapa(e.despues).decision ?? ''));
   if (e.tipo === 'capturada' && typeof mapa(e.despues).rutina === 'string') return textos.rutinas.evento.creadaPor(String(mapa(e.despues).rutina));
   if (e.tipo === 'capturada') return textos.ficha.capturadaDesde(textos.origenes[mapa(e.despues).origen as Origen] ?? '');
   if (e.tipo === 'rutina') return (textos.rutinas.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.rutina;

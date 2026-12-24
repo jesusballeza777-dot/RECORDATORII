@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { DestinoDePlan, ResultadoVinculo, TipoDeDestino, VinculosDeFicha } from '../../compartido/tipos';
 import { ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
 import { Fallas } from '../componentes/Fallas';
@@ -23,14 +23,19 @@ export function PerteneceA({ fichaId, alIr }: { fichaId: string; alIr: (destino:
   const [fallas, setFallas] = useState<string[]>([]);
   const [dicho, setDicho] = useState('');
   const [operacionId, renovar] = useOperacionId();
+  const ocupado = useRef(false);
   if (!datos || !datos.disponible || (datos.vinculos.length === 0 && datos.opciones.length === 0)) return null;
 
   async function mandar(nombre: 'vincularFicha' | 'desvincularFicha', d: DestinoDePlan): Promise<void> {
+    if (ocupado.current) return;
+    ocupado.current = true;
     setDicho('');
-    const r = await ordenar<ResultadoVinculo>(nombre, operacionId, { fichaId, destino: { tipo: d.tipo, id: d.id } });
-    if (seGuardoOSeGasto(r)) renovar();
-    if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
-    setFallas([]); setElegido(''); setDicho((nombre === 'vincularFicha' ? t.dicho.vinculada : t.dicho.desvinculada)(d.nombre));
+    try {
+      const r = await ordenar<ResultadoVinculo>(nombre, operacionId, { fichaId, destino: { tipo: d.tipo, id: d.id } });
+      if (seGuardoOSeGasto(r)) renovar();
+      if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
+      setFallas([]); setElegido(''); setDicho((nombre === 'vincularFicha' ? t.dicho.vinculada : t.dicho.desvinculada)(d.nombre));
+    } finally { ocupado.current = false; }
   }
   const opcion = datos.opciones.find((o) => clave(o) === elegido);
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type {
   DecisionDetalle, DecisionResumen, Decisiones as DatosDeDecisiones, DetalleFicha, Plan as DatosDelPlan, Proyectos as DatosDeProyectos, ResultadoDecision,
 } from '../../compartido/tipos';
@@ -80,12 +80,18 @@ function FormaDeDecision({ actual, hoy, sobreFichaId, alGuardar, alCancelar }: {
   const [proyectoId, setProyectoId] = useState(actual?.proyecto?.id ?? '');
   const [fallas, setFallas] = useState<string[]>([]);
   const [operacionId, renovar] = useOperacionId();
+  const ocupado = useRef(false);
   // Lo que ya tenía se sigue viendo aunque hoy esté archivado o cerrado.
   const con = <T extends { id: string; nombre: string }>(lista: T[], suyo: { id: string; nombre: string } | null | undefined): { id: string; nombre: string }[] =>
     [...lista.map((x) => ({ id: x.id, nombre: x.nombre })), ...(suyo && !lista.some((x) => x.id === suyo.id) ? [suyo] : [])];
 
   async function guardar(): Promise<void> {
+    if (ocupado.current) return;
     if (evaluarEl === '') { setFallas([f.faltaEvaluar]); return; }
+    ocupado.current = true;
+    try { await mandar(); } finally { ocupado.current = false; }
+  }
+  async function mandar(): Promise<void> {
     const comunes = { problema, decision, razon, alternativas: alternativas.trim() || null, resultadoEsperado: resultadoEsperado.trim() || null, evaluarEl,
       objetivoId: objetivoId || null, proyectoId: proyectoId || null };
     const r = actual

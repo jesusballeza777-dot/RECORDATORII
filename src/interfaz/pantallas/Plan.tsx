@@ -150,6 +150,7 @@ function TarjetaDeObjetivo({ o, alAbrir }: { o: ObjetivoResumen; alAbrir: () => 
         </span>
         <span className="plan-objetivo-pie">
           <span className={`marca marca-${TONO[o.situacion]}`} data-prueba="objetivo-situacion">{to.situacion[o.situacion]}</span>
+          {o.aviso !== null && <span className="marca marca-ambar" data-prueba="objetivo-aviso-corto">{to.avisoCorto[o.aviso]}</span>}
           <span className="marca marca-gris">{to.fuentes[o.fuente]}</span>
           {o.archivadoEn !== null && <span className="marca marca-gris">{to.archivadoMarca}</span>}
           {o.hitos.total > 0 && <span className="marca marca-gris" data-prueba="objetivo-hitos-cuenta">{t.hitos.enTarjeta(o.hitos.aceptados, o.hitos.total)}</span>}
@@ -296,6 +297,7 @@ function Objetivo({ objetivoId, alVolver, alIr, alAbrirFicha, alAbrirProyecto, a
       </div>
 
       {dicho && <p className="texto-verde sin-margen" role="status" data-prueba="plan-dicho"><Icono nombre="listo" tamano={15} /> {dicho}</p>}
+      {o.aviso !== null && <p className="franja franja-ambar sin-margen" role="note" data-prueba="objetivo-aviso" data-aviso={o.aviso}>{to.aviso[o.aviso]}</p>}
       {fallas.length > 0 && <div className="franja franja-roja" role="alert" data-prueba="objetivo-fallas">{fallas.map((x) => <span key={x}>{x}</span>)}</div>}
 
       {editando && <FormaDeObjetivo hoy={datos.hoy} sugerencia={null} hayCredito actual={o} alGuardar={(texto) => { setEditando(false); setDicho(texto); }} alCancelar={() => setEditando(false)} />}
@@ -304,9 +306,9 @@ function Objetivo({ objetivoId, alVolver, alIr, alAbrirFicha, alAbrirProyecto, a
         <div className="cifra" data-prueba="cifra-partida"><span className="cifra-nombre">{to.partida}</span><strong className="cifra-valor">{valor(partida, o.unidad)}</strong>
           <span className="cifra-detalle">{o.indicador}</span></div>
         <div className="cifra" data-prueba="cifra-hoy"><span className="cifra-nombre">{to.hoy}</span><strong className="cifra-valor">{valor(o.actual, o.unidad)}</strong>
-          <span className="cifra-detalle">{o.actual === null ? to.sinDatosAyuda[o.fuente] : `${to.avanceDe(`${conUnDecimal(o.avancePb ?? 0)}%`)}${datoDe(o) ? ` · ${to.actualDe(datoDe(o)!)}` : ''}`}</span></div>
+          <span className="cifra-detalle">{o.actual === null ? to.sinDatosAyuda[o.fuente] : [...(o.avancePb === null ? [] : [to.avanceDe(`${conUnDecimal(o.avancePb)}%`)]), ...(datoDe(o) ? [to.actualDe(datoDe(o)!)] : [])].join(' · ')}</span></div>
         <div className="cifra" data-prueba="cifra-meta"><span className="cifra-nombre">{to.meta}</span><strong className="cifra-valor">{valor(o.meta, o.unidad)}</strong>
-          <span className="cifra-detalle">{o.faltaParaLaMeta === null || o.situacion === 'logrado' ? '' : `${to.falta}: ${o.unidad === 'porcentaje' ? to.puntos(conUnDecimal(o.faltaParaLaMeta)) : valor(o.faltaParaLaMeta, o.unidad)}`}</span></div>
+          <span className="cifra-detalle">{o.faltaParaLaMeta === null || o.faltaParaLaMeta === 0 || o.situacion === 'logrado' ? '' : `${to.falta}: ${o.unidad === 'porcentaje' ? to.puntos(conUnDecimal(o.faltaParaLaMeta)) : valor(o.faltaParaLaMeta, o.unidad)}`}</span></div>
       </div>
       <div className="credito-medidor plan-medidor" data-prueba="objetivo-medidor" role="img" aria-label={`${to.avance}: ${o.avancePb === null ? to.sinDatos : `${conUnDecimal(o.avancePb)}%`}`}>
         <span className="credito-medidor-lleno" style={{ width: `${lleno}%` }} />

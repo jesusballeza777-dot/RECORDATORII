@@ -28,16 +28,18 @@ export const ultimaVersion = (db: Database.Database, espacioId: string, periodo:
   db.prepare("SELECT COALESCE(MAX(version), 0) FROM informe WHERE espacio_id = ? AND tipo = 'semanal' AND periodo = ?").pluck().get(espacioId, periodo) as number;
 
 interface FichaLeida {
-  id: string; numero: number; titulo: string | null; texto_original: string; resultado_real: string | null; motivo_cierre: string | null;
+  id: string; numero: number; estado: string; titulo: string | null; texto_original: string; resultado_real: string | null; motivo_cierre: string | null;
   limite_tipo: 'instante' | 'dia' | null; limite_vigente: string | null; bloqueo_causa: string | null; bloqueo_responsable: string | null;
 }
-const COLUMNAS = 'id, numero, titulo, texto_original, resultado_real, motivo_cierre, limite_tipo, limite_vigente, bloqueo_causa, bloqueo_responsable';
+const COLUMNAS = 'id, numero, estado, titulo, texto_original, resultado_real, motivo_cierre, limite_tipo, limite_vigente, bloqueo_causa, bloqueo_responsable';
 const ABIERTA = "estado NOT IN ('completada', 'cancelada') AND archivada_en IS NULL";
 
 /**
  * Lo que entra al resumen de una semana, leido en el instante del corte.
  * Logros y cancelaciones: lo que se cerro DENTRO de la semana. Lo vencido, lo bloqueado, lo que espera visto bueno y las
- * decisiones por evaluar: como estan en el momento del corte. Cada renglon apunta a su ficha.
+ * decisiones por evaluar: lo que sigue asi en el momento del corte. Cada renglon apunta a su ficha.
+ * En una semana que ya termino solo entra lo que YA estaba asi al terminar esa semana: un limite que vencio despues, o un
+ * bloqueo que empezo despues, no son desvios de esa semana (son de la siguiente).
  */
 export function leerParaResumen(l: Lector, lunes: string, domingo: string, corte: string): { renglones: RenglonDeResumen[]; cifras: CifrasDeResumen } {
   const hoy = hoyLocal(corte, l.zona), desde = inicioDelDia(lunes, l.zona), hasta = inicioDelDia(sumarDias(domingo, 1), l.zona);
@@ -47,12 +49,21 @@ export function leerParaResumen(l: Lector, lunes: string, domingo: string, corte
   const renglon = (clase: ClaseDeRenglon, f: FichaLeida, texto: string): RenglonDeResumen =>
     ({ id: `${clase}:${f.id}`, texto, fichaId: f.id, numero: f.numero, decisionId: null, de: 'programa', clase });
 
+  // La semana ya termino: se mira como estaba al terminar (lunes siguiente, 00:00). Si no, como esta ahora.
+  const terminada = corte >= hasta, referencia = terminada ? hasta : corte;
+  const entroASuEstado = l.db.prepare("SELECT MAX(ocurrido_en) FROM evento WHERE ficha_id = ? AND json_valid(despues) AND json_extract(despues, '$.estado') = ?").pluck();
+  const yaEstabaAsi = (f: FichaLeida): boolean => {
+    if (!terminada) return true;
+    const entro = entroASuEstado.get(f.id, f.estado) as string | null;
+    return entro === null || entro < hasta;
+  };
+
   const completadas = fichas("estado = 'completada' AND cerrada_en >= ? AND cerrada_en < ? ORDER BY cerrada_en, numero", desde, hasta);
   const canceladas = fichas("estado = 'cancelada' AND cerrada_en >= ? AND cerrada_en < ? ORDER BY cerrada_en, numero", desde, hasta);
   const vencidas = fichas(`${ABIERTA} AND limite_vigente IS NOT NULL ORDER BY limite_vigente, numero`)
-    .filter((f) => estaVencido({ tipo: f.limite_tipo!, valor: f.limite_vigente! }, corte, l.zona));
-  const bloqueadas = fichas(`${ABIERTA} AND estado = 'bloqueada' ORDER BY numero`);
-  const porValidar = fichas(`${ABIERTA} AND estado = 'por_validar' ORDER BY numero`);
+    .filter((f) => estaVencido({ tipo: f.limite_tipo!, valor: f.limite_vigente! }, referencia, l.zona));
+  const bloqueadas = fichas(`${ABIERTA} AND estado = 'bloqueada' ORDER BY numero`).filter(yaEstabaAsi);
+  const porValidar = fichas(`${ABIERTA} AND estado = 'por_validar' ORDER BY numero`).filter(yaEstabaAsi);
   // Decisiones cuyo dia de evaluar ya llego o llega dentro de la semana. El renglon abre la ficha que la recuerda.
   const decisiones = l.db.prepare(`SELECT d.id, d.numero AS folio, d.decision, d.evaluar_el, f.id AS ficha_id, f.numero AS ficha_numero
     FROM decision d LEFT JOIN ficha f ON f.id = d.ficha_id WHERE d.espacio_id = ? AND d.evaluada_en IS NULL AND d.evaluar_el <= ? ORDER BY d.evaluar_el, d.numero`)

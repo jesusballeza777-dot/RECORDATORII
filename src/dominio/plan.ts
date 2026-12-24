@@ -90,6 +90,37 @@ export function situacionDeObjetivo(avancePb: number | null, corte: string, hoy:
   return avancePb === null ? 'sin_datos' : 'en_curso';
 }
 
+/**
+ * El objetivo de credito no se juzga por como va hoy, sino por el año completo (15.1):
+ * - logrado: «Credito» ya da la meta por asegurada (el credito acumulado cubre la meta de todo el año; con diciembre
+ *   medido se usa el total real). Ir arriba del 70 % en febrero no es haberlo logrado.
+ * - vencido: el corte paso, diciembre ya esta medido y no alcanzo. Sin diciembre todavia no se sabe: sigue en curso.
+ */
+export function situacionDeObjetivoDeCredito(d: { hayDatos: boolean; asegurada: boolean; anioCerrado: boolean; corte: string; hoy: string }): SituacionDeObjetivo {
+  if (!d.hayDatos) return 'sin_datos';
+  if (d.asegurada) return 'logrado';
+  return d.anioCerrado && d.hoy > d.corte ? 'vencido' : 'en_curso';
+}
+
+/**
+ * Lo que hay que decir junto al numero de un objetivo de credito para que no engañe:
+ * - partida_sin_camino: el punto de partida no es menor que la meta (la meta se cambio en «Credito»): no hay camino que medir.
+ * - falta_el_cierre: ya paso el corte y diciembre no esta medido.
+ * - arriba_sin_asegurar: hoy va en la meta o arriba, pero el año todavia no la asegura.
+ */
+export const AVISOS_DE_OBJETIVO = ['partida_sin_camino', 'falta_el_cierre', 'arriba_sin_asegurar'] as const;
+export type AvisoDeObjetivo = typeof AVISOS_DE_OBJETIVO[number];
+export function avisoDeObjetivoDeCredito(d: { base: number | null; meta: number; actual: number | null; situacion: SituacionDeObjetivo; anioCerrado: boolean; corte: string; hoy: string }): AvisoDeObjetivo | null {
+  if (d.base !== null && d.base >= d.meta) return 'partida_sin_camino';
+  if (d.situacion !== 'en_curso') return null;
+  if (d.hoy > d.corte && !d.anioCerrado) return 'falta_el_cierre';
+  return d.actual !== null && d.actual >= d.meta ? 'arriba_sin_asegurar' : null;
+}
+
+/** El camino de un objetivo de credito: como el de cualquiera, pero una partida que no es menor que la meta no deja camino (sin datos). */
+export const avanceDeObjetivoDeCredito = (base: number | null, meta: number, actual: number | null): number | null =>
+  (base !== null && base >= meta ? null : avanceDeObjetivo(base, meta, actual));
+
 // --- Como se escribe y como se lee un valor segun su unidad ---
 
 /** "42.5" a 4250 puntos base, "12" a 12, "150,000" a 15000000 centavos. null: eso no es un valor de esa unidad. */

@@ -127,7 +127,10 @@ export function editarDecision(tx: Tx, e: Entrada<'editarDecision'>, ctx: Ctx): 
     f.version + 1, tx.o.ahora, f.id);
   const solo = (m: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(cambiados.map((k) => [k, m[k]]));
   tx.evento({
-    ...(f.sobre_ficha_id ? { fichaId: f.sobre_ficha_id } : {}), tipo: 'decision', antes: solo(antes),
+    ...(f.sobre_ficha_id ? { fichaId: f.sobre_ficha_id } : {}), tipo: 'decision',
+    // Si cambio de objetivo o de proyecto, el movimiento nombra tambien al que deja: asi sale en el historial de los dos.
+    antes: { ...solo(antes), ...(f.objetivo_id !== null && f.objetivo_id !== objetivoId ? { objetivo_id: f.objetivo_id } : {}),
+      ...(f.proyecto_id !== null && f.proyecto_id !== proyectoId ? { proyecto_id: f.proyecto_id } : {}) },
     despues: { accion: 'editada', decision_id: f.id, numero: f.numero, ...(objetivoId ? { objetivo_id: objetivoId } : {}), ...(proyectoId ? { proyecto_id: proyectoId } : {}),
       ...solo(despues), ...(recordatorio === undefined ? {} : { recordatorio }) },
   });
@@ -142,7 +145,8 @@ function sePuedeCompletar(tx: Tx, r: FilaFicha): boolean {
 
 /**
  * evaluarDecision: como salio y que se aprendio. Se puede evaluar antes de su dia. Cierra la ficha que lo recordaba
- * (si se puede cerrar) y la decision queda como registro: ya no cambia.
+ * (si se puede cerrar) y la decision queda como registro: ya no cambia. Si la ficha no se puede cerrar (esta detenida o
+ * espera a alguien), se queda abierta pero deja de recordar la evaluacion: su revision se da por atendida y su aviso se apaga.
  */
 export function evaluarDecision(tx: Tx, e: Entrada<'evaluarDecision'>, ctx: Ctx): ResultadoDecision {
   const f = decisionVigente(tx, e.decisionId, e.version);
@@ -157,6 +161,14 @@ export function evaluarDecision(tx: Tx, e: Entrada<'evaluarDecision'>, ctx: Ctx)
   if (r !== null && !estaCerrada(r.estado) && sePuedeCompletar(tx, r)) {
     completar(tx, { fichaId: r.id, version: r.version, resultado: tr.resultado(textos.plan.decisiones.valoracion[e.valoracion], aprendizaje) }, ctx);
     fichaCerrada = true;
+  } else if (r !== null && !estaCerrada(r.estado)) {
+    // La ficha sigue abierta por otra razon, pero la decision ya esta evaluada: que no avise «Evaluar la decision…».
+    const rev = tx.db.prepare("SELECT id, vence_en FROM revision WHERE ficha_id = ? AND motivo = 'manual' AND estado = 'activa'").get(r.id) as { id: string; vence_en: string } | undefined;
+    if (rev) {
+      tx.db.prepare("UPDATE revision SET estado = 'atendida', resuelta_en = ? WHERE id = ?").run(tx.o.ahora, rev.id);
+      tx.db.prepare("UPDATE aviso SET estado = 'invalidado', resuelto_en = ? WHERE clave = ? AND estado IN ('pendiente', 'mostrado', 'pospuesto')").run(tx.o.ahora, `rev:${rev.id}`);
+      tx.evento({ fichaId: r.id, tipo: 'revision', antes: { vence_en: rev.vence_en }, despues: { por: 'decision_evaluada', decision_id: f.id, decision: folioDeDecision(f.numero), revision_id: rev.id } });
+    }
   }
   tx.evento({
     ...(f.sobre_ficha_id ? { fichaId: f.sobre_ficha_id } : {}), tipo: 'decision',

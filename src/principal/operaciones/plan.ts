@@ -5,6 +5,7 @@ import { hoyLocal } from '../../dominio/fechas';
 import { faltaEnHitos, faltaEnLectura, faltaEnObjetivo, lecturaVigente, objetivoLimpio, sumaDePesos, type DatosDeObjetivo } from '../../dominio/plan';
 import { nombreNormalizado } from '../../dominio/texto';
 import { ErrorOperacion, nuevoId, type Tx } from '../datos/ejecutar';
+import { metaDelAnio } from '../datos/credito';
 import { avanceDeHitos, hayPlan, hitosVivos, objetivoDelEspacio, type FilaHito, type FilaObjetivo } from '../datos/plan';
 import type { Ctx } from './comun';
 
@@ -31,6 +32,8 @@ function exigirObjetivo(tx: Tx, o: DatosDeObjetivo, propio: string | null): void
     const otro = tx.db.prepare("SELECT id FROM objetivo WHERE espacio_id = ? AND fuente = 'credito' AND anio = ? AND archivado_en IS NULL AND id <> ?")
       .get(tx.o.espacioId, o.anio, propio ?? '') as { id: string } | undefined;
     if (otro) throw new ErrorOperacion('YA_HAY_OBJETIVO_DE_CREDITO');
+    // Su meta vive en «Credito»: una partida que no es menor no deja camino que medir.
+    if (o.base !== null && o.anio !== null && o.base >= metaDelAnio(tx.db, tx.o.espacioId, o.anio).objetivoPb) throw new ErrorOperacion('PARTIDA_NO_MENOR_QUE_META');
   }
 }
 
@@ -58,7 +61,7 @@ export function editarObjetivo(tx: Tx, e: Entrada<'editarObjetivo'>): ResultadoO
   if (f.fuente === 'credito' && e.meta !== undefined && e.meta !== null) throw new ErrorOperacion('META_SE_CAMBIA_EN_CREDITO');
   const o = objetivoLimpio({
     nombre: e.nombre ?? f.nombre, indicador: e.indicador ?? f.indicador, unidad: f.unidad, fuente: f.fuente,
-    base: e.base === undefined ? f.base : e.base, meta: e.meta === undefined || e.meta === null ? f.meta : e.meta, corte: e.corte ?? f.corte, anio: f.anio,
+    base: e.base === undefined ? f.base : e.base, meta: e.meta === undefined ? f.meta : e.meta, corte: e.corte ?? f.corte, anio: f.anio,
   });
   exigirObjetivo(tx, o, f.id);
   const razon = e.razon === undefined ? f.razon : texto(e.razon), fuenteNota = e.fuenteNota === undefined ? f.fuente_nota : texto(e.fuenteNota);
@@ -120,6 +123,8 @@ const tocarObjetivo = (tx: Tx, f: FilaObjetivo): void => {
 /**
  * guardarHitos: el conjunto completo, de una vez. El que trae id se conserva (y sigue aceptado si lo estaba); el que no trae,
  * nace; el que ya no viene, se quita (queda en la base, marcado). Un hito aceptado no se quita: primero se le retira la aceptacion.
+ * Las fichas de un hito que se quita no se pierden del objetivo: su vinculo con el hito se cierra (queda en el historial de la
+ * ficha) y pasan a estar ligadas directo al objetivo.
  */
 export function guardarHitos(tx: Tx, e: Entrada<'guardarHitos'>): ResultadoHitos {
   const f = objetivoVigente(tx, e.objetivoId, e.version);
@@ -136,8 +141,23 @@ export function guardarHitos(tx: Tx, e: Entrada<'guardarHitos'>): ResultadoHitos
   const antes = vivos.map((h) => ({ nombre: h.nombre, peso: h.peso_pb, fecha: h.fecha }));
   const despues = dados.map((d) => ({ nombre: d.nombre, peso: d.pesoPb, fecha: d.fecha }));
   const mismos = quitados.length === 0 && dados.every((d, i) => d.id !== null && vivos[i]?.id === d.id);
-  if (mismos && JSON.stringify(antes) === JSON.stringify(despues)) return { objetivoId: f.id, version: f.version, cambio: false, avancePb: avanceDeHitos(vivos) };
-  for (const h of quitados) tx.db.prepare('UPDATE hito SET quitado_en = ? WHERE id = ?').run(tx.o.ahora, h.id);
+  if (mismos && JSON.stringify(antes) === JSON.stringify(despues)) return { objetivoId: f.id, version: f.version, cambio: false, avancePb: avanceDeHitos(vivos), fichasPasadas: 0 };
+  let fichasPasadas = 0;
+  for (const h of quitados) {
+    tx.db.prepare('UPDATE hito SET quitado_en = ? WHERE id = ?').run(tx.o.ahora, h.id);
+    const ligadas = tx.db.prepare(`SELECT v.id, v.ficha_id, fi.numero FROM vinculo_plan v JOIN ficha fi ON fi.id = v.ficha_id
+      WHERE v.hito_id = ? AND v.quitado_en IS NULL ORDER BY fi.numero`).all(h.id) as { id: string; ficha_id: string; numero: number }[];
+    for (const v of ligadas) {
+      tx.db.prepare('UPDATE vinculo_plan SET quitado_en = ? WHERE id = ?').run(tx.o.ahora, v.id);
+      tx.evento({ fichaId: v.ficha_id, tipo: 'vinculo_plan', despues: { accion: 'desvinculada', destino: 'hito', nombre: h.nombre, de: f.nombre, numero: v.numero, objetivo_id: f.id, por: 'hito_quitado' } });
+      const directo = tx.db.prepare('SELECT id FROM vinculo_plan WHERE ficha_id = ? AND objetivo_id = ? AND quitado_en IS NULL').get(v.ficha_id, f.id) as { id: string } | undefined;
+      if (!directo) {
+        tx.db.prepare('INSERT INTO vinculo_plan (id, espacio_id, ficha_id, objetivo_id, creado_en) VALUES (?,?,?,?,?)').run(nuevoId(), tx.o.espacioId, v.ficha_id, f.id, tx.o.ahora);
+        tx.evento({ fichaId: v.ficha_id, tipo: 'vinculo_plan', despues: { accion: 'vinculada', destino: 'objetivo', nombre: f.nombre, de: null, numero: v.numero, objetivo_id: f.id, por: 'hito_quitado' } });
+      }
+      fichasPasadas += 1;
+    }
+  }
   dados.forEach((d, i) => {
     if (d.id !== null) tx.db.prepare('UPDATE hito SET nombre = ?, fecha = ?, peso_pb = ?, orden = ? WHERE id = ?').run(d.nombre, d.fecha, d.pesoPb, i + 1, d.id);
     else tx.db.prepare('INSERT INTO hito (id, objetivo_id, nombre, fecha, peso_pb, orden, creado_en) VALUES (?,?,?,?,?,?,?)').run(nuevoId(), f.id, d.nombre, d.fecha, d.pesoPb, i + 1, tx.o.ahora);
@@ -146,9 +166,9 @@ export function guardarHitos(tx: Tx, e: Entrada<'guardarHitos'>): ResultadoHitos
   const avancePb = avanceDeHitos(hitosVivos(tx.db, f.id));
   tx.evento({
     tipo: 'hitos', antes: { hitos: antes, avance: avanceDeHitos(vivos) },
-    despues: { accion: 'guardados', objetivo_id: f.id, nombre: f.nombre, hitos: despues, quitados: quitados.map((h) => h.nombre), avance: avancePb },
+    despues: { accion: 'guardados', objetivo_id: f.id, nombre: f.nombre, hitos: despues, quitados: quitados.map((h) => h.nombre), avance: avancePb, ...(fichasPasadas > 0 ? { fichas_pasadas: fichasPasadas } : {}) },
   });
-  return { objetivoId: f.id, version: f.version + 1, cambio: true, avancePb };
+  return { objetivoId: f.id, version: f.version + 1, cambio: true, avancePb, fichasPasadas };
 }
 
 function hitoVigente(tx: Tx, hitoId: string, version: number): { h: FilaHito; f: FilaObjetivo } {

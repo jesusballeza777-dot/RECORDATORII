@@ -664,6 +664,7 @@ export interface ResultadoPiloto { cambio: boolean }
 export type UnidadDeObjetivo = import('../dominio/plan').UnidadDeObjetivo;
 export type FuenteDeObjetivo = import('../dominio/plan').FuenteDeObjetivo;
 export type SituacionDeObjetivo = import('../dominio/plan').SituacionDeObjetivo;
+export type AvisoDeObjetivo = import('../dominio/plan').AvisoDeObjetivo;
 /** Un objetivo con lo que ya se sabe de el. Valores en la unidad del objetivo: puntos base, enteros o centavos. */
 export interface ObjetivoResumen {
   id: string; version: number; nombre: string; razon: string | null; indicador: string;
@@ -674,6 +675,8 @@ export interface ObjetivoResumen {
   actual: number | null; actualDe: string | null;
   /** Cuanto del camino se lleva, de 0 a 10000. */
   avancePb: number | null; faltaParaLaMeta: number | null; situacion: SituacionDeObjetivo;
+  /** Solo en el de credito: lo que hay que decir junto al numero para que no engañe (va arriba sin asegurar, falta diciembre...). */
+  aviso: AvisoDeObjetivo | null;
   corte: string; diasAlCorte: number; anio: number | null;
   archivadoEn: string | null; creadoEn: string;
   /** Sus hitos, en resumen. En un objetivo «por hitos» ese avance es su valor de hoy; en los demas es solo un apoyo. */
@@ -711,7 +714,8 @@ export interface Plan extends Momento {
 }
 export interface ResultadoObjetivo { objetivoId: string; version: number; cambio: boolean }
 /** corrige: ese dia ya tenia un valor y este lo sustituye (el anterior queda en la lista). */
-export interface ResultadoHitos { objetivoId: string; version: number; cambio: boolean; avancePb: number | null }
+/** fichasPasadas: las fichas de los hitos quitados, que quedaron ligadas directo al objetivo. */
+export interface ResultadoHitos { objetivoId: string; version: number; cambio: boolean; avancePb: number | null; fichasPasadas?: number | undefined }
 export interface ResultadoLectura { objetivoId: string; numero: number; nueva: boolean; corrige: boolean }
 
 // --- F04 · Proyectos y vinculos de las fichas con el plan (H04.4) ---

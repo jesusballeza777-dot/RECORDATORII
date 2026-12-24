@@ -841,3 +841,40 @@ Tiempo: 10 minutos. Usa datos ficticios. Necesitas, hechas esta semana: una fich
 | 13 | Pulsa «Volver a leer los datos» | «Resumen armado de nuevo: versión 3.» La ficha ya está en «Logros»; tu nota y tu renglón «a mano» siguen ahí | |
 | 14 | Pulsa «Bitácora» en el menú de la izquierda | «Armaste el resumen de la semana…» y «Editaste el resumen de la semana… (versión 2)» | |
 | 15 | Cierra AXIOM por completo y ábrelo otra vez. Plan › Resumen semanal | Las tres versiones siguen ahí | |
+
+## Puerta de salida de F04: de la meta del 70 % a la evidencia, sin buscar
+
+Tiempo: 10 minutos. Usa datos ficticios. La regla de esta prueba: **no uses el buscador ni Ctrl + K**. Todo se hace pulsando lo que la pantalla ofrece.
+
+Antes de empezar, deja listo (puedes usar lo que hiciste en las secciones H04.2 a H04.5): el objetivo «70 % de compras a crédito en 2027», un proyecto que sirva a ese objetivo, una ficha completada que pertenezca al proyecto y que tenga al menos una evidencia.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Alt + O (Plan) | La tarjeta del objetivo con su avance y «meta 70.0%» | |
+| 2 | Pulsa la tarjeta del objetivo | El objetivo abierto: partida, hoy y meta. Abajo, sus proyectos y sus fichas | |
+| 3 | Pulsa la tarjeta del proyecto | El proyecto abierto, con la lista de sus fichas. Cada una dice cuántas evidencias tiene | |
+| 4 | Pulsa la ficha que tiene evidencias | La ficha abierta. Baja a «Evidencias»: ahí está la tuya | |
+| 5 | Cuenta los clics desde el paso 1 | Fueron **cuatro** (Plan, objetivo, proyecto, ficha) y no escribiste nada | |
+| 6 | Pulsa «← Volver» y luego el nombre del objetivo dentro del proyecto | Regresas al proyecto y después al objetivo | |
+| 7 | En el objetivo, en «Fichas», pulsa la misma ficha | Llegas a la misma evidencia por otro camino. La ficha se cuenta una sola vez aunque llegue por el proyecto y por el objetivo | |
+| 8 | En la ficha, en «Pertenece a», pulsa el nombre del proyecto | Regresas al proyecto | |
+| 9 | Si registraste una decisión por este objetivo: ábrela desde el objetivo y pulsa la ficha donde nació | Llegas a esa ficha | |
+| 10 | Plan › «Resumen semanal» › «Armar el resumen» (o «Volver a leer los datos») y pulsa el renglón de la ficha completada en «Logros» | Se abre la ficha con su evidencia | |
+
+## Auditoría de F04: lo que se corrigió
+
+Tiempo: 15 minutos. Usa datos ficticios. Cada paso comprueba una corrección de `docs/AUDITORIA-F04.md`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | En «Crédito» pon el estimado del año en 4,000,000 y anota enero: 100,000 comprados y 80,000 a crédito. Abre «Plan» | El objetivo de crédito dice «En curso» y «Arriba de la meta, sin asegurar». **No** dice «Logrado» | |
+| 2 | Abre ese objetivo | Aviso amarillo: «Hoy vas en la meta o arriba. Se dará por lograda cuando el crédito del año ya la asegure…» | |
+| 3 | Pulsa «Cambiar», pon 80 en el punto de partida y guarda | En rojo: «El punto de partida debe ser menor que la meta que está en «Crédito».» No se guarda | |
+| 4 | Abre un objetivo que se anota a mano, pulsa «Cambiar», borra la meta y guarda | En rojo: «Escribe la meta: a qué número hay que llegar.» | |
+| 5 | En un objetivo «por hitos» con dos hitos, liga una ficha al primero (desde la ficha, en «Pertenece a»). Regresa al objetivo, pulsa «Cambiar hitos», quita el primero, deja el otro en 100 y guarda | «Hitos guardados. La ficha del hito que quitaste quedó ligada directo al objetivo.» La ficha sigue en «Fichas» del objetivo | |
+| 6 | Abre esa ficha y mira su historial | «El hito «…» se quitó de «…»: la ficha dejó de pertenecer a él» y «Quedó ligada directo al objetivo «…»» | |
+| 7 | Registra una decisión. Abre su ficha-recordatorio y márcala «Algo lo impide» (con causa, responsable y fecha). Regresa a la decisión y evalúala | La decisión queda evaluada. La ficha sigue «Bloqueada» y su historial dice «La decisión D-00… ya se evaluó: esta ficha dejó de recordarla» | |
+| 8 | Espera al día de evaluar (o cambia la fecha de evaluación a hoy antes de evaluarla, en otra decisión) | No llega ningún aviso de «Evaluar la decisión…» de una decisión que ya evaluaste | |
+| 9 | En «Resumen semanal» pulsa «Armar el resumen» y, sin cambiar nada, «Volver a leer los datos» dos veces | «Tus datos siguen igual que en la versión 1. No hizo falta guardar otra.» Sigue habiendo una sola versión | |
+| 10 | Agrega un renglón a mano, guarda, completa una ficha y pulsa «Volver a leer los datos» | Versión nueva: la ficha aparece en «Logros» y tu renglón a mano sigue ahí | |
+| 11 | Cambia un proyecto de un objetivo a otro («Cambiar» en el proyecto) y abre el objetivo que lo perdió | En su historial: «Cambiaste el proyecto «…»» con el renglón «Objetivo: «el de antes» → «el nuevo»» | |
