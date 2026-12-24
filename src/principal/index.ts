@@ -10,6 +10,8 @@ import { CONFIGURACION_INICIAL, type Configuracion } from '../dominio/configurac
 import { marcaConSegundos } from '../dominio/fechas';
 import { numeroDeFicha, textos } from '../interfaz/textos';
 import { crearBorrador } from './escritorio/borrador';
+import { crearUso } from './escritorio/uso';
+import { resumirUso, type ResumenDeUso } from '../dominio/uso';
 import { crearBurbuja } from './escritorio/burbuja';
 import { crearCaptura } from './escritorio/captura';
 import { crearAjustes, leerAcercaDe } from './escritorio/ajustes';
@@ -56,6 +58,8 @@ const registro = crearRegistro(() => avisarCambio({ fichas: [], vistas: ['diagno
 // H01.5: captura rapida y su borrador.
 const captura = crearCaptura(() => avisarCambio({ fichas: [], vistas: ['captura:mostrar'] }));
 const borrador = crearBorrador(join(app.getPath('userData'), 'borrador-captura.json'));
+/** Qué pantallas se abren y qué días (H10.5). Archivo local: no entra a la base ni a los respaldos, ni sale de la PC. */
+const uso = crearUso(join(app.getPath('userData'), 'uso.json'));
 
 // H01.3: aviso de prueba por el mismo camino que usaran los avisos reales (21.12).
 const prueba = crearPruebaDeAviso({
@@ -222,6 +226,13 @@ function crearNucleo(): Nucleo {
     },
     // H10.3 · Medir la rapidez. Con los datos propios solo lee. Con ficticios trabaja en una base aparte, en la carpeta
     // temporal de Windows, que se borra al terminar: la base de la persona no se abre de nuevo, no se copia y no se toca.
+    // H10.5: el día sale del reloj del programa (el mismo de los avisos). Sin base no hay reloj: no se anota.
+    anotarUso: (_id, e) => {
+      let hoy: string;
+      try { hoy = (conDatos().consultas.momento(undefined) as Momento).hoy; } catch { return null; }
+      if (uso.anotar(e.parte, hoy)) avisarCambio({ fichas: [], vistas: ['uso'] });
+      return null;
+    },
     medirRapidez: async (_id, e) => {
       if (e.con === 'mis_datos') return medirConMisDatos(conDatos());
       if (midiendo) throw new ErrorEsperado('MEDICION_EN_CURSO');
@@ -267,6 +278,7 @@ function crearNucleo(): Nucleo {
       }
       if (nombre === 'respaldos') return conRespaldos().estado() satisfies EstadoDeRespaldos;
       if (nombre === 'borrador') return borrador.leer();
+      if (nombre === 'uso') return resumirUso(uso.leer(), configuracion().menu.ocultas, (conDatos().consultas.momento(undefined) as Momento).hoy) satisfies ResumenDeUso;
       if (nombre === 'burbuja') return burbuja.estado();
       const respuesta = conDatos().consultas[nombre](entrada as never);
       // process.uptime() cuenta desde que arrancó el programa: la primera respuesta de Hoy marca cuánto tardó en abrir.

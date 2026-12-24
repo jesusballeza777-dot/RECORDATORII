@@ -100,6 +100,30 @@ export const textos = {
   },
 
   /** H10.3 · Diagnóstico › Rapidez. */
+  /** H10.5 · Decidir qué quitar: qué pantallas se abren y cuáles no. */
+  uso: {
+    titulo: 'Lo que usas',
+    ayuda: 'AXIOM anota en esta computadora qué pantallas abres y en qué días. Nada más: ni lo que escribes ni cuánto tardas. No sale de tu PC ni entra a los respaldos. Sirve para decidir qué quitar del menú.',
+    sinAnotar: 'Todavía no hay nada anotado.',
+    faltan: (llevas: number, faltan: number) =>
+      `${llevas === 1 ? 'Llevas 1 día anotado' : `Llevas ${llevas} días anotados`}. ${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`} para saber qué no usas (se necesitan 60).`,
+    usasTodo: (llevas: number) => `Llevas ${llevas} días anotados. No hay nada que sugerir: lo que se puede ocultar y sigue en tu menú lo abriste en los últimos 60 días.`,
+    sinAbrir: (nombres: string[]) =>
+      `En 60 días no abriste ${nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} ni ${nombres[nombres.length - 1]}`}.`,
+    ocultarSugeridas: (n: number) => (n === 1 ? 'Ocultarla del menú' : `Ocultar las ${n} del menú`),
+    tabla: 'Pantallas del menú: cuándo las abriste y si están a la vista',
+    columnas: { pantalla: 'Pantalla', parte: 'Parte', ultima: 'Última vez', dias: 'Días que la abriste, de los últimos 60', menu: 'En el menú' },
+    hace: (dias: number | null) => (dias === null ? 'Sin abrir' : dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : `Hace ${dias} días`),
+    dias: (n: number) => (n === 1 ? '1 día' : `${n} días`),
+    marcaSinAbrir: 'Sin abrir en 60 días',
+    visible: 'Visible',
+    visibleDe: (nombre: string) => `${nombre} en el menú`,
+    siempre: 'Siempre visible',
+    otras: 'Pestañas de Plan y de Rendimiento, y herramientas',
+    herramientas: { captura: 'Captura rápida', buscador: 'Buscador', cierre: 'Cierre del día' },
+    noBorra: 'Ocultar no borra nada: la pantalla sigue en el buscador (Ctrl + K), conserva su atajo y sus datos quedan igual. Para volver a verla, marca su casilla.',
+  },
+
   rapidez: {
     titulo: 'Rapidez',
     ayuda: 'Mide cuánto tarda AXIOM en traer los datos de cada pantalla. La meta: que Hoy abra en menos de un segundo, aunque pasen los años.',

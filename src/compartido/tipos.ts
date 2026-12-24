@@ -13,7 +13,7 @@ export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
   'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal', 'informe',
   'indicadores', 'avanceDeProveedores', 'tiempo', 'tiempoDeFicha', 'relojEnCurso', 'valoracion',
-  'proyecciones'] as const;
+  'proyecciones', 'uso'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -23,7 +23,7 @@ export type Consulta = (typeof CONSULTAS)[number];
 /** Ordenes que mueven ventanas o archivos de trabajo. No escriben en la base. */
 export const ORDENES_DE_ESCRITORIO = ['probarAviso', 'abrirCaptura', 'cerrarCaptura', 'guardarBorrador',
   'abrirFicha', 'elegirCarpeta', 'guardarFrase', 'respaldar', 'elegirRespaldo', 'restaurar', 'exportar',
-  'abrirPrincipal', 'burbuja', 'exportarInforme', 'medirRapidez'] as const;
+  'abrirPrincipal', 'burbuja', 'exportarInforme', 'medirRapidez', 'anotarUso'] as const;
 export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */

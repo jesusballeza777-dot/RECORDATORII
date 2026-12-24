@@ -1,4 +1,5 @@
 // Configuracion de AXIOM (11.11). Valores iniciales del documento. Sin Electron ni base.
+import type { SeccionOcultable } from './uso';
 
 export interface ConfigAvisos {
   mostrarTitulo: boolean;        // el aviso de Windows muestra el titulo de la ficha (viene apagado, 10.3)
@@ -37,13 +38,15 @@ export interface ConfigReglas {
 
 /** Puntaje ponderado opcional (15.4). Viene apagado: ordena pendientes, no evalua personas. */
 export interface ConfigPuntaje { activo: boolean }
+/** Pantallas que Francisco quito del menu (H10.5). No se borra nada: siguen en el buscador. */
+export interface ConfigMenu { ocultas: SeccionOcultable[] }
 
 export interface Configuracion {
   avisos: ConfigAvisos; programa: ConfigPrograma; jornada: ConfigJornada; respaldo: ConfigRespaldo; burbuja: ConfigBurbuja;
-  reglas: ConfigReglas; puntaje: ConfigPuntaje;
+  reglas: ConfigReglas; puntaje: ConfigPuntaje; menu: ConfigMenu;
 }
 export type ClaveDeConfiguracion = keyof Configuracion;
-export const CLAVES_DE_CONFIGURACION = ['avisos', 'programa', 'jornada', 'respaldo', 'burbuja', 'reglas', 'puntaje'] as const;
+export const CLAVES_DE_CONFIGURACION = ['avisos', 'programa', 'jornada', 'respaldo', 'burbuja', 'reglas', 'puntaje', 'menu'] as const;
 
 export const CONFIGURACION_INICIAL: Configuracion = {
   avisos: { mostrarTitulo: false, silencioDesde: '20:00', silencioHasta: '07:30', repasoManana: true },
@@ -53,6 +56,7 @@ export const CONFIGURACION_INICIAL: Configuracion = {
   burbuja: { activa: true, mostrarTexto: true },
   reglas: { diasProntoPago: 3, gestionesParaEscalar: 2 },
   puntaje: { activo: false },
+  menu: { ocultas: [] },
 };
 
 const aMinutos = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));

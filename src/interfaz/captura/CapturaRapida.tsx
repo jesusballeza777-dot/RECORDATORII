@@ -116,6 +116,7 @@ export function CapturaRapida() {
       setEstado({ fase: 'fallo', codigo: r.codigo });
       return;
     }
+    void ordenar('anotarUso', nuevoId(), { parte: 'captura' });        // H10.5: la captura rápida se usó hoy
     localStorage.setItem(CLAVE_ORIGEN, origen);
     const siguiente = nuevoId();
     await ordenar('guardarBorrador', siguiente, { texto: '', origen, operacionId: siguiente });

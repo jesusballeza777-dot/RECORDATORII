@@ -12,7 +12,8 @@ import { RelojDelMarco } from './componentes/RelojDelMarco';
 import { Notas } from './pantallas/Notas';
 import { Agenda } from './pantallas/Agenda';
 import { CapturaRapida } from './captura/CapturaRapida';
-import { atajoLegible } from '../dominio/configuracion';
+import { atajoLegible, type Configuracion as Ajustes } from '../dominio/configuracion';
+import { SECCIONES_DEL_MENU, seccionesVisibles, type ParteDeUso } from '../dominio/uso';
 import { AyudaDeAtajos, type Atajo } from './componentes/AyudaDeAtajos';
 import { Buscador, type Accion } from './componentes/Buscador';
 import { escribiendo } from './formato';
@@ -39,7 +40,8 @@ import { textos } from './textos';
 /** Las pantallas del menu, en su orden. Alt + 1 abre la primera, Alt + 2 la segunda... */
 // El orden fija Alt + 1 … Alt + 9. Notas llego despues: va con Alt + N para no mover los numeros ya aprendidos.
 // Seguimiento (H02.8) tambien llego despues: Alt + S. Agenda (H03.4): Alt + A.
-const MENU = ['hoy', 'avisos', 'bandeja', 'abiertas', 'cerradas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'notas', 'seguimiento', 'agenda', 'credito', 'piloto', 'plan', 'rendimiento'] as const;
+// La lista vive en dominio/uso.ts (H10.5): con ella se anota qué se usa y se decide qué enseñar en el menú.
+const MENU = SECCIONES_DEL_MENU;
 type Seccion = (typeof MENU)[number] | 'rescate' | 'cierre';
 const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i] === 'seguimiento' ? 'Alt + S' : MENU[i] === 'agenda' ? 'Alt + A' : MENU[i] === 'credito' ? 'Alt + C' : MENU[i] === 'piloto' ? 'Alt + P' : MENU[i] === 'plan' ? 'Alt + O' : MENU[i] === 'rendimiento' ? 'Alt + R' : `Alt + ${i + 1}`);
 export type Vista =
@@ -93,6 +95,14 @@ function Principal() {
   // Estado de la base y de la ultima restauracion (14.3, 17.4): se dice arriba de todas las pantallas.
   const diag = useConsulta<DatosDeDiagnostico>('diagnostico').datos;
   const [avisoVisto, setAvisoVisto] = useState(false);
+  // H10.5: se anota qué pantalla se abre (una vez por día, en esta computadora) y el menú no enseña las que Francisco ocultó.
+  const parteAbierta: ParteDeUso | null = seccion === 'rescate' ? null : seccion;
+  const pestanaAbierta: ParteDeUso | null = vista.nombre === 'plan' ? `plan:${vista.plan?.pestana ?? 'objetivos'}`
+    : vista.nombre === 'rendimiento' ? `rendimiento:${vista.rendimiento?.pestana ?? 'indicadores'}` : null;
+  useEffect(() => { if (parteAbierta) void ordenar('anotarUso', nuevoId(), { parte: parteAbierta }); }, [parteAbierta]);
+  useEffect(() => { if (pestanaAbierta) void ordenar('anotarUso', nuevoId(), { parte: pestanaAbierta }); }, [pestanaAbierta]);
+  const ocultas = useConsulta<Ajustes>('configuracion').datos?.menu.ocultas ?? [];
+  const enElMenu = new Set<string>(seccionesVisibles(ocultas, seccion === 'cierre' ? 'hoy' : seccion));
   const sinLectura = diag?.base === 'danada' && !diag.soloLectura;
   useEffect(() => { if (sinLectura) setVista({ nombre: 'rescate' }); }, [sinLectura]);
 
@@ -146,7 +156,7 @@ function Principal() {
   /** Como abrirProveedor, pero «Volver» regresa a la pantalla desde la que se abrió (Rendimiento) y no al catálogo. */
   const abrirProveedorYVolver = (proveedorId: string, etapa?: ClaveDeEtapa): void =>
     setVista((actual) => ({ nombre: 'proveedor', proveedorId, ...(etapa ? { etapa } : {}), desde: actual }));
-  const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
+  const boton = (nombre: Seccion, texto: string, cuenta?: number) => enElMenu.has(nombre) && (
     <button type="button" className="lateral-boton" data-prueba={`nav-${nombre}`}
       aria-current={(seccion === 'cierre' ? 'hoy' : seccion) === nombre ? 'page' : undefined} onClick={() => setVista({ nombre })}>
       <Icono nombre={nombre === 'rescate' ? 'diagnostico' : nombre} />

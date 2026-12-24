@@ -1170,3 +1170,22 @@ Tiempo: 20 minutos. Datos ficticios o los tuyos. Lo automático ya se revisó (`
 | 12 | Configuración de Windows › Accesibilidad › Efectos visuales › apaga «Efectos de animación» y abre Hoy | Los globos y tarjetas aparecen sin moverse. Vuelve a encenderlo si quieres | |
 
 Si en el paso 11 la ventana **no cabe** (pantallas chicas con escala alta), anótalo con el tamaño de tu pantalla: el tamaño mínimo de la ventana es 960 × 640.
+
+## H10.5 Lo que usas y qué quitar del menú
+
+Tiempo: 10 minutos hoy, y un vistazo a los 60 días. Explicación completa: `docs/QUE-QUITAR.md`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre Plan y luego Notas. Después entra a **Configuración** y baja hasta «Lo que usas» | Una franja azul: «Llevas 1 día anotado. Faltan 59…». En la tabla, Plan y Notas dicen «Hoy» | |
+| 2 | Mira la columna «En el menú» | Hoy, Avisos, Bandeja, Pendientes, Bitácora, Configuración y Diagnóstico dicen «Siempre visible». Las otras nueve tienen casilla | |
+| 3 | Quita la marca de **Piloto** | «Piloto» desaparece del menú de la izquierda en ese momento | |
+| 4 | Presiona **Alt + P** | Se abre Piloto y aparece en el menú mientras está abierta. Al ir a Hoy, vuelve a desaparecer | |
+| 5 | Presiona **Ctrl + K** y escribe «Piloto» | Aparece «Ir a Piloto» | |
+| 6 | Abre la Bitácora | Hay un renglón del cambio de Configuración. No hay renglones por abrir pantallas | |
+| 7 | Cierra AXIOM por completo (icono junto al reloj › Salir) y ábrelo | Piloto sigue oculta. «Lo que usas» conserva lo anotado | |
+| 8 | Vuelve a marcar la casilla de Piloto | Regresa al menú | |
+| 9 | Abre el Explorador en `%APPDATA%\AXIOM` y abre `uso.json` con el Bloc de notas | Solo nombres de pantallas y fechas. Ningún texto tuyo, ninguna hora | |
+| 10 | **A los 60 días:** entra otra vez a «Lo que usas» | Una franja ámbar con lo que no abriste y el botón «Ocultar las … del menú». Decide y cuéntame qué ocultaste | |
+
+Si en el paso 10 la lista no coincide con lo que recuerdas haber usado, anótalo: es justo lo que esta prueba quiere averiguar.

@@ -6,6 +6,7 @@ import { atajoLegible, minutosDeComida, minutosParaPlanear, minutosUtiles, type 
 import { CRITERIOS, PESOS } from '../../dominio/puntaje';
 import { ordenar, nuevoId, useConsulta } from '../api';
 import { Casilla, PieDeGrupo, useGrupo } from '../configuracion/Grupo';
+import { LoQueUsas } from '../configuracion/LoQueUsas';
 import { Respaldos } from '../configuracion/Respaldos';
 import { cuando, diaCompleto, diaCorto } from '../formato';
 import { textoDeError, textos } from '../textos';
@@ -334,6 +335,7 @@ export function Configuracion() {
       <PuntajePonderado c={c.datos} />
       <DatosDelPrograma c={c.datos} />
       <Respaldos />
+      <LoQueUsas />
       <Acerca a={acerca.datos} />
     </>
   );

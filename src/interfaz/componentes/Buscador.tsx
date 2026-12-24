@@ -1,7 +1,7 @@
 import { textoPlano as plano } from '../../dominio/texto';
 import { useEffect, useRef, useState } from 'react';
 import type { FichaResumen } from '../../compartido/tipos';
-import { consultar } from '../api';
+import { consultar, nuevoId, ordenar } from '../api';
 import { escribiendo } from '../formato';
 import { numeroDeFicha, textoDeError, textos } from '../textos';
 
@@ -67,7 +67,7 @@ export function Buscador({ alAbrir, acciones = [] }: { alAbrir: (fichaId: string
       onBlur={(e) => { if (!caja.current?.contains(e.relatedTarget as Node | null)) setAbierto(false); }}>
       <label className="oculto-visual" htmlFor="buscador">{t.etiqueta}</label>
       <input id="buscador" ref={campo} className="entrada" type="search" value={texto} placeholder={t.ejemplo} autoComplete="off"
-        data-prueba="buscador" onChange={(e) => { setTexto(e.target.value); setAbierto(true); }} onFocus={() => setAbierto(true)}
+        data-prueba="buscador" onChange={(e) => { setTexto(e.target.value); setAbierto(true); }} onFocus={() => { setAbierto(true); void ordenar('anotarUso', nuevoId(), { parte: 'buscador' }); }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') { e.preventDefault(); cerrar(); }
           if (e.key === 'ArrowDown') { e.preventDefault(); setMarcado((i) => Math.min(i + 1, lista.length - 1)); }

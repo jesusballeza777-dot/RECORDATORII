@@ -1588,3 +1588,11 @@ button.resumen-renglon-boton:hover, button.resumen-renglon-boton:focus-visible {
 .rapidez-tabla .rapidez-numero { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; width: 1%; padding-right: 14px; }
 .rapidez-barra span { display: block; height: 8px; min-width: 4px; border-radius: 4px; background: var(--azul); }
 .rapidez-arranque { margin: 0 0 14px; font-weight: 600; color: var(--marino); }
+
+/* H10.5 · «Lo que usas»: una tabla tranquila; lo que lleva 60 días sin abrirse se marca en ámbar, con texto. */
+.tabla-uso th[scope='row'] { font-weight: 600; white-space: nowrap; }
+.tabla-uso th[scope='row'] .marca { margin-left: 8px; }
+.tabla-uso tbody tr:last-child th { border-bottom: 0; }
+.tabla-uso tr[data-oculta='si'] th[scope='row'], .tabla-uso tr[data-oculta='si'] td:not(:last-child) { color: var(--tenue); }
+[data-prueba='uso'] .franja { margin: 10px 0 12px; }
+[data-prueba='uso'] .plegable { margin-top: 12px; }

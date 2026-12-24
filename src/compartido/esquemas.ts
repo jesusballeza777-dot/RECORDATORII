@@ -2,6 +2,7 @@ import { FORMATOS_DE_INFORME } from '../dominio/exportacion';
 import { LARGO_DE_LA_NOTA_DE_INFORME, TIPOS_DE_INFORME } from '../dominio/informe';
 import { TIPOS_DE_PERIODO } from '../dominio/indicadores';
 import { CATEGORIAS_DE_TIEMPO } from '../dominio/tiempo';
+import { DIAS_PARA_DECIDIR, PARTES_DE_USO, SECCIONES_OCULTABLES } from '../dominio/uso';
 import { MAXIMO_DE_CAPTURA_S, REQUISITOS } from '../dominio/piloto';
 import { z } from 'zod';
 import {
@@ -213,6 +214,7 @@ export const esquemasDeConfiguracion = {
   burbuja: z.strictObject({ activa: z.boolean(), mostrarTexto: z.boolean() }),
   reglas: z.strictObject({ diasProntoPago: z.number().int().min(1).max(15), gestionesParaEscalar: z.number().int().min(2).max(9) }),
   puntaje: z.strictObject({ activo: z.boolean() }),
+  menu: z.strictObject({ ocultas: z.array(z.enum(SECCIONES_OCULTABLES)).max(SECCIONES_OCULTABLES.length).refine((o) => new Set(o).size === o.length) }),
 } as const;
 export const entradaGuardarConfiguracion = z.discriminatedUnion('clave', [
   z.strictObject({ clave: z.literal('avisos'), valor: esquemasDeConfiguracion.avisos }),
@@ -222,7 +224,16 @@ export const entradaGuardarConfiguracion = z.discriminatedUnion('clave', [
   z.strictObject({ clave: z.literal('burbuja'), valor: esquemasDeConfiguracion.burbuja }),
   z.strictObject({ clave: z.literal('reglas'), valor: esquemasDeConfiguracion.reglas }),
   z.strictObject({ clave: z.literal('puntaje'), valor: esquemasDeConfiguracion.puntaje }),
+  z.strictObject({ clave: z.literal('menu'), valor: esquemasDeConfiguracion.menu }),
 ]);
+
+// --- F10 · H10.5 Registro de uso: que pantalla y que dia. Nada mas. ---
+export const entradaAnotarUso = z.strictObject({ parte: z.enum(PARTES_DE_USO) });
+/** El archivo de uso, tal como se guarda. Un archivo con otra forma se descarta entero. */
+export const esquemaRegistroDeUso = z.strictObject({
+  desde: dia.nullable(),
+  partes: z.partialRecord(z.enum(PARTES_DE_USO), z.strictObject({ ultima: dia, dias: z.array(dia).max(DIAS_PARA_DECIDIR) })),
+});
 
 // --- F05 · H05.4 Puntaje ponderado opcional (15.4) ---
 const valorDePuntaje = z.number().int().min(0).max(5).nullable();
@@ -388,6 +399,7 @@ export const esquemasDeConsulta = {
   seguimiento: entradaVacia,
   acercaDe: entradaVacia,
   respaldos: entradaVacia,
+  uso: entradaVacia,
   bitacora: entradaBitacora,
   proveedores: entradaVacia,
   proveedor: entradaProveedor,
@@ -525,6 +537,7 @@ export const esquemasDeOperacion = {
   burbuja: entradaBurbuja,
   exportarInforme: entradaExportarInforme,
   medirRapidez: entradaMedirRapidez,
+  anotarUso: entradaAnotarUso,
   guardarNota: entradaGuardarNota,
   archivarNota: entradaArchivarNota,
   convertirNota: entradaConvertirNota,

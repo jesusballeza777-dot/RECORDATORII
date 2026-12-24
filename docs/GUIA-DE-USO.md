@@ -95,6 +95,7 @@ El puntaje ordena pendientes. **No se usa para evaluar personas.**
 - ¿Lo sientes lento? En «Diagnóstico», tarjeta «Rapidez», pulsa «Medir con mis datos». Te dice cuánto tarda cada pantalla y cuánto tardó en abrir. Detalle en `docs/RAPIDEZ.md`.
 - ¿Una franja dice que nada se guarda hasta restaurar un respaldo? Restaura el más reciente en Configuración › Respaldos.
 - ¿Prefieres no usar el ratón? Presiona F1 para ver los atajos. Todo AXIOM se maneja con teclado: está probado pantalla por pantalla en `docs/ACCESIBILIDAD.md`.
+- ¿El menú te queda largo? En Configuración › «Lo que usas» ves qué pantallas abres y puedes ocultar las que no. No se borra nada y se deshace con una casilla. A los 60 días AXIOM te dice cuáles no abriste: `docs/QUE-QUITAR.md`.
 - ¿Cambiaste de computadora o se perdió la tuya? Sigue `docs/GUIA-DE-RECUPERACION.md`: con el archivo de respaldo, tu frase y el instalador, vuelves a tener todo en 10 minutos.
 
 Más detalle, paso a paso y con imágenes: `pruebas/manual-windows.md` y la carpeta `docs/imagenes/`.

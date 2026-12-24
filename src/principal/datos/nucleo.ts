@@ -43,7 +43,7 @@ export interface Datos extends Lector {
 }
 
 /** Consultas que leen la base. Las demas las atiende el escritorio. */
-export type ConsultaDeDatos = Exclude<Consulta, 'diagnostico' | 'borrador' | 'acercaDe' | 'respaldos' | 'burbuja'>;
+export type ConsultaDeDatos = Exclude<Consulta, 'diagnostico' | 'borrador' | 'acercaDe' | 'respaldos' | 'burbuja' | 'uso'>;
 
 /** SQLite ocupado o disco lleno: no se guardo nada y la pantalla conserva el texto (14.3, 17.4). */
 function traducir(e: unknown): never {
