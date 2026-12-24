@@ -4,7 +4,7 @@ import { deflateRawSync } from 'node:zlib';
 // Solo lo necesario: nombres en UTF-8, compresion «deflate» y sin cifrado.
 
 export interface ArchivoDeZip { nombre: string; contenido: Buffer }
-/** La fecha que llevan los archivos por dentro. Se pasa (no se lee el reloj): el mismo informe da el mismo archivo. */
+/** La fecha que llevan los archivos por dentro. Se pasa (no se lee el reloj): el mismo contenido da el mismo archivo, byte por byte. */
 export interface FechaDeZip { anio: number; mes: number; dia: number; hora: number; minuto: number }
 
 const TABLA_CRC = ((): Uint32Array => {

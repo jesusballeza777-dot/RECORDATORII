@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3';
 import type { CambioDeAnio } from '../../compartido/tipos';
 import { anioTerminado, primerDiaParaCerrar, PRIMER_ANIO_DE_CIERRE, ULTIMO_ANIO_DE_CIERRE } from '../../dominio/cierreAnual';
 import { ANIO_MAXIMO, ANIO_MINIMO } from '../../dominio/credito';
+import { inicioDelDia } from '../../dominio/fechas';
 import { metaDelAnio } from './credito';
 
 // F06 · H06.5 Cambio de año: lo que la pantalla necesita para cerrar un año y lo que quedó de un año cerrado. Solo lee.
@@ -21,15 +22,16 @@ export const sinCerrar = (db: Database.Database, espacioId: string): number =>
   db.prepare("SELECT COUNT(*) FROM ficha WHERE espacio_id = ? AND estado NOT IN ('completada', 'cancelada')").pluck().get(espacioId) as number;
 
 /**
- * El año pasado, si falta cerrarlo y hubo algo en él: una medición o una meta de crédito de ese año, o un pendiente capturado antes de este.
+ * El año pasado, si falta cerrarlo y hubo algo en él: una medición o una meta de crédito de ese año, o un pendiente capturado antes de este
+ * (antes de la medianoche del 1 de enero en la zona de la persona, no en UTC).
  * Con el programa recién instalado no hay nada que cerrar y no se recuerda nada.
  */
-export function anioPorCerrar(db: Database.Database, espacioId: string, hoy: string): number | null {
+export function anioPorCerrar(db: Database.Database, espacioId: string, hoy: string, zona: string): number | null {
   const anio = Number(hoy.slice(0, 4)) - 1;
   if (!hayCierreAnual(db) || anio < PRIMER_ANIO_DE_CIERRE || cierreDelAnio(db, espacioId, anio) !== null) return null;
   const hubo = db.prepare(`SELECT EXISTS (SELECT 1 FROM medicion_credito WHERE espacio_id = @e AND mes >= @desde AND mes <= @hasta)
     OR EXISTS (SELECT 1 FROM meta_credito WHERE espacio_id = @e AND anio = @anio)
-    OR EXISTS (SELECT 1 FROM ficha WHERE espacio_id = @e AND creada_en < @fin)`).pluck().get({ e: espacioId, anio, desde: `${anio}-01`, hasta: `${anio}-12`, fin: `${anio + 1}-01-01` }) as number;
+    OR EXISTS (SELECT 1 FROM ficha WHERE espacio_id = @e AND creada_en < @fin)`).pluck().get({ e: espacioId, anio, desde: `${anio}-01`, hasta: `${anio}-12`, fin: inicioDelDia(`${anio + 1}-01-01`, zona) }) as number;
   return hubo === 1 ? anio : null;
 }
 

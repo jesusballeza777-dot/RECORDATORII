@@ -6,7 +6,7 @@ import { baseDeEscenario, supuestosAlDia, supuestosCambiados, type SupuestosDeEs
 import { cifraDeProyeccion, TODO_EN_PB } from '../../dominio/proyeccion';
 import { ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
 import { Icono } from '../componentes/Iconos';
-import { cuando, textosDeFalla } from '../formato';
+import { cuando, diaCompleto, textosDeFalla } from '../formato';
 import { GraficaDeProyeccion } from '../plan/GraficaDeProyeccion';
 import { PanelDeEscenario } from '../plan/PanelDeEscenario';
 import { textoDeError, textos } from '../textos';
@@ -97,9 +97,11 @@ function TarjetaDeProyeccion({ p, m, alAbrir }: { p: ProyeccionDeObjetivo; m: Mo
               <strong className="cifra-valor">{l.faltan === null ? t.objetivos.sinDatos : <>{numero(l.faltan)}{enPuntos && <> <small>{tp.soloPuntos}</small></>}</>}</strong>
               <span className="cifra-detalle">{l.faltan === null ? tp.detalle.sinMeta : l.faltan === 0 ? tp.detalle.logrado : tp.detalle.faltan}</span></div>
             <div className="cifra" data-prueba="proyeccion-necesario"><span className="cifra-nombre">{tp.cifras.necesario}</span>
-              <strong className="cifra-valor">{l.necesario === null ? (l.terminado ? '—' : t.objetivos.sinDatos) : <>{numero(l.necesario)} <small>{enPuntos ? tp.puntosPorMes : tp.porMesCorto}</small></>}</strong>
-              <span className="cifra-detalle">{l.terminado ? tp.detalle.sinMeses : l.necesario === null ? tp.detalle.sinMeta : tp.detalle.necesario(l.restantes)}</span></div>
+              <strong className="cifra-valor">{l.necesario === null ? (l.restantes <= 0 ? '—' : t.objetivos.sinDatos) : <>{numero(l.necesario)} <small>{enPuntos ? tp.puntosPorMes : tp.porMesCorto}</small></>}</strong>
+              <span className="cifra-detalle">{l.terminado ? tp.detalle.sinMeses : l.restantes <= 0 ? tp.detalle.ultimoMes : l.necesario === null ? tp.detalle.sinMeta : tp.detalle.necesario(l.restantes)}</span></div>
           </div>
+          {!l.terminado && l.restantes <= 0 && l.totales > 0 && <p className="franja franja-azul sin-margen" role="note" data-prueba="proyeccion-ultimo-mes">{tp.ultimoMes(diaCompleto(p.corte))}</p>}
+          {l.topado && <p className="tenue sin-margen" data-prueba="proyeccion-topado">{tp.topado}</p>}
 
           {p.credito && (
             <div className="proyeccion-notas">

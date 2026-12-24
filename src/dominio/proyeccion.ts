@@ -8,6 +8,19 @@ import { mesDeUnDia, mesesDeUnMesAOtro, sumarMeses } from './fechas';
 export const TODO_EN_PB = 10_000;
 /** Los decimales se redondean a dos, una sola vez y al final. */
 const dos = (x: number): number => Math.round((x + Number.EPSILON) * 100) / 100;
+/** Lo que hay que hacer por mes se redondea hacia ARRIBA: con 8.33 por mes no se llega a 100 en doce meses; con 8.34 si. */
+const dosArriba = (x: number): number => Math.ceil(x * 100 - 1e-7) / 100;
+/** El rango en el que cabe lo logrado, contado desde la partida. */
+export interface LimitesDeLogro { minimo: number; maximo: number }
+const acotar = (x: number, l: LimitesDeLogro | null | undefined): number => (l ? Math.min(l.maximo, Math.max(l.minimo, x)) : x);
+/**
+ * Un indicador tiene un rango (de 0 al maximo de su unidad: un porcentaje no pasa de 100 % ni baja de 0): la proyeccion no se sale de el.
+ * `otros`: valores que un escenario supone a proposito fuera del rango; lo ensanchan.
+ */
+export function limitesDeLogro(partida: number, sentido: 1 | -1, maximoDeLaUnidad: number, otros: readonly number[] = []): LimitesDeLogro {
+  const piso = Math.min(0, ...otros), techo = Math.max(maximoDeLaUnidad, ...otros);
+  return sentido === 1 ? { minimo: piso - partida, maximo: techo - partida } : { minimo: partida - techo, maximo: partida - piso };
+}
 
 export interface DatosParaProyectar {
   /** A cuanto hay que llegar, contado desde el punto de partida. null: no hay meta en esta unidad (credito sin estimado). */
@@ -17,6 +30,10 @@ export interface DatosParaProyectar {
   transcurridos: number; totales: number;
   /** Supuesto de un escenario: lo que se hara por mes de aqui en adelante. Sin el, se sigue al ritmo que se lleva. */
   ritmoFuturo?: number | null;
+  /** El periodo sigue abierto (hoy no pasa de la fecha de corte): aunque ya no queden meses por contar, todavia no es el resultado final. */
+  enCurso?: boolean;
+  /** El rango del indicador; lo proyectado no se sale de el. */
+  limites?: LimitesDeLogro | null;
 }
 
 export interface ProyeccionLineal {
@@ -27,10 +44,12 @@ export interface ProyeccionLineal {
   proyectado: number | null;
   /** meta − logrado, nunca negativo. null: no hay meta. */
   faltan: number | null;
-  /** faltan ÷ restantes. null: no hay meta o ya no quedan meses. */
+  /** faltan ÷ restantes, redondeado hacia arriba. null: no hay meta o ya no quedan meses. */
   necesario: number | null;
-  /** Ya no quedan meses: lo proyectado es el resultado final. */
+  /** Ya no quedan meses y el periodo cerro: lo proyectado es el resultado final. */
   terminado: boolean;
+  /** La cuenta se salia del rango del indicador y se dejo en su tope. */
+  topado: boolean;
   /** ¿Lo proyectado alcanza la meta? null: no se puede decir. */
   alcanza: boolean | null;
 }
@@ -38,18 +57,19 @@ export interface ProyeccionLineal {
 /** La proyeccion del 15.5. Meta 120, 32 en 4 de 12: ritmo 8, proyectado 96, faltan 88 y 11 por mes (T19). */
 export function proyeccionLineal(d: DatosParaProyectar): ProyeccionLineal {
   const totales = Math.max(0, Math.trunc(d.totales)), transcurridos = Math.max(0, Math.min(totales, Math.trunc(d.transcurridos)));
-  const restantes = totales - transcurridos, terminado = restantes <= 0;
+  const restantes = totales - transcurridos, sinMeses = restantes <= 0, terminado = sinMeses && d.enCurso !== true;
   const ritmo = transcurridos > 0 ? d.logrado / transcurridos : null;
   const futuro = d.ritmoFuturo ?? null;
-  const proyectado = terminado ? d.logrado
+  const cuenta = sinMeses ? d.logrado
     : futuro !== null ? d.logrado + futuro * restantes
       : ritmo === null ? null : ritmo * totales;
+  const proyectado = cuenta === null ? null : sinMeses ? cuenta : acotar(cuenta, d.limites);
   const faltan = d.meta === null ? null : Math.max(0, d.meta - d.logrado);
-  const necesario = faltan === null || terminado ? null : faltan / restantes;
+  const necesario = faltan === null || sinMeses ? null : faltan / restantes;
   return {
-    transcurridos, totales, restantes, terminado,
+    transcurridos, totales, restantes, terminado, topado: cuenta !== null && proyectado !== cuenta,
     ritmo: ritmo === null ? null : dos(ritmo), proyectado: proyectado === null ? null : dos(proyectado),
-    faltan: faltan === null ? null : dos(faltan), necesario: necesario === null ? null : dos(necesario),
+    faltan: faltan === null ? null : dos(faltan), necesario: necesario === null ? null : dosArriba(necesario),
     // Se compara sin redondear: 99.999 no «alcanza» 100.
     alcanza: d.meta === null || proyectado === null ? null : proyectado >= d.meta - 1e-9,
   };
@@ -110,7 +130,7 @@ export function proyeccionPorCurva(d: DatosParaProyectar, curva: readonly number
   const totales = curva.length, transcurridos = Math.max(0, Math.min(totales, Math.trunc(d.transcurridos)));
   const planeadoPb = curva.slice(0, transcurridos).reduce((s, p) => s + p, 0), terminado = transcurridos >= totales;
   const planeado = d.meta === null ? null : (d.meta * planeadoPb) / TODO_EN_PB;
-  const proyectado = terminado ? d.logrado : planeadoPb > 0 ? (d.logrado * TODO_EN_PB) / planeadoPb : null;
+  const proyectado = terminado ? d.logrado : planeadoPb > 0 ? acotar((d.logrado * TODO_EN_PB) / planeadoPb, d.limites) : null;
   const faltan = d.meta === null ? null : Math.max(0, d.meta - d.logrado);
   const porVenir = curva.slice(transcurridos), pesoQueFalta = porVenir.reduce((s, p) => s + p, 0);
   // Si a los meses que faltan no se les planeo nada (todo el peso ya paso), lo que falta se reparte parejo entre ellos.

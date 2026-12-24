@@ -1,3 +1,4 @@
+import { mesDeUnDia, mesesDeUnMesAOtro } from '../../dominio/fechas';
 import { useState } from 'react';
 import type { LecturaDeObjetivo, ObjetivoDetalle, ObjetivoResumen, Plan as DatosDelPlan, ResultadoLectura, ResultadoObjetivo } from '../../compartido/tipos';
 import { pesosDe } from '../../dominio/condiciones';
@@ -180,10 +181,16 @@ function FormaDeObjetivo({ hoy, sugerencia, hayCredito, actual, alGuardar, alCan
   const [base, setBase] = useState(actual && actual.base !== null ? valorDeObjetivoEditable(actual.base, actual.unidad) : '');
   const [meta, setMeta] = useState(actual && actual.meta !== null && actual.fuente === 'manual' ? valorDeObjetivoEditable(actual.meta, actual.unidad) : '');
   const [corte, setCorte] = useState(actual?.corte ?? sugerencia?.corte ?? `${hoy.slice(0, 4)}-12-31`);
+  const [inicio, setInicio] = useState(actual?.inicio ?? '');
   const [fuenteNota, setFuenteNota] = useState(actual?.fuenteNota ?? '');
   const [fallas, setFallas] = useState<string[]>([]);
   const [operacionId, renovar] = useOperacionId();
-  const pideMeta = fuente === 'manual', pideBase = fuente !== 'hitos';
+  const pideMeta = fuente === 'manual', pideBase = fuente !== 'hitos', pideInicio = fuente !== 'credito';
+  // Los meses que va a contar la proyeccion, dichos antes de guardar: del mes en que empieza al mes del corte.
+  const empieza = inicio !== '' ? inicio : actual?.empieza ?? hoy;
+  const mesesContados = /^\d{4}-\d{2}-\d{2}$/.test(corte) && /^\d{4}-\d{2}-\d{2}$/.test(empieza) ? mesesDeUnMesAOtro(mesDeUnDia(empieza), mesDeUnDia(corte)) : null;
+  const mesConAnio = (d: string): string => `${textos.credito.meses[Number(d.slice(5, 7)) - 1]!.toLowerCase()} de ${d.slice(0, 4)}`;
+  const eneroDelCorte = /^\d{4}-\d{2}-\d{2}$/.test(corte) ? `${corte.slice(0, 4)}-01-01` : null;
 
   async function guardar(): Promise<void> {
     const b = base.trim() === '' ? null : aValorDeObjetivo(base, unidad), m = meta.trim() === '' ? null : aValorDeObjetivo(meta, unidad);
@@ -192,7 +199,8 @@ function FormaDeObjetivo({ hoy, sugerencia, hayCredito, actual, alGuardar, alCan
       ...(pideMeta && meta.trim() !== '' && m === null ? [`${f.meta}: ${to.lectura.valorInvalido[unidad]}`] : []),
     ];
     if (invalidos.length > 0) { setFallas(invalidos); return; }
-    const comunes = { nombre, razon: razon.trim() === '' ? null : razon, indicador, fuenteNota: fuenteNota.trim() === '' ? null : fuenteNota, corte, ...(pideBase ? { base: b } : {}), ...(pideMeta ? { meta: m } : {}) };
+    const comunes = { nombre, razon: razon.trim() === '' ? null : razon, indicador, fuenteNota: fuenteNota.trim() === '' ? null : fuenteNota, corte, ...(pideBase ? { base: b } : {}), ...(pideMeta ? { meta: m } : {}),
+      ...(pideInicio && (inicio !== '' || (actual?.inicio ?? null) !== null) ? { inicio: inicio === '' ? null : inicio } : {}) };
     const r = actual
       ? await ordenar<ResultadoObjetivo>('editarObjetivo', operacionId, { objetivoId: actual.id, version: actual.version, ...comunes })
       : await ordenar<ResultadoObjetivo>('crearObjetivo', operacionId, { ...comunes, unidad, fuente });
@@ -240,9 +248,22 @@ function FormaDeObjetivo({ hoy, sugerencia, hayCredito, actual, alGuardar, alCan
             <div className="campo"><label htmlFor="objetivo-meta">{f.meta}</label>
               <input id="objetivo-meta" className="entrada entrada-dinero" inputMode="decimal" value={meta} data-prueba="objetivo-meta" onChange={(ev) => setMeta(ev.target.value)} /></div>
           )}
+          {pideInicio && (
+            <div className="campo"><label htmlFor="objetivo-inicio">{f.inicio}</label>
+              <input id="objetivo-inicio" className="entrada" type="date" value={inicio} max={corte} aria-describedby="objetivo-periodo" data-prueba="objetivo-inicio" onChange={(ev) => setInicio(ev.target.value)} /></div>
+          )}
           <div className="campo"><label htmlFor="objetivo-corte">{f.corte}</label>
             <input id="objetivo-corte" className="entrada" type="date" value={corte} data-prueba="objetivo-corte" onChange={(ev) => setCorte(ev.target.value)} /></div>
         </div>
+        {pideInicio && mesesContados !== null && (
+          <p id="objetivo-periodo" className="tenue sin-margen" data-prueba="objetivo-periodo">
+            {mesesContados === 0 ? f.periodoVacio : f.periodo(mesesContados, mesConAnio(empieza), mesConAnio(corte))}{' '}
+            {inicio === '' && (actual ? f.inicioVacioEditar : f.inicioVacio)}{' '}
+            {eneroDelCorte !== null && inicio !== eneroDelCorte && empieza.slice(0, 7) !== eneroDelCorte.slice(0, 7) && (
+              <button type="button" className="boton-enlace" data-prueba="objetivo-desde-enero" onClick={() => setInicio(eneroDelCorte)}>{f.desdeEnero(corte.slice(0, 4))}</button>
+            )}
+          </p>
+        )}
         <div className="campo"><label htmlFor="objetivo-fuente-nota">{f.fuenteNota}</label>
           <input id="objetivo-fuente-nota" className="entrada" maxLength={500} placeholder={f.fuenteNotaEjemplo} value={fuenteNota} data-prueba="objetivo-fuente-nota" onChange={(ev) => setFuenteNota(ev.target.value)} /></div>
 
@@ -291,7 +312,7 @@ function Objetivo({ objetivoId, alVolver, alIr, alAbrirFicha, alAbrirProyecto, a
             <span className={`marca marca-${TONO[o.situacion]}`} data-prueba="objetivo-situacion">{to.situacion[o.situacion]}</span>
             <span className="marca marca-gris">{to.fuentes[o.fuente]}</span>
             {archivado && <span className="marca marca-gris" data-prueba="objetivo-archivado">{to.archivadoMarca}</span>}
-            <span className="tenue">{to.corte(diaCompleto(o.corte))} · {plazo(o)}</span>
+            <span className="tenue">{o.inicio !== null && <span data-prueba="objetivo-empieza">{to.empieza(diaCompleto(o.inicio))} · </span>}{to.corte(diaCompleto(o.corte))} · {plazo(o)}</span>
           </p>
         </div>
         <div className="botones">

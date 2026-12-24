@@ -1,3 +1,4 @@
+import { BarreraDeErrores } from './BarreraDeErrores';
 import { useEffect, useMemo, useState } from 'react';
 import type { FiltroDeFichas } from '../dominio/filtros';
 import type {
@@ -195,6 +196,7 @@ function Principal() {
             </div>
           )}
           {vista.nombre !== 'rescate' && <Buscador alAbrir={abrirFicha} acciones={acciones} />}
+          <BarreraDeErrores key={vista.nombre}>
           {vista.nombre === 'rescate' && <Rescate soloLectura={diag?.soloLectura ?? false} />}
           {vista.nombre === 'hoy' && <Hoy alAbrir={abrirFicha} alIr={(nombre) => setVista({ nombre })} alVerSeguimiento={(pestana) => setVista({ nombre: 'seguimiento', seguimiento: { pestana } })} />}
           {vista.nombre === 'seguimiento' && (
@@ -220,6 +222,7 @@ function Principal() {
             alIrAlPlan={(d) => setVista({ nombre: 'plan', plan: d.tipo === 'proyecto' ? { pestana: 'proyectos', proyectoId: d.id } : { pestana: 'objetivos', objetivoId: d.objetivoId ?? d.id } })}
             alIrADecision={(lugar) => setVista({ nombre: 'plan', plan: { pestana: 'decisiones', ...lugar } })}
             alIrAlTiempo={() => setVista({ nombre: 'rendimiento', rendimiento: { pestana: 'tiempo' } })} />}
+          </BarreraDeErrores>
         </div>
       </main>
       <Tostadas />

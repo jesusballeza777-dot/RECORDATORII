@@ -11,7 +11,7 @@ const ESTILO = `
   h1 { font-size: 18pt; margin: 0 0 2mm; color: #0f2a55; }
   h2 { font-size: 12.5pt; margin: 0 0 2mm; color: #0f2a55; }
   .sello { margin: 0 0 5mm; padding: 2.5mm 3.5mm; border-left: 1.2mm solid #1d5bbf; background: #e9f0fb; }
-  .sello p { margin: 0.6mm 0; }
+  .sello p { margin: 0.6mm 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   section { margin: 0 0 6mm; break-inside: avoid; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: 1.4mm 2mm; border-bottom: 0.2mm solid #cfd8e6; vertical-align: top; }

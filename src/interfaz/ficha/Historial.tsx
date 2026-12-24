@@ -257,7 +257,7 @@ const tpl = textos.plan.objetivos;
 function valorDePlan(campo: string, v: unknown, unidad: UnidadDeObjetivo | null): string {
   if (v === null || v === undefined || v === '') return tpl.evento.vacio;
   if ((campo === 'base' || campo === 'meta') && typeof v === 'number' && unidad) return valorDeObjetivoLegible(v, unidad);
-  if (campo === 'corte' && typeof v === 'string') return diaCompleto(v);
+  if ((campo === 'corte' || campo === 'inicio') && typeof v === 'string') return diaCompleto(v);
   if (campo === 'fuente') return (tpl.fuentes as Record<string, string>)[String(v)] ?? String(v);
   if (campo === 'unidad') return (tpl.unidades as Record<string, string>)[String(v)] ?? String(v);
   return `«${String(v)}»`;

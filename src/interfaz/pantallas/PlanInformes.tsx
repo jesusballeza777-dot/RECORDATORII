@@ -91,7 +91,9 @@ export function Informes() {
     ocupado.current = true;
     limpiar();
     try {
-      const r = await ordenar<ResultadoCerrarAnio>('cerrarAnio', operacionId, { anio: a.anio, nota: notaEscrita });
+      // Viendo una versión vieja no hay campo de nota: no se manda ninguna y el cierre conserva la de la versión más nueva.
+      const sinCampo = nota === null && i !== null && i.version !== laNueva;
+      const r = await ordenar<ResultadoCerrarAnio>('cerrarAnio', operacionId, { anio: a.anio, ...(sinCampo ? {} : { nota: notaEscrita }) });
       if (seGuardoOSeGasto(r)) renovar();
       setPorCerrar(false);
       if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
@@ -135,7 +137,7 @@ export function Informes() {
           ))}
         </div>
         <div className="resumen-semana">
-          <button type="button" className="boton boton-chico" data-prueba="informe-anterior" onClick={() => irA(datos.tipo, datos.anterior)}>← {ti.anterior}</button>
+          <button type="button" className="boton boton-chico" data-prueba="informe-anterior" disabled={datos.anterior === null} onClick={() => irA(datos.tipo, datos.anterior)}>← {ti.anterior}</button>
           <strong data-prueba="informe-periodo">{datos.tipo === 'mensual' ? ti.tituloMensual(nombre) : ti.tituloAnual(nombre)}</strong>
           <button type="button" className="boton boton-chico" data-prueba="informe-siguiente" disabled={datos.siguiente === null} onClick={() => irA(datos.tipo, datos.siguiente)}>{ti.siguiente} →</button>
           {!datos.esActual && <button type="button" className="boton-enlace" data-prueba="informe-actual" onClick={() => irA(datos.tipo, null)}>{ti.actual[datos.tipo]}</button>}
@@ -173,10 +175,10 @@ export function Informes() {
           {!porCerrar
             ? <div><button type="button" className="boton boton-principal" data-prueba="cierre-cerrar" onClick={() => { limpiar(); setPorCerrar(true); }}>{tz.cerrar(a.anio)}</button></div>
             : (
-              <div className="franja franja-ambar sin-margen informe-cierre-confirmar" role="alertdialog" aria-label={tz.confirmar(a.anio)} data-prueba="cierre-confirmacion">
+              <div className="franja franja-ambar sin-margen informe-cierre-confirmar" role="alertdialog" aria-label={tz.confirmar(a.anio)} data-prueba="cierre-confirmacion" onKeyDown={(ev) => { if (ev.key === 'Escape') setPorCerrar(false); }}>
                 <span>{tz.confirmar(a.anio)}</span>
                 <span className="botones">
-                  <button type="button" className="boton boton-principal" data-prueba="cierre-confirmar" onClick={() => void cerrarElAnio()}>{tz.si(a.anio)}</button>
+                  <button type="button" className="boton boton-principal" data-prueba="cierre-confirmar" autoFocus onClick={() => void cerrarElAnio()}>{tz.si(a.anio)}</button>
                   <button type="button" className="boton" data-prueba="cierre-cancelar" onClick={() => setPorCerrar(false)}>{tz.no}</button>
                 </span>
               </div>
@@ -249,7 +251,7 @@ export function Informes() {
               {k.cambiaronDespues.length > 0 && <p className="franja franja-ambar sin-margen" role="note" data-prueba="conciliacion-cambiaron">{tc.cambiaron(meses(k.cambiaronDespues))}</p>}
               {k.medidosDespues.length > 0 && <p className="franja franja-ambar sin-margen" role="note" data-prueba="conciliacion-medidos">{tc.medidos(meses(k.medidosDespues))}</p>}
               <div><button type="button" className="boton-enlace" aria-expanded={verDetalle} data-prueba="conciliacion-ver" onClick={() => setVerDetalle(!verDetalle)}>{verDetalle ? tc.ocultar : tc.ver}</button></div>
-              {verDetalle && <Tabla h={hojaDeConciliacion(c, k)} prueba="conciliacion-tabla" />}
+              {verDetalle && <Tabla h={hojaDeConciliacion(c, k, datos.hoy)} prueba="conciliacion-tabla" />}
             </section>
           )}
 

@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import type { EventoHistorial, FichaDelPlan, HitoDeObjetivo, LecturaDeObjetivo, MesDeObjetivo, ObjetivoDetalle, ObjetivoResumen, Plan } from '../../compartido/tipos';
 import { diasDeUnDiaAOtro, hoyLocal } from '../../dominio/fechas';
-import {
+import { diaDeInicio,
   avanceDeObjetivo, avanceDeObjetivoDeCredito, avancePorHitos, avisoDeObjetivoDeCredito, faltaParaLaMeta, lecturaVigente, situacionDeObjetivo, situacionDeObjetivoDeCredito,
   type FuenteDeObjetivo, type UnidadDeObjetivo,
 } from '../../dominio/plan';
@@ -23,6 +23,8 @@ export interface FilaObjetivo {
   corte: string; archivado_en: string | null; creado_en: string; actualizado_en: string;
   /** Llega con la migracion de F06. */
   curva?: string | null;
+  /** Llega con la migracion 011. */
+  inicio?: string | null;
 }
 
 /** El objetivo dentro del espacio. Uno de otro espacio no existe. */
@@ -88,6 +90,7 @@ function resumir(l: Lector, f: FilaObjetivo, ahora: string, hoy: string): { obje
       id: f.id, version: f.version, nombre: f.nombre, razon: f.razon, indicador: f.indicador, unidad: f.unidad, fuente: f.fuente, fuenteNota: f.fuente_nota,
       base: f.base, meta, metaFijada, actual, actualDe, avancePb, faltaParaLaMeta: credito ? (actual === null ? null : Math.max(0, credito.meta - actual)) : faltaParaLaMeta(meta, actual), situacion, aviso,
       corte: f.corte, diasAlCorte: diasDeUnDiaAOtro(hoy, f.corte), anio: f.anio, archivadoEn: f.archivado_en, creadoEn: f.creado_en,
+      inicio: f.fuente === 'credito' ? null : f.inicio ?? null, empieza: f.fuente === 'credito' && f.anio !== null ? `${f.anio}-01-01` : diaDeInicio(f.inicio, hoyLocal(f.creado_en, l.zona)),
       hitos: { total: filas.length, aceptados: filas.filter((h) => h.aceptado_en !== null).length, avancePb: porHitos },
       fichas: cuentaDe(fichas),
     },

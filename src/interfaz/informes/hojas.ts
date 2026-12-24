@@ -1,6 +1,6 @@
 import { INDICADORES } from '../../dominio/indicadores';
 import { dineroDeInforme, numeroDeInforme, porcentajeDeInforme, tiempoDeInforme, type Conciliacion, type ContenidoDeInforme, type ObjetivoDeInforme } from '../../dominio/informe';
-import { sumarMeses } from '../../dominio/fechas';
+import { sumarMeses, textoDeDia } from '../../dominio/fechas';
 import { textos } from '../textos';
 
 // F06 · Las tablas de un informe (H06.3 y H06.4). De aqui salen la pantalla, el PDF y el Excel: las cifras coinciden
@@ -112,12 +112,16 @@ export function hojasDeInforme(c: ContenidoDeInforme, emitido: string, version: 
  * La conciliacion como tabla: cada mes del informe junto a la medicion que uso, tal como esta guardada, y la suma.
  * No es parte de lo emitido: se calcula al mirar, contra la base de hoy.
  */
-export function hojaDeConciliacion(c: ContenidoDeInforme, k: Conciliacion): HojaDeInforme {
+/**
+ * La conciliacion contra la base. Sus primeras columnas son del informe y no cambian; la ultima («Vigente al…») se lee
+ * el dia que se consulta o se exporta, y por eso lleva la fecha: dos archivos de la misma version pueden diferir solo ahi.
+ */
+export function hojaDeConciliacion(c: ContenidoDeInforme, k: Conciliacion, alDia: string): HojaDeInforme {
   const tc = t.conciliacion, coincide = (si: boolean): Celda => ({ texto: si ? tc.si : tc.no, marca: si ? 'verde' : 'rojo' });
   const meses = (lista: string[]): string => lista.map((m) => nombreDeMes(m).toLowerCase()).join(', ');
   return {
     clave: 'conciliacion', titulo: tc.titulo,
-    columnas: [tc.columnas.mes, tc.columnas.totalInforme, tc.columnas.creditoInforme, tc.columnas.medicion, tc.columnas.totalOriginal, tc.columnas.creditoOriginal, tc.columnas.coincide, tc.columnas.hoy],
+    columnas: [tc.columnas.mes, tc.columnas.totalInforme, tc.columnas.creditoInforme, tc.columnas.medicion, tc.columnas.totalOriginal, tc.columnas.creditoOriginal, tc.columnas.coincide, tc.columnas.hoy(textoDeDia(alDia, '0000'))],
     claves: [...k.renglones.map((r) => r.mes), 'suma'],
     filas: [
       ...k.renglones.map((r) => [texto(nombreDeMes(r.mes)), dinero(r.enInforme.totalCentavos), dinero(r.enInforme.creditoCentavos), texto(th.version(r.enInforme.version)),

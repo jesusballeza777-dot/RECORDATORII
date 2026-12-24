@@ -67,13 +67,13 @@ describe('F06 migración 010 sobre una base con datos de F05', () => {
           expect(tablasDe(copia)).toEqual(anteriores);
           expect(volcar(copia, 'evento')).toEqual(antes[anteriores.indexOf('evento')]);
         } finally { copia.close(); }
-        // Datos anteriores intactos, fila por fila. La única diferencia: `objetivo` tiene una columna más, vacía.
+        // Datos anteriores intactos, fila por fila. La única diferencia: `objetivo` tiene dos columnas más, vacías (la curva, de la 010, y el inicio, de la 011).
         expect(tablasDe(abierta.db)).toEqual([...anteriores, ...NUEVAS].sort());
         anteriores.forEach((t, i) => {
           const ahora = volcar(abierta.db, t);
           if (t !== 'objetivo') { expect(ahora, t).toEqual(antes[i]); return; }
-          expect(ahora.map((f) => f.curva)).toEqual([null]);
-          expect(ahora.map(({ curva: _curva, ...resto }) => resto)).toEqual(antes[i]);
+          expect(ahora.map((f) => [f.curva, f.inicio])).toEqual([[null, null]]);
+          expect(ahora.map(({ curva: _curva, inicio: _inicio, ...resto }) => resto)).toEqual(antes[i]);
         });
         for (const t of NUEVAS) expect(abierta.db.prepare(`SELECT COUNT(*) FROM ${t}`).pluck().get()).toBe(0);
         expect(abierta.db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'ix_aviso_ficha'").pluck().get()).toBe('ix_aviso_ficha');

@@ -2,7 +2,7 @@ import type { Entrada } from '../../compartido/esquemas';
 import type { ResultadoHitos, ResultadoLectura, ResultadoObjetivo } from '../../compartido/tipos';
 import { ANIO_MAXIMO, ANIO_MINIMO } from '../../dominio/credito';
 import { hoyLocal, mesDeUnDia, mesesDeUnMesAOtro } from '../../dominio/fechas';
-import { faltaEnHitos, faltaEnLectura, faltaEnObjetivo, lecturaVigente, objetivoLimpio, sumaDePesos, type DatosDeObjetivo } from '../../dominio/plan';
+import { diaDeInicio, faltaEnHitos, faltaEnLectura, faltaEnObjetivo, lecturaVigente, objetivoLimpio, sumaDePesos, type DatosDeObjetivo } from '../../dominio/plan';
 import { curvaGuardada, faltaEnCurva } from '../../dominio/proyeccion';
 import { nombreNormalizado } from '../../dominio/texto';
 import { ErrorOperacion, nuevoId, type Tx } from '../datos/ejecutar';
@@ -39,18 +39,24 @@ function exigirObjetivo(tx: Tx, o: DatosDeObjetivo, propio: string | null): void
 }
 
 const paraElHistorial = (o: DatosDeObjetivo, razon: string | null, fuenteNota: string | null): Record<string, unknown> =>
-  ({ nombre: o.nombre, razon, indicador: o.indicador, unidad: o.unidad, fuente: o.fuente, fuente_nota: fuenteNota, base: o.base, meta: o.meta, corte: o.corte });
+  ({ nombre: o.nombre, razon, indicador: o.indicador, unidad: o.unidad, fuente: o.fuente, fuente_nota: fuenteNota, base: o.base, meta: o.meta, corte: o.corte, inicio: o.inicio ?? null });
+/** La base de antes de la migracion 011 no tiene donde guardar el inicio. */
+const hayInicio = (tx: Tx): boolean => (tx.db.prepare("SELECT COUNT(*) FROM pragma_table_info('objetivo') WHERE name = 'inicio'").pluck().get() as number) > 0;
 
 /** crearObjetivo: una meta con su indicador. El de credito no pide numeros: los toma de «Credito». */
 export function crearObjetivo(tx: Tx, e: Entrada<'crearObjetivo'>): ResultadoObjetivo {
   if (!hayPlan(tx.db)) throw new ErrorOperacion('NO_ENCONTRADA');
-  const o = objetivoLimpio({ nombre: e.nombre, indicador: e.indicador, unidad: e.unidad, fuente: e.fuente, base: e.base ?? null, meta: e.meta ?? null, corte: e.corte, anio: null });
+  const o = objetivoLimpio({ nombre: e.nombre, indicador: e.indicador, unidad: e.unidad, fuente: e.fuente, base: e.base ?? null, meta: e.meta ?? null, corte: e.corte, anio: null, inicio: e.inicio ?? null });
   exigirObjetivo(tx, o, null);
+  const conInicio = hayInicio(tx);
+  if (o.inicio !== null && o.inicio !== undefined && !conInicio) throw new ErrorOperacion('NO_ENCONTRADA');
   const id = nuevoId(), razon = texto(e.razon), fuenteNota = texto(e.fuenteNota);
-  tx.db.prepare(`INSERT INTO objetivo (id, espacio_id, nombre, nombre_norm, razon, indicador, unidad, fuente, fuente_nota, base, meta, anio, corte, creado_en, actualizado_en)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(id, tx.o.espacioId, o.nombre, nombreNormalizado(o.nombre), razon, o.indicador, o.unidad, o.fuente, fuenteNota, o.base, o.meta, o.anio, o.corte, tx.o.ahora, tx.o.ahora);
-  tx.evento({ tipo: 'objetivo', despues: { accion: 'creado', objetivo_id: id, ...paraElHistorial(o, razon, fuenteNota) } });
+  tx.db.prepare(`INSERT INTO objetivo (id, espacio_id, nombre, nombre_norm, razon, indicador, unidad, fuente, fuente_nota, base, meta, anio, corte, creado_en, actualizado_en${conInicio ? ', inicio' : ''})
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?${conInicio ? ',?' : ''})`)
+    .run(id, tx.o.espacioId, o.nombre, nombreNormalizado(o.nombre), razon, o.indicador, o.unidad, o.fuente, fuenteNota, o.base, o.meta, o.anio, o.corte, tx.o.ahora, tx.o.ahora, ...(conInicio ? [o.inicio ?? null] : []));
+  // El inicio es opcional: solo se anota en el historial cuando la persona lo dio.
+  const { inicio, ...loDemas } = paraElHistorial(o, razon, fuenteNota);
+  tx.evento({ tipo: 'objetivo', despues: { accion: 'creado', objetivo_id: id, ...loDemas, ...(typeof inicio === 'string' ? { inicio } : {}) } });
   return { objetivoId: id, version: 1, cambio: true };
 }
 
@@ -63,15 +69,18 @@ export function editarObjetivo(tx: Tx, e: Entrada<'editarObjetivo'>): ResultadoO
   const o = objetivoLimpio({
     nombre: e.nombre ?? f.nombre, indicador: e.indicador ?? f.indicador, unidad: f.unidad, fuente: f.fuente,
     base: e.base === undefined ? f.base : e.base, meta: e.meta === undefined ? f.meta : e.meta, corte: e.corte ?? f.corte, anio: f.anio,
+    inicio: e.inicio === undefined ? f.inicio ?? null : e.inicio,
   });
   exigirObjetivo(tx, o, f.id);
   const razon = e.razon === undefined ? f.razon : texto(e.razon), fuenteNota = e.fuenteNota === undefined ? f.fuente_nota : texto(e.fuenteNota);
-  const antes = paraElHistorial({ nombre: f.nombre, indicador: f.indicador, unidad: f.unidad, fuente: f.fuente, base: f.base, meta: f.meta, corte: f.corte, anio: f.anio }, f.razon, f.fuente_nota);
+  const antes = paraElHistorial({ nombre: f.nombre, indicador: f.indicador, unidad: f.unidad, fuente: f.fuente, base: f.base, meta: f.meta, corte: f.corte, anio: f.anio, inicio: f.inicio ?? null }, f.razon, f.fuente_nota);
   const despues = paraElHistorial(o, razon, fuenteNota);
   const cambiados = Object.keys(despues).filter((k) => despues[k] !== antes[k]);
   if (cambiados.length === 0) return { objetivoId: f.id, version: f.version, cambio: false };
-  tx.db.prepare(`UPDATE objetivo SET nombre = ?, nombre_norm = ?, razon = ?, indicador = ?, fuente_nota = ?, base = ?, meta = ?, anio = ?, corte = ?, version = ?, actualizado_en = ? WHERE id = ?`)
-    .run(o.nombre, nombreNormalizado(o.nombre), razon, o.indicador, fuenteNota, o.base, o.meta, o.anio, o.corte, f.version + 1, tx.o.ahora, f.id);
+  const conInicio = hayInicio(tx);
+  if (cambiados.includes('inicio') && !conInicio) throw new ErrorOperacion('NO_ENCONTRADA');
+  tx.db.prepare(`UPDATE objetivo SET nombre = ?, nombre_norm = ?, razon = ?, indicador = ?, fuente_nota = ?, base = ?, meta = ?, anio = ?, corte = ?, version = ?, actualizado_en = ?${conInicio ? ', inicio = ?' : ''} WHERE id = ?`)
+    .run(o.nombre, nombreNormalizado(o.nombre), razon, o.indicador, fuenteNota, o.base, o.meta, o.anio, o.corte, f.version + 1, tx.o.ahora, ...(conInicio ? [o.inicio ?? null] : []), f.id);
   const solo = (m: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(cambiados.map((k) => [k, m[k]]));
   tx.evento({ tipo: 'objetivo', antes: solo(antes), despues: { accion: 'editado', objetivo_id: f.id, nombre: o.nombre, unidad: o.unidad, ...solo(despues) } });
   return { objetivoId: f.id, version: f.version + 1, cambio: true };
@@ -122,7 +131,7 @@ export function fijarCurva(tx: Tx, e: Entrada<'fijarCurva'>, ctx: Ctx): Resultad
   const f = objetivoVigente(tx, e.objetivoId, e.version);
   if (f.archivado_en !== null) throw new ErrorOperacion('OBJETIVO_ARCHIVADO');
   if (f.fuente === 'hitos') throw new ErrorOperacion('CURVA_SALE_DE_LOS_HITOS');
-  const desde = f.fuente === 'credito' && f.anio !== null ? `${f.anio}-01` : mesDeUnDia(hoyLocal(f.creado_en, ctx.zona));
+  const desde = f.fuente === 'credito' && f.anio !== null ? `${f.anio}-01` : mesDeUnDia(diaDeInicio(f.inicio, hoyLocal(f.creado_en, ctx.zona)));
   const meses = f.fuente === 'credito' ? 12 : mesesDeUnMesAOtro(desde, mesDeUnDia(f.corte));
   if (e.pesos !== null) {
     const faltas = faltaEnCurva(e.pesos, meses);

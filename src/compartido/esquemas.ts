@@ -432,12 +432,12 @@ const valorDeObjetivo = z.number().int();
 export const entradaCrearObjetivo = z.strictObject({
   nombre: z.string().max(200), razon: opcionalLargo, indicador: z.string().max(500),
   unidad: z.enum(UNIDADES_DE_OBJETIVO), fuente: z.enum(FUENTES_DE_OBJETIVO), fuenteNota: opcionalCorto,
-  base: valorDeObjetivo.nullish(), meta: valorDeObjetivo.nullish(), corte: dia,
+  base: valorDeObjetivo.nullish(), meta: valorDeObjetivo.nullish(), corte: dia, inicio: dia.nullish(),
 });
 /** Lo que no viene no se toca; null borra (razon, nota de la fuente, punto de partida). */
 export const entradaEditarObjetivo = z.strictObject({
   objetivoId: id, version, nombre: z.string().max(200).optional(), razon: opcionalLargo, indicador: z.string().max(500).optional(),
-  fuenteNota: opcionalCorto, base: valorDeObjetivo.nullish(), meta: valorDeObjetivo.nullish(), corte: dia.optional(),
+  fuenteNota: opcionalCorto, base: valorDeObjetivo.nullish(), meta: valorDeObjetivo.nullish(), corte: dia.optional(), inicio: dia.nullish(),
 });
 export const entradaRegistrarLectura = z.strictObject({ objetivoId: id, fecha: dia, valor: valorDeObjetivo, nota: opcionalCorto });
 export const entradaArchivarObjetivo = z.strictObject({ objetivoId: id, version, archivar: z.boolean() });

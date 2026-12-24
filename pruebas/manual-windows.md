@@ -1070,6 +1070,27 @@ Tiempo: 10 minutos. Usa datos ficticios. Necesitas un informe emitido (sección 
 | 10 | Pulsa «Guardar como Excel» y en la ventana de carpetas pulsa «Cancelar» | No pasa nada: ni archivo ni mensaje de error | |
 | 11 | Desconecta el internet de la PC y exporta un PDF | Funciona igual: AXIOM no necesita internet para esto | |
 
+## Auditoría de F06: lo corregido
+
+Tiempo: 10 minutos. Usa datos ficticios. Cada paso comprueba una corrección de la auditoría de F06 (docs/AUDITORIA-F06.md).
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Plan › Objetivos › «Nuevo objetivo». Escribe nombre, qué se mide y meta 120. En «Fecha de corte» pon el 31 de diciembre del año que viene | Debajo: «Se cuentan (más de 12) meses: de (este mes) a diciembre de (año que viene). Sin fecha de inicio, se cuenta desde hoy.» y el enlace «Contar desde enero de (año que viene)» | |
+| 2 | Pulsa «Contar desde enero de…» | «Empieza» se llena con el 1 de enero y el texto cambia a «Se cuentan 12 meses: de enero de … a diciembre de …» | |
+| 3 | En «Empieza» pon una fecha posterior al corte y pulsa «Guardar objetivo» | No guarda. En rojo: «El objetivo no puede empezar después de su fecha de corte.» | |
+| 4 | Corrige «Empieza» al 1 de enero y guarda. Abre el objetivo | Bajo el título: «Empieza: (día) 1 de enero de …» | |
+| 5 | Crea otro objetivo con meta 100 y corte el 31 de diciembre de este año. Anótale un valor de 25. Ve a Plan › Proyecciones | En «Necesario» una cifra con dos decimales como máximo. Multiplícala por los meses que quedan y súmale 25: da 100 o un poco más, nunca menos | |
+| 6 | En esa tarjeta pulsa «Probar un escenario» y luego «Usar el ritmo necesario» | El veredicto dice «Con estos supuestos llegas» | |
+| 7 | Pasa el ratón por el último mes de la gráfica del escenario y, sin moverlo, cambia «Meses en total» a un número menor | La gráfica se redibuja con menos meses. **La ventana no queda en blanco** | |
+| 8 | Haz clic en un mes de la gráfica de arriba y usa las flechas ← →, Inicio y Fin | El recuadro del mes cambia con cada tecla. Con Tab sales de la gráfica de una sola vez | |
+| 9 | Crea un objetivo de porcentaje de 20 a 80 y anótale 60 este mismo mes. Mira su proyección el mes siguiente (o anótalo con fecha del mes pasado) | «Proyectado» no pasa de 100 %. Debajo: «La cuenta se salía de lo que puede valer el indicador; se dejó en su tope.» | |
+| 10 | Si tienes el objetivo de crédito con mediciones: pulsa «Probar un escenario» sin mover nada | Las columnas «Real» y «Escenario» dicen lo mismo en «¿Llega a la meta?» y la diferencia es «—». Debajo, una nota que empieza «Aquí se comparan pesos a crédito contra la meta en pesos» | |
+| 11 | Plan › Informes › «Anual». Pulsa «← Anterior» muchas veces (o escribe menos: basta comprobar que funciona unas cuantas) | Cada año anterior se muestra sin error. En el año 2000 el botón «← Anterior» queda apagado | |
+| 12 | Emite un informe mensual con una nota de dos renglones (Enter en medio) y guárdalo como PDF | En el PDF la nota conserva sus dos renglones | |
+| 13 | En ese informe, si tiene conciliación, pulsa «Ver renglón por renglón» | La última columna se llama «Vigente al (fecha de hoy)» | |
+| 14 | Guarda el mismo informe como Excel y ábrelo en Excel | En la hoja «Conciliación» la última columna trae la misma fecha | |
+
 ## H06.5 Cambio de año
 
 Tiempo: 10 minutos. Usa datos ficticios. Un año solo se puede cerrar cuando ya terminó, así que esta prueba cierra **el año pasado** (el anterior al de la fecha de tu PC). **No cambies la fecha de Windows para probar.** Ojo: un cierre no se deshace; no daña nada (solo deja un informe anual y la marca de «cerrado»), pero hazlo con los datos de prueba.

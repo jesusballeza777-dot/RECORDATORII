@@ -1,6 +1,6 @@
 import { aCentavos, aPuntosBase } from './condiciones';
-import { aValorDeObjetivo, valorDeObjetivoEditable } from './plan';
-import { comoValor, desdeLaPartida, proyeccionLineal, proyeccionPorCurva, type ProyeccionLineal, type ProyeccionPorCurva } from './proyeccion';
+import { aValorDeObjetivo, MAXIMO_DE_UNIDAD, valorDeObjetivoEditable } from './plan';
+import { comoValor, desdeLaPartida, limitesDeLogro, proyeccionLineal, proyeccionPorCurva, type ProyeccionLineal, type ProyeccionPorCurva } from './proyeccion';
 
 // F06 · H06.2 Escenarios: cambiar supuestos sin tocar datos (16.9, 13.4). Solo reglas.
 // Un escenario parte de los datos reales de un objetivo y cambia hasta cinco supuestos. Devuelve numeros nuevos: no escribe nada.
@@ -99,6 +99,9 @@ export const valorSupuestoEditable = (v: number, unidad: BaseDeEscenario['unidad
   (v < 0 ? `-${valorDeObjetivoEditable(-v, unidad)}` : valorDeObjetivoEditable(v, unidad));
 export const ritmoEditable = (v: number, unidad: BaseDeEscenario['unidad']): string =>
   (unidad === 'cantidad' ? String(v) : valorDeObjetivoEditable(Math.round(v), unidad));
+/** El ritmo necesario puesto en el campo: hacia arriba al centavo o a la centesima de punto, para que con el si se llegue. */
+export const ritmoQueAlcanza = (necesario: number, unidad: BaseDeEscenario['unidad']): string =>
+  (unidad === 'cantidad' ? String(necesario) : valorDeObjetivoEditable(Math.ceil(necesario - 1e-7), unidad));
 
 export interface ResultadoDeEscenario {
   partida: number; sentido: 1 | -1;
@@ -112,10 +115,12 @@ export interface ResultadoDeEscenario {
 }
 
 /** El escenario resuelto. No toca la base: devuelve cifras nuevas con las mismas cuentas de la proyeccion (15.5). */
-export function resolverEscenario(b: BaseDeEscenario, s: SupuestosDeEscenario): ResultadoDeEscenario {
+export function resolverEscenario(b: BaseDeEscenario, s: SupuestosDeEscenario, enCurso = false): ResultadoDeEscenario {
   // Sin meta se toma la partida para saber el sentido; la cuenta sigue sin meta.
   const d = desdeLaPartida(b.partida, s.meta ?? b.meta ?? b.partida, s.actual);
-  const datos = { meta: s.meta === null ? null : d.meta, logrado: d.logrado, transcurridos: s.transcurridos, totales: s.totales, ritmoFuturo: s.ritmoFuturo };
+  // El mismo rango que la proyeccion real, ensanchado si el escenario supone a proposito un valor fuera de el.
+  const limites = limitesDeLogro(b.partida, d.sentido, MAXIMO_DE_UNIDAD[b.unidad], [s.actual, ...(s.meta === null ? [] : [s.meta])]);
+  const datos = { meta: s.meta === null ? null : d.meta, logrado: d.logrado, transcurridos: s.transcurridos, totales: s.totales, ritmoFuturo: s.ritmoFuturo, enCurso, limites };
   const lineal = proyeccionLineal(datos);
   // La curva se escribio para los meses reales: con otro numero de meses ya no aplica. Tampoco con un ritmo propio (ese ya es el plan).
   const porCurva = b.curva !== null && b.curva.length === s.totales && s.ritmoFuturo === null ? proyeccionPorCurva(datos, b.curva) : null;

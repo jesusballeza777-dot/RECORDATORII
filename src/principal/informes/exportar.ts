@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync, renameSync, rmSync, statSync, writeFileSync, accessSync, constants } from 'node:fs';
 import { join } from 'node:path';
 import type { InformeDePeriodo, ResultadoExportarInforme } from '../../compartido/tipos';
@@ -35,7 +36,7 @@ export function piezasDeInforme(p: InformeDePeriodo): PiezasDeInforme {
   return {
     titulo: c.tipo === 'mensual' ? t.tituloMensual(nombre) : t.tituloAnual(nombre),
     sello: [t.exportar.emitido(emitido), t.exportar.estado(i.version, c.enCurso ? t.parcial : t.cerrado), ...(c.nota === null ? [] : [t.exportar.nota(c.nota)])],
-    hojas: [...hojasDeInforme(c, emitido, i.version), ...(p.conciliacion ? [hojaDeConciliacion(c, p.conciliacion)] : [])],
+    hojas: [...hojasDeInforme(c, emitido, i.version), ...(p.conciliacion ? [hojaDeConciliacion(c, p.conciliacion, p.hoy)] : [])],
     pie: t.exportar.pie,
     fecha: { anio, mes, dia, hora, minuto },
   };
@@ -58,12 +59,15 @@ export function guardarExportacion(p: InformeDePeriodo, formato: FormatoDeInform
     accessSync(carpeta, constants.W_OK);
   } catch { throw new ErrorOperacion('CARPETA_NO_DISPONIBLE'); }
   const nombre = nombreSinEncimar(nombreDeArchivoDeInforme(i.contenido.tipo, i.contenido.periodo, i.version, formato), (n) => existsSync(join(carpeta, n)));
-  const destino = join(carpeta, nombre), parcial = `${destino}.parcial`;
+  // El archivo a medias lleva un nombre propio de este intento: uno viejo que haya quedado de un apagon no estorba ni se borra.
+  const destino = join(carpeta, nombre), parcial = `${destino}.${randomUUID().slice(0, 8)}.parcial`;
+  let creado = false;
   try {
     writeFileSync(parcial, contenido, { flag: 'wx' });
+    creado = true;
     renameSync(parcial, destino);
   } catch {
-    try { rmSync(parcial, { force: true }); } catch { /* no quedo nada que quitar */ }
+    if (creado) try { rmSync(parcial, { force: true }); } catch { /* no quedo nada que quitar */ }
     throw new ErrorOperacion('CARPETA_NO_DISPONIBLE');
   }
   return { archivo: destino, nombre, carpeta, bytes: contenido.length };

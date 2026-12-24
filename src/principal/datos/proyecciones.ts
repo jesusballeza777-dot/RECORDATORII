@@ -1,6 +1,7 @@
 import type { BaseDeProyeccion, ProyeccionDeObjetivo, Proyecciones } from '../../compartido/tipos';
 import { hoyLocal, mesDeUnDia, mesesDeUnMesAOtro } from '../../dominio/fechas';
-import { comoValor, curvaDeHitos, curvaGuardada, desdeLaPartida, MAXIMO_DE_MESES_DE_CURVA, mesesDelPeriodo, proyeccionLineal, proyeccionPorCurva } from '../../dominio/proyeccion';
+import { diaDeInicio, MAXIMO_DE_UNIDAD } from '../../dominio/plan';
+import { comoValor, curvaDeHitos, curvaGuardada, desdeLaPartida, limitesDeLogro, MAXIMO_DE_MESES_DE_CURVA, mesesDelPeriodo, proyeccionLineal, proyeccionPorCurva } from '../../dominio/proyeccion';
 import { baseDeEscenario } from '../../dominio/escenario';
 import type { Lector } from './consultas';
 import { escenariosDe } from './escenarios';
@@ -27,14 +28,15 @@ export function baseDeProyeccion(l: Lector, f: FilaObjetivo, ahora: string, hoy:
     const historia = [...c.meses].sort((a, b) => a.mes.localeCompare(b.mes)).map((m) => ({ mes: mesesDeUnMesAOtro(desdeMes, m.mes), logrado: (acumulado += m.creditoCentavos) }));
     return {
       unidad: 'dinero', sinDatos: r.ultimoMes === null ? 'sin_mediciones' : null, desdeMes, meses, partida: 0, sentido: 1,
-      meta: nota !== null || r.anualCentavos === null ? null : Math.ceil((c.meta.objetivoPb * r.anualCentavos) / 10_000),
+      // Con enteros grandes: objetivo × estimado puede pasar de lo que un numero comun guarda exacto.
+      meta: nota !== null || r.anualCentavos === null ? null : Number((BigInt(c.meta.objetivoPb) * BigInt(r.anualCentavos) + 9_999n) / 10_000n),
       logrado: r.creditoCentavos, transcurridos, totales: 12, historia,
       curva: guardada === null ? null : { origen: 'escrita', pesos: guardada }, curvaCaduca: false,
       credito: { anio: f.anio, objetivoPb: c.meta.objetivoPb, cierrePb: r.avancePb, estimadoCentavos: c.meta.estimadoCentavos, totalCentavos: r.totalCentavos, nota,
         mesesSinMedir: meses.slice(0, transcurridos).filter((m) => !medidos.has(m)) },
     };
   }
-  const desdeMes = mesDeUnDia(hoyLocal(f.creado_en, l.zona)), totales = mesesDeUnMesAOtro(desdeMes, mesDeUnDia(f.corte)), meses = mesesDelPeriodo(desdeMes, totales);
+  const desdeMes = mesDeUnDia(diaDeInicio(f.inicio, hoyLocal(f.creado_en, l.zona))), totales = mesesDeUnMesAOtro(desdeMes, mesDeUnDia(f.corte)), meses = mesesDelPeriodo(desdeMes, totales);
   const partida = f.base ?? 0, meta = f.meta ?? partida;
   if (f.fuente === 'hitos') {
     const hitos = hitosVivos(l.db, f.id), avance = avanceDeHitos(hitos);
@@ -76,11 +78,13 @@ export function baseDeProyeccion(l: Lector, f: FilaObjetivo, ahora: string, hoy:
 /** La proyeccion de un objetivo: los numeros reales y las dos cuentas (linea recta y, si hay curva, por curva). */
 export function proyectar(l: Lector, f: FilaObjetivo, ahora: string, hoy: string): ProyeccionDeObjetivo {
   const b = baseDeProyeccion(l, f, ahora, hoy);
-  const lineal = b.sinDatos === null ? proyeccionLineal(b) : null;
-  const porCurva = b.sinDatos === null && b.curva !== null ? proyeccionPorCurva(b, b.curva.pesos) : null;
+  // Mientras no pase la fecha de corte no hay «resultado final», aunque la ultima lectura ya sea del ultimo mes.
+  const enCurso = hoy <= f.corte, datos = { ...b, enCurso, limites: limitesDeLogro(b.partida, b.sentido, MAXIMO_DE_UNIDAD[b.unidad]) };
+  const lineal = b.sinDatos === null ? proyeccionLineal(datos) : null;
+  const porCurva = b.sinDatos === null && b.curva !== null ? proyeccionPorCurva(datos, b.curva.pesos) : null;
   const escenarios = escenariosDe(l.db, f.id, baseDeEscenario(b));
   return {
-    ...b, objetivoId: f.id, version: f.version, nombre: f.nombre, indicador: f.indicador, fuente: f.fuente, corte: f.corte, lineal, porCurva,
+    ...b, objetivoId: f.id, version: f.version, nombre: f.nombre, indicador: f.indicador, fuente: f.fuente, corte: f.corte, enCurso, lineal, porCurva,
     proyectadoComoValor: lineal === null || lineal.proyectado === null ? null : comoValor(b.partida, b.sentido, lineal.proyectado),
     // En credito la meta es un porcentaje: comprar mas de lo estimado no la acerca. Se compara el cierre con el objetivo.
     alcanza: lineal === null ? null : b.credito !== null ? (b.credito.cierrePb === null ? null : b.credito.cierrePb >= b.credito.objetivoPb) : lineal.alcanza,

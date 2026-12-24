@@ -37,6 +37,19 @@ Cada tarjeta dice cuánto llevas, cuál es la meta y si vas a tiempo. Al abrirla
 
 ![Un objetivo abierto, con sus proyectos y fichas](imagenes/h04-4-objetivo.png)
 
+#### ¿Desde cuándo se cuenta un objetivo?
+
+![El formulario dice cuántos meses va a contar](imagenes/h06-6-empieza.png)
+
+Un objetivo cuenta sus meses **desde el día en que lo creas** hasta su fecha de corte. Si lo creas antes de que empiece su periodo (por ejemplo, en diciembre preparas los de enero), escribe la fecha en **«Empieza (opcional)»**. Debajo de las fechas AXIOM te dice cuántos meses va a contar antes de guardar, y te ofrece un atajo: **«Contar desde enero de…»**.
+
+| Creas «Visitas 2027» el 24 de diciembre de 2026 | Meses que cuenta |
+|---|---|
+| Sin «Empieza» | 13: de diciembre de 2026 a diciembre de 2027 |
+| Con «Empieza: 1 de enero de 2027» | 12: de enero a diciembre de 2027 |
+
+Un mes de más hace que el ritmo y la proyección salgan bajos. Puedes cambiar «Empieza» después con «Cambiar»; queda en el historial. El objetivo de crédito no lo usa: su periodo es su año.
+
 ### 2. Proyectos
 
 ![Un proyecto con sus fichas en tablero](imagenes/h04-4-tablero.png)
@@ -64,6 +77,14 @@ Cada objetivo trae cuatro cifras. Con una meta de 120 y 32 logrados en 4 de 12 m
 
 Es **un cálculo con un supuesto, no una probabilidad**: supone que sigues al mismo ritmo. La pantalla siempre lo dice.
 
+Tres detalles que conviene saber:
+
+- **«Necesario» se redondea hacia arriba.** Si hacen falta 8.333… por mes, dice 8.34: con 8.33 te quedarías a tres centésimas.
+- **Un indicador no se sale de su rango.** Un porcentaje no se proyecta arriba de 100 % ni una cuenta abajo de cero; si la línea recta se salía, AXIOM la deja en su tope y te lo dice.
+- **El último mes todavía no es el final.** Mientras no pase la fecha de corte, la tarjeta no dice «Resultado final»: te recuerda hasta qué día puedes anotar otro avance.
+
+![En el último mes: todavía no es el resultado final](imagenes/h06-6-ultimo-mes.png)
+
 ![La gráfica con la curva planeada y el detalle de un mes](imagenes/h06-1-proyeccion-curva.png)
 
 En la gráfica, la línea llena es lo que ya lograste; la punteada, a dónde llegas si sigues igual; la gris, tu plan. Pasa el ratón por un mes para leer sus números.
@@ -87,7 +108,9 @@ Debajo de cada proyección está **«Probar un escenario»**. Se abre un recuadr
 | Meses transcurridos y meses en total | «¿Y si me dieran hasta marzo?» |
 | El ritmo desde hoy | «¿Y si hago 11 por mes?» |
 
-La tabla compara, cifra por cifra, **lo real** contra **el escenario**. El campo que cambiaste queda marcado en azul.
+La tabla compara, cifra por cifra, **lo real** contra **el escenario**. El campo que cambiaste queda marcado en azul. El botón **«Usar el ritmo necesario»** llena el ritmo con el que sí llegas.
+
+En el objetivo de crédito, el escenario compara **pesos con pesos** (lo comprado a crédito contra tu objetivo por tus compras estimadas del año) y una nota te dice, aparte, cómo va el porcentaje del año, que es como se mide de verdad.
 
 **Un escenario nunca cambia tus datos.** Puedes abrirlo, mover todo y cerrarlo: tu objetivo, tus valores anotados y tu meta quedan exactamente igual. Si le pones nombre y lo guardas, queda en una lista aparte:
 

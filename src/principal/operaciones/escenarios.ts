@@ -48,7 +48,7 @@ export function guardarEscenario(tx: Tx, e: Entrada<'guardarEscenario'>, ctx: Ct
   const faltas = faltaEnSupuestos(supuestos, base);
   if (faltas.length > 0) throw new ErrorOperacion(faltas[0]!, { faltantes: faltas });
   exigirNombre(tx, f.id, nombre, anterior?.id ?? null);
-  const resultado = resolverEscenario(base, supuestos);
+  const resultado = resolverEscenario(base, supuestos, hoyLocal(tx.o.ahora, ctx.zona) <= f.corte);
   const enTexto = { supuestos: JSON.stringify(supuestos), resultado: JSON.stringify(resultado), base: fotoDe(base) };
   const paraElHistorial = { objetivo_id: f.id, objetivo: f.nombre, unidad: base.unidad, nombre, supuestos, cambiados: supuestosCambiados(supuestos, base), proyectado: resultado.proyectadoComoValor, alcanza: resultado.alcanza };
   if (anterior === null) {

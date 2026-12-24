@@ -6,20 +6,20 @@ import { comoValor, curvaDeHitos, curvaGuardada, desdeLaPartida, faltaEnCurva, m
 describe('proyección', () => {
   it('T19 meta 120, 32 logrados en 4 de 12 meses: ritmo 8, 96 proyectados, faltan 88 y 11 por mes', () => {
     expect(proyeccionLineal({ meta: 120, logrado: 32, transcurridos: 4, totales: 12 }))
-      .toEqual({ transcurridos: 4, totales: 12, restantes: 8, ritmo: 8, proyectado: 96, faltan: 88, necesario: 11, terminado: false, alcanza: false });
+      .toEqual({ transcurridos: 4, totales: 12, restantes: 8, ritmo: 8, proyectado: 96, faltan: 88, necesario: 11, terminado: false, topado: false, alcanza: false });
   });
 
   it('T155 línea recta: va sobrado, con decimales, sin meses restantes (resultado final), una meta que es bajar y «sin datos»', () => {
     // 1B
     expect(proyeccionLineal({ meta: 120, logrado: 90, transcurridos: 6, totales: 12 })).toMatchObject({ ritmo: 15, proyectado: 180, faltan: 30, necesario: 5, alcanza: true });
-    // 1C: los decimales se redondean a dos, al final; 25 ÷ 3 × 12 da 100 justo y alcanza.
-    expect(proyeccionLineal({ meta: 100, logrado: 25, transcurridos: 3, totales: 12 })).toMatchObject({ ritmo: 8.33, proyectado: 100, faltan: 75, necesario: 8.33, alcanza: true });
+    // 1C: los decimales se redondean a dos, al final; 25 ÷ 3 × 12 da 100 justo y alcanza. Lo necesario va hacia arriba: 75 ÷ 9 = 8.333… → 8.34.
+    expect(proyeccionLineal({ meta: 100, logrado: 25, transcurridos: 3, totales: 12 })).toMatchObject({ ritmo: 8.33, proyectado: 100, faltan: 75, necesario: 8.34, alcanza: true });
     // 1D: sin meses restantes muestra el resultado final.
-    expect(proyeccionLineal({ meta: 120, logrado: 110, transcurridos: 12, totales: 12 })).toEqual({ transcurridos: 12, totales: 12, restantes: 0, ritmo: 9.17, proyectado: 110, faltan: 10, necesario: null, terminado: true, alcanza: false });
+    expect(proyeccionLineal({ meta: 120, logrado: 110, transcurridos: 12, totales: 12 })).toEqual({ transcurridos: 12, totales: 12, restantes: 0, ritmo: 9.17, proyectado: 110, faltan: 10, necesario: null, terminado: true, topado: false, alcanza: false });
     expect(proyeccionLineal({ meta: 120, logrado: 125, transcurridos: 12, totales: 12 })).toMatchObject({ proyectado: 125, faltan: 0, necesario: null, terminado: true, alcanza: true });
     expect(proyeccionLineal({ meta: 120, logrado: 110, transcurridos: 15, totales: 12 })).toMatchObject({ transcurridos: 12, restantes: 0, terminado: true });
     // 1E: sin meses transcurridos no hay ritmo ni proyectado (no es 0); sí se sabe cuánto hace falta por mes.
-    expect(proyeccionLineal({ meta: 120, logrado: 0, transcurridos: 0, totales: 12 })).toEqual({ transcurridos: 0, totales: 12, restantes: 12, ritmo: null, proyectado: null, faltan: 120, necesario: 10, terminado: false, alcanza: null });
+    expect(proyeccionLineal({ meta: 120, logrado: 0, transcurridos: 0, totales: 12 })).toEqual({ transcurridos: 0, totales: 12, restantes: 12, ritmo: null, proyectado: null, faltan: 120, necesario: 10, terminado: false, topado: false, alcanza: null });
     // 1E.3: sin meta hay ritmo y proyectado, pero no «faltan» ni «necesario».
     expect(proyeccionLineal({ meta: null, logrado: 240, transcurridos: 4, totales: 12 })).toMatchObject({ ritmo: 60, proyectado: 720, faltan: null, necesario: null, alcanza: null });
     // 1F: la meta es bajar de 20 a 8 y va en 17.

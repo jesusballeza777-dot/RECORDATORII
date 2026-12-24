@@ -4,7 +4,9 @@ import { faltaParaCerrar, metaDelSiguiente } from '../../dominio/cierreAnual';
 import { ANIO_MAXIMO } from '../../dominio/credito';
 import { hoyLocal } from '../../dominio/fechas';
 import { cierreDelAnio, hayCierreAnual, sinCerrar } from '../datos/cierreAnual';
+import type { ContenidoDeInforme } from '../../dominio/informe';
 import { metaDelAnio } from '../datos/credito';
+import { versionesDe } from '../datos/informes';
 import { ErrorOperacion, type Tx } from '../datos/ejecutar';
 import type { Ctx } from './comun';
 import { emitirInforme } from './informes';
@@ -24,7 +26,10 @@ export function cerrarAnio(tx: Tx, e: Entrada<'cerrarAnio'>, ctx: Ctx): Resultad
   if (falta) throw new ErrorOperacion(falta, ya ? { cerradoEn: ya.cerradoEn } : { anio: e.anio });
 
   // 1. El informe anual, leído ahora. Si ya había uno idéntico, el cierre se queda con ese: no se guarda otro igual.
-  const informe = emitirInforme(tx, { tipo: 'anual', periodo: String(e.anio), nota: e.nota }, ctx);
+  // Sin nota en la orden (no es lo mismo que una nota vacía): se conserva la de la versión más nueva, para no perderla al cerrar.
+  const previa = e.nota === undefined ? versionesDe(tx.db, tx.o.espacioId, 'anual', String(e.anio))[0] : undefined;
+  const nota = e.nota === undefined ? (previa === undefined ? null : (JSON.parse(previa.contenido) as ContenidoDeInforme).nota) : e.nota;
+  const informe = emitirInforme(tx, { tipo: 'anual', periodo: String(e.anio), nota }, ctx);
   // 2. El cierre. La base no deja cambiarlo ni borrarlo.
   tx.db.prepare('INSERT INTO cierre_anual (espacio_id, anio, cerrado_en, informe_id) VALUES (?, ?, ?, ?)').run(tx.o.espacioId, e.anio, tx.o.ahora, informe.informeId);
   // 3. El año que se abre: su meta de crédito, si no tenía una.

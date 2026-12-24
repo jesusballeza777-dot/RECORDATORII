@@ -26,7 +26,7 @@ describe('H06.1 proyección de los objetivos', () => {
     expect(p.meses).toHaveLength(12);
     expect(p.meses[0]).toBe('2027-01');
     expect(p.meses[11]).toBe('2027-12');
-    expect(p.lineal).toEqual({ transcurridos: 4, totales: 12, restantes: 8, ritmo: 8, proyectado: 96, faltan: 88, necesario: 11, terminado: false, alcanza: false });
+    expect(p.lineal).toEqual({ transcurridos: 4, totales: 12, restantes: 8, ritmo: 8, proyectado: 96, faltan: 88, necesario: 11, terminado: false, topado: false, alcanza: false });
     // Una lectura posterior mueve la cuenta: 90 al 30 de junio → 15 por mes, 180, faltan 30, 5 por mes (1B).
     b.reloj.poner('2027-07-01T09:00');
     ord('registrarLectura', { objetivoId: id, fecha: '2027-06-30', valor: 90 });
@@ -65,7 +65,7 @@ describe('H06.1 proyección de los objetivos', () => {
     ord('fijarMeta', { anio: 2027, objetivoPb: 7000, estimadoCentavos: 1_200_000 * PESO });
     p = laDe(id);
     expect(p.meta).toBe(840_000 * PESO);
-    expect(p.lineal).toEqual({ transcurridos: 4, totales: 12, restantes: 8, ritmo: 60_000 * PESO, proyectado: 720_000 * PESO, faltan: 600_000 * PESO, necesario: 75_000 * PESO, terminado: false, alcanza: false });
+    expect(p.lineal).toEqual({ transcurridos: 4, totales: 12, restantes: 8, ritmo: 60_000 * PESO, proyectado: 720_000 * PESO, faltan: 600_000 * PESO, necesario: 75_000 * PESO, terminado: false, topado: false, alcanza: false });
     expect(p.credito).toMatchObject({ cierrePb: 6000, nota: null, totalCentavos: 400_000 * PESO });
     // Comprar más de lo estimado no acerca la meta: con el estimado rebasado no hay meta en pesos y se sigue juzgando por el porcentaje.
     ord('fijarMeta', { anio: 2027, objetivoPb: 7000, estimadoCentavos: 300_000 * PESO });
@@ -168,7 +168,7 @@ describe('H06.1 proyección de los objetivos', () => {
     expect(codigoDe(() => ord('fijarCurva', { objetivoId: largo, version: 1, pesos: [5000, 5000] }))).toBe('CURVA_NO_CORRESPONDE');
     // Sin meses: ya no se proyecta; es el resultado final. Y no se divide entre cero.
     expect(laDe(pasado)).toMatchObject({ totales: 0, transcurridos: 0, meses: [], admiteCurva: false, alcanza: false });
-    expect(laDe(pasado).lineal).toEqual({ transcurridos: 0, totales: 0, restantes: 0, ritmo: null, proyectado: 20, faltan: 30, necesario: null, terminado: true, alcanza: false });
+    expect(laDe(pasado).lineal).toEqual({ transcurridos: 0, totales: 0, restantes: 0, ritmo: null, proyectado: 20, faltan: 30, necesario: null, terminado: true, topado: false, alcanza: false });
     expect(codigoDe(() => ord('fijarCurva', { objetivoId: pasado, version: 1, pesos: [10_000] }))).toBe('CURVA_NO_CORRESPONDE');
   });
 

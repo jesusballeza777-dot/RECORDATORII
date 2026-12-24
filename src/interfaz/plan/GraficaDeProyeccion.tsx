@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { cifraDeProyeccion, TODO_EN_PB } from '../../dominio/proyeccion';
 import { textos } from '../textos';
 
@@ -36,9 +36,20 @@ const nombreDeMes = (mes: string, corto: boolean): string => (corto ? textos.cre
  * Las mismas cifras estan escritas arriba de la grafica; al pasar el raton o con el teclado se leen por mes.
  */
 export function GraficaDeProyeccion({ d }: { d: DatosDeGrafica }) {
-  const [activo, setActivo] = useState<number | null>(null);
+  const [senalado, setActivo] = useState<number | null>(null);
+  const [parada, setParada] = useState(1);
   const totales = d.meses.length, rotulo = d.rotuloDeProyeccion ?? t.proyeccion;
   if (totales === 0) return null;
+  // Si el periodo se acorto (un escenario con menos meses), el mes que estaba señalado puede ya no existir: se suelta.
+  const activo = senalado !== null && senalado >= 1 && senalado <= totales ? senalado : null, conFoco = Math.min(Math.max(parada, 1), totales);
+  /** Flechas, Inicio y Fin: de un mes a otro sin salir de la grafica. El tabulador entra una vez y sale. */
+  const mover = (ev: KeyboardEvent<SVGRectElement>, k: number): void => {
+    const a = ev.key === 'ArrowRight' ? k + 1 : ev.key === 'ArrowLeft' ? k - 1 : ev.key === 'Home' ? 1 : ev.key === 'End' ? totales : null;
+    if (a === null || a < 1 || a > totales) return;
+    ev.preventDefault();
+    setParada(a);
+    ev.currentTarget.parentElement?.querySelector<SVGRectElement>(`[data-mes="${a}"]`)?.focus();
+  };
   const nivel = (x: number): string => `${cifraDeProyeccion(d.partida + d.sentido * x, d.unidad)}${d.unidad === 'porcentaje' ? '%' : ''}`;
   // Cada serie, contada desde la partida, al terminar el mes k (k = 0 es el arranque).
   const acumulado = (k: number): number => (d.curva ? d.curva.slice(0, k).reduce((s, p) => s + p, 0) / TODO_EN_PB : k / totales);
@@ -75,7 +86,7 @@ export function GraficaDeProyeccion({ d }: { d: DatosDeGrafica }) {
         {d.meta !== null && <span><i className="clave-meta" /> {t.meta(nivel(d.meta))}</span>}
       </div>
       <div className="grafica-lienzo" onPointerLeave={() => setActivo(null)}>
-        <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={t.descripcion(d.nombre)}>
+        <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="group" aria-label={t.descripcion(d.nombre)}>
           {marcas.map((v) => {
             const yy = PLANO.y1 - ((v - piso) / (techo - piso)) * (PLANO.y1 - PLANO.y0);
             return (
@@ -115,9 +126,9 @@ export function GraficaDeProyeccion({ d }: { d: DatosDeGrafica }) {
             const k = i + 1, r = real.find((p) => p.mes === k), f = k > d.transcurridos ? futuro(k) : null;
             const partes = [...(r ? [`${t.real} ${nivel(r.logrado)}`] : []), ...(f !== null ? [`${rotulo} ${nivel(f)}`] : []), ...(plan ? [`${d.curva ? t.plan : t.planParejo} ${nivel(plan[k]!)}`] : [])];
             return (
-              <rect key={mes} className="grafica-zona" x={x(i)} y={PLANO.y0} width={x(k) - x(i)} height={PLANO.y1 - PLANO.y0} tabIndex={0}
+              <rect key={mes} className="grafica-zona" x={x(i)} y={PLANO.y0} width={x(k) - x(i)} height={PLANO.y1 - PLANO.y0} tabIndex={k === conFoco ? 0 : -1} role="img" data-mes={k}
                 aria-label={t.zona(`${nombreDeMes(mes, false)} ${mes.slice(0, 4)}`, partes.length > 0 ? partes : [t.sinDato])} data-prueba={`grafica-mes-${k}`}
-                onPointerEnter={() => setActivo(k)} onPointerMove={() => setActivo(k)} onFocus={() => setActivo(k)} onBlur={() => setActivo(null)} />
+                onPointerEnter={() => setActivo(k)} onPointerMove={() => setActivo(k)} onFocus={() => { setActivo(k); setParada(k); }} onBlur={() => setActivo(null)} onKeyDown={(ev) => mover(ev, k)} />
             );
           })}
         </svg>

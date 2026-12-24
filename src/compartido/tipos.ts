@@ -694,6 +694,8 @@ export interface ObjetivoResumen {
   aviso: AvisoDeObjetivo | null;
   corte: string; diasAlCorte: number; anio: number | null;
   archivadoEn: string | null; creadoEn: string;
+  /** El dia que la persona escribio como inicio (null: no escribio ninguno) y el dia desde el que de verdad se cuenta. */
+  inicio: string | null; empieza: string;
   /** Sus hitos, en resumen. En un objetivo «por hitos» ese avance es su valor de hoy; en los demas es solo un apoyo. */
   hitos: ResumenDeHitos;
   /** Las fichas que trabajan para el: directas, de sus hitos y de sus proyectos. Cada una cuenta una vez. */
@@ -764,6 +766,8 @@ export interface BaseDeProyeccion {
 }
 export interface ProyeccionDeObjetivo extends BaseDeProyeccion {
   objetivoId: string; version: number; nombre: string; indicador: string; fuente: 'credito' | 'hitos' | 'manual'; corte: string;
+  /** Hoy no pasa de la fecha de corte: todavia no hay resultado final. */
+  enCurso: boolean;
   /** null: sin datos. */
   lineal: ProyeccionLineal | null;
   porCurva: ProyeccionPorCurva | null;
@@ -793,7 +797,7 @@ export interface ResultadoEscenario { escenarioId: string; version: number; camb
 export interface InformeEmitido extends VersionDeInforme { periodo: string; contenido: ContenidoDeInforme }
 /** El informe de un mes o de un año. informe: la version que se muestra, o null si ese periodo no tiene informe. */
 export interface InformeDePeriodo extends Momento {
-  disponible: boolean; tipo: TipoDeInforme; periodo: string; desde: string; hasta: string; anterior: string; siguiente: string | null; esActual: boolean; futuro: boolean;
+  disponible: boolean; tipo: TipoDeInforme; periodo: string; desde: string; hasta: string; anterior: string | null; siguiente: string | null; esActual: boolean; futuro: boolean;
   /** De la mas nueva a la mas vieja. */
   versiones: VersionDeInforme[]; informe: InformeEmitido | null;
   /** La version que se muestra, comparada con las mediciones de la base (puerta de salida de F06). */

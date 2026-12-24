@@ -81,7 +81,7 @@ export function consultarInforme(l: Lector, ahora: string, tipo: TipoDeInforme, 
   const hoy = hoyLocal(ahora, l.zona), actual = periodoDeInforme(tipo, hoy), periodo = pedido ?? actual;
   const dias = diasDelInforme(tipo, periodo);
   if (!dias) throw new ErrorOperacion('PERIODO_INVALIDO');
-  const base = { ahora, hoy, zona: l.zona, tipo, periodo, desde: dias.desde, hasta: dias.hasta, anterior: periodoVecinoDeInforme(tipo, periodo, -1),
+  const base = { ahora, hoy, zona: l.zona, tipo, periodo, desde: dias.desde, hasta: dias.hasta, anterior: diasDelInforme(tipo, periodoVecinoDeInforme(tipo, periodo, -1)) ? periodoVecinoDeInforme(tipo, periodo, -1) : null,
     siguiente: periodo < actual ? periodoVecinoDeInforme(tipo, periodo, 1) : null, esActual: periodo === actual, futuro: dias.desde > hoy };
   if (!hayPlan(l.db)) return { ...base, disponible: false, versiones: [], informe: null, conciliacion: null, emitidos: [], cambioDeAnio: null, porCerrar: null };
   const filas = versionesDe(l.db, l.espacioId, tipo, periodo);
@@ -95,6 +95,6 @@ export function consultarInforme(l: Lector, ahora: string, tipo: TipoDeInforme, 
     conciliacion: informe ? conciliar(tipo, periodo, informe.contenido.credito, medicionesDelAnio(l.db, l.espacioId, periodo.slice(0, 4))) : null,
     emitidos,
     cambioDeAnio: tipo === 'anual' ? cambioDeAnio(l.db, l.espacioId, Number(periodo), hoy) : null,
-    porCerrar: anioPorCerrar(l.db, l.espacioId, hoy),
+    porCerrar: anioPorCerrar(l.db, l.espacioId, hoy, l.zona),
   };
 }

@@ -21,7 +21,12 @@ const enRango = (v: number, unidad: UnidadDeObjetivo): boolean => Number.isSafeI
 export interface DatosDeObjetivo {
   nombre: string; indicador: string; unidad: UnidadDeObjetivo; fuente: FuenteDeObjetivo;
   base: number | null; meta: number | null; corte: string; anio: number | null;
+  /** El dia desde el que se cuenta (AAAA-MM-DD). Sin el, desde el dia en que se creo. El de credito no lo usa: su periodo es su año. */
+  inicio?: string | null;
 }
+
+/** El dia desde el que se cuentan los meses de un objetivo: el que la persona escribio o, si no hay, el dia en que lo creo. */
+export const diaDeInicio = (inicio: string | null | undefined, creadoElDia: string): string => inicio ?? creadoElDia;
 
 /**
  * Deja el objetivo como se guarda segun su fuente:
@@ -31,9 +36,9 @@ export interface DatosDeObjetivo {
  */
 export function objetivoLimpio(o: DatosDeObjetivo): DatosDeObjetivo {
   const nombre = o.nombre.trim().replace(/\s+/g, ' '), indicador = o.indicador.trim();
-  if (o.fuente === 'credito') return { ...o, nombre, indicador, unidad: 'porcentaje', meta: null, anio: esDia(o.corte) ? Number(o.corte.slice(0, 4)) : null };
-  if (o.fuente === 'hitos') return { ...o, nombre, indicador, unidad: 'porcentaje', base: 0, meta: TODO_EN_PUNTOS_BASE, anio: null };
-  return { ...o, nombre, indicador, base: o.base ?? 0, anio: null };
+  if (o.fuente === 'credito') return { ...o, nombre, indicador, unidad: 'porcentaje', meta: null, anio: esDia(o.corte) ? Number(o.corte.slice(0, 4)) : null, inicio: null };
+  if (o.fuente === 'hitos') return { ...o, nombre, indicador, unidad: 'porcentaje', base: 0, meta: TODO_EN_PUNTOS_BASE, anio: null, inicio: o.inicio ?? null };
+  return { ...o, nombre, indicador, base: o.base ?? 0, anio: null, inicio: o.inicio ?? null };
 }
 
 /** Que le falta a un objetivo (ya limpio) para guardarse. Lista vacia = se puede. */
@@ -42,6 +47,10 @@ export function faltaEnObjetivo(o: DatosDeObjetivo): string[] {
   if (o.nombre === '') f.push('FALTA_NOMBRE_DE_OBJETIVO');
   if (o.indicador === '') f.push('FALTA_INDICADOR');
   if (!esDia(o.corte)) f.push('FECHA_INVALIDA');
+  if (o.inicio !== null && o.inicio !== undefined) {
+    if (!esDia(o.inicio)) f.push('FECHA_INVALIDA');
+    else if (esDia(o.corte) && o.inicio > o.corte) f.push('INICIO_DESPUES_DEL_CORTE');
+  }
   if (o.base !== null && !enRango(o.base, o.unidad)) f.push('VALOR_DE_OBJETIVO_INVALIDO');
   if (o.fuente !== 'credito') {
     if (o.meta === null) f.push('FALTA_META_DE_OBJETIVO');

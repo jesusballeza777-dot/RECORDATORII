@@ -12,9 +12,13 @@ export type TipoDeInforme = (typeof TIPOS_DE_INFORME)[number];
 export const LARGO_DE_LA_NOTA_DE_INFORME = 1000;
 
 /** Los dias que abarca un periodo: un mes «AAAA-MM» o un año «AAAA». null: esa clave no es un periodo de ese tipo. */
+/** Los informes, del mes o del año, van de 2000 a 2200. */
+export const PRIMER_ANIO_DE_INFORME = 2000, ULTIMO_ANIO_DE_INFORME = 2200;
 export function diasDelInforme(tipo: TipoDeInforme, periodo: string): { desde: string; hasta: string; meses: string[] } | null {
+  const anio = Number(periodo.slice(0, 4));
+  if (!(anio >= PRIMER_ANIO_DE_INFORME && anio <= ULTIMO_ANIO_DE_INFORME)) return null;
   if (tipo === 'mensual') return mesValido(periodo) ? { desde: `${periodo}-01`, hasta: ultimoDiaDelMes(periodo), meses: [periodo] } : null;
-  if (!/^\d{4}$/.test(periodo) || Number(periodo) < 2000 || Number(periodo) > 2200) return null;
+  if (!/^\d{4}$/.test(periodo)) return null;
   return { desde: `${periodo}-01-01`, hasta: `${periodo}-12-31`, meses: Array.from({ length: 12 }, (_, i) => sumarMeses(`${periodo}-01`, i)) };
 }
 export const periodoVecinoDeInforme = (tipo: TipoDeInforme, periodo: string, paso: -1 | 1): string =>

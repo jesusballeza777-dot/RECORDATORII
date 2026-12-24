@@ -82,10 +82,16 @@ describe('H06.4 exportar a PDF y Excel', () => {
     expect(tiempo.celdas.get('C5')).toMatchObject({ tipo: 'numero', valor: '135' });
     // Arriba de cada hoja, de qué informe es.
     for (const h of libro.hojas) expect(h.celdas.get('A1')).toMatchObject({ tipo: 'texto', valor: 'Informe de marzo de 2027' });
-    // El mismo informe da el mismo archivo, byte por byte: no lleva la hora de hoy.
-    b.reloj.poner('2027-06-01T12:00');
+    // El mismo informe, exportado el mismo día, da el mismo archivo byte por byte: no lleva la hora de hoy.
     const otraVez = piezasDeInforme(informe('mensual', '2027-03'));
     expect(libroDeExcel(otraVez.hojas, otraVez.titulo, otraVez.fecha).equals(libroDeExcel(x.hojas, x.titulo, x.fecha))).toBe(true);
+    // Otro día cambia una sola cosa: la fecha de la última columna de la conciliación, que es la única que se lee al exportar.
+    b.reloj.poner('2027-06-01T12:00');
+    const despues = piezasDeInforme(informe('mensual', '2027-03'));
+    expect(despues.hojas.slice(0, -1)).toEqual(x.hojas.slice(0, -1));
+    expect(x.hojas.at(-1)!.columnas.at(-1)).toMatch(/^Vigente al [a-zé]{3} \d{1,2} [a-z]{3} 2027$/);
+    expect(despues.hojas.at(-1)!.columnas.at(-1)).toBe('Vigente al mar 1 jun 2027');
+    expect({ ...despues.hojas.at(-1)!, columnas: despues.hojas.at(-1)!.columnas.slice(0, -1) }).toEqual({ ...x.hojas.at(-1)!, columnas: x.hojas.at(-1)!.columnas.slice(0, -1) });
   });
 
   it('T201 el Excel neutraliza los textos que empiezan con = + - @; nada entra como fórmula ni rompe el libro (6B)', () => {

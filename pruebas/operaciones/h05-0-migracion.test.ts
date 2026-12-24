@@ -67,8 +67,8 @@ describe('F05 migración 009 sobre una base con datos de F04', () => {
         // Datos anteriores intactos: las mismas tablas, con las mismas columnas y los mismos valores, fila por fila.
         expect(tablasDe(abierta.db).filter((t) => anteriores.includes(t))).toEqual(anteriores);
         expect(tablasDe(abierta.db)).toEqual(expect.arrayContaining(NUEVAS));
-        // (La migración 010, de F06, agregó después una columna opcional a `objetivo`: nace vacía y aquí no se compara.)
-        const sinLoPosterior = (filas: Record<string, unknown>[]) => filas.map(({ curva, ...resto }) => { expect(curva ?? null).toBeNull(); return resto; });
+        // (Las migraciones 010 y 011, de F06, agregaron después dos columnas opcionales a `objetivo`: nacen vacías y aquí no se comparan.)
+        const sinLoPosterior = (filas: Record<string, unknown>[]) => filas.map(({ curva, inicio, ...resto }) => { expect(curva ?? null).toBeNull(); expect(inicio ?? null).toBeNull(); return resto; });
         anteriores.forEach((t, i) => expect(t === 'objetivo' ? sinLoPosterior(volcar(abierta.db, t)) : volcar(abierta.db, t), t).toEqual(antes[i]));
         // Las tablas de F05 nacen vacías.
         for (const t of NUEVAS) expect(abierta.db.prepare(`SELECT COUNT(*) FROM ${t}`).pluck().get()).toBe(0);

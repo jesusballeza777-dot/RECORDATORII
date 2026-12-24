@@ -45,13 +45,14 @@ Ritmo 90 ÷ 6 = **15**. Proyectado 15 × 12 = **180**. Faltan **30**. Necesario 
 
 Meta 100. Van 25 en 3 de 12 meses.
 
-Ritmo 25 ÷ 3 = 8.333… → **8.33**. Proyectado 25 ÷ 3 × 12 = **100** (justo). Faltan **75**. Necesario 75 ÷ 9 = 8.333… → **8.33 por mes**. Los decimales se redondean a dos, una sola vez y al final.
+Ritmo 25 ÷ 3 = 8.333… → **8.33**. Proyectado 25 ÷ 3 × 12 = **100** (justo). Faltan **75**. Necesario 75 ÷ 9 = 8.333… → **8.34 por mes**. Los decimales se redondean a dos, una sola vez y al final; lo necesario se redondea **hacia arriba**, porque con 8.33 por mes se llegaría a 99.97 y no a 100 (caso 8A).
 
 ## Caso 1D · ya no quedan meses
 
 Meta 120. Van 110 en 12 de 12 meses.
 
-No hay meses restantes: **resultado final 110**. Faltaron **10**. No hay «necesario por mes».
+No hay meses restantes y ya pasó la fecha de corte: **resultado final 110**. Faltaron **10**. No hay «necesario por mes».
+Si todavía no pasa el corte (por ejemplo, el 15 de diciembre con corte el 31), no se dice «resultado final»: ver el caso 8C.
 Con 125 en 12 de 12: resultado final **125**, faltan **0**: se logró.
 
 ## Caso 1E · sin datos
@@ -294,7 +295,7 @@ Conciliar es comprobar, renglón por renglón, que cada número del informe es e
 
 Para la versión 1 del informe de marzo, después de la corrección del caso 5B:
 
-| Mes | Total en el informe | A crédito en el informe | Medición usada | Total original | A crédito original | ¿Coincide? | Vigente hoy |
+| Mes | Total en el informe | A crédito en el informe | Medición usada | Total original | A crédito original | ¿Coincide? | Vigente al lun 5 abr 2027 |
 |---|---|---|---|---|---|---|---|
 | Enero | $100,000.00 | $50,000.00 | versión 1 | $100,000.00 | $50,000.00 | Sí | igual |
 | Febrero | $100,000.00 | $55,000.00 | versión 1 | $100,000.00 | $55,000.00 | Sí | igual |
@@ -302,6 +303,8 @@ Para la versión 1 del informe de marzo, después de la corrección del caso 5B:
 | Suma | $300,000.00 | $170,000.00 | | $300,000.00 | $170,000.00 | Sí | |
 
 Resultado: **«Concilia con las mediciones originales.»** y, aparte, «Un mes cambió después de emitir el informe: marzo».
+
+La última columna es la única que no pertenece al informe: se lee el día que se consulta o se exporta, y por eso lleva su fecha (caso 8H).
 
 ## Caso 5D · un mes sin medición
 
@@ -439,3 +442,90 @@ Un rechazo no deja nada: ni informe, ni cierre, ni meta.
 Cerrar no congela los datos (el historial ya los protege). Si el 10 de enero se mide diciembre, se puede emitir la versión 2 del informe anual; el cierre sigue diciendo «cerrado con la versión 1» y la conciliación de la versión 1 avisa «Después de emitir se midió: diciembre».
 
 Los tres pendientes sin cerrar siguen en «Hoy», «Pendientes» y la «Bandeja» de 2028 exactamente como estaban; el vencido sigue en «Intervén ahora» por su límite del 31 de diciembre.
+
+---
+
+# 8. Lo que corrigió la auditoría de F06
+
+Una revisión independiente buscó errores en F06. No encontró ningún camino por el que un escenario, una exportación, un informe o un cierre de año cambien datos reales, ni uno por el que un informe emitido cambie. Sí encontró cuentas y pantallas que se podían leer mal. Estos son los casos, hechos a mano, que ahora tienen prueba.
+
+## Caso 8A · con el ritmo «necesario» sí se llega
+
+Meta 100. Van 25 en 3 de 12 meses. Faltan 75 en 9 meses: 75 ÷ 9 = 8.333…
+
+| Si se hace por mes | Se llega a | ¿Alcanza? |
+|---|---|---|
+| 8.33 (redondeado hacia abajo, como estaba) | 25 + 8.33 × 9 = **99.97** | No |
+| **8.34** (hacia arriba, como queda) | 25 + 8.34 × 9 = **100.06** | Sí |
+
+El botón «Usar el ritmo necesario» de un escenario ahora llena 8.34 y el escenario dice «Con estos supuestos llegas». Lo que divide exacto no sube: 88 ÷ 8 = 11; 30 ÷ 6 = 5.
+
+## Caso 8B · lo mismo en porcentaje
+
+De 20.00 % a 70.00 %, sin avance, en 5 de 12 meses. Faltan 50 puntos en 7 meses: 50 ÷ 7 = 7.1428… puntos por mes.
+Con 7.14 se llega a 20 + 7.14 × 7 = **69.98 %** (no alcanza). Con **7.15** se llega a **70.05 %** (alcanza). El botón llena 7.15.
+
+## Caso 8C · el último mes todavía no es el resultado final
+
+Meta 120, corte el 31 de diciembre de 2027. El 15 de diciembre se anota 110 (lectura del 10 de diciembre): van 12 de 12 meses.
+
+| Hoy | Lo que dice la tarjeta |
+|---|---|
+| 15 de diciembre de 2027 | «A este ritmo no llegas» · Proyectado 110 · Faltan 10 · «Estás en el último mes: todavía no es el resultado final. Tienes hasta el viernes 31 de diciembre de 2027 para anotar otro avance.» |
+| 31 de diciembre de 2027 | Lo mismo: el día del corte todavía cuenta |
+| 1 de enero de 2028 | **«Resultado final: no se logró»** · 110 |
+
+El informe de diciembre emitido el 15 guarda «no terminado»; el emitido en enero guarda «terminado». El primero no cambia.
+
+## Caso 8D · un porcentaje no pasa de 100 %
+
+De 20 % a 80 %. Va en 60 % en 2 de 12 meses. La cuenta en línea recta da 20 + (40 ÷ 2) × 12 = **260 %**, que no existe.
+Queda en **100 %**, con la nota «La cuenta se salía de lo que puede valer el indicador; se dejó en su tope.» Sigue diciendo que llega (100 % es más que 80 %).
+
+## Caso 8E · una meta de bajar no baja de cero
+
+Días de respuesta: de 30 a 10. Va en 20 en 2 de 12 meses. La cuenta da 30 − (10 ÷ 2) × 12 = **−30 días**. Queda en **0 días**, con la misma nota.
+En un escenario pasa igual: bajar de 20 a 8, va en 17, «¿y si bajo 2 por mes?» → 17 − 2 × 9 = −1 → **0**.
+
+## Caso 8F · un objetivo creado antes de que empiece su periodo
+
+El 24 de diciembre de 2026 se crea «Visitas 2027»: meta 120, corte el 31 de diciembre de 2027. El 3 de mayo de 2027 van 32 (lectura del 30 de abril).
+
+| | Meses contados | Transcurridos | Ritmo | Proyectado | Necesario |
+|---|---|---|---|---|---|
+| Sin fecha de inicio (cuenta desde que se creó: diciembre de 2026) | 13 | 5 | 32 ÷ 5 = 6.4 | 6.4 × 13 = **83.2** | 88 ÷ 8 = 11 |
+| Con «Empieza: 1 de enero de 2027» | **12** | **4** | 32 ÷ 4 = **8** | 8 × 12 = **96** | 88 ÷ 8 = **11** |
+
+El segundo renglón es el caso 1A (la prueba T19). El formulario dice cuántos meses se van a contar antes de guardar («Se cuentan 13 meses: de diciembre de 2026 a diciembre de 2027») y ofrece «Contar desde enero de 2027».
+
+Reglas: el inicio es opcional; no puede ser después del corte («El objetivo no puede empezar después de su fecha de corte.»); el objetivo de crédito no lo usa (su periodo es su año); cambiarlo queda en el historial; si cambia el número de meses, una curva planeada escrita para los meses de antes deja de aplicarse (no se borra) hasta que los meses vuelvan a coincidir o se escriba otra.
+
+## Caso 8G · crédito: pesos con pesos
+
+Objetivo 70 % de $1,200,000 estimados: la meta en pesos es $840,000. En cuatro meses se compraron $200,000 y $160,000 fueron a crédito (80 %).
+
+| | Vara | Va para | ¿Llega? |
+|---|---|---|---|
+| La tarjeta (dato real) | Porcentaje del año | 80.0 % contra 70.0 % | Sí |
+| El escenario, columna «Real» | Pesos | $160,000 ÷ 4 × 12 = $480,000 de $840,000 | **No** |
+| El escenario, sin mover nada | Pesos | $480,000 de $840,000 | **No** · diferencia «—» |
+
+Antes, la columna «Real» repetía el «Sí» del porcentaje y el escenario sin cambios decía «No · cambia el resultado»: comparaba dos varas distintas. Ahora las dos columnas van en pesos y una nota explica: «Aquí se comparan pesos a crédito contra la meta en pesos (tu objetivo por tus compras estimadas del año). En porcentaje, tu año va para cerrar en 80.0% y el objetivo es 70.0%.» Con el ritmo necesario ($680,000 ÷ 8 = $85,000 al mes) el escenario dice «Sí · cambia el resultado».
+
+## Caso 8H · lo demás
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Señalar un mes en la gráfica y luego acortar el periodo en un escenario | La ventana quedaba en blanco | La gráfica suelta el mes que ya no existe |
+| Una pantalla que falla al dibujarse (por lo que sea) | Ventana en blanco, sin menú | Aviso «Esta pantalla no se pudo mostrar. Tus datos están guardados y no cambiaron.», el menú sigue y hay «Intentar de nuevo» |
+| Un pendiente capturado el 31 de diciembre a las 20:30 (ya es 1 de enero en hora universal) | No contaba para ofrecer el cierre de ese año | Cuenta: el año se decide con la hora de la persona |
+| Cerrar el año viendo una versión vieja del informe | Se perdía la nota de la versión nueva | Se conserva; para quitarla hay que dejarla vacía a propósito |
+| Columna «Vigente hoy» de la conciliación, en un archivo | No decía de qué día | «Vigente al lun 5 abr 2027» |
+| Nota de varios renglones en el PDF | Se juntaban en uno | Cada renglón en su lugar |
+| Un archivo «.parcial» que quedó de un apagón | Impedía exportar y se borraba | No estorba ni se toca |
+| Meta de crédito en pesos con cifras enormes (70.01 % de $99,999,999,920.04) | Un centavo de menos | Exacta: $70,009,999,944.03 |
+| Informe mensual de «0001-01»; «Anterior» desde el año 2000 | Se aceptaba; llevaba a una pantalla de error | De 2000 a 2200; «Anterior» se apaga en el primero |
+| Gráfica con el teclado | Una parada de tabulador por mes (12 o más) | Una sola; flechas, Inicio y Fin van de mes en mes |
+| Confirmación de «Cerrar el año» | El teclado se quedaba atrás | El foco pasa al botón y Esc la cierra |
+| Dos ventanas cambiando el mismo escenario | «Esta ficha cambió mientras la editabas» | «Este escenario cambió mientras lo editabas. Ciérralo y ábrelo otra vez para ver cómo quedó.» |
+

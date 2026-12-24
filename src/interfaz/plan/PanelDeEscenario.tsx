@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { EscenarioGuardado, ProyeccionDeObjetivo, ResultadoEscenario } from '../../compartido/tipos';
 import {
-  aMeses, aRitmo, aValorSupuesto, baseDeEscenario, faltaEnSupuestos, LARGO_DEL_NOMBRE_DE_ESCENARIO, resolverEscenario, ritmoEditable, supuestosCambiados, supuestosReales,
+  aMeses, aRitmo, aValorSupuesto, baseDeEscenario, faltaEnSupuestos, LARGO_DEL_NOMBRE_DE_ESCENARIO, resolverEscenario, ritmoEditable, ritmoQueAlcanza, supuestosCambiados, supuestosReales,
   valorSupuestoEditable, type BaseDeEscenario, type SupuestosDeEscenario,
 } from '../../dominio/escenario';
 import { cifraDeProyeccion, mesesDelPeriodo } from '../../dominio/proyeccion';
@@ -51,7 +51,7 @@ export function PanelDeEscenario({ p, guardado, inicial, alGuardar, alCerrar }: 
 
   const { supuestos, malos } = deCampos(campos, p.unidad);
   const faltas = supuestos === null ? [] : faltaEnSupuestos(supuestos, base);
-  const r = supuestos !== null && faltas.length === 0 ? resolverEscenario(base, supuestos) : null;
+  const r = supuestos !== null && faltas.length === 0 ? resolverEscenario(base, supuestos, p.enCurso) : null;
   const cambiados = supuestos === null ? [] : supuestosCambiados(supuestos, base);
   const cifra = (x: number): string => cifraDeProyeccion(x, p.unidad), pct = p.unidad === 'porcentaje' ? '%' : '';
   const paso = (x: number): string => (p.unidad === 'porcentaje' ? tp.puntos(cifra(x)) : cifra(x));
@@ -73,6 +73,9 @@ export function PanelDeEscenario({ p, guardado, inicial, alGuardar, alCerrar }: 
   };
   const llega = (x: boolean | null | undefined): string => (x === null || x === undefined ? te.sinSaber : x ? te.si : te.no);
   const veredicto = e === null ? 'sin_datos' as const : e.alcanza === null ? 'sin_datos' as const : e.terminado ? (e.alcanza ? 'logrado' as const : 'no_logrado' as const) : e.alcanza ? 'alcanza' as const : 'no_alcanza' as const;
+  // Lo real se compara con la misma vara que el escenario. En crédito la tarjeta juzga el porcentaje del año, y el escenario, pesos contra la meta en pesos:
+  // aquí las dos columnas van en pesos y una nota dice cómo va el porcentaje.
+  const realLlega = l === null ? null : p.credito !== null ? l.alcanza : p.alcanza;
   const tono = { alcanza: 'verde', logrado: 'verde', no_alcanza: 'ambar', no_logrado: 'rojo', sin_datos: 'gris' }[veredicto];
   const mismaHistoria = supuestos !== null && base.actual !== null && supuestos.actual === base.actual && supuestos.transcurridos === base.transcurridos;
 
@@ -83,7 +86,7 @@ export function PanelDeEscenario({ p, guardado, inicial, alGuardar, alCerrar }: 
       objetivoId: p.objetivoId, nombre, supuestos, ...(guardado ? { escenarioId: guardado.id, version: guardado.version } : {}),
     });
     if (seGuardoOSeGasto(res)) renovar();
-    if (!res.ok) { setFallas(textosDeFalla(res.codigo, res.detalle)); return; }
+    if (!res.ok) { setFallas(res.codigo === 'CONFLICTO_VERSION' ? [te.cambioMientras] : textosDeFalla(res.codigo, res.detalle)); return; }
     const limpio = nombre.trim().replace(/\s+/g, ' ');
     alGuardar(!res.datos.cambio ? te.sinCambio : guardado ? te.cambiado(limpio) : te.guardado(limpio));
   }
@@ -103,7 +106,7 @@ export function PanelDeEscenario({ p, guardado, inicial, alGuardar, alCerrar }: 
         ))}
       </div>
       <div className="proyeccion-acciones">
-        {l !== null && l.necesario !== null && <button type="button" className="boton" data-prueba="escenario-usar-necesario" onClick={() => poner('ritmoFuturo', ritmoEditable(l.necesario!, p.unidad))}>{te.usarNecesario}</button>}
+        {l !== null && l.necesario !== null && <button type="button" className="boton" data-prueba="escenario-usar-necesario" onClick={() => poner('ritmoFuturo', ritmoQueAlcanza(l.necesario!, p.unidad))}>{te.usarNecesario}</button>}
         <button type="button" className="boton" data-prueba="escenario-volver" onClick={() => { setCampos(enCampos(real, p.unidad)); setFallas([]); }}>{te.volverAlReal}</button>
       </div>
 
@@ -128,9 +131,11 @@ export function PanelDeEscenario({ p, guardado, inicial, alGuardar, alCerrar }: 
               <tr data-prueba="escenario-fila-necesario"><th scope="row">{te.necesarioPorMes}</th>
                 <td>{l === null || l.necesario === null ? te.sinDato : paso(l.necesario)}</td><td><strong>{e.necesario === null ? te.sinDato : paso(e.necesario)}</strong></td><td>{diferencia(l?.necesario, e.necesario)}</td></tr>
               <tr data-prueba="escenario-fila-llega"><th scope="row">{te.llegaFila}</th>
-                <td>{llega(l === null ? null : p.alcanza)}</td><td><strong>{llega(e.alcanza)}</strong></td><td>{l !== null && p.alcanza !== null && e.alcanza !== null && p.alcanza !== e.alcanza ? te.cambiaElResultado : '—'}</td></tr>
+                <td>{llega(realLlega)}</td><td><strong>{llega(e.alcanza)}</strong></td><td>{realLlega !== null && e.alcanza !== null && realLlega !== e.alcanza ? te.cambiaElResultado : '—'}</td></tr>
             </tbody>
           </table>
+          {p.credito !== null && <p className="tenue sin-margen" data-prueba="escenario-nota-credito">{p.credito.cierrePb === null ? te.creditoEnPesos : te.creditoEnPesosYPorcentaje((p.credito.cierrePb / 100).toFixed(1), (p.credito.objetivoPb / 100).toFixed(1))}</p>}
+          {e.topado && <p className="tenue sin-margen" data-prueba="escenario-topado">{tp.topado}</p>}
           {base.curva !== null && r.porCurva === null && <p className="tenue sin-margen" data-prueba="escenario-sin-curva">{te.sinCurva}</p>}
           <GraficaDeProyeccion d={{ nombre: nombre.trim() === '' ? p.nombre : `${p.nombre} · ${nombre.trim()}`, unidad: p.unidad, meses: mesesDelPeriodo(p.desdeMes, supuestos!.totales), partida: r.partida, sentido: r.sentido,
             meta: r.meta, logrado: r.logrado, transcurridos: supuestos!.transcurridos, historia: mismaHistoria ? p.historia : [], proyectado: e.proyectado, curva: r.porCurva ? base.curva : null, rotuloDeProyeccion: supuestos!.ritmoFuturo === null ? undefined : te.lineaDelEscenario }} />

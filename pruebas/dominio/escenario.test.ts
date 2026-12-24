@@ -14,7 +14,7 @@ describe('escenarios', () => {
     expect(supuestosCambiados(real, REAL)).toEqual([]);
     const r = resolverEscenario(REAL, real);
     expect(r).toMatchObject({ partida: 0, sentido: 1, meta: 120, logrado: 32, proyectadoComoValor: 96, alcanza: false, porCurva: null });
-    expect(r.lineal).toEqual({ transcurridos: 4, totales: 12, restantes: 8, ritmo: 8, proyectado: 96, faltan: 88, necesario: 11, terminado: false, alcanza: false });
+    expect(r.lineal).toEqual({ transcurridos: 4, totales: 12, restantes: 8, ritmo: 8, proyectado: 96, faltan: 88, necesario: 11, terminado: false, topado: false, alcanza: false });
   });
 
   it('T170 un supuesto a la vez (4A, 4B, 4C) y varios juntos (4D)', () => {
@@ -44,11 +44,11 @@ describe('escenarios', () => {
     expect(supuestosReales(sinDatos)).toEqual({ meta: 120, actual: 0, transcurridos: 0, totales: 12, ritmoFuturo: null });
     expect(resolverEscenario(sinDatos, supuestosReales(sinDatos)).lineal).toMatchObject({ ritmo: null, proyectado: null, faltan: 120, necesario: 10 });
     expect(resolverEscenario(sinDatos, { ...supuestosReales(sinDatos), actual: 10, transcurridos: 2 }).lineal).toMatchObject({ ritmo: 5, proyectado: 60, faltan: 110, necesario: 11, alcanza: false });
-    // Bajar de 20 a 8: va en 17. «¿Y si bajo 2 por mes?» → 17 − 2 × 9 = −1 → llega (y se pasa).
+    // Bajar de 20 a 8: va en 17. «¿Y si bajo 2 por mes?» → 17 − 2 × 9 = −1: llega, y como el indicador no baja de cero se queda en 0.
     const baja: BaseDeEscenario = { unidad: 'cantidad', partida: 20, meta: 8, actual: 17, transcurridos: 3, totales: 12, curva: null };
     const r = resolverEscenario(baja, { ...supuestosReales(baja), ritmoFuturo: 2 });
-    expect(r).toMatchObject({ sentido: -1, meta: 12, logrado: 3, proyectadoComoValor: -1, alcanza: true });
-    expect(r.lineal).toMatchObject({ proyectado: 21, faltan: 9, necesario: 1 });
+    expect(r).toMatchObject({ sentido: -1, meta: 12, logrado: 3, proyectadoComoValor: 0, alcanza: true });
+    expect(r.lineal).toMatchObject({ proyectado: 20, faltan: 9, necesario: 1, topado: true });
     // Con curva: se conserva mientras no cambien los meses ni se ponga un ritmo propio.
     const curva = [500, 500, 500, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 500];
     const conCurva: BaseDeEscenario = { ...REAL, curva };
