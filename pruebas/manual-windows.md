@@ -998,3 +998,20 @@ Tiempo: 10 minutos. Usa datos ficticios. Necesitas un pendiente abierto.
 | 5 | Pulsa «Corregir» en ese tramo, cambia solo la categoría y guarda | Se guarda y sigue de 2 h | |
 | 6 | Ve al día siguiente y anota un tramo de 00:00 a 00:30 | No se encima con el anterior (aquel terminó justo a la medianoche) | |
 | 7 | Abre Rendimiento (Alt + R) con tus datos de siempre | La pantalla aparece sin espera, aunque ya tengas muchos avisos atendidos | |
+
+## H06.1 Proyección lineal y por curva planeada
+
+Tiempo: 10 minutos. Usa datos ficticios.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre Plan (Alt + O) y pulsa la pestaña «Proyecciones» | Una franja azul: «Esto es un supuesto. Una proyección es un cálculo, no una probabilidad…» | |
+| 2 | En «Objetivos» crea «Visitas de prueba»: se mide a mano, cantidad, parte de 0, meta 120, corte 31 de diciembre de este año. Vuelve a «Proyecciones» | La tarjeta dice «Sin datos» y «Anota el primer valor en el objetivo para poder proyectar». No muestra ceros | |
+| 3 | Abre el objetivo, anota un valor (por ejemplo 32) con fecha de hoy y vuelve a «Proyecciones» | «Llevas 32 en N de M meses», y cuatro cifras: Ritmo, Proyectado, Faltan y Necesario. Revisa una con calculadora: Ritmo = 32 ÷ N | |
+| 4 | Mira la marca de la esquina de la tarjeta | «A este ritmo llegas» (verde) o «A este ritmo no llegas» (ámbar), según si Proyectado alcanza 120 | |
+| 5 | Pasa el ratón por un mes futuro de la gráfica | Un globo con el mes y «Si sigues igual» con su número. La línea punteada termina en el mismo número que «Proyectado» | |
+| 6 | Pulsa «Escribir la curva». Cambia un mes para que la suma no dé 100 y pulsa «Guardar la curva» | Mientras escribes: «Suma: … · faltan …». Al guardar: «Los pesos de la curva deben sumar 100 %.» No se guarda | |
+| 7 | Corrige para que sume 100 y guarda | «Curva guardada.» Aparece «Según tu plan» con Planeado a hoy, Vas y Siguiendo la curva, y una segunda marca: «Según tu plan llegas» o «no llegas» | |
+| 8 | Pulsa el nombre del objetivo | Se abre el objetivo. Su valor de hoy y su meta siguen iguales. En su historial: «Escribiste la curva planeada de…» | |
+| 9 | Si tienes compras anotadas en «Crédito», mira la tarjeta del objetivo de crédito | Cifras en pesos y la frase «A este ritmo el año cerraría en … % a crédito. La meta es … %.» | |
+| 10 | Archiva «Visitas de prueba» al terminar | Ya no aparece en «Proyecciones» | |

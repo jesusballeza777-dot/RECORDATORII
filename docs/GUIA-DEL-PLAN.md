@@ -1,6 +1,6 @@
 # El Plan en una página
 
-«Plan» (Alt + O) contesta una pregunta: **¿lo que hago cada día me acerca a mis metas del año?** Tiene cuatro pestañas. Todo lo que ves aquí usa datos ficticios.
+«Plan» (Alt + O) contesta una pregunta: **¿lo que hago cada día me acerca a mis metas del año?** Tiene cinco pestañas. Todo lo que ves aquí usa datos ficticios.
 
 ## El mapa
 
@@ -17,13 +17,14 @@ flowchart LR
 
 De la meta a la evidencia son **cuatro clics**: Plan › objetivo › proyecto › ficha. No hace falta buscar nada.
 
-## Las cuatro pestañas
+## Las cinco pestañas
 
 | Pestaña | Para qué sirve | Lo que AXIOM hace solo |
 |---|---|---|
 | **Objetivos** | Las metas del año, con su avance | El de crédito toma el número de «Crédito»; el de hitos sube cuando aceptas un paso |
 | **Proyectos** | Trabajos con principio y fin, con sus fichas en lista o en tablero | Cuenta cada ficha una sola vez, aunque sirva a varias cosas |
 | **Decisiones** | Qué elegiste, por qué y cuándo revisar si funcionó | Crea una ficha que te avisa el día de evaluar |
+| **Proyecciones** | A dónde llegas si sigues igual y cuánto te hace falta por mes | Hace la cuenta con tus datos y la rotula como supuesto |
 | **Resumen semanal** | Logros, desvíos, bloqueos y decisiones que se necesitan | Lo arma con tus fichas; tú lo corriges sin cambiar tus datos |
 
 ### 1. Objetivos
@@ -46,7 +47,32 @@ Una ficha entra a un proyecto desde la propia ficha, en «Pertenece a». El tabl
 
 Al guardar una decisión eliges un día para evaluarla. Ese día AXIOM te avisa. Evaluar es contestar dos cosas: **cómo salió** y **qué aprendiste**. Después queda como registro y ya no cambia.
 
-### 4. Resumen semanal
+### 4. Proyecciones
+
+![La proyección de un objetivo](imagenes/h06-1-proyeccion.png)
+
+Cada objetivo trae cuatro cifras. Con una meta de 120 y 32 logrados en 4 de 12 meses:
+
+| Cifra | Cuenta | Resultado |
+|---|---|---|
+| **Ritmo** | 32 entre 4 meses | 8 por mes |
+| **Proyectado** | 8 por 12 meses | 96 |
+| **Faltan** | 120 menos 32 | 88 |
+| **Necesario** | 88 entre los 8 meses que quedan | 11 por mes |
+
+Es **un cálculo con un supuesto, no una probabilidad**: supone que sigues al mismo ritmo. La pantalla siempre lo dice.
+
+![La gráfica con la curva planeada y el detalle de un mes](imagenes/h06-1-proyeccion-curva.png)
+
+En la gráfica, la línea llena es lo que ya lograste; la punteada, a dónde llegas si sigues igual; la gris, tu plan. Pasa el ratón por un mes para leer sus números.
+
+Si tus meses no pesan igual, pulsa **«Escribir la curva»** y reparte el 100 % entre los meses. Entonces verás un segundo veredicto: «Según tu plan llegas» o «no llegas». En un objetivo por hitos la curva sale sola de las fechas y los pesos de sus hitos.
+
+![Escribir la curva: un porcentaje por mes](imagenes/h06-1-escribir-curva.png)
+
+La curva no cambia tus datos ni tu meta. Si después cambias la fecha de corte del objetivo, AXIOM te pide escribirla de nuevo.
+
+### 5. Resumen semanal
 
 ![El resumen de la semana](imagenes/h04-6-resumen.png)
 

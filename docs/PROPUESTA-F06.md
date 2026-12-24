@@ -43,7 +43,7 @@ Donde el documento no da el detalle, elegí lo más sencillo y lo marco con ✍�
 - ✍️ En los demás objetivos puedes escribirla (un porcentaje por mes, que sumen 100). Si no la escribes, el plan es parejo y coincide con la línea recta.
 - ✍️ Con curva: `proyectado = logrado ÷ parte planeada a la fecha`. Si planeabas llevar 25 % y llevas 32, llegarías a 128.
 
-**Qué son «meses transcurridos».** ✍️ En el objetivo de crédito, los meses del año que ya tienen medición. En los demás, del mes en que se creó el objetivo al mes de su última lectura. Es un supuesto; en un escenario lo puedes cambiar.
+**Qué son «meses transcurridos».** ✍️ En el objetivo de crédito, de enero al último mes que ya tiene medición. En los demás, del mes en que se creó el objetivo al mes de su última lectura. Es un supuesto; en un escenario lo puedes cambiar.
 
 **Escenario.** ✍️ Parte de los datos reales de un objetivo y te deja cambiar: la meta, lo logrado, los meses y el ritmo de aquí en adelante. Guarda sus propios números y la foto de los datos reales que usó. No tiene ningún camino para escribir en el objetivo.
 

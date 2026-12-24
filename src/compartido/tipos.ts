@@ -2,13 +2,15 @@
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 import type { MomentoDeDecision, Valoracion } from '../dominio/decisiones';
 import type { ContenidoDeResumen } from '../dominio/resumen';
+import type { ProyeccionLineal, ProyeccionPorCurva } from '../dominio/proyeccion';
 import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
   'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal',
-  'indicadores', 'avanceDeProveedores', 'tiempo', 'tiempoDeFicha', 'relojEnCurso', 'valoracion'] as const;
+  'indicadores', 'avanceDeProveedores', 'tiempo', 'tiempoDeFicha', 'relojEnCurso', 'valoracion',
+  'proyecciones'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -38,7 +40,9 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo', 'guardarHitos', 'aceptarHito', 'reabrirHito',
   'crearProyecto', 'editarProyecto', 'cambiarSituacionDeProyecto', 'vincularFicha', 'desvincularFicha',
   'registrarDecision', 'editarDecision', 'evaluarDecision', 'generarResumen', 'editarResumen',
-  'iniciarTiempo', 'detenerTiempo', 'anotarTiempo', 'corregirTiempo', 'anularTiempo', 'valorarFicha'] as const;
+  'iniciarTiempo', 'detenerTiempo', 'anotarTiempo', 'corregirTiempo', 'anularTiempo', 'valorarFicha',
+  // F06 · Proyecciones e informes completos
+  'fijarCurva'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -721,6 +725,56 @@ export interface Plan extends Momento {
   archivados: ObjetivoResumen[];
 }
 export interface ResultadoObjetivo { objetivoId: string; version: number; cambio: boolean }
+
+// --- F06 · Proyecciones (H06.1). Un calculo con un supuesto, no una probabilidad (15.5). ---
+
+/** Por que un objetivo todavia no se puede proyectar. */
+export type MotivoSinProyeccion = 'sin_lecturas' | 'sin_mediciones' | 'sin_hitos';
+/** De donde salen los numeros que se proyectan. La usa tambien un escenario como su «base usada» (H06.2). */
+export interface BaseDeProyeccion {
+  /** La unidad en la que se proyecta. El objetivo de credito se proyecta en dinero (pesos a credito). */
+  unidad: 'porcentaje' | 'cantidad' | 'dinero';
+  sinDatos: MotivoSinProyeccion | null;
+  /** El primer mes del periodo (AAAA-MM) y todos sus meses, en orden. */
+  desdeMes: string; meses: string[];
+  /** El punto de partida y hacia donde va la meta: 1 si es subir, -1 si es bajar. */
+  partida: number; sentido: 1 | -1;
+  /** Contados desde la partida. meta null: no hay meta en esta unidad (credito sin estimado de compras). */
+  meta: number | null; logrado: number;
+  transcurridos: number; totales: number;
+  /** Lo que de verdad se llevaba al terminar cada mes con dato (`mes` cuenta desde 1). Para dibujar el camino real. */
+  historia: { mes: number; logrado: number }[];
+  /** La curva planeada, si hay: un peso por mes en puntos base. */
+  curva: { origen: 'hitos' | 'escrita'; pesos: number[] } | null;
+  /** Habia una curva escrita, pero el objetivo cambio de meses y ya no corresponde. */
+  curvaCaduca: boolean;
+  /** Solo en el objetivo de credito. */
+  credito: {
+    anio: number; objetivoPb: number;
+    /** El porcentaje acumulado: a este ritmo, asi cerraria el año. */
+    cierrePb: number | null;
+    estimadoCentavos: number | null; totalCentavos: number;
+    nota: 'sin_estimado' | 'estimado_rebasado' | null;
+    /** Meses anteriores al ultimo medido que no tienen medicion. */
+    mesesSinMedir: string[];
+  } | null;
+}
+export interface ProyeccionDeObjetivo extends BaseDeProyeccion {
+  objetivoId: string; version: number; nombre: string; indicador: string; fuente: 'credito' | 'hitos' | 'manual'; corte: string;
+  /** null: sin datos. */
+  lineal: ProyeccionLineal | null;
+  porCurva: ProyeccionPorCurva | null;
+  /** Lo proyectado en linea recta, leido como valor del objetivo (partida ± proyectado). */
+  proyectadoComoValor: number | null;
+  /** ¿A este ritmo se llega? En credito se compara el porcentaje de cierre con el objetivo. */
+  alcanza: boolean | null;
+  /** Se le puede escribir una curva (los de hitos la toman de sus hitos). */
+  admiteCurva: boolean;
+}
+export interface Proyecciones extends Momento {
+  disponible: boolean;
+  objetivos: ProyeccionDeObjetivo[];
+}
 /** corrige: ese dia ya tenia un valor y este lo sustituye (el anterior queda en la lista). */
 /** fichasPasadas: las fichas de los hitos quitados, que quedaron ligadas directo al objetivo. */
 export interface ResultadoHitos { objetivoId: string; version: number; cambio: boolean; avancePb: number | null; fichasPasadas?: number | undefined }

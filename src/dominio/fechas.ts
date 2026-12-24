@@ -219,3 +219,12 @@ export const alMinuto = (utc: string): string => `${utc.slice(0, 17)}00Z`;
 
 /** Minutos completos de un instante a otro (negativo si "hasta" es anterior). */
 export const minutosEntre = (desdeUTC: string, hastaUTC: string): number => Math.floor(segundosEntre(desdeUTC, hastaUTC) / 60);
+
+/** El mes AAAA-MM de un dia AAAA-MM-DD. */
+export const mesDeUnDia = (dia: string): string => dia.slice(0, 7);
+
+/** Cuantos meses hay de un mes AAAA-MM a otro, contando los dos: de "2027-01" a "2027-04" son 4. Si el segundo es anterior, 0. */
+export function mesesDeUnMesAOtro(desde: string, hasta: string): number {
+  const n = (Number(hasta.slice(0, 4)) - Number(desde.slice(0, 4))) * 12 + (Number(hasta.slice(5, 7)) - Number(desde.slice(5, 7))) + 1;
+  return Math.max(0, n);
+}

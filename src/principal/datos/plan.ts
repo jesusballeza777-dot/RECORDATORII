@@ -21,6 +21,8 @@ export interface FilaObjetivo {
   id: string; espacio_id: string; version: number; nombre: string; nombre_norm: string; razon: string | null; indicador: string;
   unidad: UnidadDeObjetivo; fuente: FuenteDeObjetivo; fuente_nota: string | null; base: number | null; meta: number | null; anio: number | null;
   corte: string; archivado_en: string | null; creado_en: string; actualizado_en: string;
+  /** Llega con la migracion de F06. */
+  curva?: string | null;
 }
 
 /** El objetivo dentro del espacio. Uno de otro espacio no existe. */

@@ -55,7 +55,8 @@ test('T38 (programa, sin Windows) "Posponer 15 min" mueve solo el aviso, una vez
     await pulsarAviso(p, `ficha-${c.fichaId}`, 'posponer');
     await pulsarAviso(p, `ficha-${c.fichaId}`, 'posponer');     // clic repetido
     const centro = await consultar<CentroDeAvisos>(p, 'avisos');
-    expect(centro.avisos).toMatchObject([{ estado: 'pospuesto', mostrarDesde: '2027-01-04T15:15:00Z', programadoEn: '2027-01-04T15:00:00Z' }]);
+    // El reloj de pruebas sigue corriendo: si la máquina tarda dos segundos en avisar, «15 minutos después» es 09:15:02. Los segundos no importan.
+    expect(centro.avisos).toMatchObject([{ estado: 'pospuesto', mostrarDesde: expect.stringMatching(/^2027-01-04T15:15:\d\dZ$/), programadoEn: '2027-01-04T15:00:00Z' }]);
     expect(await retiradosDePC(p)).toEqual([c.fichaId]);
     await p.ventana.locator('[data-prueba="nav-avisos"]').click();
     await expect(p.ventana.locator('[data-prueba="pospuesto"]')).toContainText('Pospuesto hasta hoy 09:15');

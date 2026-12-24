@@ -14,6 +14,7 @@ import { consultarCierre } from './cierre';
 import { consultarCredito } from './credito';
 import { consultarPiloto } from './piloto';
 import { consultarObjetivo, consultarObjetivos } from './plan';
+import { consultarProyecciones } from './proyecciones';
 import { consultarDecision, consultarDecisiones, consultarDecisionesDeFicha } from './decisiones';
 import { consultarResumenSemanal } from './resumen';
 import { consultarAvanceDeProveedores } from './avanceDeProveedores';
@@ -116,6 +117,7 @@ function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
     credito: (e) => consultarCredito(lector, ahora(), esquemasDeConsulta.credito.parse(e)?.anio),
     piloto: () => consultarPiloto(lector, ahora()),
     objetivos: () => consultarObjetivos(lector, ahora()),
+    proyecciones: () => consultarProyecciones(lector, ahora()),
     objetivo: (e) => consultarObjetivo(lector, esquemasDeConsulta.objetivo.parse(e).objetivoId, ahora()),
     proyectos: () => consultarProyectos(lector, ahora()),
     proyecto: (e) => consultarProyecto(lector, esquemasDeConsulta.proyecto.parse(e).proyectoId, ahora()),

@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { DatosDeTiempo, ResultadoTiempo, ResultadoValoracion, TiempoDeFicha, ValoracionDeFicha } from '../../src/compartido/tipos';
+import type { DatosDeTiempo, Proyecciones, ResultadoTiempo, ResultadoValoracion, TiempoDeFicha, ValoracionDeFicha } from '../../src/compartido/tipos';
 import type { Agenda, AvanceDeProveedores, CierreDelDia, CreditoDelAnio, DatosDeIndicadores, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
@@ -17,7 +17,7 @@ import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { aMinutosDelDia } from '../../src/dominio/calculos';
 import { minutosUtiles } from '../../src/dominio/configuracion';
-import { alMinuto, horaLocal, hoyLocal, inicioDelDia, lunesDe, minutosEntre, sumarDias, sumarMinutos } from '../../src/dominio/fechas';
+import { alMinuto, horaLocal, hoyLocal, inicioDelDia, lunesDe, mesDeUnDia, mesesDeUnMesAOtro, minutosEntre, sumarDias, sumarMinutos } from '../../src/dominio/fechas';
 import { TOPE_DE_UN_TRAMO_MIN } from '../../src/dominio/tiempo';
 import { INDICADORES } from '../../src/dominio/indicadores';
 import { ETAPAS } from '../../src/dominio/expediente';
@@ -106,6 +106,7 @@ export interface Resumen {
   cierres: number; decisionesDeCierre: number; cierresRechazados: number;
   mediciones: number; correcciones: number; metasFijadas: number;
   objetivosCreados: number; objetivosCambiados: number; objetivosArchivados: number; objetivosRegresados: number; lecturasAnotadas: number; lecturasCorregidas: number;
+  curvasFijadas: number; curvasQuitadas: number; proyeccionesRevisadas: number; proyeccionesConCurva: number;
   hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
@@ -124,6 +125,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const rP = azarCon(semilla * 7919 + 13);
   // Y otro para encimar tramos de tiempo a propósito (auditoría de F05), por la misma razón.
   const rT = azarCon(semilla * 104729 + 7);
+  // La curva planeada (H06.1) también lleva su propio azar: así las historias de antes siguen siendo las mismas.
+  const rC = azarCon(semilla * 15485863 + 11);
   const carpeta = mkdtempSync(join(tmpdir(), 'axiom-simulacion-'));
   const ruta = join(carpeta, 'axiom.db');
   let reloj = DateTime.fromISO('2027-01-04T08:00', { zone: ZONA });
@@ -181,6 +184,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   const objetivosVistos = new Map<string, string>();            // objetivo → lo que nunca cambia de él
   const lecturasVistas = new Map<string, string>();             // objetivo#numero → lo anotado, que no cambia
   let objetivosCreados = 0, objetivosCambiados = 0, objetivosArchivados = 0, objetivosRegresados = 0, lecturasAnotadas = 0, lecturasCorregidas = 0;
+  let curvasFijadas = 0, curvasQuitadas = 0, proyeccionesRevisadas = 0, proyeccionesConCurva = 0;
   let hitosVistos = 0, hitosGuardados = 0, hitosAceptados = 0, hitosReabiertos = 0;
   let proyectosVistos = 0, vinculosVistos = 0, proyectosCreados = 0, proyectosCambiados = 0, situacionesDeProyecto = 0, vinculosPuestos = 0, vinculosQuitados = 0;
   let decisionesVistas = 0, evaluadasVistas = 0, decisionesRegistradas = 0, decisionesCambiadas = 0, decisionesEvaluadas = 0;
@@ -521,6 +525,67 @@ export function simular(semilla: number, pasos: number): Resumen {
           if (o.situacion === 'en_curso' && !sinCamino && o.aviso === null && o.actual !== null && o.actual >= suyo.meta.objetivoPb) falla(paso, `el objetivo de crédito «${o.nombre}» va arriba de la meta sin asegurarla y no lo avisa`);
         }
         if (o.fuente === 'hitos' && (o.base !== 0 || o.meta !== 10_000 || o.unidad !== 'porcentaje')) falla(paso, `el objetivo por hitos «${o.nombre}» no va de 0 a 100 %`);
+      }
+      // Proyecciones (H06.1): una por objetivo vivo; cada cifra se vuelve a sacar aqui, con otra cuenta, de lo que dice el Plan.
+      // Sin datos es «sin datos» (nunca cero); nada se divide entre cero; la curva suma 100 % y lo de cada mes suma lo que falta.
+      const proy = leerPantalla<Proyecciones>('proyecciones', () => datos.consultas.proyecciones(undefined));
+      if (!proy.disponible || proy.objetivos.length !== pl.objetivos.length || proy.objetivos.some((x) => !pl.objetivos.some((o) => o.id === x.objetivoId))) falla(paso, `hay ${pl.objetivos.length} objetivos vivos y ${proy.objetivos.length} proyecciones`);
+      const casi = (a: number, b: number, holgura: number): boolean => Math.abs(a - b) <= holgura + Math.abs(b) * 1e-9;
+      for (const x of proy.objetivos) {
+        const o = pl.objetivos.find((y) => y.id === x.objetivoId)!, deQuien = `la proyección de «${x.nombre}»`;
+        proyeccionesRevisadas += 1;
+        if (x.totales !== x.meses.length || x.transcurridos < 0 || x.transcurridos > x.totales || !Number.isInteger(x.transcurridos)) falla(paso, `${deQuien} lleva ${x.transcurridos} de ${x.totales} meses y lista ${x.meses.length}`);
+        if (x.meses.some((m, i) => i > 0 && m <= x.meses[i - 1]!) || (x.meses.length > 0 && x.meses[0] !== x.desdeMes)) falla(paso, `${deQuien} tiene los meses desordenados`);
+        if (x.historia.some((h, i) => h.mes < 1 || h.mes > x.transcurridos || (i > 0 && h.mes <= x.historia[i - 1]!.mes))) falla(paso, `${deQuien} dibuja un mes que no ha pasado, o dos veces el mismo`);
+        if ([x.logrado, x.meta ?? 0, x.partida].some((n) => !Number.isFinite(n))) falla(paso, `${deQuien} tiene una cifra que no es un número`);
+        const sinDatos = o.actual === null;
+        if (sinDatos !== (x.sinDatos !== null) || sinDatos !== (x.lineal === null)) falla(paso, `${deQuien} dice «${String(x.sinDatos)}» y el objetivo ${sinDatos ? 'no tiene' : 'tiene'} datos`);
+        if (x.sinDatos !== null && (x.porCurva !== null || x.alcanza !== null || x.proyectadoComoValor !== null)) falla(paso, `${deQuien} no tiene datos y aun así enseña cifras`);
+        if (x.fuente === 'credito') {
+          const suyo = leerPantalla<CreditoDelAnio>('credito', () => datos.consultas.credito({ anio: o.anio ?? undefined }));
+          if (x.unidad !== 'dinero' || x.totales !== 12 || x.credito === null) falla(paso, `${deQuien} no se proyecta en pesos de enero a diciembre`);
+          else {
+            if (x.logrado !== suyo.resumen.creditoCentavos || x.credito.cierrePb !== suyo.resumen.avancePb || x.credito.objetivoPb !== suyo.meta.objetivoPb) falla(paso, `${deQuien} no usa los números de «Crédito»`);
+            if (x.transcurridos !== (suyo.resumen.ultimoMes === null ? 0 : Number(suyo.resumen.ultimoMes.slice(5)))) falla(paso, `${deQuien} cuenta ${x.transcurridos} meses y el último medido es ${String(suyo.resumen.ultimoMes)}`);
+            const conMeta = suyo.resumen.anualCentavos !== null && suyo.resumen.situacion !== 'estimado_rebasado' && suyo.resumen.situacion !== 'sin_estimado';
+            if (conMeta !== (x.meta !== null) || (x.meta !== null && x.meta !== Math.ceil((suyo.meta.objetivoPb * suyo.resumen.anualCentavos!) / 10_000))) falla(paso, `${deQuien} tiene una meta en pesos (${String(x.meta)}) que no sale del estimado`);
+            if (x.lineal !== null && x.alcanza !== (x.credito.cierrePb === null ? null : x.credito.cierrePb >= x.credito.objetivoPb)) falla(paso, `${deQuien} dice que ${x.alcanza ? 'alcanza' : 'no alcanza'} con ${String(x.credito.cierrePb)} de ${x.credito.objetivoPb}`);
+            const medidos = new Set(suyo.meses.map((m) => m.mes));
+            if (x.credito.mesesSinMedir.some((m) => medidos.has(m)) || x.credito.mesesSinMedir.length !== x.transcurridos - [...medidos].filter((m) => m <= (suyo.resumen.ultimoMes ?? '')).length) falla(paso, `${deQuien} avisa meses sin medir que no son`);
+          }
+        } else {
+          if (x.credito !== null || x.unidad !== o.unidad) falla(paso, `${deQuien} no usa la unidad del objetivo`);
+          if (!sinDatos && x.partida + x.sentido * x.logrado !== o.actual) falla(paso, `${deQuien} parte de ${x.partida} y lleva ${x.logrado}; el objetivo va en ${String(o.actual)}`);
+          if (o.meta !== null && x.meta !== Math.abs(o.meta - (o.base ?? 0))) falla(paso, `${deQuien} tiene una meta (${String(x.meta)}) que no es la distancia de la partida a la meta`);
+          if (x.lineal !== null && x.alcanza !== x.lineal.alcanza) falla(paso, `${deQuien} dice otra cosa que su línea recta`);
+        }
+        if (x.admiteCurva !== (x.fuente !== 'hitos' && x.totales >= 1 && x.totales <= 120) || (x.curva !== null && (x.curva.origen === 'hitos') !== (x.fuente === 'hitos'))) falla(paso, `${deQuien} confunde la curva escrita con la de los hitos`);
+        const guardada = db.prepare('SELECT curva FROM objetivo WHERE id = ?').pluck().get(x.objetivoId) as string | null;
+        if (x.fuente !== 'hitos' && (guardada === null) !== (x.curva === null && !x.curvaCaduca)) falla(paso, `${deQuien} no enseña la curva guardada, o enseña una que no hay`);
+        if (x.curva !== null && (x.curva.pesos.length !== x.totales || x.curva.pesos.reduce((s, p) => s + p, 0) !== 10_000 || x.curvaCaduca)) falla(paso, `${deQuien} tiene una curva que no suma 100 % o no es de sus meses`);
+        const l = x.lineal;
+        if (l !== null) {
+          if (l.totales !== x.totales || l.transcurridos !== x.transcurridos || l.restantes !== x.totales - x.transcurridos || l.terminado !== (l.restantes === 0)) falla(paso, `${deQuien} cuenta mal los meses que quedan`);
+          if ((l.ritmo === null) !== (x.transcurridos === 0) || (l.ritmo !== null && !casi(l.ritmo * x.transcurridos, x.logrado, 0.005 * x.transcurridos + 0.001))) falla(paso, `${deQuien} tiene un ritmo (${String(l.ritmo)}) que no es ${x.logrado} entre ${x.transcurridos}`);
+          const debeProyectar = l.terminado ? x.logrado : x.transcurridos === 0 ? null : (x.logrado / x.transcurridos) * x.totales;
+          if ((l.proyectado === null) !== (debeProyectar === null) || (l.proyectado !== null && !casi(l.proyectado, debeProyectar!, 0.006))) falla(paso, `${deQuien} proyecta ${String(l.proyectado)} y debe ser ${String(debeProyectar)}`);
+          if ((l.faltan === null) !== (x.meta === null) || (l.faltan !== null && (l.faltan < 0 || !casi(l.faltan, Math.max(0, x.meta! - x.logrado), 0.006)))) falla(paso, `${deQuien} dice que faltan ${String(l.faltan)}`);
+          if ((l.necesario === null) !== (x.meta === null || l.terminado) || (l.necesario !== null && !casi(l.necesario * l.restantes, l.faltan!, 0.005 * l.restantes + 0.006))) falla(paso, `${deQuien} pide ${String(l.necesario)} por mes para ${String(l.faltan)} en ${l.restantes} meses`);
+          if ([l.ritmo, l.proyectado, l.faltan, l.necesario].some((n) => n !== null && !Number.isFinite(n))) falla(paso, `${deQuien} dividió entre cero`);
+          if ((x.proyectadoComoValor === null) !== (l.proyectado === null)) falla(paso, `${deQuien} no dice a qué valor llega`);
+        }
+        const c = x.porCurva;
+        if ((c !== null) !== (x.curva !== null && l !== null)) falla(paso, `${deQuien} ${c === null ? 'no calcula su' : 'calcula una'} curva que ${x.curva === null ? 'no hay' : 'sí hay'}`);
+        if (c !== null && x.curva !== null && l !== null) {
+          proyeccionesConCurva += 1;
+          const planeadoPb = x.curva.pesos.slice(0, x.transcurridos).reduce((s, p) => s + p, 0);
+          if (c.planeadoPb !== planeadoPb) falla(paso, `${deQuien} dice ${c.planeadoPb} planeado y la curva da ${planeadoPb}`);
+          if ((c.planeado === null) !== (x.meta === null) || (c.planeado !== null && (!casi(c.planeado, (x.meta! * planeadoPb) / 10_000, 0.006) || !casi(c.desvio!, x.logrado - (x.meta! * planeadoPb) / 10_000, 0.006)))) falla(paso, `${deQuien} tiene mal lo planeado a la fecha o el desvío`);
+          const debe = l.terminado ? x.logrado : planeadoPb === 0 ? null : (x.logrado * 10_000) / planeadoPb;
+          if ((c.proyectado === null) !== (debe === null) || (c.proyectado !== null && !casi(c.proyectado, debe!, 0.006))) falla(paso, `${deQuien} proyecta por curva ${String(c.proyectado)} y debe ser ${String(debe)}`);
+          const n = x.meta === null || l.terminado ? 0 : l.restantes;
+          if (c.necesarioPorMes.length !== n || (n > 0 && !casi(c.necesarioPorMes.reduce((s, y) => s + y, 0), l.faltan!, 0.005 * n + 0.006)) || c.necesarioPorMes.some((y) => y < 0 || !Number.isFinite(y))) falla(paso, `${deQuien} reparte por curva algo que no suma lo que falta`);
+        }
       }
       // Hitos (H04.3): los pesos vigentes de un objetivo suman 100 % o no hay ninguno; un hito no desaparece; los aceptados son
       // exactamente los que dice el historial; la pantalla cuenta lo mismo que la base y el objetivo «por hitos» vale su avance.
@@ -1471,6 +1536,38 @@ export function simular(semilla: number, pasos: number): Resumen {
           if (x.ok && (x.resultado as { cambio: boolean }).cambio !== (archivar !== (o.archivado_en !== null))) falla(paso, 'archivar o regresar un objetivo dijo que cambió cuando no, o al revés');
         }
       }
+      if (cuenta('SELECT COUNT(*) FROM objetivo') > 0 && rC.si(0.35)) {
+        // La curva planeada (H06.1): se escribe (casi siempre bien: un peso por mes que suman 100 %; a veces con otra cuenta de meses,
+        // sin sumar 100, en uno por hitos, archivado o con otra versión), se repite y se quita. No toca lecturas, meta ni fichas.
+        const lecturasDe = (): string => JSON.stringify(db.prepare('SELECT * FROM lectura_objetivo ORDER BY objetivo_id, numero').raw().all());
+        const ahoraHay = db.prepare('SELECT id, version, archivado_en FROM objetivo ORDER BY rowid').all() as { id: string; version: number; archivado_en: string | null }[];
+        const o = rC.uno(ahoraHay), viejo = rC.si(0.08), antesL = lecturasDe();
+        const fila = db.prepare('SELECT nombre, indicador, unidad, fuente, base, meta, anio, corte, archivado_en, creado_en, curva FROM objetivo WHERE id = ?').get(o.id) as
+          { fuente: string; anio: number | null; corte: string; creado_en: string; curva: string | null; [k: string]: unknown };
+        const meses = fila.fuente === 'credito' ? 12 : mesesDeUnMesAOtro(mesDeUnDia(hoyLocal(fila.creado_en, datos.zona)), mesDeUnDia(fila.corte));
+        const n = rC.si(0.88) ? meses : rC.entero(1, 14);
+        // Pesos al azar que suman 100 %: n − 1 cortes entre 0 y 10000.
+        const cortes = Array.from({ length: Math.max(0, n - 1) }, () => rC.entero(0, 10_000)).sort((a, b) => a - b);
+        const buenos = n < 1 ? [] : [...cortes, 10_000].map((c, i) => c - (i === 0 ? 0 : cortes[i - 1]!));
+        const pesos = rC.si(0.12) ? null : rC.si(0.9) ? buenos : buenos.map((p, i) => (i === 0 ? Math.min(10_000, p + 1) : p));
+        const x = ordenar(paso, 'fijarCurva', { objetivoId: o.id, version: viejo ? o.version + 1 : o.version, pesos: pesos !== null && pesos.length === 0 ? [10_000] : pesos });
+        const despuesFila = db.prepare('SELECT nombre, indicador, unidad, fuente, base, meta, anio, corte, archivado_en, creado_en, curva FROM objetivo WHERE id = ?').get(o.id) as typeof fila;
+        if (x.ok) {
+          const res = x.resultado as { version: number; cambio: boolean };
+          if (viejo || o.archivado_en !== null || fila.fuente === 'hitos') falla(paso, 'se escribió la curva de un objetivo archivado, por hitos o con una versión que no era la suya');
+          if (pesos !== null && (pesos.length !== meses || pesos.reduce((s, p) => s + p, 0) !== 10_000)) falla(paso, `se guardó una curva de ${pesos.length} pesos que no suma 100 % o no es de ${meses} meses`);
+          if (res.version !== o.version + (res.cambio ? 1 : 0) || res.cambio !== (fila.curva !== despuesFila.curva)) falla(paso, 'escribir la curva dijo que cambió cuando no, o al revés');
+          if (despuesFila.curva !== (pesos === null ? null : JSON.stringify(pesos))) falla(paso, 'la curva guardada no es la que se escribió');
+          if (res.cambio) { if (pesos === null) curvasQuitadas += 1; else curvasFijadas += 1; }
+        } else {
+          if (fila.curva !== despuesFila.curva) falla(paso, 'una curva rechazada dejó algo guardado');
+          // Una lista de más de 120 pesos no pasa de la puerta (un objetivo de muchos años no lleva curva).
+          const debe = pesos !== null && pesos.length > 120 ? 'ENTRADA_INVALIDA' : viejo ? 'CONFLICTO_VERSION' : o.archivado_en !== null ? 'OBJETIVO_ARCHIVADO' : fila.fuente === 'hitos' ? 'CURVA_SALE_DE_LOS_HITOS' : null;
+          if (debe !== null && x.codigo !== debe) falla(paso, `escribir la curva respondió ${x.codigo ?? ''} y debía ser ${debe}`);
+        }
+        if (JSON.stringify({ ...fila, curva: null }) !== JSON.stringify({ ...despuesFila, curva: null })) falla(paso, 'escribir la curva cambió otro dato del objetivo');
+        if (lecturasDe() !== antesL) falla(paso, 'escribir la curva cambió un valor anotado');
+      }
       if (todasLasFichas() !== antesF) falla(paso, 'una orden de objetivos cambió una ficha');
       if (medidas() !== antesM) falla(paso, 'una orden de objetivos cambió una medición de crédito');
     } else if (u > 63 && u <= 67) {
@@ -2103,6 +2200,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       cierres: cuenta('SELECT COUNT(*) FROM cierre_diario'), decisionesDeCierre: decisionesGuardadas, cierresRechazados,
       mediciones, correcciones, metasFijadas,
       objetivosCreados, objetivosCambiados, objetivosArchivados, objetivosRegresados, lecturasAnotadas, lecturasCorregidas,
+      curvasFijadas, curvasQuitadas, proyeccionesRevisadas, proyeccionesConCurva,
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,

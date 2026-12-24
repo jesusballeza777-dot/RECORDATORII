@@ -1,0 +1,168 @@
+# Casos de cálculo de F06, resueltos a mano
+
+Cada cuenta de esta fase se resolvió aquí, a mano, **antes** de programarla. Después una prueba automática compara el programa contra estas cifras. Todos los datos son ficticios.
+
+Una proyección **es un cálculo con un supuesto, no una probabilidad** (apartado 15.5). El supuesto siempre se dice: «si sigues al mismo ritmo».
+
+---
+
+# 1. Proyección en línea recta (H06.1)
+
+**Regla (15.5).**
+
+| Cifra | Cuenta |
+|---|---|
+| Ritmo | logrado ÷ meses transcurridos |
+| Proyectado | ritmo × meses totales |
+| Faltan | meta − logrado (nunca menos de 0) |
+| Necesario por mes | faltan ÷ meses restantes |
+
+Sin meses transcurridos no hay ritmo ni proyectado: «Sin datos». Sin meses restantes ya no se proyecta: se enseña el **resultado final**.
+
+«Logrado» es lo avanzado desde el punto de partida. Si un objetivo parte de 20 y va en 52, lo logrado es 32.
+
+## Caso 1A · el del documento (prueba T19)
+
+Meta 120. Van 32 logrados en 4 de 12 meses.
+
+| Cifra | Cuenta | Resultado |
+|---|---|---|
+| Ritmo | 32 ÷ 4 | **8 por mes** |
+| Proyectado | 8 × 12 | **96** |
+| Faltan | 120 − 32 | **88** |
+| Meses restantes | 12 − 4 | 8 |
+| Necesario | 88 ÷ 8 | **11 por mes** |
+
+A este ritmo no se llega: 96 es menos que 120. Hay que subir de 8 a 11 por mes.
+
+## Caso 1B · va sobrado
+
+Meta 120. Van 90 en 6 de 12 meses.
+
+Ritmo 90 ÷ 6 = **15**. Proyectado 15 × 12 = **180**. Faltan **30**. Necesario 30 ÷ 6 = **5 por mes**. A este ritmo sí se llega.
+
+## Caso 1C · con decimales
+
+Meta 100. Van 25 en 3 de 12 meses.
+
+Ritmo 25 ÷ 3 = 8.333… → **8.33**. Proyectado 25 ÷ 3 × 12 = **100** (justo). Faltan **75**. Necesario 75 ÷ 9 = 8.333… → **8.33 por mes**. Los decimales se redondean a dos, una sola vez y al final.
+
+## Caso 1D · ya no quedan meses
+
+Meta 120. Van 110 en 12 de 12 meses.
+
+No hay meses restantes: **resultado final 110**. Faltaron **10**. No hay «necesario por mes».
+Con 125 en 12 de 12: resultado final **125**, faltan **0**: se logró.
+
+## Caso 1E · sin datos
+
+1. Meta 120, 0 meses transcurridos: ritmo **«Sin datos»**, proyectado **«Sin datos»**. Faltan 120 y, con 12 meses por delante, necesario **10 por mes**.
+2. Un objetivo que todavía no tiene ninguna lectura: toda la proyección dice **«Sin datos»**. No dice 0.
+3. Un objetivo sin meta en dinero (crédito sin el estimado de compras del año): hay ritmo y proyectado, pero «faltan» y «necesario» dicen **«Sin datos»**.
+
+## Caso 1F · una meta que es bajar
+
+Días de espera: parte de 20, meta 8, hoy 17, en 3 de 12 meses.
+
+Lo logrado es lo que ya bajó: 20 − 17 = **3**. La meta es bajar 20 − 8 = 12.
+Ritmo 3 ÷ 3 = **1 por mes**. Proyectado: bajar 1 × 12 = 12 → llegaría a **8 días**. Faltan bajar **9**. Necesario 9 ÷ 9 = **1 por mes**. A este ritmo llega justo.
+
+---
+
+# 2. Proyección por curva planeada (H06.1)
+
+No todos los meses pesan igual. La **curva** dice qué parte del camino se planeó para cada mes; los pesos suman 100 %.
+
+| Cifra | Cuenta |
+|---|---|
+| Planeado a la fecha | meta × (suma de los pesos de los meses transcurridos) |
+| Desvío | logrado − planeado a la fecha |
+| Proyectado por curva | logrado ÷ (suma de los pesos de los meses transcurridos) |
+| Necesario en un mes que falta | faltan × (peso de ese mes ÷ suma de los pesos que faltan) |
+
+Sin curva, el plan es parejo y la proyección por curva no se enseña: es la línea recta.
+
+## Caso 2A · curva escrita
+
+Meta 120, en 12 meses. Curva: 5, 5, 5, 10, 10, 10, 10, 10, 10, 10, 10 y 5 % (suman 100). Van 32 en 4 meses.
+
+| Cifra | Cuenta | Resultado |
+|---|---|---|
+| Peso de los 4 meses | 5 + 5 + 5 + 10 | 25 % |
+| Planeado a la fecha | 120 × 25 % | **30** |
+| Desvío | 32 − 30 | **2 arriba del plan** |
+| Proyectado por curva | 32 ÷ 0.25 | **128** |
+| Faltan | 120 − 32 | 88 |
+| Peso que falta | 100 − 25 | 75 % |
+| Necesario en mayo (peso 10) | 88 × 10 ÷ 75 | **11.73** |
+| Necesario en diciembre (peso 5) | 88 × 5 ÷ 75 | **5.87** |
+
+La línea recta decía 96 (no llega). La curva dice 128 (sí llega), porque los primeros meses se habían planeado flojos. Las dos cuentas son correctas: cambian el supuesto.
+
+## Caso 2B · la curva sale de los hitos
+
+Objetivo «Crédito con cinco proveedores», por hitos, de enero a diciembre de 2027.
+
+| Hito | Peso | Fecha |
+|---|---|---|
+| Diagnóstico | 20 % | 28 de febrero |
+| Negociación | 30 % | 30 de junio |
+| Firma | 30 % | 30 de septiembre |
+| Arranque | 20 % | 15 de diciembre |
+
+Curva por mes: febrero 20, junio 30, septiembre 30, diciembre 20; los demás meses, 0.
+
+Se mira el 3 de mayo (4 meses completos). Solo está aceptado «Diagnóstico»: avance **20 %**.
+
+| Cifra | Cuenta | Resultado |
+|---|---|---|
+| Planeado a la fecha | pesos de enero a abril | **20 %** |
+| Desvío | 20 − 20 | **0: va en el plan** |
+| Proyectado por curva | 20 ÷ 0.20 | **100 %** |
+| En línea recta: ritmo | 20 ÷ 4 | 5 % por mes |
+| En línea recta: proyectado | 5 × 12 | **60 %** |
+
+Aquí la línea recta engaña: diría que no llega, cuando va exactamente como se planeó.
+
+Un hito sin fecha pesa en el último mes. Uno con fecha anterior al inicio, en el primero; uno posterior al corte, en el último.
+
+## Caso 2C · sin datos
+
+1. Curva 0, 0, 50, 50 (4 meses) y va 1 mes: lo planeado a la fecha es 0 %. El desvío es lo logrado, y el proyectado por curva dice **«Sin datos»** (no se divide entre cero).
+2. Una curva que no suma 100 % no se guarda: «Los pesos deben sumar 100 %».
+3. Una curva con otro número de meses que el objetivo no se guarda: «La curva debe tener un peso por cada mes».
+4. Un objetivo por hitos sin hitos: no hay curva; solo línea recta.
+
+---
+
+# 3. De dónde salen los meses y lo logrado
+
+| Objetivo | Meses totales | Meses transcurridos | Logrado |
+|---|---|---|---|
+| Crédito del año | 12 (enero a diciembre) | De enero al último mes con medición | El crédito acumulado, en pesos. La meta es el porcentaje objetivo del estimado de compras del año |
+| Con lecturas (a mano) | Del mes en que se creó al mes de su fecha de corte | Del mes en que se creó al mes de su última lectura | Lo avanzado desde el punto de partida |
+| Por hitos | Del mes en que se creó al mes de su fecha de corte | Los meses completos hasta hoy | El avance por hitos, en % |
+
+## Caso 3A · crédito
+
+Meta 70 %. Estimado de compras de 2027: $1,200,000. Enero a abril medidos: compras $400,000, a crédito $240,000.
+
+Meta en pesos: 70 % de 1,200,000 = **$840,000**.
+Ritmo 240,000 ÷ 4 = **$60,000 por mes**. Proyectado 60,000 × 12 = **$720,000**. Faltan 840,000 − 240,000 = **$600,000**. Necesario 600,000 ÷ 8 = **$75,000 por mes**.
+Compras proyectadas: 400,000 ÷ 4 × 12 = $1,200,000. A este ritmo el año cerraría en 720,000 ÷ 1,200,000 = **60.0 %**: no llega al 70 %.
+
+En crédito, «a este ritmo llegas» no se decide por los pesos: se compara el porcentaje con el que cerraría el año (60.0 %) contra el objetivo (70.0 %). Comprar más de lo estimado no acerca la meta.
+
+Si falta un mes en medio (hay enero, febrero, marzo, abril y junio, pero no mayo), los meses transcurridos son 6 y la pantalla avisa: «Falta anotar mayo».
+
+## Caso 3B · con lecturas
+
+«Visitas a proveedores», creado el 11 de enero de 2027, corte 31 de diciembre. Parte de 0, meta 120. Última lectura: 32, con fecha 30 de abril.
+
+Meses totales: enero a diciembre = 12. Transcurridos: enero a abril = 4. Es el caso 1A: **8, 96, 88 y 11**.
+
+## Caso 3C · sin datos
+
+1. Crédito sin ninguna medición en el año: **«Sin datos»**.
+2. Crédito con mediciones pero sin estimado de compras: ritmo y proyectado sí; «faltan» y «necesario», **«Sin datos»** («Escribe el estimado de compras del año»).
+3. Objetivo con lecturas, sin ninguna lectura: **«Sin datos»**.

@@ -11,6 +11,8 @@ test('T18 (programa) un periodo sin compromisos dice «Sin datos» en cada indic
   const p = await abrirConReloj('2027-03-01T08:00');
   try {
     const v = p.ventana;
+    // Una persona no pulsa un atajo antes de ver el menú: en una máquina lenta la ventana aparece antes de estar lista.
+    await expect(x(v, 'nav-rendimiento')).toBeVisible();
     await v.keyboard.press('Alt+r');
     await expect(x(v, 'rendimiento-titulo')).toHaveText('Rendimiento · Indicadores');
     await expect(x(v, 'indicadores')).toHaveAttribute('data-tipo', 'semana');

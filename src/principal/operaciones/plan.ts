@@ -1,8 +1,9 @@
 import type { Entrada } from '../../compartido/esquemas';
 import type { ResultadoHitos, ResultadoLectura, ResultadoObjetivo } from '../../compartido/tipos';
 import { ANIO_MAXIMO, ANIO_MINIMO } from '../../dominio/credito';
-import { hoyLocal } from '../../dominio/fechas';
+import { hoyLocal, mesDeUnDia, mesesDeUnMesAOtro } from '../../dominio/fechas';
 import { faltaEnHitos, faltaEnLectura, faltaEnObjetivo, lecturaVigente, objetivoLimpio, sumaDePesos, type DatosDeObjetivo } from '../../dominio/plan';
+import { curvaGuardada, faltaEnCurva } from '../../dominio/proyeccion';
 import { nombreNormalizado } from '../../dominio/texto';
 import { ErrorOperacion, nuevoId, type Tx } from '../datos/ejecutar';
 import { metaDelAnio } from '../datos/credito';
@@ -110,6 +111,30 @@ export function archivarObjetivo(tx: Tx, e: Entrada<'archivarObjetivo'>): Result
   }
   tx.db.prepare('UPDATE objetivo SET archivado_en = ?, version = ?, actualizado_en = ? WHERE id = ?').run(e.archivar ? tx.o.ahora : null, f.version + 1, tx.o.ahora, f.id);
   tx.evento({ tipo: 'objetivo', despues: { accion: e.archivar ? 'archivado' : 'restaurado', objetivo_id: f.id, nombre: f.nombre } });
+  return { objetivoId: f.id, version: f.version + 1, cambio: true };
+}
+
+/**
+ * fijarCurva (H06.1): la curva planeada de un objetivo, un peso por cada mes de su periodo. `pesos: null` la quita.
+ * El de hitos no la escribe: la toma de las fechas y pesos de sus hitos. No cambia ninguna lectura ni la meta.
+ */
+export function fijarCurva(tx: Tx, e: Entrada<'fijarCurva'>, ctx: Ctx): ResultadoObjetivo {
+  const f = objetivoVigente(tx, e.objetivoId, e.version);
+  if (f.archivado_en !== null) throw new ErrorOperacion('OBJETIVO_ARCHIVADO');
+  if (f.fuente === 'hitos') throw new ErrorOperacion('CURVA_SALE_DE_LOS_HITOS');
+  const desde = f.fuente === 'credito' && f.anio !== null ? `${f.anio}-01` : mesDeUnDia(hoyLocal(f.creado_en, ctx.zona));
+  const meses = f.fuente === 'credito' ? 12 : mesesDeUnMesAOtro(desde, mesDeUnDia(f.corte));
+  if (e.pesos !== null) {
+    const faltas = faltaEnCurva(e.pesos, meses);
+    if (faltas.length > 0) throw new ErrorOperacion(faltas[0]!, { faltantes: faltas, meses });
+  }
+  const antes = curvaGuardada(f.curva ?? null, meses), guardada = f.curva ?? null, nueva = e.pesos === null ? null : JSON.stringify(e.pesos);
+  if (guardada === nueva) return { objetivoId: f.id, version: f.version, cambio: false };
+  tx.db.prepare('UPDATE objetivo SET curva = ?, version = ?, actualizado_en = ? WHERE id = ?').run(nueva, f.version + 1, tx.o.ahora, f.id);
+  tx.evento({
+    tipo: 'objetivo', antes: antes === null ? undefined : { curva: antes },
+    despues: { accion: e.pesos === null ? 'curva_quitada' : 'curva_fijada', objetivo_id: f.id, nombre: f.nombre, desde_mes: desde, ...(e.pesos === null ? {} : { curva: e.pesos }) },
+  });
   return { objetivoId: f.id, version: f.version + 1, cambio: true };
 }
 

@@ -33,7 +33,7 @@ import { fijarMeta, registrarMedicion } from './credito';
 import { guardarVista, quitarVista } from './vistas';
 import { anotarJornada, empezarPiloto, marcarRequisito } from './piloto';
 import { crearSerie, editarSerie, generarOcurrencias, terminarSerie } from './series';
-import { aceptarHito, archivarObjetivo, crearObjetivo, editarObjetivo, guardarHitos, reabrirHito, registrarLectura } from './plan';
+import { aceptarHito, archivarObjetivo, crearObjetivo, editarObjetivo, fijarCurva, guardarHitos, reabrirHito, registrarLectura } from './plan';
 import { editarDecision, evaluarDecision, registrarDecision } from './decisiones';
 import { editarResumen, generarResumen } from './resumen';
 import { anotarTiempo, anularTiempo, corregirTiempo, detenerTiempo, iniciarTiempo } from './tiempo';
@@ -95,6 +95,7 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   editarObjetivo,
   registrarLectura,
   archivarObjetivo,
+  fijarCurva,
   guardarHitos,
   aceptarHito,
   reabrirHito,

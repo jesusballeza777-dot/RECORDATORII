@@ -267,6 +267,11 @@ function renglonesDeObjetivo(antes: Mapa, despues: Mapa): string[] {
     return Object.keys(campos).filter((c) => c !== 'nombre' && c !== 'unidad' && despues[c] !== null && despues[c] !== undefined)
       .map((c) => `${campos[c]}: ${valorDePlan(c, despues[c], unidad)}`);
   }
+  if (despues.accion === 'curva_fijada' || despues.accion === 'curva_quitada') {
+    const lista = (x: unknown): string | null => (Array.isArray(x) ? x.map((p) => `${conUnDecimal(Number(p)).replace(/\.0$/, '')}%`).join(' · ') : null);
+    const ahora = lista(despues.curva), habia = lista(antes.curva);
+    return [...(ahora ? [tpl.evento.curva(ahora)] : []), ...(habia ? [tpl.evento.curvaAntes(habia)] : [])];
+  }
   if (despues.accion !== 'editado') return [];
   return Object.keys(campos).filter((c) => c in antes).map((c) => `${campos[c]}: ${valorDePlan(c, antes[c], unidad)} → ${valorDePlan(c, despues[c], unidad)}`);
 }

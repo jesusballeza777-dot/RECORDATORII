@@ -1006,6 +1006,37 @@ button.nota-texto:disabled { color: inherit; }
   background: var(--papel); color: var(--tinta); border: 1px solid var(--linea); border-radius: 10px; box-shadow: var(--sombra-alta, var(--sombra)); padding: 8px 12px; font-size: 13px;
 }
 .grafica-globo-izq { transform: translateX(calc(-100% - 12px)); }
+/* F06 · Proyecciones: el camino real (linea llena), «si sigues igual» (punteada, mismo color), el plan y la meta (neutros). */
+.clave-proyeccion { width: 16px; height: 0; border-top: 2px dashed var(--serie-acumulado); }
+.clave-plan { width: 16px; height: 0; border-top: 1.5px solid var(--tenue); opacity: 0.7; }
+.grafica-proyectada { stroke: var(--serie-acumulado); stroke-width: 2; stroke-dasharray: 3 5; stroke-linecap: round; }
+.grafica-plan { fill: none; stroke: var(--tenue); stroke-width: 1.5; stroke-linejoin: round; opacity: 0.7; }
+.grafica-hoy { stroke: var(--rejilla); stroke-width: 1.5; }
+.grafica-punto-hueco { fill: var(--papel); stroke: var(--serie-acumulado); stroke-width: 2; transition: r 0.12s ease; }
+.proyecciones { display: grid; gap: 14px; }
+.proyeccion { display: grid; gap: 12px; }
+.proyeccion-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.proyeccion-nombre { font-size: 19px; font-weight: 700; color: var(--marino); text-decoration: none; padding: 0; text-align: left; }
+.proyeccion-nombre:hover { text-decoration: underline; }
+.proyeccion-cifras { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.proyeccion-cifras .cifra { box-shadow: none; background: var(--fondo); }
+.proyeccion-cifras .cifra-valor { font-size: 28px; }
+.proyeccion-cifras .cifra-valor small { font-size: 14px; font-weight: 600; color: var(--tenue); letter-spacing: 0; white-space: nowrap; }
+.proyeccion-marcas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.proyecciones-supuesto .icono { vertical-align: -3px; margin-right: 4px; }
+.proyeccion-cifras .cifra-chica .cifra-valor { font-size: 22px; }
+.proyeccion-notas { display: grid; gap: 6px; }
+.proyeccion-curva { display: grid; gap: 8px; border-top: 1px solid var(--linea); padding-top: 12px; }
+.proyeccion-curva h3 { font-size: 15px; }
+.curva-necesario { display: grid; gap: 4px; }
+.curva-meses { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.curva-meses li { border: 1px solid var(--linea); border-radius: 8px; padding: 3px 9px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.proyeccion-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.forma-curva { display: grid; gap: 10px; border-top: 1px solid var(--linea); padding-top: 12px; }
+.curva-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.curva-campo { display: grid; gap: 2px; font-size: 13px; color: var(--tenue); }
+.curva-campo .entrada { text-align: right; font-variant-numeric: tabular-nums; }
+.curva-suma { font-weight: 700; font-variant-numeric: tabular-nums; }
 .grafica-globo dl { margin: 4px 0 0; display: grid; gap: 3px; }
 .grafica-globo dl div { display: flex; justify-content: space-between; gap: 14px; }
 .grafica-globo dt { color: var(--tenue); }

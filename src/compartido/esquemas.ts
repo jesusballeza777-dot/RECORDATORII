@@ -396,6 +396,7 @@ export const esquemasDeConsulta = {
   piloto: entradaVacia,
   objetivos: entradaVacia,
   objetivo: z.strictObject({ objetivoId: id }),
+  proyecciones: entradaVacia,
   proyectos: entradaVacia,
   proyecto: z.strictObject({ proyectoId: id }),
   vinculosDeFicha: z.strictObject({ fichaId: id }),
@@ -433,6 +434,8 @@ export const entradaEditarObjetivo = z.strictObject({
 });
 export const entradaRegistrarLectura = z.strictObject({ objetivoId: id, fecha: dia, valor: valorDeObjetivo, nota: opcionalCorto });
 export const entradaArchivarObjetivo = z.strictObject({ objetivoId: id, version, archivar: z.boolean() });
+/** La curva planeada: un peso por mes en puntos base. null la quita (el plan vuelve a ser parejo). */
+export const entradaFijarCurva = z.strictObject({ objetivoId: id, version, pesos: z.array(z.number().int().min(0).max(10_000)).min(1).max(120).nullable() });
 /** Los hitos se guardan todos juntos: el que trae id se conserva (con su aceptacion); el que no, es nuevo; el que falta, se quita. */
 export const entradaGuardarHitos = z.strictObject({
   objetivoId: id, version,
@@ -533,6 +536,7 @@ export const esquemasDeOperacion = {
   editarObjetivo: entradaEditarObjetivo,
   registrarLectura: entradaRegistrarLectura,
   archivarObjetivo: entradaArchivarObjetivo,
+  fijarCurva: entradaFijarCurva,
   guardarHitos: entradaGuardarHitos,
   aceptarHito: entradaAceptarHito,
   reabrirHito: entradaReabrirHito,
