@@ -391,3 +391,51 @@ Se guarda en la carpeta que la persona elige. Si ya hay un archivo con ese nombr
 | Exportar un periodo sin informe emitido | No hay botón; por dentro: «Ese resumen o informe no existe.» |
 | Cancelar al elegir la carpeta | No se guarda nada y no hay aviso de error |
 | Una carpeta donde no se puede escribir | «Esa carpeta no está disponible…» y no queda archivo a medias |
+
+---
+
+# 7. Cambio de año: cerrar 2027 y abrir 2028 (H06.5)
+
+Condición de la historia: **«Los abiertos siguen visibles, sin copia».**
+
+Cerrar un año hace tres cosas y nada más: (1) emite el informe anual, que queda como el oficial del cierre; (2) anota que ese año quedó cerrado; (3) prepara la meta de crédito del año siguiente con el mismo porcentaje. **No mueve, no copia y no cierra ningún pendiente.**
+
+## Caso 7A · cerrar 2027 el 4 de enero de 2028
+
+Datos (ficticios): meta 2027 de 70.00%; enero a marzo medidos como en el caso 5A. Cinco pendientes: dos cerrados en 2027 y tres sin cerrar (uno con límite 31 de diciembre de 2027, uno planeado para el 10 de enero de 2028 y uno todavía en la Bandeja).
+
+| Qué | Antes de cerrar | Después de cerrar |
+|---|---|---|
+| Pendientes en total | 5 | 5 |
+| Pendientes sin cerrar | 3 (P-3, P-4, P-5) | **los mismos 3**, con el mismo número, estado, plan y límite |
+| Límite del pendiente vencido | 31 dic 2027 | 31 dic 2027 (el original no cambia) |
+| Informe anual 2027 | no había | versión 1, emitida el 4 de enero de 2028, «Periodo cerrado» |
+| Crédito 2027 en el informe | — | $300,000.00 · $170,000.00 · 56.66%; faltan por medir de abril a diciembre |
+| 2027 | abierto | **cerrado el 4 de enero de 2028, con la versión 1** |
+| Meta de crédito 2028 | no había | 70.00%, sin estimado de compras |
+
+## Caso 7B · lo que no se puede
+
+| Se intenta | Respuesta |
+|---|---|
+| Cerrar 2027 el 31 de diciembre de 2027 | «Ese año todavía no termina.» (se puede desde el 1 de enero de 2028) |
+| Cerrar 2028 estando en enero de 2028 | «Ese año todavía no termina.» |
+| Cerrar 2027 por segunda vez | «Ese año ya está cerrado.» |
+| Cerrar el año 1999 o el 2101 | «Ese año no es válido.» |
+| Deshacer o borrar un cierre | No hay botón; y la base lo rechaza |
+
+Un rechazo no deja nada: ni informe, ni cierre, ni meta.
+
+## Caso 7C · la meta del año que se abre
+
+| 2027 tenía meta | 2028 ya tenía meta | Al cerrar 2027 |
+|---|---|---|
+| Sí, 70.00% | No | Se prepara 2028 con 70.00% y sin estimado. Queda en el historial |
+| Sí, 70.00% | Sí, 80.00% y $2,000,000.00 | No se toca: 2028 sigue en 80.00% |
+| No | No | No se inventa ninguna meta |
+
+## Caso 7D · después de cerrar
+
+Cerrar no congela los datos (el historial ya los protege). Si el 10 de enero se mide diciembre, se puede emitir la versión 2 del informe anual; el cierre sigue diciendo «cerrado con la versión 1» y la conciliación de la versión 1 avisa «Después de emitir se midió: diciembre».
+
+Los tres pendientes sin cerrar siguen en «Hoy», «Pendientes» y la «Bandeja» de 2028 exactamente como estaban; el vencido sigue en «Intervén ahora» por su límite del 31 de diciembre.

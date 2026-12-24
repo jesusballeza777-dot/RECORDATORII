@@ -367,6 +367,15 @@ const tituloDeDecision = (d: Mapa): string => {
 /** Resumen semanal (H04.6). */
 const tpr = textos.plan.resumen;
 const SECCIONES_DEL_RESUMEN = ['logros', 'desvios', 'bloqueos', 'decisiones'] as const;
+/** Cierre de año (H06.5): qué informe quedó, que los pendientes siguen igual y qué pasó con la meta del año que se abre. */
+function renglonesDeCierreAnual(despues: Mapa): string[] {
+  const tc = textos.plan.informes.cierre.evento, anio = Number(despues.anio), siguiente = Number(despues.siguiente ?? anio + 1), pb = despues.objetivo_pb;
+  return [
+    tc.informe(anio, Number(despues.version), despues.informe_nuevo === true),
+    tc.abiertos(Number(despues.abiertos ?? 0)),
+    despues.meta_siguiente === 'creada' && typeof pb === 'number' ? tc.metaCreada(siguiente, porcentajeDeInforme(pb)) : despues.meta_siguiente === 'ya_estaba' ? tc.metaYaEstaba(siguiente) : tc.sinMeta(siguiente),
+  ];
+}
 function renglonesDeInforme(antes: Mapa, despues: Mapa): string[] {
   if (despues.accion === 'emitido') {
     const tie = textos.plan.informes.evento, pb = despues.credito_pb;
@@ -442,6 +451,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'piloto') return renglonesDePiloto(antes, despues);
   if (e.tipo === 'objetivo') return renglonesDeObjetivo(antes, despues);
   if (e.tipo === 'escenario') return renglonesDeEscenario(antes, despues);
+  if (e.tipo === 'cierre_anual') return renglonesDeCierreAnual(despues);
   if (e.tipo === 'lectura_objetivo') return renglonesDeLectura(antes, despues);
   if (e.tipo === 'hitos') return renglonesDeHitos(despues);
   if (e.tipo === 'hito') return renglonesDeHito(antes, despues);
@@ -556,6 +566,7 @@ export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'rutina') return (textos.rutinas.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.rutina;
   if (e.tipo === 'bloque') return (textos.agenda.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.bloque;
   if (e.tipo === 'nota') return tituloDeNota(e.antes, mapa(e.despues));
+  if (e.tipo === 'cierre_anual') { const d = mapa(e.despues); return textos.plan.informes.cierre.evento.titulo(Number(d.anio), Number(d.siguiente ?? Number(d.anio) + 1)); }
   if (e.tipo === 'escenario') {
     const d = mapa(e.despues), accion = (tes.evento as unknown as Record<string, unknown>)[String(d.accion)];
     return typeof accion === 'function' && ['creado', 'cambiado', 'recalculado', 'archivado', 'restaurado'].includes(String(d.accion))

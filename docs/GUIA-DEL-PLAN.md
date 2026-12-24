@@ -153,6 +153,30 @@ Tres cuidados que AXIOM tiene por ti:
 
 Exportar solo lee: no cambia tus datos ni crea otra versión del informe. AXIOM no envía el archivo a nadie; tú decides qué hacer con él.
 
+#### Cerrar el año y abrir el siguiente
+
+Cuando un año termina (desde el 1 de enero del siguiente), en **Informes › Anual** de ese año aparece la tarjeta **«Cerrar 2027 y abrir 2028»**. Antes de pulsar nada te dice, con tus números, las tres cosas que va a hacer:
+
+![Cerrar 2027 y abrir 2028](imagenes/h06-5-cerrar.png)
+
+| Paso | Qué hace | Qué **no** hace |
+|---|---|---|
+| 1. El informe | Emite el informe anual con los datos de hoy. Queda como **el oficial del cierre** | No congela tus datos: si después mides diciembre, emites otra versión |
+| 2. Tus pendientes | Nada. Los que no has cerrado **siguen siendo los mismos**, con su número, su plan y su límite original | No los copia, no los mueve y no los cierra |
+| 3. El año nuevo | Prepara la meta de crédito del año siguiente con el mismo porcentaje | No inventa el estimado de compras: ese lo pones tú en «Crédito». Si el año nuevo ya tenía meta, no la toca |
+
+AXIOM pide confirmar, porque **un cierre no se deshace**. Después, arriba del informe queda la franja verde:
+
+![2027 cerrado](imagenes/h06-5-cerrado.png)
+
+Cuatro cosas que conviene saber:
+
+- **No hay prisa.** Puedes cerrar el 2 de enero o en marzo. Mientras no cierres, todo funciona igual.
+- **AXIOM te lo recuerda sin estorbar.** En enero, en «Informes» aparece una línea azul: «2027 ya terminó. Cuando tengas sus números, puedes cerrarlo». No sale en «Hoy» ni manda avisos.
+- **Puedes cerrar aunque falten meses por medir.** La tarjeta te avisa cuántos hay («11 de 12 meses medidos») y el informe dice cuáles faltan.
+- **Un año se cierra una sola vez.** Si luego emites otra versión del informe, el cierre sigue diciendo con cuál se cerró; en la lista de versiones esa lleva la marca «la del cierre».
+- **Queda en la Bitácora** como «Cerraste 2027 y abriste 2028», con el informe, cuántos pendientes siguieron igual y qué pasó con la meta.
+
 ## Un ritmo que funciona
 
 | Cuándo | Qué hacer | Cuánto tarda |

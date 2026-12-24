@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { DatosDeTiempo, InformeDePeriodo, Proyecciones, ResultadoInforme, ResultadoTiempo, ResultadoValoracion, TiempoDeFicha, ValoracionDeFicha } from '../../src/compartido/tipos';
+import type { DatosDeTiempo, InformeDePeriodo, Proyecciones, ResultadoCerrarAnio, ResultadoInforme, ResultadoTiempo, ResultadoValoracion, TiempoDeFicha, ValoracionDeFicha } from '../../src/compartido/tipos';
 import type { Agenda, AvanceDeProveedores, CierreDelDia, CreditoDelAnio, DatosDeIndicadores, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
@@ -115,6 +115,7 @@ export interface Resumen {
   escenariosGuardados: number; escenariosCambiados: number; escenariosArchivados: number; escenariosRevisados: number;
   informesEmitidos: number; informesSinCambio: number; informesRechazados: number; informesConciliados: number;
   exportacionesRevisadas: number; celdasExportadas: number; textosNeutralizados: number;
+  aniosCerrados: number; aniosRechazados: number; aniosConInformePrevio: number; aniosConMetaNueva: number; cierresDeAnioRevisados: number;
   hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
@@ -141,6 +142,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const rI = azarCon(semilla * 49979687 + 17);
   // Y exportarlos a Excel y PDF (H06.4), el suyo.
   const rX = azarCon(semilla * 86028121 + 19);
+  // Y el cambio de año (H06.5), el suyo.
+  const rA = azarCon(semilla * 15485863 + 23);
   const carpeta = mkdtempSync(join(tmpdir(), 'axiom-simulacion-'));
   const ruta = join(carpeta, 'axiom.db');
   let reloj = DateTime.fromISO('2027-01-04T08:00', { zone: ZONA });
@@ -205,6 +208,9 @@ export function simular(semilla: number, pasos: number): Resumen {
   const huellaReal = (): string => huellaDe(tablas().filter((t) => !['escenario', 'evento', 'operacion'].includes(t)));
   let informesEmitidos = 0, informesSinCambio = 0, informesRechazados = 0, informesConciliados = 0;
   let exportacionesRevisadas = 0, celdasExportadas = 0, textosNeutralizados = 0;
+  let aniosCerrados = 0, aniosRechazados = 0, aniosConInformePrevio = 0, aniosConMetaNueva = 0, cierresDeAnioRevisados = 0;
+  /** Lo que un cierre de año jamás puede tocar: todo menos el informe anual, el cierre, la meta del año siguiente, el historial y el registro de órdenes. */
+  const huellaSinCierre = (): string => huellaDe(tablas().filter((t) => !['informe', 'cierre_anual', 'meta_credito', 'evento', 'operacion'].includes(t)));
   /** Todo menos los informes, el historial y el registro de órdenes: lo que emitir un informe jamás puede tocar. */
   const huellaSinInformes = (): string => huellaDe(tablas().filter((t) => !['informe', 'evento', 'operacion'].includes(t)));
   let hitosVistos = 0, hitosGuardados = 0, hitosAceptados = 0, hitosReabiertos = 0;
@@ -737,6 +743,17 @@ export function simular(semilla: number, pasos: number): Resumen {
           if (a.totalCentavos !== total || a.creditoCentavos !== credito || a.pb !== pb) falla(paso, `${deQuien} dice ${a.creditoCentavos} de ${a.totalCentavos} (${String(a.pb)}) y la suma da ${credito} de ${total} (${String(pb)})`);
           if (c!.credito.mediciones.some((m) => c!.credito.mesesSinMedir.includes(m.mes))) falla(paso, `${deQuien} dice que falta medir un mes que sí trae`);
           informesConciliados += 1;
+        }
+        // Cada cierre de año sigue ahí, con su informe anual, y la pantalla lo enseña (H06.5). Ninguno se perdió, ni al reiniciar.
+        const cierres = db.prepare('SELECT c.anio, c.cerrado_en, c.informe_id, i.tipo, i.periodo, i.version FROM cierre_anual c LEFT JOIN informe i ON i.id = c.informe_id WHERE c.espacio_id = ? ORDER BY c.anio')
+          .all(datos.espacioId) as { anio: number; cerrado_en: string; informe_id: string; tipo: string | null; periodo: string | null; version: number | null }[];
+        if (cierres.length !== aniosCerrados) falla(paso, `hay ${cierres.length} años cerrados y se cerraron ${aniosCerrados}`);
+        for (const k of cierres) {
+          if (k.tipo !== 'anual' || k.periodo !== String(k.anio)) falla(paso, `el cierre de ${k.anio} no apunta a su informe anual`);
+          const pk = leerPantalla<InformeDePeriodo>('informe', () => datos.consultas.informe({ tipo: 'anual', periodo: String(k.anio) }));
+          if (pk.cambioDeAnio?.cierre?.informeId !== k.informe_id || pk.cambioDeAnio.cierre.version !== k.version || pk.cambioDeAnio.cierre.cerradoEn !== k.cerrado_en) falla(paso, `«Informes» ya no enseña el cierre de ${k.anio}`);
+          if (!pk.versiones.some((n) => n.version === k.version)) falla(paso, `la versión del cierre de ${k.anio} ya no está entre las del informe`);
+          cierresDeAnioRevisados += 1;
         }
       }
       const rs = leerPantalla<ResumenSemanal>('resumenSemanal', () => datos.consultas.resumenSemanal({}));
@@ -2416,6 +2433,73 @@ export function simular(semilla: number, pasos: number): Resumen {
     exportacionesRevisadas += 1;
   }
 
+  /**
+   * Cambio de año (H06.5): cerrar un año que ya terminó, el que corre, uno que no ha empezado, uno fuera de rango o uno ya cerrado.
+   * «Los abiertos siguen visibles, sin copia»: cerrar no toca la tabla de pendientes ni ninguna otra, fuera del informe anual, el
+   * renglón del cierre y, si no existía, la meta de crédito del año siguiente. Un cierre no se repite, no se cambia y no se borra.
+   */
+  function jugarCierreDeAnio(paso: number): void {
+    if (!rA.si(0.05)) return;
+    const anioHoy = Number(hoyLocal(datos.ahora(), datos.zona).slice(0, 4));
+    const cerrados = db.prepare('SELECT anio FROM cierre_anual ORDER BY anio').pluck().all() as number[];
+    const queHacer = rA.entero(1, 100);
+    const anio = queHacer <= 55 ? anioHoy - rA.entero(1, 4) : queHacer <= 75 && cerrados.length > 0 ? rA.uno(cerrados) : rA.uno([anioHoy, anioHoy + 1, 1999, 2101]);
+    const nota = rA.si(0.7) ? null : `Cierre ${rA.entero(1, 9)}`;
+    const esperado = anio < 2000 || anio > 2100 ? 'ANIO_INVALIDO' : cerrados.includes(anio) ? 'ANIO_YA_CERRADO' : anio >= anioHoy ? 'ANIO_EN_CURSO' : null;
+    type Meta = { objetivo_pb: number; estimado_centavos: number | null } | undefined;
+    const metaDe = (a: number): Meta => db.prepare('SELECT objetivo_pb, estimado_centavos FROM meta_credito WHERE espacio_id = ? AND anio = ?').get(datos.espacioId, a) as Meta;
+    const fichasAntes = huellaDe(['ficha']), loDemas = huellaSinCierre(), cuantas = cuenta('SELECT COUNT(*) FROM ficha');
+    const sinCerrar = cuenta("SELECT COUNT(*) FROM ficha WHERE estado NOT IN ('completada', 'cancelada')");
+    // A veces el año que se va a cerrar ya tiene meta (solo años viejos: así no se mueve la meta del año que corre) o ya tiene su informe emitido.
+    if (esperado === null && anio <= anioHoy - 2 && rA.si(0.4)) ordenar(paso, 'fijarMeta', { anio, objetivoPb: rA.uno([7000, 6500, 5050]) }, rA.uuid());
+    const yaEmitido = esperado === null && rA.si(0.3) && ordenar(paso, 'emitirInforme', { tipo: 'anual', periodo: String(anio), nota }, rA.uuid()).ok;
+    const informes = cuenta('SELECT COUNT(*) FROM informe'), metas = cuenta('SELECT COUNT(*) FROM meta_credito'), suMeta = metaDe(anio), laSiguiente = metaDe(anio + 1);
+    const x = ordenar(paso, 'cerrarAnio', { anio, nota }, rA.uuid());
+    if (!x.ok) {
+      // «ordenar» ya comprobó que un rechazo no cambia nada en la base.
+      aniosRechazados += 1;
+      if (x.codigo !== esperado) falla(paso, `cerrar ${anio} respondió ${String(x.codigo)} y se esperaba ${String(esperado)}`);
+      return;
+    }
+    if (esperado !== null) falla(paso, `dejó cerrar ${anio}, que debía rechazarse con ${esperado}`);
+    const res = x.resultado as ResultadoCerrarAnio;
+    aniosCerrados += 1;
+    // Los pendientes: la misma tabla, renglón por renglón. Ni uno más, ni uno menos, ni uno distinto.
+    if (huellaDe(['ficha']) !== fichasAntes || cuenta('SELECT COUNT(*) FROM ficha') !== cuantas) falla(paso, `cerrar ${anio} cambió, copió o quitó un pendiente`);
+    if (huellaSinCierre() !== loDemas) falla(paso, `cerrar ${anio} tocó algo que no es el informe anual, el cierre ni la meta del año siguiente`);
+    if (res.anio !== anio || res.siguiente !== anio + 1 || res.abiertos !== sinCerrar) falla(paso, `cerrar ${anio} dijo ${res.abiertos} pendientes sin cerrar y hay ${sinCerrar}`);
+    // El cierre y su informe anual.
+    const fila = db.prepare('SELECT cerrado_en, informe_id FROM cierre_anual WHERE espacio_id = ? AND anio = ?').get(datos.espacioId, anio) as { cerrado_en: string; informe_id: string } | undefined;
+    const inf = db.prepare('SELECT tipo, periodo, version FROM informe WHERE id = ?').get(res.informeId) as { tipo: string; periodo: string; version: number } | undefined;
+    if (!fila || fila.cerrado_en !== datos.ahora() || fila.informe_id !== res.informeId) falla(paso, `el cierre de ${anio} no quedó guardado como se dijo`);
+    if (!inf || inf.tipo !== 'anual' || inf.periodo !== String(anio) || inf.version !== res.version) falla(paso, `el cierre de ${anio} no apunta a su informe anual`);
+    if (cuenta('SELECT COUNT(*) FROM informe') !== informes + (res.informeNuevo ? 1 : 0)) falla(paso, `cerrar ${anio} dejó un número de informes que no corresponde`);
+    if (yaEmitido && res.informeNuevo) falla(paso, `cerrar ${anio} guardó otro informe anual idéntico al que se acababa de emitir`);
+    if (!res.informeNuevo) aniosConInformePrevio += 1;
+    if (cuenta('SELECT COUNT(*) FROM cierre_anual') !== cerrados.length + 1) falla(paso, 'el cierre no agregó exactamente un renglón');
+    // La meta del año que se abre: no se toca la que existe, se prepara igual si el año cerrado tenía, y no se inventa.
+    const ahoraLaSiguiente = metaDe(anio + 1), queMeta = laSiguiente ? 'ya_estaba' : suMeta ? 'creada' : 'sin_meta';
+    if (res.metaSiguiente !== queMeta) falla(paso, `al cerrar ${anio} la meta de ${anio + 1} quedó «${res.metaSiguiente}» y debía ser «${queMeta}»`);
+    if (queMeta === 'ya_estaba' && JSON.stringify(ahoraLaSiguiente) !== JSON.stringify(laSiguiente)) falla(paso, `cerrar ${anio} cambió la meta que ${anio + 1} ya tenía`);
+    if (queMeta === 'creada' && (ahoraLaSiguiente?.objetivo_pb !== suMeta!.objetivo_pb || ahoraLaSiguiente.estimado_centavos !== null || res.objetivoPb !== suMeta!.objetivo_pb)) falla(paso, `la meta preparada para ${anio + 1} no es la de ${anio} sin estimado`);
+    if (queMeta === 'sin_meta' && ahoraLaSiguiente !== undefined) falla(paso, `cerrar ${anio} inventó una meta para ${anio + 1}`);
+    if (JSON.stringify(metaDe(anio)) !== JSON.stringify(suMeta) || cuenta('SELECT COUNT(*) FROM meta_credito') !== metas + (queMeta === 'creada' ? 1 : 0)) falla(paso, `cerrar ${anio} movió metas que no le tocan`);
+    if (queMeta === 'creada') aniosConMetaNueva += 1;
+    // La pantalla lo enseña, y enseña la versión del cierre.
+    const p = datos.consultas.informe({ tipo: 'anual', periodo: String(anio) }) as InformeDePeriodo;
+    const c = p.cambioDeAnio;
+    if (!c || !c.terminado || c.cierre?.informeId !== res.informeId || c.cierre.version !== res.version || c.cierre.cerradoEn !== fila!.cerrado_en || c.abiertos !== sinCerrar) falla(paso, `«Informes» no enseña el cierre de ${anio} como quedó`);
+    // No se repite (con otra orden), no se cambia y no se borra.
+    const otra = ordenar(paso, 'cerrarAnio', { anio, nota: null }, rA.uuid());
+    if (otra.ok || otra.codigo !== 'ANIO_YA_CERRADO') falla(paso, `${anio} se dejó cerrar dos veces`);
+    aniosRechazados += 1;
+    for (const sql of ["UPDATE cierre_anual SET cerrado_en = '2000-01-01T00:00:00Z'", 'DELETE FROM cierre_anual']) {
+      let paso2 = false;
+      try { db.prepare(sql).run(); paso2 = true; } catch { /* la base lo impide */ }
+      if (paso2) falla(paso, 'la base dejó cambiar o borrar un cierre de año');
+    }
+  }
+
   try {
     abrir();
     comprobar(0, true);
@@ -2424,6 +2508,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       jugarEscenario(paso);
       jugarInforme(paso);
       jugarExportacion(paso);
+      jugarCierreDeAnio(paso);
       if (r.si(0.35)) tiempo(paso);
       comprobar(paso, paso % 10 === 0 || paso === pasos);
     }
@@ -2446,6 +2531,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       escenariosGuardados, escenariosCambiados, escenariosArchivados, escenariosRevisados,
       informesEmitidos, informesSinCambio, informesRechazados, informesConciliados,
       exportacionesRevisadas, celdasExportadas, textosNeutralizados,
+      aniosCerrados, aniosRechazados, aniosConInformePrevio, aniosConMetaNueva, cierresDeAnioRevisados,
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,

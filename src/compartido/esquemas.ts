@@ -244,6 +244,8 @@ export const entradaGuardarFrase = z.strictObject({ frase, confirmacion: z.strin
 export const entradaRestaurar = z.strictObject({ archivo: z.string().min(1).max(1000).regex(/\.axbk$/i), frase });
 /** sinCifrar: Francisco confirmo en pantalla que la exportacion sale sin cifrar (14.2). */
 export const entradaExportar = z.strictObject({ formato: z.enum(FORMATOS_DE_EXPORTACION), sinCifrar: z.literal(true) });
+/** Cerrar un año y abrir el siguiente (H06.5). */
+export const entradaCerrarAnio = z.strictObject({ anio: z.number().int(), nota: z.string().max(LARGO_DE_LA_NOTA_DE_INFORME).nullish() });
 /** Exportar una version emitida de un informe (H06.4). */
 export const entradaExportarInforme = z.strictObject({ tipo: z.enum(TIPOS_DE_INFORME), periodo: z.string().max(7), version: z.number().int().min(1), formato: z.enum(FORMATOS_DE_INFORME) });
 
@@ -554,6 +556,7 @@ export const esquemasDeOperacion = {
   guardarEscenario: entradaGuardarEscenario,
   archivarEscenario: entradaArchivarEscenario,
   emitirInforme: entradaEmitirInforme,
+  cerrarAnio: entradaCerrarAnio,
   guardarHitos: entradaGuardarHitos,
   aceptarHito: entradaAceptarHito,
   reabrirHito: entradaReabrirHito,

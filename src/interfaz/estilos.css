@@ -1083,6 +1083,13 @@ button.nota-texto:disabled { color: inherit; }
 .informe-nota p { white-space: pre-wrap; }
 .informe-otra { display: grid; gap: 10px; }
 .informe-exportar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* Cambio de año (H06.5) */
+.informe-cierre { display: grid; gap: 12px; border-left: 4px solid var(--azul); }
+.informe-cierre-pasos { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.informe-cierre-pasos strong { font-weight: 600; }
+.informe-cierre-ojo { color: var(--ambar); font-weight: 600; }
+.informe-cierre-confirmar, .informe-cierre-hecho { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.informe-cierre-hecho { flex-direction: column; align-items: flex-start; gap: 4px; }
 .grafica-globo dl { margin: 4px 0 0; display: grid; gap: 3px; }
 .grafica-globo dl div { display: flex; justify-content: space-between; gap: 14px; }
 .grafica-globo dt { color: var(--tenue); }

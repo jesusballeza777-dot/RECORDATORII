@@ -116,8 +116,9 @@ test('T205 (programa) el PDF se guarda y trae las cifras de la pantalla; una not
     expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
     expect(bytes.subarray(-1024).toString('latin1')).toContain('%%EOF');
     expect(bytes.length).toBeGreaterThan(8_000);
-    // Donde hay con qué leer el PDF (pdftotext), se comprueban las cifras dentro de él. En Windows se revisa a mano (manual-windows.md).
-    const lector = spawnSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' });
+    // Donde hay con qué leer el PDF (pdftotext), se comprueban las cifras dentro de él; donde no, se revisa a mano (manual-windows.md).
+    // Se pide el texto en UTF-8: en Windows, pdftotext lo entrega en Latin-1 si no se le dice, y los acentos se leerían mal.
+    const lector = spawnSync('pdftotext', ['-enc', 'UTF-8', '-layout', pdf, '-'], { encoding: 'utf8' });
     if (lector.status === 0) {
       const texto = lector.stdout;
       for (const cifra of ['Informe de marzo de 2027', 'Emitido el viernes 2 de abril de 2027, 09:00', 'Versión 1 · Periodo cerrado', '65.00%', '56.66%', '$300,000.00', '$170,000.00', '70.00%', '2 h 15 min',

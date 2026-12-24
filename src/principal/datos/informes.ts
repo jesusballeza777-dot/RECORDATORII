@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { anioPorCerrar, cambioDeAnio } from './cierreAnual';
 import type { InformeDePeriodo, InformeEmitido, VersionDeInforme } from '../../compartido/tipos';
 import type { MedicionVigente } from '../../dominio/credito';
 import { estaVencido, hoyLocal, mesDeUnDia } from '../../dominio/fechas';
@@ -82,7 +83,7 @@ export function consultarInforme(l: Lector, ahora: string, tipo: TipoDeInforme, 
   if (!dias) throw new ErrorOperacion('PERIODO_INVALIDO');
   const base = { ahora, hoy, zona: l.zona, tipo, periodo, desde: dias.desde, hasta: dias.hasta, anterior: periodoVecinoDeInforme(tipo, periodo, -1),
     siguiente: periodo < actual ? periodoVecinoDeInforme(tipo, periodo, 1) : null, esActual: periodo === actual, futuro: dias.desde > hoy };
-  if (!hayPlan(l.db)) return { ...base, disponible: false, versiones: [], informe: null, conciliacion: null, emitidos: [] };
+  if (!hayPlan(l.db)) return { ...base, disponible: false, versiones: [], informe: null, conciliacion: null, emitidos: [], cambioDeAnio: null, porCerrar: null };
   const filas = versionesDe(l.db, l.espacioId, tipo, periodo);
   const elegida = version === null || version === undefined ? filas[0] : filas.find((f) => f.version === version);
   if (version !== null && version !== undefined && !elegida) throw new ErrorOperacion('INFORME_NO_ENCONTRADO');
@@ -93,5 +94,7 @@ export function consultarInforme(l: Lector, ahora: string, tipo: TipoDeInforme, 
     ...base, disponible: true, versiones: filas.map(aVersion), informe,
     conciliacion: informe ? conciliar(tipo, periodo, informe.contenido.credito, medicionesDelAnio(l.db, l.espacioId, periodo.slice(0, 4))) : null,
     emitidos,
+    cambioDeAnio: tipo === 'anual' ? cambioDeAnio(l.db, l.espacioId, Number(periodo), hoy) : null,
+    porCerrar: anioPorCerrar(l.db, l.espacioId, hoy),
   };
 }

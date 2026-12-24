@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
-import type { InformeDePeriodo, ResultadoExportarInforme, ResultadoInforme } from '../../compartido/tipos';
+import type { InformeDePeriodo, ResultadoCerrarAnio, ResultadoExportarInforme, ResultadoInforme } from '../../compartido/tipos';
 import { FORMATOS_DE_INFORME, type FormatoDeInforme } from '../../dominio/exportacion';
 import { dineroDeInforme, LARGO_DE_LA_NOTA_DE_INFORME, porcentajeDeInforme, TIPOS_DE_INFORME, type TipoDeInforme } from '../../dominio/informe';
 import { nuevoId, ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
 import { Icono } from '../componentes/Iconos';
-import { cuando, cuandoCompleto, textosDeFalla } from '../formato';
+import { cuando, cuandoCompleto, diaCompleto, textosDeFalla } from '../formato';
 import { hojaDeConciliacion, hojasDeInforme, nombreDeMes, nombreDePeriodo, type Celda, type HojaDeInforme } from '../informes/hojas';
 import { textoDeError, textos } from '../textos';
 
-const t = textos.plan, ti = t.informes, tc = ti.conciliacion;
+const t = textos.plan, ti = t.informes, tc = ti.conciliacion, tz = ti.cierre;
 
 /** Una tabla del informe. Las cifras van a la derecha; el renglon del mes o del acumulado, en negritas. */
 function Tabla({ h, prueba }: { h: HojaDeInforme; prueba?: string }) {
@@ -57,6 +57,7 @@ export function Informes() {
   const [verDetalle, setVerDetalle] = useState(false);
   const [exportado, setExportado] = useState<ResultadoExportarInforme | null>(null);
   const [exportando, setExportando] = useState(false);
+  const [porCerrar, setPorCerrar] = useState(false);
   const [operacionId, renovar] = useOperacionId();
   const ocupado = useRef(false);
 
@@ -67,7 +68,7 @@ export function Informes() {
   const i = datos.informe, c = i?.contenido ?? null, laNueva = datos.versiones[0]?.version ?? 0;
   const nombre = nombreDePeriodo(datos.tipo, datos.periodo);
   const limpiar = (): void => { setDicho(''); setFallas([]); setExportado(null); };
-  const irA = (nuevoTipo: TipoDeInforme, nuevoPeriodo: string | null): void => { setTipo(nuevoTipo); setPeriodo(nuevoPeriodo); setVersion(null); setNota(null); setVerDetalle(false); limpiar(); };
+  const irA = (nuevoTipo: TipoDeInforme, nuevoPeriodo: string | null): void => { setTipo(nuevoTipo); setPeriodo(nuevoPeriodo); setVersion(null); setNota(null); setVerDetalle(false); setPorCerrar(false); limpiar(); };
   // La nota de la version mas nueva se propone para la siguiente; lo que se escriba la reemplaza.
   const notaEscrita = nota ?? (i !== null && laNueva === i.version ? c?.nota : null) ?? '';
 
@@ -81,6 +82,21 @@ export function Informes() {
       if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
       setVersion(null); setNota(null);
       setDicho(r.datos.cambio ? ti.dicho.emitido(r.datos.version) : ti.dicho.sinCambios(r.datos.version));
+    } finally { ocupado.current = false; }
+  }
+  /** Cierra el año que se esta viendo y abre el siguiente (H06.5). No toca ningun pendiente. */
+  async function cerrarElAnio(): Promise<void> {
+    const a = datos!.cambioDeAnio;
+    if (ocupado.current || !a) return;
+    ocupado.current = true;
+    limpiar();
+    try {
+      const r = await ordenar<ResultadoCerrarAnio>('cerrarAnio', operacionId, { anio: a.anio, nota: notaEscrita });
+      if (seGuardoOSeGasto(r)) renovar();
+      setPorCerrar(false);
+      if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
+      setVersion(null); setNota(null);
+      setDicho(tz.dicho(r.datos.anio, r.datos.siguiente));
     } finally { ocupado.current = false; }
   }
   /** Guarda la version que se esta viendo como PDF o Excel, en la carpeta que la persona elija. Solo lee. */
@@ -101,7 +117,7 @@ export function Informes() {
     </label>
   );
   const meses = (lista: string[]): string => lista.map((m) => nombreDeMes(m).toLowerCase()).join(', ');
-  const k = datos.conciliacion;
+  const k = datos.conciliacion, a = datos.cambioDeAnio;
 
   return (
     <section className="plan informes" data-prueba="informes" data-tipo={datos.tipo} data-periodo={datos.periodo} data-version={i?.version ?? 0}>
@@ -128,6 +144,45 @@ export function Informes() {
 
       {dicho && <p className="texto-verde sin-margen" role="status" data-prueba="plan-dicho"><Icono nombre="listo" tamano={15} /> {dicho}</p>}
       {fallas.length > 0 && <div className="franja franja-roja" role="alert" data-prueba="informe-fallas">{fallas.map((x) => <span key={x}>{x}</span>)}</div>}
+
+      {datos.porCerrar !== null && !(datos.tipo === 'anual' && datos.periodo === String(datos.porCerrar)) && (
+        <div className="franja franja-azul sin-margen informe-cierre-confirmar" role="note" data-prueba="cierre-aviso">
+          <span>{tz.aviso(datos.porCerrar)}</span>
+          <button type="button" className="boton boton-chico" data-prueba="cierre-ir" onClick={() => irA('anual', String(datos.porCerrar))}>{tz.ir(datos.porCerrar)}</button>
+        </div>
+      )}
+      {a && a.cierre && (
+        <div className="franja franja-verde sin-margen informe-cierre-hecho" role="note" data-prueba="cierre-hecho">
+          <span><Icono nombre="listo" tamano={16} /> <strong>{tz.cerrado(a.anio, cuandoCompleto(a.cierre.cerradoEn, datos), a.cierre.version)}</strong> {tz.abierto(a.siguiente, a.abiertos)}</span>
+          {a.metaSiguiente && a.metaSiguiente.estimadoCentavos === null && <span data-prueba="cierre-falta-estimado">{tz.faltaEstimado(a.siguiente, porcentajeDeInforme(a.metaSiguiente.objetivoPb))}</span>}
+        </div>
+      )}
+      {a && !a.cierre && !a.terminado && !datos.futuro && <p className="tenue sin-margen" data-prueba="cierre-en-curso">{tz.enCurso(a.anio, diaCompleto(a.desde))}</p>}
+      {a && !a.cierre && a.terminado && (
+        <section className="tarjeta informe-cierre" data-prueba="cierre-anual">
+          <div>
+            <h2 className="sin-margen">{tz.titulo(a.anio, a.siguiente)}</h2>
+            <p className="tenue sin-margen">{tz.ayuda}</p>
+          </div>
+          <ol className="informe-cierre-pasos">
+            <li data-prueba="cierre-informe"><strong>{tz.informe(a.anio)}</strong> <span className={a.mesesMedidos === 12 ? 'tenue' : 'informe-cierre-ojo'} data-prueba="cierre-medidos">{tz.medidos(a.mesesMedidos)}</span></li>
+            <li data-prueba="cierre-abiertos"><strong>{tz.abiertos(a.abiertos, a.siguiente)}</strong></li>
+            <li data-prueba="cierre-meta"><strong>{a.metaSiguiente ? tz.metaYaEsta(a.siguiente, porcentajeDeInforme(a.metaSiguiente.objetivoPb)) : a.meta ? tz.metaSeCrea(a.siguiente, porcentajeDeInforme(a.meta.objetivoPb), a.anio) : tz.sinMeta(a.anio)}</strong></li>
+          </ol>
+          <p className="tenue sin-margen">{tz.nota}</p>
+          {!porCerrar
+            ? <div><button type="button" className="boton boton-principal" data-prueba="cierre-cerrar" onClick={() => { limpiar(); setPorCerrar(true); }}>{tz.cerrar(a.anio)}</button></div>
+            : (
+              <div className="franja franja-ambar sin-margen informe-cierre-confirmar" role="alertdialog" aria-label={tz.confirmar(a.anio)} data-prueba="cierre-confirmacion">
+                <span>{tz.confirmar(a.anio)}</span>
+                <span className="botones">
+                  <button type="button" className="boton boton-principal" data-prueba="cierre-confirmar" onClick={() => void cerrarElAnio()}>{tz.si(a.anio)}</button>
+                  <button type="button" className="boton" data-prueba="cierre-cancelar" onClick={() => setPorCerrar(false)}>{tz.no}</button>
+                </span>
+              </div>
+            )}
+        </section>
+      )}
 
       {i === null || c === null ? (
         <div className="tarjeta resumen-vacio" data-prueba="informe-vacio">
@@ -159,7 +214,7 @@ export function Informes() {
               <span className="tenue">{ti.versiones}:</span>
               {datos.versiones.map((v) => (
                 <button key={v.id} type="button" className={`segmento${v.version === i.version ? ' segmento-activo' : ''}`} aria-pressed={v.version === i.version} title={cuandoCompleto(v.corte, datos)}
-                  data-prueba={`informe-ver-version-${v.version}`} onClick={() => { setVersion(v.version === laNueva ? null : v.version); setNota(null); limpiar(); }}>{ti.version(v.version)} · {cuando(v.corte, datos)}</button>
+                  data-prueba={`informe-ver-version-${v.version}`} onClick={() => { setVersion(v.version === laNueva ? null : v.version); setNota(null); limpiar(); }}>{ti.version(v.version)} · {cuando(v.corte, datos)}{a?.cierre?.version === v.version ? ` · ${tz.delCierre}` : ''}</button>
               ))}
             </div>
           )}

@@ -4,6 +4,7 @@ import type { MomentoDeDecision, Valoracion } from '../dominio/decisiones';
 import type { ContenidoDeResumen } from '../dominio/resumen';
 import type { ProyeccionLineal, ProyeccionPorCurva } from '../dominio/proyeccion';
 import type { BaseDeEscenario, ResultadoDeEscenario, SupuestosDeEscenario } from '../dominio/escenario';
+import type { MetaDelSiguiente } from '../dominio/cierreAnual';
 import type { Conciliacion, ContenidoDeInforme, TipoDeInforme } from '../dominio/informe';
 import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 
@@ -44,7 +45,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'registrarDecision', 'editarDecision', 'evaluarDecision', 'generarResumen', 'editarResumen',
   'iniciarTiempo', 'detenerTiempo', 'anotarTiempo', 'corregirTiempo', 'anularTiempo', 'valorarFicha',
   // F06 · Proyecciones e informes completos
-  'fijarCurva', 'guardarEscenario', 'archivarEscenario', 'emitirInforme'] as const;
+  'fijarCurva', 'guardarEscenario', 'archivarEscenario', 'emitirInforme', 'cerrarAnio'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -799,6 +800,30 @@ export interface InformeDePeriodo extends Momento {
   conciliacion: Conciliacion | null;
   /** Los periodos de ese tipo que ya tienen informe, del mas nuevo al mas viejo. */
   emitidos: { periodo: string; versiones: number; corte: string }[];
+  /** Solo en el informe anual: el cierre de ese año (H06.5). */
+  cambioDeAnio: CambioDeAnio | null;
+  /** El año pasado, si ya termino, tiene algo que contar y sigue sin cerrarse: la pantalla lo recuerda. */
+  porCerrar: number | null;
+}
+/** Cerrar un año y abrir el siguiente (H06.5): como esta hoy y que pasaria, o paso, al cerrarlo. */
+export interface CambioDeAnio {
+  anio: number; siguiente: number;
+  /** Hoy ya es del año siguiente o de despues: se puede cerrar. `desde` es el primer dia en que se puede. */
+  terminado: boolean; desde: string;
+  /** El cierre, con la version del informe anual que quedo como oficial. null: sigue abierto. */
+  cierre: { cerradoEn: string; informeId: string; version: number } | null;
+  /** Los pendientes sin cerrar hoy (Bandeja incluida): al cerrar el año siguen siendo los mismos. */
+  abiertos: number;
+  /** Cuantos de los doce meses tienen medicion de credito. */
+  mesesMedidos: number;
+  meta: { objetivoPb: number } | null;
+  metaSiguiente: { objetivoPb: number; estimadoCentavos: number | null } | null;
+}
+export interface ResultadoCerrarAnio {
+  anio: number; siguiente: number; informeId: string; version: number;
+  /** false: el cierre se quedo con la version que ya habia, porque nada cambio desde entonces. */
+  informeNuevo: boolean;
+  abiertos: number; metaSiguiente: MetaDelSiguiente; objetivoPb: number | null;
 }
 export interface ResultadoInforme { informeId: string; tipo: TipoDeInforme; periodo: string; version: number; cambio: boolean }
 /** El archivo que quedo guardado al exportar un informe (H06.4). */

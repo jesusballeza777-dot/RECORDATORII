@@ -1069,3 +1069,24 @@ Tiempo: 10 minutos. Usa datos ficticios. Necesitas un informe emitido (sección 
 | 9 | Pulsa otra vez «Guardar como PDF» en la misma carpeta | Se guarda como «… v(n) (2).pdf». El primero sigue ahí | |
 | 10 | Pulsa «Guardar como Excel» y en la ventana de carpetas pulsa «Cancelar» | No pasa nada: ni archivo ni mensaje de error | |
 | 11 | Desconecta el internet de la PC y exporta un PDF | Funciona igual: AXIOM no necesita internet para esto | |
+
+## H06.5 Cambio de año
+
+Tiempo: 10 minutos. Usa datos ficticios. Un año solo se puede cerrar cuando ya terminó, así que esta prueba cierra **el año pasado** (el anterior al de la fecha de tu PC). **No cambies la fecha de Windows para probar.** Ojo: un cierre no se deshace; no daña nada (solo deja un informe anual y la marca de «cerrado»), pero hazlo con los datos de prueba.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Deja al menos dos pendientes sin cerrar y uno en la Bandeja. Anota cuántos son y sus números (P-…) | — | |
+| 2 | Plan › Informes › «Anual». Estás en el año en curso | Una línea gris: «(año) se podrá cerrar a partir del … 1 de enero de (año siguiente)». **No hay botón de cerrar**. Si el año pasado tuvo datos, arriba hay una línea azul: «(año pasado) ya terminó…» | |
+| 3 | Pulsa «← Anterior» (o «Ver el cierre de (año pasado)» en la línea azul) | La tarjeta «Cerrar (año) y abrir (año siguiente)» con tres puntos numerados | |
+| 4 | Lee el punto 2 | Dice cuántos pendientes sin cerrar tienes: el mismo número que anotaste en el paso 1 | |
+| 5 | Pulsa «Cerrar (año)» | Una franja ámbar: «Un cierre no se deshace. ¿Cerrar (año)?» con dos botones | |
+| 6 | Pulsa «Todavía no» | La franja se quita y no pasó nada: la tarjeta sigue ahí | |
+| 7 | Escribe una nota abajo, pulsa «Cerrar (año)» y luego «Sí, cerrar (año)» | En verde: «(año) quedó cerrado y (año siguiente) está abierto. Tus pendientes siguen igual.» La tarjeta desaparece y queda la franja verde «(año) quedó cerrado el (hoy), con la versión 1 de este informe» | |
+| 8 | Baja por el informe | Es el informe anual, versión 1, «Periodo cerrado», con tu nota | |
+| 9 | Ve a «Pendientes» y a «Bandeja» | **Los mismos pendientes del paso 1, con los mismos números. Ninguno repetido, ninguno cerrado, ninguno movido** | |
+| 10 | Abre uno de ellos y mira su historial | No tiene ningún renglón nuevo por el cierre | |
+| 11 | Ve a «Bitácora» | Arriba: «Cerraste (año) y abriste (año siguiente)», con tres renglones en palabras (informe, pendientes, meta). Sin códigos | |
+| 12 | Regresa a Plan › Informes › Anual del año cerrado | Sigue la franja verde. **No hay botón para cerrar otra vez ni para deshacer** | |
+| 13 | Cierra AXIOM por completo y vuelve a abrirlo. Repite el paso 12 | Igual: el cierre sigue ahí | |
+| 14 | Si el año pasado tenía meta de crédito y el actual no: ve a «Crédito» | El año actual trae la misma meta en porcentaje y pide el estimado de compras | |
