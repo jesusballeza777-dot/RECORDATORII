@@ -11,7 +11,7 @@ export const ZONA_DEL_ESPACIO = 'America/Monterrey';
 /** Consulta "diagnostico": versiones, soporte de avisos y lo que respondio Windows. Sin datos del negocio. */
 export function leerDiagnostico(
   registro: Registro, base: EstadoBase, atajoPedido: string = ATAJO_CAPTURA,
-  extra: Pick<Diagnostico, 'restauracion' | 'soloLectura'> = { restauracion: null, soloLectura: false },
+  extra: Pick<Diagnostico, 'restauracion' | 'soloLectura' | 'arranque'> = { restauracion: null, soloLectura: false, arranque: { baseMs: 0, hoyMs: null } },
 ): Diagnostico {
   let sqlite: string | null = null;
   let errorSqlite: string | null = null;

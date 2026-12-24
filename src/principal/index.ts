@@ -22,6 +22,7 @@ import { atenderActivaciones, mostrarEnPC, retirarDePC, type Salidas } from './e
 import { arrancar, despertar, mostrarVentana, rotularIcono, ventanaPrincipal, type Nucleo } from './escritorio/principal';
 import { crearPruebaDeAviso, FICHA_DE_PRUEBA } from './escritorio/pruebaAviso';
 import { crearRegistro } from './escritorio/registro';
+import { medirConFicticios, medirConMisDatos } from './rendimiento/medicion';
 import { crearProgramador, type Programador } from './programador/programador';
 import {
   aplicarRestauracionPendiente, crearRespaldos, dejarRestauracionPendiente, prepararRescate, type Respaldos,
@@ -103,7 +104,10 @@ function crearNucleo(): Nucleo {
   const rutaDeLaBase = join(app.getPath('userData'), 'axiom.db');
   const restauracion = aplicarRestauracionPendiente(app.getPath('userData'), rutaDeLaBase);
 
+  // H10.3 · Cuánto tarda en abrir, para que se pueda leer en Diagnóstico › Rapidez (en la PC de quien lo usa).
+  const antesDeLaBase = performance.now();
   const { datos, estado } = abrirDatos(banco?.reloj ?? (() => new Date()));
+  const arranque: { baseMs: number; hoyMs: number | null } = { baseMs: Math.round(performance.now() - antesDeLaBase), hoyMs: null };
   /** Para leer: sirve tambien la base dañada abierta en solo lectura. */
   const conDatos = (): Datos => {
     if (!datos) throw new ErrorEsperado(estado === 'mas_nueva' ? 'BASE_MAS_NUEVA' : 'BASE_DANADA');
@@ -161,6 +165,8 @@ function crearNucleo(): Nucleo {
     app.exit(0);
   };
 
+  let midiendo = false, avanceAvisado = -1;
+  const fichasDePrueba = Math.max(50, Math.min(10_000, Number(process.env.AXIOM_MEDIR_FICHAS) || 200));
   /** Ordenes que mueven ventanas o archivos de trabajo. Ninguna pasa por ejecutar(); solo los respaldos anotan su propia tabla. */
   const escritorio: { [K in OrdenDeEscritorio]: (operacionId: string, e: Entrada<K>) => unknown } = {
     probarAviso: (operacionId, e) => prueba.probar(operacionId, e.esperaSegundos),
@@ -214,6 +220,25 @@ function crearNucleo(): Nucleo {
       if (!carpeta) return null;
       return guardarExportacion(p, e.formato, carpeta, await contenidoDeExportacion(p, e.formato, imprimirPDF));
     },
+    // H10.3 · Medir la rapidez. Con los datos propios solo lee. Con ficticios trabaja en una base aparte, en la carpeta
+    // temporal de Windows, que se borra al terminar: la base de la persona no se abre de nuevo, no se copia y no se toca.
+    medirRapidez: async (_id, e) => {
+      if (e.con === 'mis_datos') return medirConMisDatos(conDatos());
+      if (midiendo) throw new ErrorEsperado('MEDICION_EN_CURSO');
+      midiendo = true;
+      try {
+        return await medirConFicticios({
+          dirSql: DIR_SQL, raizTemporal: app.getPath('temp'),
+          // El programa de pruebas mide con poco para no tardar; AXIOM_MEDIR_FICHAS le pide otro volumen (solo ahí).
+          volumen: banco ? { fichas: fichasDePrueba, eventos: fichasDePrueba * 10 } : { fichas: 10_000, eventos: 100_000 },
+          pausa: () => new Promise<void>((seguir) => { setImmediate(seguir); }),
+          alAvanzar: (f) => {
+            const porciento = Math.floor(f * 100);
+            if (porciento !== avanceAvisado) { avanceAvisado = porciento; avisarCambio({ fichas: [], vistas: [`medicion:${porciento}`] }); }
+          },
+        });
+      } finally { midiendo = false; avanceAvisado = -1; }
+    },
     exportar: async (_id, e) => {
       const r = conRespaldos();
       const { carpeta } = await ajustes.elegirCarpeta(ventanaPrincipal());
@@ -226,7 +251,7 @@ function crearNucleo(): Nucleo {
     consultar: (nombre, entrada) => {
       // Con el banco de pruebas, "Windows" es simulado y siempre acepta avisos.
       if (nombre === 'diagnostico') {
-        const d = leerDiagnostico(registro, estado, configuracion().programa.atajo, { restauracion, soloLectura: estado === 'danada' && datos !== null });
+        const d = leerDiagnostico(registro, estado, configuracion().programa.atajo, { restauracion, soloLectura: estado === 'danada' && datos !== null, arranque: { ...arranque } });
         return banco ? { ...d, avisosSoportados: true } : d;
       }
       if (nombre === 'acercaDe') {
@@ -243,7 +268,10 @@ function crearNucleo(): Nucleo {
       if (nombre === 'respaldos') return conRespaldos().estado() satisfies EstadoDeRespaldos;
       if (nombre === 'borrador') return borrador.leer();
       if (nombre === 'burbuja') return burbuja.estado();
-      return conDatos().consultas[nombre](entrada as never);
+      const respuesta = conDatos().consultas[nombre](entrada as never);
+      // process.uptime() cuenta desde que arrancó el programa: la primera respuesta de Hoy marca cuánto tardó en abrir.
+      if (nombre === 'hoy' && arranque.hoyMs === null) arranque.hoyMs = Math.round(process.uptime() * 1000);
+      return respuesta;
     },
     ordenar: (nombre, operacionId, entrada) => {
       if (esDeEscritorio(nombre)) return escritorio[nombre](operacionId, entrada as never);

@@ -16,8 +16,10 @@ export function capturar(tx: Tx, e: Entrada<'capturar'>, ctx: Ctx): ResultadoCap
   const proveedor = e.proveedorId === undefined ? null : proveedorDelEspacio(tx, e.proveedorId);
   if (proveedor !== null && proveedor.activo !== 1) throw new ErrorOperacion('PROVEEDOR_INACTIVO');
   const huella = huellaTexto(e.texto);
+  // «+numero»: se busca por la huella (su índice) y después se ordena. Sin el «+», la base recorría todas las fichas en orden
+  // de número para no tener que ordenar, y capturar se hacía más lento con cada ficha guardada (H10.3).
   const repetidas = tx.db.prepare(
-    'SELECT id, numero FROM ficha WHERE espacio_id = ? AND huella_texto = ? ORDER BY numero DESC')
+    'SELECT id, numero FROM ficha WHERE espacio_id = ? AND huella_texto = ? ORDER BY +numero DESC')
     .all(espacioId, huella) as ReferenciaFicha[];
   const { numero } = tx.db.prepare(
     'SELECT COALESCE(MAX(numero), 0) + 1 AS numero FROM ficha WHERE espacio_id = ?')

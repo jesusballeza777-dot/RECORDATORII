@@ -241,7 +241,7 @@ const comodin = (t: string): string => `%${textoPlano(t).replace(/[\\%_]/g, (c) 
  */
 export function buscarFichas(l: Lector, texto: string, exacto: boolean): FichaResumen[] {
   if (exacto) {
-    return (l.db.prepare('SELECT * FROM ficha WHERE espacio_id = ? AND huella_texto = ? ORDER BY numero DESC')
+    return (l.db.prepare('SELECT * FROM ficha WHERE espacio_id = ? AND huella_texto = ? ORDER BY +numero DESC')   // «+»: ver capturar
       .all(l.espacioId, huellaTexto(texto)) as FilaFicha[]).map(aResumen);
   }
   const palabras = texto.trim().split(/\s+/).filter(Boolean).slice(0, 8);

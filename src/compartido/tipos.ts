@@ -23,7 +23,7 @@ export type Consulta = (typeof CONSULTAS)[number];
 /** Ordenes que mueven ventanas o archivos de trabajo. No escriben en la base. */
 export const ORDENES_DE_ESCRITORIO = ['probarAviso', 'abrirCaptura', 'cerrarCaptura', 'guardarBorrador',
   'abrirFicha', 'elegirCarpeta', 'guardarFrase', 'respaldar', 'elegirRespaldo', 'restaurar', 'exportar',
-  'abrirPrincipal', 'burbuja', 'exportarInforme'] as const;
+  'abrirPrincipal', 'burbuja', 'exportarInforme', 'medirRapidez'] as const;
 export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
@@ -77,6 +77,23 @@ export interface EntradaRegistro { en: string; tipo: TipoRegistro; detalle: stri
 /** lista: abierta y migrada. danada: no paso la revision. mas_nueva: es de un AXIOM mas reciente. */
 export type EstadoBase = 'lista' | 'danada' | 'mas_nueva';
 
+/** H10.3 · Lo que se mide en Diagnóstico › Rapidez: cuánto tarda la base en entregar los datos de cada pantalla. */
+export const PANTALLAS_MEDIDAS = ['hoy', 'bandeja', 'avisos', 'seguimiento', 'pendientes', 'archivo', 'agenda', 'credito', 'plan',
+  'proyecciones', 'rendimiento', 'proveedores', 'bitacora', 'notas', 'buscar', 'burbuja'] as const;
+export type PantallaMedida = (typeof PANTALLAS_MEDIDAS)[number];
+export const ORIGENES_DE_MEDICION = ['mis_datos', 'ficticios'] as const;
+export interface MedicionDeRapidez {
+  con: (typeof ORIGENES_DE_MEDICION)[number];
+  fichas: number; eventos: number;
+  /** Segundos que tardó en llenarse la base de medir. null con los datos propios: ahí no se guarda nada. */
+  llenadoS: number | null;
+  lecturas: { pantalla: PantallaMedida; ms: number }[];
+  /** Milisegundos de capturar un pendiente y agregarle un avance. null con los datos propios. */
+  guardarMs: number | null;
+}
+/** Tope del documento (H10.3): Hoy abre en menos de un segundo. */
+export const TOPE_DE_RAPIDEZ_MS = 1000;
+
 export interface Diagnostico {
   version: string;
   instalado: boolean;
@@ -98,6 +115,11 @@ export interface Diagnostico {
   restauracion: 'aplicada' | 'fallida' | null;
   /** La base esta dañada pero se pudo abrir para leer (14.3). */
   soloLectura: boolean;
+  /**
+   * H10.3 · Cuánto tardó en abrir ESTA vez, en milisegundos. `baseMs`: abrir y revisar la base. `hoyMs`: del arranque del
+   * programa a que Hoy recibió sus datos por primera vez (null si Hoy todavía no los pide).
+   */
+  arranque: { baseMs: number; hoyMs: number | null };
 }
 
 export interface ResultadoProbarAviso { esperaSegundos: number }

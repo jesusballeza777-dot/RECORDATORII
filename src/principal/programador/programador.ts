@@ -59,8 +59,9 @@ export function crearProgramador(p: PiezasDelProgramador) {
   let intentosDeRepaso = 0;
   let diaDeLosIntentos = '';
 
+  // CROSS JOIN fija el orden: primero los avisos que tocan (por su índice) y de cada uno su ficha, no al revés (H10.3).
   const SELECCION = `SELECT a.id, a.ficha_id, f.numero, f.titulo, a.motivo, a.atrasado, a.mostrar_desde
-    FROM aviso a JOIN ficha f ON f.id = a.ficha_id WHERE f.espacio_id = ?`;
+    FROM aviso a CROSS JOIN ficha f ON f.id = a.ficha_id WHERE f.espacio_id = ?`;
   const porMostrar = (ahora: string): Fila[] => db.prepare(
     `${SELECCION} AND a.estado IN ('pendiente', 'pospuesto') AND a.mostrar_desde <= ? ORDER BY a.programado_en, a.rowid`)
     .all(espacioId, ahora) as Fila[];

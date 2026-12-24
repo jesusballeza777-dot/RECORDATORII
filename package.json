@@ -13,6 +13,7 @@
     "dev": "electron-vite build && electron .",
     "tipos": "tsc --noEmit",
     "probar": "vitest run",
+    "medir": "vitest run --config vitest.medir.mts --disable-console-intercept",
     "simular": "vitest run --config vitest.simular.mts",
     "compilar": "electron-vite build",
     "recorridos": "electron-vite build && playwright test",

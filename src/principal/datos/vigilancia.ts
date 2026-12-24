@@ -37,7 +37,9 @@ export function fichasVigiladas(l: Lector): FichaVigilada[] {
         OR EXISTS (SELECT 1 FROM solicitud s JOIN promesa p ON p.solicitud_id = s.id WHERE s.ficha_id = f.id AND s.estado = 'abierta' AND p.resultado = 'vigente')` : ''})`)
     .all(l.espacioId) as FilaVigilada[];
   const promesas = promesasVigiladas(l);
-  const revisiones = l.db.prepare(`SELECT r.id, r.ficha_id, r.vence_en FROM revision r JOIN ficha f ON f.id = r.ficha_id
+  // CROSS JOIN fija el orden: primero las revisiones activas (son pocas) y de cada una su ficha. Sin eso la base empezaba por
+  // TODAS las fichas del espacio, que con los años son miles (H10.3).
+  const revisiones = l.db.prepare(`SELECT r.id, r.ficha_id, r.vence_en FROM revision r CROSS JOIN ficha f ON f.id = r.ficha_id
     WHERE f.espacio_id = ? AND r.estado = 'activa'`).all(l.espacioId) as { id: string; ficha_id: string; vence_en: string }[];
   const porFicha = new Map<string, { id: string; venceEn: string }[]>();
   for (const r of revisiones) porFicha.set(r.ficha_id, [...(porFicha.get(r.ficha_id) ?? []), { id: r.id, venceEn: r.vence_en }]);

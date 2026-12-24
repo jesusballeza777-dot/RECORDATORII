@@ -1572,3 +1572,16 @@ button.resumen-renglon-boton:hover, button.resumen-renglon-boton:focus-visible {
 .marca-puntos { background: var(--azul); color: var(--papel); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .puntaje-valor, .puntaje-relleno { transition: none; } .puntaje-valor-activo { transform: none; } }
 .puntaje-de-ficha .botones { margin-top: 10px; }
+
+/* H10.3 · Diagnóstico › Rapidez */
+.rapidez-nota { margin: 12px 0 0; font-size: 14px; }
+.rapidez-avance { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.rapidez-avance progress { flex: 1; height: 8px; accent-color: var(--azul); }
+.rapidez-tabla { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.rapidez-tabla caption { caption-side: bottom; text-align: left; font-size: 13px; padding-top: 8px; }
+.rapidez-tabla th, .rapidez-tabla td { padding: 5px 10px 5px 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--linea); }
+.rapidez-tabla thead th { font-size: 13px; color: var(--tenue); font-weight: 600; }
+.rapidez-tabla tbody th { white-space: nowrap; width: 1%; }
+.rapidez-tabla .rapidez-numero { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; width: 1%; padding-right: 14px; }
+.rapidez-barra span { display: block; height: 8px; min-width: 4px; border-radius: 4px; background: var(--azul); }
+.rapidez-arranque { margin: 0 0 14px; font-weight: 600; color: var(--marino); }

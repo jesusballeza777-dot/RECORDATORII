@@ -1,5 +1,10 @@
 // Todos los textos visibles de AXIOM viven aqui: español de Mexico, cortos y sin codigos.
 
+/** «0.8 segundos», «1 segundo», «2.4 segundos». */
+const segundos = (ms: number): string => { const s = Math.round(ms / 100) / 10; return s === 1 ? '1 segundo' : `${s} segundos`; };
+/** Números como se leen en México: 10,000 y 75.6. */
+const numero = (n: number): string => n.toLocaleString('es-MX', { maximumFractionDigits: 1 });
+
 export const textos = {
   programa: 'AXIOM',
   /** R19: la misma hora dicha en las dos zonas, «17:00 en Cancún = 16:00 en Monterrey». */
@@ -92,6 +97,34 @@ export const textos = {
     sinSoporte: 'Esta computadora no puede mostrar avisos. '
       + 'En Windows abre Configuración › Sistema › Notificaciones y activa AXIOM.',
     fallo: 'No se pudo pedir el aviso. Vuelve a intentarlo.',
+  },
+
+  /** H10.3 · Diagnóstico › Rapidez. */
+  rapidez: {
+    titulo: 'Rapidez',
+    ayuda: 'Mide cuánto tarda AXIOM en traer los datos de cada pantalla. La meta: que Hoy abra en menos de un segundo, aunque pasen los años.',
+    conMisDatos: 'Medir con mis datos',
+    conFicticios: 'Medir con 10,000 pendientes de ejemplo',
+    notaFicticios: 'La medición de ejemplo crea una base aparte con datos inventados, la mide y la borra. Tus datos no se tocan. Tarda unos minutos y puedes seguir trabajando.',
+    avance: (porciento: number) => (porciento >= 95 ? 'Midiendo…' : `Creando los datos de ejemplo… ${porciento} %`),
+    bien: (pantalla: string, ms: number) => `Todo responde en menos de un segundo. Lo más lento fue ${pantalla}: ${numero(ms)} milésimas de segundo.`,
+    lento: (pantalla: string) => `${pantalla} tardó más de un segundo. Guarda una foto de esta pantalla y avisa a quien te ayuda con AXIOM.`,
+    conLosMios: (fichas: number, renglones: number) => `Medido con tus datos: ${numero(fichas)} pendientes y ${numero(renglones)} renglones de historial.`,
+    conEjemplo: (fichas: number, renglones: number) => `Medido con datos de ejemplo: ${numero(fichas)} pendientes y ${numero(renglones)} renglones de historial.`,
+    guardar: (ms: number) => `Guardar un pendiente con un avance tardó ${numero(ms)} milésimas de segundo.`,
+    unidad: 'Tiempo en milésimas de segundo. Mil milésimas hacen un segundo.',
+    columnaPantalla: 'Pantalla',
+    columnaTiempo: 'Milésimas',
+    milesimas: (ms: number) => ms.toLocaleString('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    pantallas: {
+      hoy: 'Hoy', bandeja: 'Bandeja', avisos: 'Avisos', seguimiento: 'Seguimiento', pendientes: 'Pendientes', archivo: 'Archivo', agenda: 'Agenda',
+      credito: 'Crédito', plan: 'Plan', proyecciones: 'Proyecciones', rendimiento: 'Rendimiento', proveedores: 'Proveedores', bitacora: 'Bitácora',
+      notas: 'Notas', buscar: 'Buscar', burbuja: 'Burbuja de próximos',
+    },
+    enCurso: 'Ya hay una medición en curso. Espera a que termine.',
+    fallo: 'No se pudo medir. Vuelve a intentarlo.',
+    arranque: (hoyMs: number, baseMs: number) => `Esta vez, AXIOM tardó ${segundos(hoyMs)} en abrir y tener listo Hoy.`
+      + (baseMs >= 100 ? ` De eso, ${segundos(baseMs)} fueron para revisar que tus datos estén sanos.` : ''),
   },
 
   respuesta: {
@@ -2831,6 +2864,7 @@ const TEXTO_POR_CODIGO: Record<string, string> = {
   PROYECTO_CERRADO: 'Ese proyecto está terminado o cancelado. Reábrelo para cambiarlo.',
   DECISION_NO_ENCONTRADA: 'Esa decisión ya no existe.',
   INFORME_NO_ENCONTRADO: 'Ese resumen o informe no existe.',
+  MEDICION_EN_CURSO: 'Ya hay una medición en curso. Espera a que termine.',
   INFORME_VIEJO: 'Ya hay una versión más nueva de este resumen. Ábrela y edita esa.',
   INFORME_INMUTABLE: 'Un resumen guardado no se cambia ni se borra: se guarda otra versión.',
   SEMANA_FUTURA: 'Esa semana todavía no empieza.',

@@ -1111,3 +1111,21 @@ Tiempo: 10 minutos. Usa datos ficticios. Un año solo se puede cerrar cuando ya 
 | 12 | Regresa a Plan › Informes › Anual del año cerrado | Sigue la franja verde. **No hay botón para cerrar otra vez ni para deshacer** | |
 | 13 | Cierra AXIOM por completo y vuelve a abrirlo. Repite el paso 12 | Igual: el cierre sigue ahí | |
 | 14 | Si el año pasado tenía meta de crédito y el actual no: ve a «Crédito» | El año actual trae la misma meta en porcentaje y pide el estimado de compras | |
+
+## H10.3 Rapidez con 10,000 pendientes de ejemplo
+
+Tiempo: 10 minutos (casi todo es esperar). Esta prueba **no toca tus datos**: el programa crea una base aparte con datos inventados, la mide y la borra. Sirve para saber si AXIOM seguirá abriendo rápido en **tu** PC después de años de uso.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre «Diagnóstico» y baja hasta la tarjeta «Rapidez» | En negritas: «Esta vez, AXIOM tardó … segundos en abrir y tener listo Hoy». Anota aquí la cifra: ______. Debajo, dos botones: «Medir con mis datos» y «Medir con 10,000 pendientes de ejemplo» | |
+| 2 | Pulsa «Medir con mis datos» | Enseguida: una franja verde «Todo responde en menos de un segundo…», cuántos pendientes y renglones de historial tienes, y una lista de 16 pantallas con su tiempo, de la más lenta a la más rápida | |
+| 3 | Pulsa «Medir con 10,000 pendientes de ejemplo» | Una barra de avance: «Creando los datos de ejemplo… (porcentaje)». Los dos botones se apagan mientras tanto | |
+| 4 | Mientras avanza, ve a «Hoy», captura un pendiente y regresa a «Diagnóstico» | El programa responde (puede sentirse un poco más lento). Tu pendiente quedó guardado. Al regresar, la medición sigue o ya terminó | |
+| 5 | Espera a que termine (de 2 a 10 minutos según la PC) | Franja verde y «Medido con datos de ejemplo: 10,000 pendientes y 100,0… renglones de historial» | |
+| 6 | Lee el renglón «Hoy» de la lista | **Menos de 1,000 milésimas** (un segundo). Anota aquí la cifra: ______ | |
+| 7 | Lee la frase «Guardar un pendiente con un avance tardó…» | Menos de 100 milésimas. Anota aquí la cifra: ______ | |
+| 8 | Ve a «Pendientes», «Bandeja» y «Bitácora» | Solo están **tus** pendientes. Ninguno dice «caso ficticio» ni «Nota ficticia» | |
+| 9 | Cierra AXIOM por completo y ábrelo otra vez con un cronómetro (el del celular sirve) | Desde el doble clic hasta ver «Hoy» con sus contadores. Anota aquí los segundos: ______ | |
+
+Si en el paso 6 sale una franja ámbar («… tardó más de un segundo»), toma una foto de la pantalla y guárdala: con eso se sabe qué pantalla hay que mejorar.

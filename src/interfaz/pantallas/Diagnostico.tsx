@@ -3,6 +3,7 @@ import { useConsulta } from '../api';
 import { textos } from '../textos';
 import { EstadoDelPrograma } from './EstadoDelPrograma';
 import { PruebaDeAviso } from './PruebaDeAviso';
+import { Rapidez } from './Rapidez';
 import { RespuestaDeWindows } from './RespuestaDeWindows';
 
 /** Prueba de aviso, lo que respondio Windows y estado del programa. */
@@ -20,6 +21,7 @@ export function Diagnostico() {
       {datos && <PruebaDeAviso soportado={datos.avisosSoportados} />}
       {datos && <RespuestaDeWindows registro={datos.registro} zona={datos.zona} />}
       {datos && <EstadoDelPrograma d={datos} />}
+      <Rapidez arranque={datos?.arranque ?? null} />
       <section className="tarjeta" aria-labelledby="titulo-segundo-plano">
         <h2 id="titulo-segundo-plano">{textos.segundoPlano.titulo}</h2>
         <p className="tenue sin-margen">{textos.segundoPlano.ayuda}</p>

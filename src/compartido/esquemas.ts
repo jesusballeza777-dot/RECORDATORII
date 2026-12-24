@@ -5,7 +5,7 @@ import { CATEGORIAS_DE_TIEMPO } from '../dominio/tiempo';
 import { MAXIMO_DE_CAPTURA_S, REQUISITOS } from '../dominio/piloto';
 import { z } from 'zod';
 import {
-  ABASTOS, COLORES_DE_NOTA, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, MODOS_DE_BURBUJA, OPERACIONES, ORIGENES,
+  ABASTOS, COLORES_DE_NOTA, CONSULTAS, DESTINOS_DE_MOVER, FORMATOS_DE_EXPORTACION, GRUPOS_DE_BITACORA, GRUPOS_DE_FICHAS, MEDIOS, MODOS_DE_BURBUJA, OPERACIONES, ORIGENES, ORIGENES_DE_MEDICION,
   TAREAS_360, TEMAS_DE_RETRO, TIPOS_DE_DESTINO, TIPOS_DE_EVIDENCIA, TIPOS_DE_PROVEEDOR,
 } from './tipos';
 import { TIPOS_DE_CONDICION } from '../dominio/condiciones';
@@ -247,6 +247,8 @@ export const entradaExportar = z.strictObject({ formato: z.enum(FORMATOS_DE_EXPO
 /** Cerrar un año y abrir el siguiente (H06.5). */
 export const entradaCerrarAnio = z.strictObject({ anio: z.number().int(), nota: z.string().max(LARGO_DE_LA_NOTA_DE_INFORME).nullish() });
 /** Exportar una version emitida de un informe (H06.4). */
+/** H10.3 · Medir la rapidez: con los datos propios (solo lee) o con una base aparte de datos ficticios. */
+export const entradaMedirRapidez = z.strictObject({ con: z.enum(ORIGENES_DE_MEDICION) });
 export const entradaExportarInforme = z.strictObject({ tipo: z.enum(TIPOS_DE_INFORME), periodo: z.string().max(7), version: z.number().int().min(1), formato: z.enum(FORMATOS_DE_INFORME) });
 
 // --- Consultas ---
@@ -522,6 +524,7 @@ export const esquemasDeOperacion = {
   abrirPrincipal: entradaAbrirPrincipal,
   burbuja: entradaBurbuja,
   exportarInforme: entradaExportarInforme,
+  medirRapidez: entradaMedirRapidez,
   guardarNota: entradaGuardarNota,
   archivarNota: entradaArchivarNota,
   convertirNota: entradaConvertirNota,

@@ -92,6 +92,7 @@ El puntaje ordena pendientes. **No se usa para evaluar personas.**
 
 - ¿No aparece un aviso? En «Diagnóstico» usa la «Prueba de aviso». Revisa también el horario de silencio en Configuración.
 - ¿Se cerró solo? Tu texto a medio escribir sigue en la captura.
+- ¿Lo sientes lento? En «Diagnóstico», tarjeta «Rapidez», pulsa «Medir con mis datos». Te dice cuánto tarda cada pantalla y cuánto tardó en abrir. Detalle en `docs/RAPIDEZ.md`.
 - ¿Una franja dice que nada se guarda hasta restaurar un respaldo? Restaura el más reciente en Configuración › Respaldos.
 
 Más detalle, paso a paso y con imágenes: `pruebas/manual-windows.md` y la carpeta `docs/imagenes/`.
