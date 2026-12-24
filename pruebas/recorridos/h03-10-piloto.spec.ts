@@ -19,7 +19,10 @@ test('PL14 (programa) Piloto: se marca la lista, se empieza, la captura rápida 
     // La lista del 17.1: siete puntos, ninguno marcado. Marcar uno dice cuándo.
     await expect(x(v, 'piloto-lista-estado')).toHaveText('Faltan los 7 puntos. Mientras tanto, usa solo datos ficticios.');
     await expect(x(v, 'piloto-requisitos').locator('input[type="checkbox"]')).toHaveCount(7);
-    await x(v, 'requisito-disco_cifrado').check();
+    // La casilla se guarda al instante y se pinta marcada cuando el programa contesta: se pulsa y se espera a verla marcada
+    // (check() revisa en el mismo instante del clic y a veces llegaba antes que la respuesta).
+    await x(v, 'requisito-disco_cifrado').click();
+    await expect(x(v, 'requisito-disco_cifrado')).toBeChecked();
     await expect(x(v, 'piloto-lista-estado')).toHaveText('Faltan 6 puntos. Mientras tanto, usa solo datos ficticios.');
     await expect(x(v, 'requisito-desde-disco_cifrado')).toContainText('Lo marcaste');
 

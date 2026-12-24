@@ -1,12 +1,13 @@
 // Contrato del puente (apartado 12.4). Lo comparten el proceso principal y la interfaz.
 // Solo se listan los nombres que ya existen; cada historia agrega los suyos.
 import type { MomentoDeDecision, Valoracion } from '../dominio/decisiones';
+import type { ContenidoDeResumen } from '../dominio/resumen';
 import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
-  'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha'] as const;
+  'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -35,7 +36,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   // F04 · Plan, proyectos, decisiones y resumen semanal
   'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo', 'guardarHitos', 'aceptarHito', 'reabrirHito',
   'crearProyecto', 'editarProyecto', 'cambiarSituacionDeProyecto', 'vincularFicha', 'desvincularFicha',
-  'registrarDecision', 'editarDecision', 'evaluarDecision'] as const;
+  'registrarDecision', 'editarDecision', 'evaluarDecision', 'generarResumen', 'editarResumen'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -770,4 +771,13 @@ export interface DecisionDetalle extends Momento { decision: DecisionResumen; hi
 /** Lo que una ficha tiene que ver con las decisiones: la que recuerda evaluar y las que nacieron en ella. */
 export interface DecisionesDeFicha { disponible: boolean; recuerda: DecisionResumen | null; nacidas: DecisionResumen[] }
 /** fichaId: la ficha-recordatorio. fichaCerrada: al evaluar, el recordatorio quedo completado. */
+/** Una version guardada de un resumen. corte: el instante en que se leyeron los datos; al editar se conserva. */
+export interface VersionDeInforme { id: string; version: number; origen: 'generado' | 'editado'; corte: string; creadoEn: string }
+export interface InformeSemanal extends VersionDeInforme { periodo: string; contenido: ContenidoDeResumen }
+/** El resumen de una semana (lunes a domingo). informe: la version que se muestra, o null si esa semana no tiene resumen. */
+export interface ResumenSemanal {
+  disponible: boolean; ahora: string; hoy: string; zona: string; lunes: string; domingo: string; esActual: boolean; futura: boolean;
+  informe: InformeSemanal | null; versiones: VersionDeInforme[]; semanas: { lunes: string; versiones: number }[];
+}
+export interface ResultadoResumen { informeId: string; periodo: string; version: number; cambio: boolean }
 export interface ResultadoDecision { decisionId: string; numero: number; version: number; cambio: boolean; fichaId: string | null; fichaCerrada: boolean }

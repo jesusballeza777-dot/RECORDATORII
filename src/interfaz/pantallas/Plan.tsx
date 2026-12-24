@@ -9,6 +9,7 @@ import { cuando, diaCompleto, diaCorto, textosDeFalla } from '../formato';
 import { renglonesDeEvento, tituloDeEvento } from '../ficha/Historial';
 import { textoDeError, textos } from '../textos';
 import { Decision, Decisiones } from './PlanDecisiones';
+import { ResumenSemanal } from './PlanResumen';
 import { Hitos } from './PlanHitos';
 import { FichasDelPlan, HistorialDelPlan, Proyecto, Proyectos, TarjetaDeProyecto } from './PlanProyectos';
 import { DecisionesDelPlan } from './PlanTarjetaDeDecision';
@@ -23,16 +24,18 @@ const plazo = (o: ObjetivoResumen): string => (o.diasAlCorte >= 0 ? to.faltanDia
 
 interface Sugerencia { nombre: string; indicador: string; razon: string; fuente: FuenteDeObjetivo; unidad: UnidadDeObjetivo; corte: string }
 
-export const PESTANAS_DEL_PLAN = ['objetivos', 'proyectos', 'decisiones'] as const;
+export const PESTANAS_DEL_PLAN = ['objetivos', 'proyectos', 'decisiones', 'resumen'] as const;
 export type PestanaDelPlan = (typeof PESTANAS_DEL_PLAN)[number];
 /** En qué parte del plan está Francisco. Lo guarda la aplicación: al volver de una ficha regresa al mismo lugar. */
 export interface LugarDelPlan {
   pestana?: PestanaDelPlan; objetivoId?: string; proyectoId?: string; decisionId?: string;
   /** Se va a registrar una decisión que nace en esta ficha. */
   sobreFichaId?: string;
+  /** El lunes de la semana que se mira en «Resumen semanal». Sin él, la semana de hoy. */
+  semana?: string;
 }
 
-/** Plan (F04): las metas del año, los proyectos, las decisiones y cómo van. El resumen semanal llega con su historia. */
+/** Plan (F04): las metas del año, los proyectos, las decisiones, el resumen de la semana y cómo van. */
 export function Plan({ lugar, alCambiar, alIr, alAbrir }: {
   lugar: LugarDelPlan; alCambiar: (lugar: LugarDelPlan) => void; alIr: (seccion: 'credito') => void; alAbrir: (fichaId: string) => void;
 }) {
@@ -58,6 +61,7 @@ export function Plan({ lugar, alCambiar, alIr, alAbrir }: {
         ))}
       </div>
       {pestana === 'objetivos' ? <Objetivos alAbrir={abrirObjetivo} /> : pestana === 'proyectos' ? <Proyectos alAbrir={abrirProyecto} />
+        : pestana === 'resumen' ? <ResumenSemanal semana={lugar.semana} alCambiarSemana={(semana) => alCambiar(semana === null ? { pestana: 'resumen' } : { pestana: 'resumen', semana })} alAbrirFicha={alAbrir} alAbrirDecision={abrirDecision} />
         : <Decisiones alAbrir={abrirDecision} sobreFichaId={lugar.sobreFichaId} alSoltarFicha={() => { if (lugar.sobreFichaId) alCambiar({ pestana: 'decisiones' }); }} />}
     </div>
   );

@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda, CierreDelDia, CreditoDelAnio, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, VinculosDeFicha } from '../../src/compartido/tipos';
+import type { Agenda, CierreDelDia, CreditoDelAnio, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
@@ -16,7 +16,8 @@ import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { aMinutosDelDia } from '../../src/dominio/calculos';
 import { minutosUtiles } from '../../src/dominio/configuracion';
-import { hoyLocal, sumarDias } from '../../src/dominio/fechas';
+import { hoyLocal, inicioDelDia, lunesDe, sumarDias } from '../../src/dominio/fechas';
+import { SECCIONES_DE_RESUMEN, SECCION_DE_CLASE, type ContenidoDeResumen } from '../../src/dominio/resumen';
 import { repartirParejo } from '../../src/dominio/plan';
 import { instanteDeRevision } from '../../src/dominio/prontoPago';
 import { nombreNormalizado } from '../../src/dominio/texto';
@@ -92,6 +93,7 @@ export interface Resumen {
   hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
+  resumenesArmados: number; resumenesEditados: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
@@ -158,6 +160,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   let hitosVistos = 0, hitosGuardados = 0, hitosAceptados = 0, hitosReabiertos = 0;
   let proyectosVistos = 0, vinculosVistos = 0, proyectosCreados = 0, proyectosCambiados = 0, situacionesDeProyecto = 0, vinculosPuestos = 0, vinculosQuitados = 0;
   let decisionesVistas = 0, evaluadasVistas = 0, decisionesRegistradas = 0, decisionesCambiadas = 0, decisionesEvaluadas = 0;
+  const informesVistos = new Map<string, string>();             // versión de un resumen → lo guardado, que no cambia
+  let resumenesArmados = 0, resumenesEditados = 0;
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
   let pilotoAntes = { terminadas: '', omitidos: 0 };
@@ -536,6 +540,23 @@ export function simular(semilla: number, pasos: number): Resumen {
         if (d.recordatorio === null) falla(paso, `la decisión ${d.numero} no dice qué ficha la recuerda`);
       }
       if (dc.evaluadas.some((d) => d.momento !== 'evaluada' || d.valoracion === null || !d.aprendizaje)) falla(paso, 'una decisión evaluada no trae cómo salió y qué se aprendió');
+      // Resumen semanal (H04.6): ninguna versión desaparece ni cambia; las versiones de cada semana van 1, 2, 3… sin huecos;
+      // cada una dejó su renglón en el historial; y la pantalla de esta semana muestra la más nueva.
+      const informesEnBase = db.prepare("SELECT id, periodo, version, corte || '#' || origen || '#' || contenido AS todo FROM informe ORDER BY rowid").all() as { id: string; periodo: string; version: number; todo: string }[];
+      if (informesEnBase.length < informesVistos.size) falla(paso, 'desapareció una versión de un resumen');
+      for (const x of informesEnBase) {
+        const visto = informesVistos.get(x.id);
+        if (visto !== undefined && visto !== x.todo) falla(paso, `la versión ${x.version} del resumen de ${x.periodo} cambió después de guardarse`);
+        informesVistos.set(x.id, x.todo);
+      }
+      if (cuenta('SELECT COUNT(*) FROM (SELECT periodo FROM informe GROUP BY espacio_id, tipo, periodo HAVING COUNT(*) <> MAX(version) OR MIN(version) <> 1)') !== 0) falla(paso, 'las versiones de un resumen no van seguidas desde la 1');
+      if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'informe'") !== informesEnBase.length) falla(paso, 'una versión de un resumen no dejó su renglón en el historial (o dejó dos)');
+      const rs = leerPantalla<ResumenSemanal>('resumenSemanal', () => datos.consultas.resumenSemanal({}));
+      const deEstaSemana = informesEnBase.filter((x) => x.periodo === rs.lunes);
+      if (!rs.disponible || !rs.esActual || rs.lunes !== lunesDe(rs.hoy) || rs.versiones.length !== deEstaSemana.length || (rs.informe?.version ?? 0) !== deEstaSemana.length) {
+        falla(paso, `«Resumen semanal» muestra la semana ${rs.lunes} con ${rs.versiones.length} versiones (la ${rs.informe?.version ?? 0}); hay ${deEstaSemana.length}`);
+      }
+      if (rs.semanas.length !== Math.min(26, new Set(informesEnBase.map((x) => x.periodo)).size)) falla(paso, '«Resumen semanal» no enlista las semanas que tienen resumen');
       // «Pertenece a» de la última ficha vinculada dice exactamente sus vínculos vivos (sin los de hitos quitados) y no ofrece lo que ya tiene.
       const ultimaVinculada = db.prepare('SELECT ficha_id FROM vinculo_plan ORDER BY rowid DESC LIMIT 1').pluck().get() as string | undefined;
       if (ultimaVinculada) {
@@ -1285,6 +1306,76 @@ export function simular(semilla: number, pasos: number): Resumen {
         }
         if (cuenta('SELECT COUNT(*) FROM ficha') !== fichasAntes) falla(paso, 'evaluar una decisión creó una ficha');
       }
+    } else if (u > 75 && u <= 77) {
+      // Resumen semanal (H04.6): armar el de esta semana o el de una pasada (a veces una que no ha empezado o un día que no existe)
+      // y editarlo: corregir, quitar, voltear y agregar renglones (a veces uno vacío, repetido, una versión vieja o una ficha que no existe).
+      const sinInformes = (): string => huellaDe(tablas().filter((t) => !NO_SON_DATOS.has(t) && t !== 'informe'));
+      const eventosDeFichas = (): number => cuenta('SELECT COUNT(*) FROM evento WHERE ficha_id IS NOT NULL');
+      type FilaI = { id: string; periodo: string; version: number; corte: string; origen: string; contenido: string };
+      const informes = db.prepare("SELECT id, periodo, version, corte, origen, contenido FROM informe WHERE tipo = 'semanal' ORDER BY rowid").all() as FilaI[];
+      const antesR = sinInformes(), eventosR = eventosDeFichas(), hoyR = hoyLocal(datos.ahora(), datos.zona);
+      const ultima = (periodo: string): number => Math.max(0, ...informes.filter((i) => i.periodo === periodo).map((i) => i.version));
+      if (informes.length === 0 || r.si(0.45)) {
+        const semana = r.si(0.5) ? undefined : dia(-25, 9);
+        const x = ordenar(paso, 'generarResumen', semana === undefined ? {} : { semana });
+        if (x.ok) {
+          resumenesArmados += 1;
+          const res = x.resultado as { informeId: string; periodo: string; version: number };
+          const fila = db.prepare('SELECT id, periodo, version, corte, origen, contenido FROM informe WHERE id = ?').get(res.informeId) as FilaI | undefined;
+          if (!fila || fila.corte !== datos.ahora() || fila.origen !== 'generado' || fila.periodo !== res.periodo) falla(paso, `el resumen armado quedó mal guardado: ${JSON.stringify(fila).slice(0, 200)}`);
+          if (res.periodo !== lunesDe(semana ?? hoyR) || res.periodo > lunesDe(hoyR)) falla(paso, `se pidió el resumen de ${semana ?? hoyR} y se armó el de la semana ${res.periodo}`);
+          if (res.version !== ultima(res.periodo) + 1) falla(paso, `el resumen de ${res.periodo} quedó en la versión ${res.version} y la última era la ${ultima(res.periodo)}`);
+          // Cada renglón sale de una ficha que existe y que está como el renglón dice; los logros se cerraron dentro de esa semana.
+          const c = JSON.parse(fila!.contenido) as ContenidoDeResumen;
+          const desde = inicioDelDia(c.lunes, datos.zona), hasta = inicioDelDia(sumarDias(c.domingo, 1), datos.zona);
+          const anteriorR = informes.filter((y) => y.periodo === res.periodo).at(-1);
+          const aManoAntes = anteriorR === undefined ? [] : SECCIONES_DE_RESUMEN.flatMap((s) => (JSON.parse(anteriorR.contenido) as ContenidoDeResumen).secciones[s].filter((g) => g.de === 'mano').map((g) => g.id));
+          for (const s of SECCIONES_DE_RESUMEN) for (const g of c.secciones[s]) {
+            if (g.de === 'mano') { if (!aManoAntes.includes(g.id)) falla(paso, 'al armar el resumen apareció un renglón «a mano» que nadie escribió'); continue; }
+            if (g.de !== 'programa' || g.clase === null || SECCION_DE_CLASE[g.clase] !== s) falla(paso, `el renglón «${g.texto.slice(0, 40)}» cayó en ${s} siendo ${g.clase}`);
+            const fi = g.fichaId === null ? undefined : db.prepare('SELECT numero, estado, cerrada_en, limite_vigente FROM ficha WHERE id = ?').get(g.fichaId) as { numero: number; estado: string; cerrada_en: string | null; limite_vigente: string | null } | undefined;
+            if (!fi || fi.numero !== g.numero) { falla(paso, `un renglón del resumen (${g.clase}) no apunta a una ficha que exista`); continue; }
+            const bien = g.clase === 'completada' ? fi.estado === 'completada' && fi.cerrada_en! >= desde && fi.cerrada_en! < hasta
+              : g.clase === 'cancelada' ? fi.estado === 'cancelada' && fi.cerrada_en! >= desde && fi.cerrada_en! < hasta
+              : g.clase === 'vencida' ? !['completada', 'cancelada'].includes(fi.estado) && fi.limite_vigente !== null
+              : g.clase === 'bloqueada' ? fi.estado === 'bloqueada' : g.clase === 'por_validar' ? fi.estado === 'por_validar' : g.decisionId !== null;
+            if (!bien) falla(paso, `el resumen puso como ${g.clase} la ficha ${fi.numero}, que está ${fi.estado}`);
+          }
+          const delPrograma = (s: 'logros' | 'bloqueos'): number => c.secciones[s].filter((g) => g.de === 'programa').length;
+          if (delPrograma('logros') !== Math.min(60, c.cifras.completadas) || delPrograma('bloqueos') !== Math.min(60, c.cifras.bloqueadas)) falla(paso, 'los renglones del resumen no coinciden con lo que contó');
+          if (c.cifras.completadas !== cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'completada' AND cerrada_en >= ? AND cerrada_en < ?", desde, hasta)) falla(paso, 'el resumen contó mal lo completado en la semana');
+          if (c.cifras.bloqueadas !== cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'bloqueada' AND archivada_en IS NULL")) falla(paso, 'el resumen contó mal lo detenido');
+        } else if (cuenta('SELECT COUNT(*) FROM informe') !== informes.length) falla(paso, 'un resumen rechazado dejó una versión');
+      } else {
+        const i = r.si(0.8) ? informes.filter((y) => y.version === ultima(y.periodo)).at(-1)! : r.uno(informes), c = JSON.parse(i.contenido) as ContenidoDeResumen;
+        const esLaNueva = i.version === ultima(i.periodo);
+        const secciones: Record<string, { id: string; texto: string; fichaNumero?: number | null }[]> = {};
+        for (const s of SECCIONES_DE_RESUMEN) {
+          let filas: { id: string; texto: string; fichaNumero?: number | null }[] = c.secciones[s].filter(() => r.si(0.85)).map((g) => ({ id: g.id, texto: r.si(0.2) ? `${r.uno(PALABRAS)} ${r.entero(1, 99)}` : g.texto }));
+          if (r.si(0.25)) filas = filas.reverse();
+          if (r.si(0.35)) filas.push({ id: `mano:${r.uuid()}`, texto: r.si(0.93) ? `A mano ${r.uno(PALABRAS)}` : '  ', ...(r.si(0.5) ? { fichaNumero: lista.length > 0 && r.si(0.9) ? r.uno(lista).numero : 9_999_999 } : {}) });
+          if (filas.length > 0 && r.si(0.04)) filas.push({ ...filas[0]! });
+          secciones[s] = filas;
+        }
+        const x = ordenar(paso, 'editarResumen', { informeId: r.si(0.96) ? i.id : r.uuid(), secciones, ...(r.si(0.4) ? { nota: r.si(0.7) ? `Nota ${r.uno(PALABRAS)}` : null } : {}) });
+        const ahoraHay = cuenta('SELECT COUNT(*) FROM informe');
+        if (x.ok) {
+          const res = x.resultado as { informeId: string; periodo: string; version: number; cambio: boolean };
+          if (!esLaNueva) falla(paso, 'se editó una versión del resumen que no era la más nueva');
+          if (res.cambio) {
+            resumenesEditados += 1;
+            const fila = db.prepare('SELECT id, periodo, version, corte, origen, contenido FROM informe WHERE id = ?').get(res.informeId) as FilaI | undefined;
+            if (!fila || fila.version !== i.version + 1 || fila.corte !== i.corte || fila.origen !== 'editado' || fila.periodo !== i.periodo || ahoraHay !== informes.length + 1) falla(paso, 'la versión editada del resumen quedó mal guardada');
+            const n = JSON.parse(fila!.contenido) as ContenidoDeResumen;
+            if (JSON.stringify(n.cifras) !== JSON.stringify(c.cifras) || n.lunes !== c.lunes) falla(paso, 'editar el resumen cambió lo que se había contado');
+            if (JSON.stringify(SECCIONES_DE_RESUMEN.map((s) => n.secciones[s].map((g) => g.id))) !== JSON.stringify(SECCIONES_DE_RESUMEN.map((s) => secciones[s]!.map((g) => g.id)))) falla(paso, 'el resumen editado no quedó con los renglones que se pidieron');
+            if (SECCIONES_DE_RESUMEN.some((s) => n.secciones[s].some((g) => g.texto.trim() === '' || (g.id.startsWith('mano:') && g.de !== 'mano')))) falla(paso, 'el resumen editado guardó un renglón vacío o disfrazó uno escrito a mano');
+          } else if (res.version !== i.version || ahoraHay !== informes.length) falla(paso, 'guardar el resumen sin cambios creó una versión');
+        } else if (ahoraHay !== informes.length) falla(paso, 'una edición rechazada del resumen dejó una versión');
+      }
+      // «Editarlo no cambia los datos»: ninguna tabla, fuera de la de los resúmenes, se movió; ni el historial de ninguna ficha.
+      if (sinInformes() !== antesR) falla(paso, 'una orden del resumen semanal cambió algún dato');
+      if (eventosDeFichas() !== eventosR) falla(paso, 'una orden del resumen semanal escribió en el historial de una ficha');
     } else if (u > 42 && u <= 46) {
       // Tres resultados (H03.6): elegir, ordenar, cambiar y quitar; a veces cuatro, repetidos, cerrados, sin clasificar o de un día que ya pasó.
       const hoyP = hoyLocal(datos.ahora(), datos.zona), fechaP = r.si(0.12) ? dia(-2, 3) : hoyP;
@@ -1578,7 +1669,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       objetivosCreados, objetivosCambiados, objetivosArchivados, objetivosRegresados, lecturasAnotadas, lecturasCorregidas,
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
-      decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas,
+      decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

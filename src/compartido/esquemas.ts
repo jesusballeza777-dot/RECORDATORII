@@ -390,6 +390,7 @@ export const esquemasDeConsulta = {
   decisiones: entradaVacia,
   decision: z.strictObject({ decisionId: id }),
   decisionesDeFicha: z.strictObject({ fichaId: id }),
+  resumenSemanal: z.strictObject({ semana: dia.nullable().optional(), version: z.number().int().min(1).nullable().optional() }),
 } as const;
 
 /** Piloto (H03.10). Los requisitos del 17.1 los marca Francisco; AXIOM no los comprueba. */
@@ -447,6 +448,15 @@ export const entradaEditarDecision = z.strictObject({
 });
 export const entradaEvaluarDecision = z.strictObject({ decisionId: id, version, valoracion: z.enum(VALORACIONES), aprendizaje: z.string().max(4000) });
 
+// Resumen semanal (H04.6). Los topes reales (renglones por seccion, largo del texto) los decide el dominio y contestan con su codigo.
+const renglonEditado = z.strictObject({ id: z.string().min(1).max(120), texto: z.string().max(2000), fichaId: id.nullable().optional(), fichaNumero: z.number().int().min(1).nullable().optional(), decisionId: id.nullable().optional() });
+const seccionEditada = z.array(renglonEditado).max(200);
+export const entradaGenerarResumen = z.strictObject({ semana: dia.nullable().optional() });
+export const entradaEditarResumen = z.strictObject({
+  informeId: id, nota: z.string().max(4000).nullable().optional(),
+  secciones: z.strictObject({ logros: seccionEditada, desvios: seccionEditada, bloqueos: seccionEditada, decisiones: seccionEditada }),
+});
+
 export const esquemasDeOperacion = {
   probarAviso: entradaProbarAviso,
   abrirCaptura: entradaVacia,
@@ -502,6 +512,8 @@ export const esquemasDeOperacion = {
   registrarDecision: entradaRegistrarDecision,
   editarDecision: entradaEditarDecision,
   evaluarDecision: entradaEvaluarDecision,
+  generarResumen: entradaGenerarResumen,
+  editarResumen: entradaEditarResumen,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

@@ -340,6 +340,22 @@ const tituloDeDecision = (d: Mapa): string => {
   return d.accion === 'registrada' ? tpd.registrada(folio, recortar(String(d.decision ?? ''))) : tpd.editada(folio);
 };
 
+/** Resumen semanal (H04.6). */
+const tpr = textos.plan.resumen;
+const SECCIONES_DEL_RESUMEN = ['logros', 'desvios', 'bloqueos', 'decisiones'] as const;
+function renglonesDeInforme(antes: Mapa, despues: Mapa): string[] {
+  const ahora = mapa(despues.renglones), previo = mapa(antes.renglones);
+  if (despues.accion === 'generado') return [SECCIONES_DEL_RESUMEN.map((s) => tpr.evento.cuenta(tpr.secciones[s], Number(ahora[s] ?? 0))).join(' · ')];
+  const cambios = SECCIONES_DEL_RESUMEN.filter((s) => Number(previo[s] ?? 0) !== Number(ahora[s] ?? 0))
+    .map((s) => tpr.evento.cambio(tpr.secciones[s], Number(previo[s] ?? 0), Number(ahora[s] ?? 0)));
+  const nota = (antes.nota ?? null) !== (despues.nota ?? null) ? [tpr.evento.nota] : [];
+  return cambios.length + nota.length > 0 ? [...cambios, ...nota] : [tpr.evento.sinCambioDeCuenta];
+}
+const tituloDeInforme = (d: Mapa): string => {
+  const semana = tpr.evento.semana(diaCorto(String(d.periodo ?? '')), diaCorto(String(d.domingo ?? d.periodo ?? '')));
+  return d.accion === 'editado' ? tpr.evento.editado(semana, Number(d.version)) : tpr.evento.generado(semana, Number(d.version));
+};
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
@@ -358,6 +374,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'hito') return renglonesDeHito(antes, despues);
   if (e.tipo === 'proyecto') return renglonesDeProyecto(antes, despues);
   if (e.tipo === 'decision') return renglonesDeDecision(antes, despues);
+  if (e.tipo === 'informe') return renglonesDeInforme(antes, despues);
   if (e.tipo === 'vinculo_plan') return typeof despues.numero === 'number' ? [tpv.ficha(numeroDeFicha(despues.numero))] : [];
   if (e.tipo === 'capturada') {
     return [
@@ -453,6 +470,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
 
 export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'decision') return tituloDeDecision(mapa(e.despues));
+  if (e.tipo === 'informe') return tituloDeInforme(mapa(e.despues));
   if (e.tipo === 'capturada' && typeof mapa(e.despues).decision === 'string') return tpd.recordatorioCreado(String(mapa(e.despues).decision));
   if (e.tipo === 'revision' && mapa(e.despues).por === 'decision') return tpd.revision(String(mapa(e.despues).decision ?? ''));
   if (e.tipo === 'capturada' && typeof mapa(e.despues).rutina === 'string') return textos.rutinas.evento.creadaPor(String(mapa(e.despues).rutina));

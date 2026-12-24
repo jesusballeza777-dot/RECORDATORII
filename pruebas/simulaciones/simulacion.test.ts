@@ -7,7 +7,7 @@ const PASOS = Number(process.env.AXIOM_PASOS ?? 150);
 const PRIMERA = Number(process.env.AXIOM_SEMILLA ?? 1);
 const POR_TANDA = 20;
 
-const total = { guardadas: 0, rechazos: 0, fichas: 0, eventos: 0, avisos: 0, reinicios: 0, dias: 0, solicitudes: 0, gestiones: 0, incumplidas: 0, entregas: 0, devueltas: 0, aceptadas: 0, descartadas: 0, bloqueos: 0, vinculos: 0, liberadas: 0, tareas360: 0, folios360: 0, cerradasCon360: 0, prontosPago: 0, recalculadas: 0, rutinas: 0, ocurrencias: 0, canceladasPorRutina: 0, bloques: 0, bloquesMovidos: 0, bloquesQuitados: 0, diasConExceso: 0, cambiosDeResultados: 0, diasConResultados: 0, cierres: 0, decisionesDeCierre: 0, cierresRechazados: 0, mediciones: 0, correcciones: 0, metasFijadas: 0, objetivosCreados: 0, objetivosCambiados: 0, objetivosArchivados: 0, objetivosRegresados: 0, lecturasAnotadas: 0, lecturasCorregidas: 0, hitosGuardados: 0, hitosAceptados: 0, hitosReabiertos: 0, proyectosCreados: 0, proyectosCambiados: 0, situacionesDeProyecto: 0, vinculosPuestos: 0, vinculosQuitados: 0, decisionesRegistradas: 0, decisionesCambiadas: 0, decisionesEvaluadas: 0, vistasGuardadas: 0, vistasQuitadas: 0, cambiosDePiloto: 0, capturasMedidas: 0, omitidosVistos: 0 };
+const total = { guardadas: 0, rechazos: 0, fichas: 0, eventos: 0, avisos: 0, reinicios: 0, dias: 0, solicitudes: 0, gestiones: 0, incumplidas: 0, entregas: 0, devueltas: 0, aceptadas: 0, descartadas: 0, bloqueos: 0, vinculos: 0, liberadas: 0, tareas360: 0, folios360: 0, cerradasCon360: 0, prontosPago: 0, recalculadas: 0, rutinas: 0, ocurrencias: 0, canceladasPorRutina: 0, bloques: 0, bloquesMovidos: 0, bloquesQuitados: 0, diasConExceso: 0, cambiosDeResultados: 0, diasConResultados: 0, cierres: 0, decisionesDeCierre: 0, cierresRechazados: 0, mediciones: 0, correcciones: 0, metasFijadas: 0, objetivosCreados: 0, objetivosCambiados: 0, objetivosArchivados: 0, objetivosRegresados: 0, lecturasAnotadas: 0, lecturasCorregidas: 0, hitosGuardados: 0, hitosAceptados: 0, hitosReabiertos: 0, proyectosCreados: 0, proyectosCambiados: 0, situacionesDeProyecto: 0, vinculosPuestos: 0, vinculosQuitados: 0, decisionesRegistradas: 0, decisionesCambiadas: 0, decisionesEvaluadas: 0, resumenesArmados: 0, resumenesEditados: 0, vistasGuardadas: 0, vistasQuitadas: 0, cambiosDePiloto: 0, capturasMedidas: 0, omitidosVistos: 0 };
 const codigos: Record<string, number> = {};
 const tandas = Array.from({ length: Math.ceil(HISTORIAS / POR_TANDA) }, (_, i) => ({
   desde: PRIMERA + i * POR_TANDA, hasta: Math.min(PRIMERA + HISTORIAS, PRIMERA + (i + 1) * POR_TANDA) - 1,
@@ -34,6 +34,7 @@ describe('Simulaciones de uso al azar', () => {
       total.proyectosCreados += r.proyectosCreados; total.proyectosCambiados += r.proyectosCambiados; total.situacionesDeProyecto += r.situacionesDeProyecto;
       total.vinculosPuestos += r.vinculosPuestos; total.vinculosQuitados += r.vinculosQuitados;
       total.decisionesRegistradas += r.decisionesRegistradas; total.decisionesCambiadas += r.decisionesCambiadas; total.decisionesEvaluadas += r.decisionesEvaluadas;
+      total.resumenesArmados += r.resumenesArmados; total.resumenesEditados += r.resumenesEditados;
       total.vistasGuardadas += r.vistasGuardadas; total.vistasQuitadas += r.vistasQuitadas;
       total.cambiosDePiloto += r.cambiosDePiloto; total.capturasMedidas += r.capturasMedidas; total.omitidosVistos += r.omitidosVistos;
       total.entregas += r.entregas; total.devueltas += r.devueltas; total.aceptadas += r.aceptadas; total.descartadas += r.descartadas;
@@ -78,6 +79,7 @@ describe('Simulaciones de uso al azar', () => {
       expect(total.vinculosPuestos).toBeGreaterThan(0); expect(total.vinculosQuitados).toBeGreaterThan(0);
       // H04.5: se registraron, cambiaron y evaluaron decisiones.
       expect(total.decisionesRegistradas).toBeGreaterThan(0); expect(total.decisionesCambiadas).toBeGreaterThan(0); expect(total.decisionesEvaluadas).toBeGreaterThan(0);
+      expect(total.resumenesArmados).toBeGreaterThan(0); expect(total.resumenesEditados).toBeGreaterThan(0);
     }
   });
 
@@ -99,6 +101,7 @@ describe('Simulaciones de uso al azar', () => {
       `${total.hitosGuardados} cambios de hitos (${total.hitosAceptados} aceptados, ${total.hitosReabiertos} con la aceptación retirada) · ` +
       `${total.proyectosCreados} proyectos (${total.proyectosCambiados} cambios, ${total.situacionesDeProyecto} de situación; ${total.vinculosPuestos} vínculos puestos, ${total.vinculosQuitados} quitados) · ` +
       `${total.decisionesRegistradas} decisiones (${total.decisionesCambiadas} cambios, ${total.decisionesEvaluadas} evaluadas) · ` +
+      `${total.resumenesArmados} resúmenes armados (${total.resumenesEditados} ediciones) · ` +
       `${total.cambiosDePiloto} cambios en el piloto · ${total.capturasMedidas} capturas con su tiempo medido · ${total.omitidosVistos} seguimientos omitidos contados en el piloto`);
     console.log(`Rechazos por motivo: ${Object.entries(codigos).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(', ')}`);
   });

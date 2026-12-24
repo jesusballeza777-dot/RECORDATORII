@@ -1224,3 +1224,42 @@ button.nota-texto:disabled { color: inherit; }
 .plan-evaluacion h2 { display: flex; gap: 10px; align-items: center; margin: 0; }
 .ficha-recuerda { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .plan .cabeza-ficha .botones { flex-shrink: 0; flex-wrap: nowrap; }
+
+/* Plan: resumen semanal (H04.6) */
+.resumen-semana { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.resumen-semana strong { font-size: 17px; color: var(--marino); }
+.resumen-vacio { display: grid; gap: 10px; justify-items: start; }
+.resumen-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.resumen-sello { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.resumen-sello .tenue { margin: 0; }
+.resumen-versiones { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.resumen-versiones .tenue { margin: 0; }
+.resumen-version-elegida { border-color: var(--azul); background: var(--azul-suave); color: var(--azul-oscuro); font-weight: 700; }
+.resumen-cifras { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.resumen-cifras .cifra-valor { font-size: 32px; }
+.resumen-nota-texto, .resumen-texto { white-space: pre-wrap; }
+.resumen-texto { font-family: inherit; width: 100%; resize: vertical; }
+.resumen-secciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; align-items: start; }
+.resumen-seccion { display: grid; gap: 8px; border-top: 4px solid var(--linea); }
+.resumen-seccion h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.resumen-seccion-verde { border-top-color: var(--verde); }
+.resumen-seccion-rojo { border-top-color: var(--rojo); }
+.resumen-seccion-ambar { border-top-color: var(--ambar); }
+.resumen-seccion-azul { border-top-color: var(--azul); }
+.resumen-renglones { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.resumen-renglon { display: grid; gap: 2px; justify-items: start; }
+.resumen-renglon-boton { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; font: inherit; color: var(--tinta); background: var(--fondo);
+  border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; }
+button.resumen-renglon-boton { cursor: pointer; }
+button.resumen-renglon-boton:hover, button.resumen-renglon-boton:focus-visible { border-color: var(--azul); background: var(--azul-suave); }
+.resumen-renglon-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.resumen-renglon-flecha { color: var(--tenue); }
+.resumen-renglon .boton-enlace { margin-left: 10px; font-size: 13px; }
+.resumen-edicion { border: 1px solid var(--linea); border-top: 4px solid var(--linea); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; min-width: 0; }
+.resumen-edicion legend { font-weight: 700; color: var(--marino); padding: 0 6px; }
+.resumen-fila { display: flex; align-items: flex-start; gap: 8px; }
+.resumen-fila .marca { margin-top: 8px; flex-shrink: 0; }
+.resumen-fila textarea { flex: 1; min-width: 0; resize: vertical; }
+.resumen-ficha-campo { display: grid; gap: 2px; flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--tenue); }
+.resumen-ficha { width: 96px; }
+.resumen-fila-botones { display: flex; gap: 4px; flex-shrink: 0; margin-top: 2px; }

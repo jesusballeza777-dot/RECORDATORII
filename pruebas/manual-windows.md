@@ -819,3 +819,25 @@ Tiempo: 10 minutos. Usa datos ficticios. Necesitas una ficha capturada (Ctrl + A
 | 14 | Abre la ficha del paso 1 | En «Decisiones»: «D-001 · …». Su historial dice «Registraste la decisión D-001…» y «Evaluaste la decisión D-001: Funcionó a medias» | |
 | 15 | **Aviso en la PC** (solo se puede probar esperando): registra otra decisión con evaluación para mañana y deja AXIOM abierto o en la bandeja. Mañana, a la hora en que empieza tu jornada (09:00 si no la cambiaste) | Llega el aviso de Windows de esa ficha. En «Decisiones» su tarjeta dice «Ya toca evaluarla · Toca evaluarla hoy» | |
 | 16 | Cierra AXIOM por completo y ábrelo otra vez | Todo sigue igual | |
+
+## H04.6 Resumen semanal editable
+
+Tiempo: 10 minutos. Usa datos ficticios. Necesitas, hechas esta semana: una ficha completada, una ficha abierta con un límite que ya pasó y una ficha detenida («Algo lo impide»).
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Alt + O (Plan) y pulsa la pestaña «Resumen semanal» | «Plan · Resumen semanal», «Semana del lun … al dom …» y «Esta semana todavía no tiene resumen.» El botón «Semana siguiente» está apagado | |
+| 2 | Pulsa «← Semana anterior» y luego «Ir a esta semana» | Cambia la semana del título y regresa a la de hoy | |
+| 3 | Pulsa «Armar el resumen» | «Resumen armado.», «Versión 1», «Armada por AXIOM» y «Datos leídos: hoy …». Cinco cifras y cuatro partes: Logros, Desvíos, Bloqueos y Decisiones que se necesitan, con tus fichas | |
+| 4 | Pulsa un renglón de «Logros» | Se abre **esa** ficha. Con «← Volver» regresas al mismo resumen | |
+| 5 | Pulsa «Editar». Corrige el texto de un logro, quita un renglón con ✕ y pulsa «+ Agregar renglón» en «Decisiones que se necesitan» | Aparece un renglón «a mano», vacío | |
+| 6 | Pulsa «Guardar versión nueva» con ese renglón vacío | En rojo: «Hay un renglón sin texto. Escríbelo o quítalo.» | |
+| 7 | Escribe el renglón, en «Abre la ficha» pon 9999 y guarda | En rojo: «El número de ficha de un renglón no existe.» | |
+| 8 | Cambia 9999 por el número de una ficha tuya, escribe una «Nota de la semana» y guarda | «Cambios guardados como versión 2.», «Editada a mano» y la **misma** hora en «Datos leídos» | |
+| 9 | Abre la ficha del logro que corregiste (pulsa su renglón) | La ficha dice lo de siempre: tu corrección solo vive en el resumen. Su historial no tiene nada nuevo | |
+| 10 | Regresa y pulsa «Versión 1» | El resumen original, con el aviso «Estás viendo una versión anterior.» y sin botón «Editar» | |
+| 11 | Pulsa «Ver la más nueva» y luego «Ver como texto» | Un cuadro con el resumen en texto simple. Pulsa «Copiar» y pégalo en el Bloc de notas: llega completo | |
+| 12 | Completa la ficha detenida (ábrela, «Reanudar» y «Completar»). Regresa al resumen | El resumen sigue diciendo que está detenida: es una foto | |
+| 13 | Pulsa «Volver a leer los datos» | «Resumen armado de nuevo: versión 3.» La ficha ya está en «Logros»; tu nota y tu renglón «a mano» siguen ahí | |
+| 14 | Pulsa «Bitácora» en el menú de la izquierda | «Armaste el resumen de la semana…» y «Editaste el resumen de la semana… (versión 2)» | |
+| 15 | Cierra AXIOM por completo y ábrelo otra vez. Plan › Resumen semanal | Las tres versiones siguen ahí | |

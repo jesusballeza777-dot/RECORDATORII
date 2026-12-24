@@ -176,6 +176,9 @@ export const primerDiaDelAnio = (d: string): string => `${d.slice(0, 4)}-01-01`;
 /** Dia de la semana de un dia AAAA-MM-DD: 1 = lunes ... 7 = domingo. */
 export const diaDeSemanaDe = (d: string): number => DateTime.fromISO(d, { zone: 'utc' }).weekday;
 
+/** El lunes de la semana de un dia (AAAA-MM-DD). La semana va de lunes a domingo. */
+export const lunesDe = (d: string): string => sumarDias(d, 1 - diaDeSemanaDe(d));
+
 /** Marca con segundos, en la hora de la PC, para copias internas: "2027-01-08-175501". */
 export const marcaConSegundos = (reloj: Date): string => DateTime.fromJSDate(reloj).toFormat('yyyy-MM-dd-HHmmss');
 
