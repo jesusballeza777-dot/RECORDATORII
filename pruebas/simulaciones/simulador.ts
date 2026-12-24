@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { DatosDeTiempo, Proyecciones, ResultadoTiempo, ResultadoValoracion, TiempoDeFicha, ValoracionDeFicha } from '../../src/compartido/tipos';
+import type { DatosDeTiempo, InformeDePeriodo, Proyecciones, ResultadoInforme, ResultadoTiempo, ResultadoValoracion, TiempoDeFicha, ValoracionDeFicha } from '../../src/compartido/tipos';
 import type { Agenda, AvanceDeProveedores, CierreDelDia, CreditoDelAnio, DatosDeIndicadores, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
@@ -108,6 +108,7 @@ export interface Resumen {
   objetivosCreados: number; objetivosCambiados: number; objetivosArchivados: number; objetivosRegresados: number; lecturasAnotadas: number; lecturasCorregidas: number;
   curvasFijadas: number; curvasQuitadas: number; proyeccionesRevisadas: number; proyeccionesConCurva: number;
   escenariosGuardados: number; escenariosCambiados: number; escenariosArchivados: number; escenariosRevisados: number;
+  informesEmitidos: number; informesSinCambio: number; informesRechazados: number; informesConciliados: number;
   hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
@@ -130,6 +131,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const rC = azarCon(semilla * 15485863 + 11);
   // Y los escenarios (H06.2), el suyo.
   const rE = azarCon(semilla * 32452843 + 13);
+  // Y los informes mensuales y anuales (H06.3), el suyo.
+  const rI = azarCon(semilla * 49979687 + 17);
   const carpeta = mkdtempSync(join(tmpdir(), 'axiom-simulacion-'));
   const ruta = join(carpeta, 'axiom.db');
   let reloj = DateTime.fromISO('2027-01-04T08:00', { zone: ZONA });
@@ -192,6 +195,9 @@ export function simular(semilla: number, pasos: number): Resumen {
   const escenariosVistos = new Map<string, { version: number; contenido: string }>();   // escenario → lo guardado, que solo cambia con otra versión
   /** Todo menos los escenarios, el historial y el registro de órdenes: lo que un escenario jamás puede tocar. */
   const huellaReal = (): string => huellaDe(tablas().filter((t) => !['escenario', 'evento', 'operacion'].includes(t)));
+  let informesEmitidos = 0, informesSinCambio = 0, informesRechazados = 0, informesConciliados = 0;
+  /** Todo menos los informes, el historial y el registro de órdenes: lo que emitir un informe jamás puede tocar. */
+  const huellaSinInformes = (): string => huellaDe(tablas().filter((t) => !['informe', 'evento', 'operacion'].includes(t)));
   let hitosVistos = 0, hitosGuardados = 0, hitosAceptados = 0, hitosReabiertos = 0;
   let proyectosVistos = 0, vinculosVistos = 0, proyectosCreados = 0, proyectosCambiados = 0, situacionesDeProyecto = 0, vinculosPuestos = 0, vinculosQuitados = 0;
   let decisionesVistas = 0, evaluadasVistas = 0, decisionesRegistradas = 0, decisionesCambiadas = 0, decisionesEvaluadas = 0;
@@ -694,7 +700,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       if (dc.evaluadas.some((d) => d.momento !== 'evaluada' || d.valoracion === null || !d.aprendizaje)) falla(paso, 'una decisión evaluada no trae cómo salió y qué se aprendió');
       // Resumen semanal (H04.6): ninguna versión desaparece ni cambia; las versiones de cada semana van 1, 2, 3… sin huecos;
       // cada una dejó su renglón en el historial; y la pantalla de esta semana muestra la más nueva.
-      const informesEnBase = db.prepare("SELECT id, periodo, version, corte || '#' || origen || '#' || contenido AS todo FROM informe ORDER BY rowid").all() as { id: string; periodo: string; version: number; todo: string }[];
+      const informesEnBase = db.prepare("SELECT id, tipo, periodo, version, corte || '#' || origen || '#' || contenido AS todo FROM informe ORDER BY rowid").all() as { id: string; tipo: string; periodo: string; version: number; todo: string }[];
       if (informesEnBase.length < informesVistos.size) falla(paso, 'desapareció una versión de un resumen');
       for (const x of informesEnBase) {
         const visto = informesVistos.get(x.id);
@@ -703,12 +709,33 @@ export function simular(semilla: number, pasos: number): Resumen {
       }
       if (cuenta('SELECT COUNT(*) FROM (SELECT periodo FROM informe GROUP BY espacio_id, tipo, periodo HAVING COUNT(*) <> MAX(version) OR MIN(version) <> 1)') !== 0) falla(paso, 'las versiones de un resumen no van seguidas desde la 1');
       if (cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'informe'") !== informesEnBase.length) falla(paso, 'una versión de un resumen no dejó su renglón en el historial (o dejó dos)');
+      // Informes mensuales y anuales (H06.3 y puerta de F06): cada versión emitida concilia con las mediciones que usó, que siguen en la base;
+      // su crédito es la suma de sus renglones; y la pantalla enseña justo las versiones que hay.
+      if (completo) {
+        for (const x of informesEnBase.filter((i) => i.tipo !== 'semanal')) {
+          const p = leerPantalla<InformeDePeriodo>('informe', () => datos.consultas.informe({ tipo: x.tipo as 'mensual', periodo: x.periodo, version: x.version }));
+          const deQuien = `el informe ${x.tipo} de ${x.periodo} (versión ${x.version})`, c = p.informe?.contenido;
+          if (!c || p.informe!.id !== x.id || p.versiones.length !== informesEnBase.filter((i) => i.tipo === x.tipo && i.periodo === x.periodo).length) falla(paso, `la pantalla no enseña ${deQuien}`);
+          if (!p.conciliacion?.concilia) falla(paso, `${deQuien} no concilia con las mediciones originales`);
+          let total = 0, credito = 0;
+          for (const m of c!.credito.mediciones) {
+            const o = db.prepare('SELECT total_centavos AS t, credito_centavos AS c FROM medicion_credito WHERE espacio_id = ? AND mes = ? AND version = ?').get(datos.espacioId, m.mes, m.version) as { t: number; c: number } | undefined;
+            if (!o || o.t !== m.totalCentavos || o.c !== m.creditoCentavos) falla(paso, `${deQuien} trae en ${m.mes} algo que no es su medición`);
+            if (m.mes.slice(0, 4) !== x.periodo.slice(0, 4) || (x.tipo === 'mensual' && m.mes > x.periodo)) falla(paso, `${deQuien} sumó ${m.mes}, que no le toca`);
+            total += m.totalCentavos; credito += m.creditoCentavos;
+          }
+          const a = c!.credito.acumulado, pb = total > 0 ? Number((BigInt(credito) * 10_000n) / BigInt(total)) : null;
+          if (a.totalCentavos !== total || a.creditoCentavos !== credito || a.pb !== pb) falla(paso, `${deQuien} dice ${a.creditoCentavos} de ${a.totalCentavos} (${String(a.pb)}) y la suma da ${credito} de ${total} (${String(pb)})`);
+          if (c!.credito.mediciones.some((m) => c!.credito.mesesSinMedir.includes(m.mes))) falla(paso, `${deQuien} dice que falta medir un mes que sí trae`);
+          informesConciliados += 1;
+        }
+      }
       const rs = leerPantalla<ResumenSemanal>('resumenSemanal', () => datos.consultas.resumenSemanal({}));
-      const deEstaSemana = informesEnBase.filter((x) => x.periodo === rs.lunes);
+      const semanales = informesEnBase.filter((x) => x.tipo === 'semanal'), deEstaSemana = semanales.filter((x) => x.periodo === rs.lunes);
       if (!rs.disponible || !rs.esActual || rs.lunes !== lunesDe(rs.hoy) || rs.versiones.length !== deEstaSemana.length || (rs.informe?.version ?? 0) !== deEstaSemana.length) {
         falla(paso, `«Resumen semanal» muestra la semana ${rs.lunes} con ${rs.versiones.length} versiones (la ${rs.informe?.version ?? 0}); hay ${deEstaSemana.length}`);
       }
-      if (rs.semanas.length !== Math.min(26, new Set(informesEnBase.map((x) => x.periodo)).size)) falla(paso, '«Resumen semanal» no enlista las semanas que tienen resumen');
+      if (rs.semanas.length !== Math.min(26, new Set(semanales.map((x) => x.periodo)).size)) falla(paso, '«Resumen semanal» no enlista las semanas que tienen resumen');
       // «Pertenece a» de la última ficha vinculada dice exactamente sus vínculos vivos (sin los de hitos quitados) y no ofrece lo que ya tiene.
       const ultimaVinculada = db.prepare('SELECT ficha_id FROM vinculo_plan ORDER BY rowid DESC LIMIT 1').pluck().get() as string | undefined;
       if (ultimaVinculada) {
@@ -1795,7 +1822,7 @@ export function simular(semilla: number, pasos: number): Resumen {
           if (!res.cambio) {
             // Los datos siguen igual que en la versión más nueva: no se guarda otra idéntica y contesta esa misma.
             resumenesSinCambio += 1;
-            if (cuenta('SELECT COUNT(*) FROM informe') !== informes.length || res.version !== ultima(res.periodo) || !fila || fila.version !== res.version) falla(paso, 'volver a leer sin cambios guardó otra versión o contestó una que no es la más nueva');
+            if (cuenta("SELECT COUNT(*) FROM informe WHERE tipo = 'semanal'") !== informes.length || res.version !== ultima(res.periodo) || !fila || fila.version !== res.version) falla(paso, 'volver a leer sin cambios guardó otra versión o contestó una que no es la más nueva');
           } else {
             resumenesArmados += 1;
             if (!fila || fila.corte !== datos.ahora() || fila.origen !== 'generado' || fila.periodo !== res.periodo) falla(paso, `el resumen armado quedó mal guardado: ${JSON.stringify(fila).slice(0, 200)}`);
@@ -1833,7 +1860,7 @@ export function simular(semilla: number, pasos: number): Resumen {
           // Lo detenido: en la semana en curso, todo lo que está detenido ahora; en una que ya terminó, solo lo que ya lo estaba.
           const detenidas = cuenta("SELECT COUNT(*) FROM ficha WHERE estado = 'bloqueada' AND archivada_en IS NULL");
           if (terminadaR ? c.cifras.bloqueadas > detenidas : c.cifras.bloqueadas !== detenidas) falla(paso, 'el resumen contó mal lo detenido');
-        } else if (cuenta('SELECT COUNT(*) FROM informe') !== informes.length) falla(paso, 'un resumen rechazado dejó una versión');
+        } else if (cuenta("SELECT COUNT(*) FROM informe WHERE tipo = 'semanal'") !== informes.length) falla(paso, 'un resumen rechazado dejó una versión');
       } else {
         const i = r.si(0.8) ? informes.filter((y) => y.version === ultima(y.periodo)).at(-1)! : r.uno(informes), c = JSON.parse(i.contenido) as ContenidoDeResumen;
         const esLaNueva = i.version === ultima(i.periodo);
@@ -1846,7 +1873,7 @@ export function simular(semilla: number, pasos: number): Resumen {
           secciones[s] = filas;
         }
         const x = ordenar(paso, 'editarResumen', { informeId: r.si(0.96) ? i.id : r.uuid(), secciones, ...(r.si(0.4) ? { nota: r.si(0.7) ? `Nota ${r.uno(PALABRAS)}` : null } : {}) });
-        const ahoraHay = cuenta('SELECT COUNT(*) FROM informe');
+        const ahoraHay = cuenta("SELECT COUNT(*) FROM informe WHERE tipo = 'semanal'");
         if (x.ok) {
           const res = x.resultado as { informeId: string; periodo: string; version: number; cambio: boolean };
           if (!esLaNueva) falla(paso, 'se editó una versión del resumen que no era la más nueva');
@@ -2277,12 +2304,66 @@ export function simular(semilla: number, pasos: number): Resumen {
     if (huellaReal() !== real) falla(paso, 'una orden de escenarios cambió un dato real');
   }
 
+  /**
+   * Informes (H06.3): emitir el del mes o el del año, de este periodo, de uno pasado, de uno que no empieza o de uno que no existe.
+   * Emitir no toca ningún dato; un informe sin cambios no guarda otra versión; lo que guarda es lo que la base tenía en ese momento.
+   */
+  function jugarInforme(paso: number): void {
+    if (!rI.si(0.1)) return;
+    const anual = rI.si(0.3), atras = rI.si(0.6) ? 0 : rI.entero(1, 4);
+    const buen = anual ? reloj.minus({ years: atras > 2 ? 1 : 0 }).toFormat('yyyy') : reloj.minus({ months: atras }).toFormat('yyyy-MM');
+    const periodo = rI.si(0.86) ? buen : rI.uno(anual ? [reloj.plus({ years: 1 }).toFormat('yyyy'), '27', '2027-03'] : [reloj.plus({ months: rI.entero(1, 3) }).toFormat('yyyy-MM'), '2027-13', '2027', '2027-00']);
+    const nota = rI.si(0.6) ? null : rI.si(0.94) ? `Nota del informe ${rI.entero(1, 9)}` : 'x'.repeat(1001);
+    const tipo = anual ? 'anual' : 'mensual', entrada = { tipo, periodo, nota };
+    const real = huellaSinInformes(), habia = cuenta('SELECT COUNT(*) FROM informe'), suyas = cuenta('SELECT COUNT(*) FROM informe WHERE tipo = ? AND periodo = ?', tipo, periodo);
+    const x = ordenar(paso, 'emitirInforme', entrada, rI.uuid());
+    if (!x.ok) {
+      informesRechazados += 1;
+      if (!['PERIODO_FUTURO', 'PERIODO_INVALIDO', 'ENTRADA_INVALIDA'].includes(x.codigo ?? '')) falla(paso, `emitir un informe respondió ${String(x.codigo)}`);
+      if (periodo === buen && nota !== null && nota.length <= 1000) falla(paso, `no dejó emitir el informe de ${periodo}: ${String(x.codigo)}`);
+    } else {
+      const res = x.resultado as ResultadoInforme;
+      if (periodo !== buen) falla(paso, `emitió un informe de ${periodo}, que no existe o no ha empezado`);
+      const fila = db.prepare('SELECT id, tipo, periodo, version, corte, origen, contenido FROM informe WHERE id = ?').get(res.informeId) as { id: string; tipo: string; periodo: string; version: number; corte: string; origen: string; contenido: string } | undefined;
+      if (!fila || fila.tipo !== tipo || fila.periodo !== periodo || fila.version !== res.version || fila.origen !== 'generado') falla(paso, 'el informe emitido no es el que quedó guardado');
+      if (res.cambio ? (res.version !== suyas + 1 || cuenta('SELECT COUNT(*) FROM informe') !== habia + 1) : (res.version !== suyas || cuenta('SELECT COUNT(*) FROM informe') !== habia)) falla(paso, `emitir el informe de ${periodo} dejó la versión ${res.version} habiendo ${suyas}`);
+      if (res.cambio && fila!.corte !== datos.ahora()) falla(paso, 'el corte del informe no es el momento en que se emitió');
+      if (res.cambio) informesEmitidos += 1; else informesSinCambio += 1;
+      // Lo que guardó es lo que la base tiene ahora: las mediciones vigentes de sus meses, ni una más ni una menos.
+      const c = JSON.parse(fila!.contenido) as { enCurso: boolean; nota: string | null; credito: { mediciones: { mes: string; version: number }[] }; indicadores: { mes: string; valores: { clave: string; pb: number | null; numerador: number; denominador: number }[] }[] };
+      if (res.cambio) {
+        const hasta = anual ? `${periodo}-12` : periodo;
+        const vigentes = db.prepare('SELECT mes, MAX(version) AS version FROM medicion_credito WHERE espacio_id = ? AND mes >= ? AND mes <= ? GROUP BY mes ORDER BY mes').all(datos.espacioId, `${periodo.slice(0, 4)}-01`, hasta) as { mes: string; version: number }[];
+        if (JSON.stringify(c.credito.mediciones.map((m) => [m.mes, m.version])) !== JSON.stringify(vigentes.map((m) => [m.mes, m.version]))) falla(paso, `el informe de ${periodo} no trae las mediciones vigentes de sus meses`);
+        if (c.nota !== nota) falla(paso, 'el informe no guardó su nota');
+        const mesDeHoy = reloj.toFormat('yyyy-MM');
+        if (c.enCurso !== (hasta >= mesDeHoy)) falla(paso, `el informe de ${periodo} dice ${c.enCurso ? 'parcial' : 'cerrado'} y hoy es ${mesDeHoy}`);
+        // Sus indicadores del último mes son los que «Rendimiento» enseña en este instante.
+        const ultimo = c.indicadores[c.indicadores.length - 1];
+        if (ultimo) {
+          const ind = datos.consultas.indicadores({ tipo: 'mes', periodo: ultimo.mes }) as DatosDeIndicadores;
+          if (JSON.stringify(ultimo.valores) !== JSON.stringify(ind.indicadores.map((i) => ({ clave: i.clave, numerador: i.numerador, denominador: i.denominador, pb: i.pb })))) falla(paso, `los indicadores del informe de ${periodo} no son los de «Rendimiento» en ${ultimo.mes}`);
+        }
+      }
+      // Emitir otra vez enseguida, sin que nada cambie: no hay otra versión.
+      if (rI.si(0.45)) {
+        const y = ordenar(paso, 'emitirInforme', { tipo, periodo, nota: c.nota }, rI.uuid());
+        const otra = y.resultado as ResultadoInforme | undefined;
+        if (!y.ok || !otra || otra.cambio || otra.version !== res.version || otra.informeId !== res.informeId) falla(paso, `emitir dos veces seguidas el informe de ${periodo} guardó otra versión`);
+        informesSinCambio += 1;
+      }
+    }
+    if (!x.ok && cuenta('SELECT COUNT(*) FROM informe') !== habia) falla(paso, 'un informe rechazado dejó una versión');
+    if (huellaSinInformes() !== real) falla(paso, 'emitir un informe cambió un dato');
+  }
+
   try {
     abrir();
     comprobar(0, true);
     for (let paso = 1; paso <= pasos; paso++) {
       accion(paso);
       jugarEscenario(paso);
+      jugarInforme(paso);
       if (r.si(0.35)) tiempo(paso);
       comprobar(paso, paso % 10 === 0 || paso === pasos);
     }
@@ -2303,6 +2384,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       objetivosCreados, objetivosCambiados, objetivosArchivados, objetivosRegresados, lecturasAnotadas, lecturasCorregidas,
       curvasFijadas, curvasQuitadas, proyeccionesRevisadas, proyeccionesConCurva,
       escenariosGuardados, escenariosCambiados, escenariosArchivados, escenariosRevisados,
+      informesEmitidos, informesSinCambio, informesRechazados, informesConciliados,
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,

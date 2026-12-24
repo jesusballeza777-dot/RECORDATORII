@@ -1060,6 +1060,28 @@ button.nota-texto:disabled { color: inherit; }
 .escenario-tabla tbody th { font-weight: 500; }
 .escenario-tabla td:last-child { color: var(--tenue); }
 .escenario-nombre { display: grid; gap: 3px; font-size: 13px; color: var(--tenue); max-width: 520px; }
+/* Informes (H06.3): el mes o el año en tablas, con su corte. */
+.informes { display: grid; gap: 14px; }
+.informe-controles { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.informe-sello { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.informe-versiones, .informe-emitidos { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.informe-emitido-actual { font-weight: 700; text-decoration: underline; }
+.informe-hoja { display: grid; gap: 10px; }
+.informe-tabla-caja { overflow-x: auto; }
+.informe-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.informe-tabla th, .informe-tabla td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--linea); vertical-align: middle; }
+.informe-tabla thead th { font-size: 12px; font-weight: 600; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+.informe-tabla tbody th { font-weight: 500; }
+.informe-tabla .informe-cifra { text-align: right; white-space: nowrap; }
+.informe-tabla .informe-fuerte { font-weight: 700; color: var(--marino); }
+.informe-tabla tbody tr:last-child th, .informe-tabla tbody tr:last-child td { border-bottom: 0; }
+.informe-barra { position: relative; display: inline-block; width: 90px; height: 8px; margin-left: 10px; border-radius: 4px; background: var(--rejilla); vertical-align: middle; }
+.informe-barra-llena { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--azul); }
+.informe-barra-objetivo { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--tinta); }
+.informe-conciliacion-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.informe-nota-campo { display: grid; gap: 3px; font-size: 13px; color: var(--tenue); max-width: 640px; }
+.informe-nota p { white-space: pre-wrap; }
+.informe-otra { display: grid; gap: 10px; }
 .grafica-globo dl { margin: 4px 0 0; display: grid; gap: 3px; }
 .grafica-globo dl div { display: flex; justify-content: space-between; gap: 14px; }
 .grafica-globo dt { color: var(--tenue); }

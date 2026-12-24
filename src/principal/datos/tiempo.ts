@@ -115,6 +115,29 @@ export function consultarTiempo(l: Lector, ahora: string, pedido?: string | null
   };
 }
 
+/**
+ * El tiempo de un periodo (informes, H06.3): lo registrado y lo planeado, dia por dia, de `desde` a `hasta` sin pasar de hoy.
+ * Un rato encimado cuenta una sola vez, igual que en la pantalla «Tiempo». null = «sin registro» o «sin plan».
+ */
+export function tiempoDelPeriodo(l: Lector, ahora: string, desde: string, hasta: string): { realMin: number | null; planeadoMin: number | null; diasConRegistro: number } {
+  const hoy = hoyLocal(ahora, l.zona), fin = hasta < hoy ? hasta : hoy;
+  if (!hayTabla(l.db, 'registro_tiempo') || fin < desde) return { realMin: null, planeadoMin: null, diasConRegistro: 0 };
+  const filas = l.db.prepare(`${SELECCION} WHERE r.espacio_id = ? AND r.fecha BETWEEN ? AND ? AND r.anulado_en IS NULL ORDER BY r.inicio, r.creado_en, r.id`)
+    .all(l.espacioId, sumarDias(desde, -1), sumarDias(fin, 1)) as Fila[];
+  const porDia = new Map<string, TramoReal[]>();
+  for (const x of filas) porDia.set(x.fecha, [...(porDia.get(x.fecha) ?? []), real(x)]);
+  const delDia = (d: string): TramoReal[] => porDia.get(d) ?? [];
+  const bloques = bloquesDe(l, desde, fin);
+  let realMin: number | null = null, planeadoMin: number | null = null, diasConRegistro = 0;
+  for (let d = desde; d <= fin; d = sumarDias(d, 1)) {
+    const r = resumenDeTramos(delDia(d), ahora, { anteriores: delDia(sumarDias(d, -1)), siguientes: delDia(sumarDias(d, 1)) }).realMin;
+    if (r !== null) { realMin = (realMin ?? 0) + r; diasConRegistro += 1; }
+    const p = union(aTramos(bloques.filter((b) => b.fecha === d)));
+    if (p !== null) planeadoMin = (planeadoMin ?? 0) + p;
+  }
+  return { realMin, planeadoMin, diasConRegistro };
+}
+
 /** Solo el reloj que corre: lo pide el marco del programa cada medio minuto. */
 export const consultarRelojEnCurso = (l: Lector, ahora: string): RelojEnCurso =>
   ({ ahora, hoy: hoyLocal(ahora, l.zona), zona: l.zona, enCurso: hayTabla(l.db, 'registro_tiempo') ? enCurso(l, ahora) : null });

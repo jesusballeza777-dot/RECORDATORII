@@ -2,6 +2,7 @@ import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen, Unida
 import { pesosDe } from '../../dominio/condiciones';
 import { atajoLegible } from '../../dominio/configuracion';
 import { conUnDecimal } from '../../dominio/credito';
+import { dineroDeInforme, porcentajeDeInforme } from '../../dominio/informe';
 import { cifraDeProyeccion } from '../../dominio/proyeccion';
 import { folioDeDecision, recortar } from '../../dominio/decisiones';
 import { UNIDADES_DE_OBJETIVO, valorDeObjetivoLegible, type UnidadDeObjetivo } from '../../dominio/plan';
@@ -367,6 +368,13 @@ const tituloDeDecision = (d: Mapa): string => {
 const tpr = textos.plan.resumen;
 const SECCIONES_DEL_RESUMEN = ['logros', 'desvios', 'bloqueos', 'decisiones'] as const;
 function renglonesDeInforme(antes: Mapa, despues: Mapa): string[] {
+  if (despues.accion === 'emitido') {
+    const tie = textos.plan.informes.evento, pb = despues.credito_pb;
+    return [
+      typeof pb === 'number' ? tie.credito(porcentajeDeInforme(pb), dineroDeInforme(Number(despues.credito_centavos ?? 0)), dineroDeInforme(Number(despues.total_centavos ?? 0))) : tie.creditoSinDatos,
+      ...(despues.en_curso === true ? [tie.parcial] : []), ...(despues.con_nota === true ? [tie.conNota] : []),
+    ];
+  }
   const ahora = mapa(despues.renglones), previo = mapa(antes.renglones);
   if (despues.accion === 'generado') return [SECCIONES_DEL_RESUMEN.map((s) => tpr.evento.cuenta(tpr.secciones[s], Number(ahora[s] ?? 0))).join(' · ')];
   const cambios = SECCIONES_DEL_RESUMEN.filter((s) => Number(previo[s] ?? 0) !== Number(ahora[s] ?? 0))
@@ -375,6 +383,10 @@ function renglonesDeInforme(antes: Mapa, despues: Mapa): string[] {
   return cambios.length + nota.length > 0 ? [...cambios, ...nota] : [tpr.evento.sinCambioDeCuenta];
 }
 const tituloDeInforme = (d: Mapa): string => {
+  if (d.accion === 'emitido') {
+    const ti = textos.plan.informes, periodo = String(d.periodo ?? '');
+    return d.clase === 'anual' ? ti.evento.anual(periodo, Number(d.version)) : ti.evento.mensual(ti.mesDe((textos.credito.meses[Number(periodo.slice(5)) - 1] ?? '').toLowerCase(), periodo.slice(0, 4)), Number(d.version));
+  }
   const semana = tpr.evento.semana(diaCorto(String(d.periodo ?? '')), diaCorto(String(d.domingo ?? d.periodo ?? '')));
   return d.accion === 'editado' ? tpr.evento.editado(semana, Number(d.version)) : tpr.evento.generado(semana, Number(d.version));
 };

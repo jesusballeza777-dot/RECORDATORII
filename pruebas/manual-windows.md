@@ -1033,3 +1033,21 @@ Tiempo: 10 minutos. Usa datos ficticios. Necesitas el objetivo «Visitas de prue
 | 9 | Abre el objetivo (pulsa su nombre) | Su valor de hoy, su meta y sus valores anotados son los mismos de antes. En la Bitácora: «Guardaste el escenario…» y «No cambió ningún dato real.» | |
 | 10 | Anota un valor nuevo en el objetivo y vuelve a «Proyecciones» | El escenario conserva su cifra y dice «Tus datos reales cambiaron desde que lo guardaste…». «Recalcular con los datos de hoy» lo abre con tu ritmo y el avance nuevo | |
 | 11 | Pulsa «Archivar» en el escenario; después «Ver archivados» y «Regresar» | Sale de la lista y vuelve. Nunca se borra | |
+
+## H06.3 Informe mensual y anual con corte
+
+Tiempo: 10 minutos. Usa datos ficticios. Necesitas al menos un mes medido en «Crédito» (si no hay, anota uno ficticio: total 100,000 y a crédito 65,000).
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre Plan, pestaña «Informes» | «Informe de (este mes) de (año)» y «Todavía no hay informe de…». Dice que saldrá marcado como parcial | |
+| 2 | Pulsa «← Anterior» hasta el mes que mediste | El nombre del mes cambia. «Siguiente →» se apaga al llegar al mes de hoy | |
+| 3 | Escribe una nota corta y pulsa «Emitir informe» | «Versión 1 emitida. Es una foto de este momento.» Arriba: «Emitido hoy (hora) · Versión 1» y «Periodo cerrado» | |
+| 4 | Revisa con calculadora la tabla «Crédito»: a crédito ÷ total de cada mes, y la suma del acumulado | Los porcentajes coinciden (dos decimales, sin redondear hacia arriba). Los pesos traen centavos | |
+| 5 | Baja a «Conciliación con las mediciones» y pulsa «Ver renglón por renglón» | «Concilia con las mediciones originales». Cada renglón dice «Sí» y «igual» | |
+| 6 | Pulsa «Emitir una versión nueva» sin haber cambiado nada | «No hay cambios desde la versión 1: no se guardó otra.» | |
+| 7 | Ve a «Crédito» y corrige la medición de ese mes con otro número. Regresa a Plan › Informes y abre ese mes | El informe **sigue con las cifras de antes**. En la conciliación: «Después de emitir se corrigió: (mes). El informe conserva lo que valía entonces.» | |
+| 8 | Pulsa «Emitir una versión nueva» | «Versión 2 emitida…» con las cifras corregidas. Aparecen dos botones de versión | |
+| 9 | Pulsa «Versión 1» | Las cifras del paso 4, idénticas. No ofrece emitir desde una versión vieja | |
+| 10 | Pulsa «Anual» y «Emitir informe» | Doce meses; los medidos con su cifra, el que falta dice «Sin medición» y al pie «Falta medir: …». Dice «Parcial: el periodo no había terminado» | |
+| 11 | Abre la Bitácora | «Emitiste el informe de (mes) de (año) (versión 1)», la versión 2 y el anual, cada uno con su crédito acumulado | |

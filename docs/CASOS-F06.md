@@ -235,3 +235,101 @@ Ritmo 10 ÷ 2 = **5**. Proyectado 5 × 12 = **60**. Faltan **110**. Necesario 11
 Antes y después de crear, cambiar, archivar o solo abrir y cerrar un escenario, estas tablas son **iguales byte por byte**: objetivos, lecturas, hitos, mediciones y meta de crédito, proyectos, decisiones, fichas, avisos e informes. Solo cambian la tabla de escenarios y el historial (que anota «Guardaste el escenario…»).
 
 Un escenario guardado tampoco se mueve solo: si después anotas otra lectura, sus cifras siguen siendo las del día en que lo guardaste, y la pantalla avisa «Tus datos cambiaron desde que lo guardaste».
+
+---
+
+# 5. Informe mensual y anual con corte (H06.3)
+
+Un informe es una **foto con fecha**. Al emitirlo, AXIOM lee los datos en ese instante (el **corte**) y guarda los números. Después puedes corregir lo que quieras: la foto no cambia. Si quieres los números nuevos, emites otra versión, y la anterior se conserva.
+
+| Parte del informe | De dónde sale |
+|---|---|
+| Crédito | Las mediciones de «Crédito», con la versión de cada una |
+| Indicadores | Los seis de «Rendimiento», mes por mes |
+| Objetivos | Cómo iba cada objetivo al emitir, con su proyección |
+| Pendientes | Creados, completados y cancelados en el periodo; abiertos y vencidos al emitir |
+| Tiempo | Minutos registrados contra minutos planeados en el periodo |
+
+Datos de los casos (ficticios):
+
+| Mes de 2027 | Compras totales | A crédito | Del mes |
+|---|---|---|---|
+| Enero | $100,000.00 | $50,000.00 | 50.00% |
+| Febrero | $100,000.00 | $55,000.00 | 55.00% |
+| Marzo | $100,000.00 | $65,000.00 | 65.00% |
+
+En los informes el dinero se escribe siempre con centavos y los porcentajes con dos decimales, **sin redondear** (se corta el tercer decimal). Así el número del informe es exactamente el que da la cuenta.
+
+## Caso 5A · informe de marzo, emitido el 2 de abril
+
+| Cifra | Cuenta | Resultado |
+|---|---|---|
+| Compras del mes | la medición de marzo | $100,000.00 |
+| A crédito del mes | la medición de marzo | $65,000.00 |
+| Porcentaje del mes | 65,000 ÷ 100,000 | **65.00%** |
+| Compras acumuladas | 100,000 + 100,000 + 100,000 | $300,000.00 |
+| A crédito acumulado | 50,000 + 55,000 + 65,000 | $170,000.00 |
+| Porcentaje acumulado | 170,000 ÷ 300,000 = 56.666… | **56.66%** |
+| Objetivo del año | el fijado en «Crédito» | 70.00% |
+
+El informe anota qué medición usó de cada mes: enero versión 1, febrero versión 1, marzo versión 1.
+
+## Caso 5B · corregir un dato después no cambia el informe
+
+El 5 de abril se corrige marzo: a crédito fueron $70,000.00 (versión 2 de la medición).
+
+| | Informe de marzo, versión 1 | Informe de marzo, versión 2 (emitida el 5 de abril) |
+|---|---|---|
+| A crédito del mes | $65,000.00 | $70,000.00 |
+| Porcentaje del mes | 65.00% | 70.00% |
+| A crédito acumulado | $170,000.00 | $175,000.00 |
+| Porcentaje acumulado | 56.66% | 175,000 ÷ 300,000 = **58.33%** |
+| Medición de marzo usada | versión 1 | versión 2 |
+
+La versión 1 sigue ahí, igual que el 2 de abril, byte por byte.
+
+## Caso 5C · conciliar el informe con las mediciones originales
+
+Conciliar es comprobar, renglón por renglón, que cada número del informe es el de la medición que dice haber usado, y que las sumas dan.
+
+Para la versión 1 del informe de marzo, después de la corrección del caso 5B:
+
+| Mes | En el informe | Medición original (la versión que usó) | ¿Coincide? | Vigente hoy |
+|---|---|---|---|---|
+| Enero | $100,000.00 · $50,000.00 | versión 1: $100,000.00 · $50,000.00 | Sí | igual |
+| Febrero | $100,000.00 · $55,000.00 | versión 1: $100,000.00 · $55,000.00 | Sí | igual |
+| Marzo | $100,000.00 · $65,000.00 | versión 1: $100,000.00 · $65,000.00 | Sí | **cambió: versión 2, $70,000.00** |
+| Suma | $300,000.00 · $170,000.00 | $300,000.00 · $170,000.00 | Sí | |
+
+Resultado: **«Concilia con las mediciones originales.»** y, aparte, «Un mes cambió después de emitir el informe: marzo».
+
+## Caso 5D · un mes sin medición
+
+Informe de febrero cuando febrero no se midió (solo hay enero): del mes dice **«Sin medición»**, no $0.00. El acumulado es el de enero ($100,000.00 · $50,000.00 · 50.00%) y el informe avisa «Falta medir: febrero».
+
+## Caso 5E · informe anual de 2027, emitido con tres meses medidos
+
+Doce renglones, uno por mes; de abril a diciembre dicen «Sin medición» (los que ya empezaron) o quedan en blanco (los que no han llegado). Total del año hasta hoy: $300,000.00 · $170,000.00 · 56.66%. El informe dice «Año en curso».
+
+## Caso 5F · pendientes del periodo
+
+En marzo: se crearon 4 pendientes; 2 se completaron en marzo; 1 se canceló en marzo; 1 sigue abierto y su límite ya pasó al emitir.
+
+| Cifra | Resultado |
+|---|---|
+| Creados en el periodo | 4 |
+| Completados en el periodo | 2 |
+| Cancelados en el periodo | 1 |
+| Abiertos al emitir | 1 |
+| De ellos, vencidos | 1 |
+
+Un pendiente creado en febrero y completado en marzo cuenta en «completados» de marzo y en «creados» de febrero.
+
+## Caso 5G · lo que no se emite
+
+| Se intenta | Respuesta |
+|---|---|
+| El informe de un mes que no ha empezado | «Ese periodo todavía no empieza» |
+| «2027-13» o «27» | «Ese periodo no existe» |
+| Emitir otra vez sin que nada haya cambiado | No se guarda otra versión: «No hay cambios desde la última versión» |
+| Cambiar o borrar un informe emitido | No hay botón; y la base lo rechaza |

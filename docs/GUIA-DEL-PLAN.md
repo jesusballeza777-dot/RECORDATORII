@@ -1,6 +1,6 @@
 # El Plan en una página
 
-«Plan» (Alt + O) contesta una pregunta: **¿lo que hago cada día me acerca a mis metas del año?** Tiene cinco pestañas. Todo lo que ves aquí usa datos ficticios.
+«Plan» (Alt + O) contesta una pregunta: **¿lo que hago cada día me acerca a mis metas del año?** Tiene seis pestañas. Todo lo que ves aquí usa datos ficticios.
 
 ## El mapa
 
@@ -13,11 +13,12 @@ flowchart LR
     F --> E["📎 Evidencia<br/>lo que prueba<br/>que se hizo"]
     D["⚖️ Decisión<br/>qué elegiste y por qué"] -.se evalúa.-> F
     R["🗓️ Resumen semanal"] -.cada renglón abre.-> F
+    I["🧾 Informe del mes o del año<br/>una foto con fecha"] -.lee sin tocar.-> O
 ```
 
 De la meta a la evidencia son **cuatro clics**: Plan › objetivo › proyecto › ficha. No hace falta buscar nada.
 
-## Las cinco pestañas
+## Las seis pestañas
 
 | Pestaña | Para qué sirve | Lo que AXIOM hace solo |
 |---|---|---|
@@ -26,6 +27,7 @@ De la meta a la evidencia son **cuatro clics**: Plan › objetivo › proyecto �
 | **Decisiones** | Qué elegiste, por qué y cuándo revisar si funcionó | Crea una ficha que te avisa el día de evaluar |
 | **Proyecciones** | A dónde llegas si sigues igual, cuánto te hace falta por mes y «¿qué pasaría si…?» | Hace la cuenta con tus datos y la rotula como supuesto; un escenario nunca cambia tus datos |
 | **Resumen semanal** | Logros, desvíos, bloqueos y decisiones que se necesitan | Lo arma con tus fichas; tú lo corriges sin cambiar tus datos |
+| **Informes** | El mes o el año en una hoja: crédito, indicadores, objetivos, pendientes y tiempo | Guarda la foto con su fecha y comprueba que concilie con tus mediciones |
 
 ### 1. Objetivos
 
@@ -101,6 +103,33 @@ Pulsa «Armar el resumen» y AXIOM lo llena con lo que pasó. Cada renglón abre
 
 ![Las cuatro partes del resumen](imagenes/h04-6-partes.png)
 
+### 6. Informes
+
+![El informe de marzo, emitido](imagenes/h06-3-informe.png)
+
+Un informe es **una foto con fecha**. Eliges «Mensual» o «Anual», te mueves con «Anterior» y «Siguiente», y pulsas **«Emitir informe»**. AXIOM lee tus datos en ese momento y guarda:
+
+| Parte | Qué trae | De dónde sale |
+|---|---|---|
+| **Crédito** | Cada mes medido, el acumulado y el objetivo del año | De «Crédito», con la versión de la medición que usó |
+| **Indicadores** | Los seis de «Rendimiento», con cuántos cumplen y de cuántos | De «Rendimiento › Indicadores» |
+| **Objetivos** | Va en, meta, proyectado y si llega | De «Proyecciones» (rotulado como supuesto) |
+| **Pendientes** | Creados, completados y cancelados en el periodo; abiertos y vencidos al emitir | De tus fichas |
+| **Tiempo** | Lo registrado contra lo planeado | De «Rendimiento › Tiempo» |
+
+```mermaid
+flowchart LR
+    A["2 abr · Emites<br/>el informe de marzo<br/>65.00 %"] --> B["5 abr · Corriges<br/>marzo en «Crédito»<br/>70.00 %"]
+    B --> C["Versión 1<br/>sigue diciendo 65.00 %"]
+    B --> D["Emites otra vez:<br/>versión 2 dice 70.00 %"]
+```
+
+**Lo emitido no cambia.** Si después corriges una medición, cierras fichas o mueves una meta, la versión emitida sigue diciendo lo que valía ese día. Para tener los números nuevos pulsas «Emitir una versión nueva»: se guarda la versión 2 y la 1 se conserva. Si nada cambió, AXIOM te lo dice y no guarda otra.
+
+![La conciliación, renglón por renglón](imagenes/h06-3-conciliacion.png)
+
+Abajo de cada informe está la **conciliación**: compara cada número de crédito con la medición original que usó. Si después corregiste un mes, lo dice («Después de emitir se corrigió: marzo») sin tocar el informe. Un mes sin medir sale como «Sin medición», nunca como cero.
+
 ## Un ritmo que funciona
 
 | Cuándo | Qué hacer | Cuánto tarda |
@@ -110,14 +139,16 @@ Pulsa «Armar el resumen» y AXIOM lo llena con lo que pasó. Cada renglón abre
 | Al elegir entre dos caminos | Registrar la decisión con su día de evaluación | 2 minutos |
 | Viernes por la tarde | Armar el resumen, corregirlo y copiarlo | 5 minutos |
 | Fin de mes | Anotar las compras en «Crédito»: el objetivo se actualiza solo | 2 minutos |
+| Primeros días del mes | Emitir el informe del mes que cerró | 1 minuto |
 
-## Cinco reglas que AXIOM cuida por ti
+## Seis reglas que AXIOM cuida por ti
 
 1. **Nada del plan se borra.** Un objetivo se archiva, un proyecto se termina o se cancela, y todo deja historial.
 2. **Una ficha cuenta una vez**, aunque llegue al objetivo por el proyecto, por un hito y directo.
 3. **Los pasos de un objetivo suman 100 %.** Si no suman, no se guarda.
 4. **Una decisión evaluada ya no cambia.** Si te equivocaste, se registra otra.
 5. **Un resumen guardado es una foto.** Editarlo o volver a armarlo crea otra versión; ninguna cambia tus fichas.
+6. **Un informe emitido no cambia.** Ni desde la pantalla ni por dentro: la base rechaza cualquier intento de editarlo o borrarlo.
 
 ## Lo que el Plan no hace
 
@@ -132,6 +163,6 @@ No dibuja diagramas de Gantt, no arma presentaciones y no envía nada a nadie. E
 5. ¿Para quién es el resumen semanal: solo para ti o lo entregas a alguien? Eso cambia qué tan formal debe leerse.
 6. ¿Tu semana de trabajo cierra el viernes, el sábado o el domingo? AXIOM la cuenta de lunes a domingo.
 7. ¿Te sirve que la decisión cree una ficha que te avise, o preferirías solo verla en la lista de «Decisiones»?
-8. Cuatro pestañas dentro de «Plan», ¿se entienden a la primera o alguna debería llamarse distinto?
+8. Seis pestañas dentro de «Plan», ¿se entienden a la primera o alguna debería llamarse distinto?
 9. ¿Qué le falta a la tarjeta de un objetivo para que de un vistazo sepas si vas bien?
 10. ¿Hay algo del plan que hoy llevas en papel o en Excel y que no encontraste aquí?

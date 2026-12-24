@@ -1,3 +1,4 @@
+import { LARGO_DE_LA_NOTA_DE_INFORME, TIPOS_DE_INFORME } from '../dominio/informe';
 import { TIPOS_DE_PERIODO } from '../dominio/indicadores';
 import { CATEGORIAS_DE_TIEMPO } from '../dominio/tiempo';
 import { MAXIMO_DE_CAPTURA_S, REQUISITOS } from '../dominio/piloto';
@@ -404,6 +405,7 @@ export const esquemasDeConsulta = {
   decision: z.strictObject({ decisionId: id }),
   decisionesDeFicha: z.strictObject({ fichaId: id }),
   resumenSemanal: z.strictObject({ semana: dia.nullable().optional(), version: z.number().int().min(1).nullable().optional() }),
+  informe: z.strictObject({ tipo: z.enum(TIPOS_DE_INFORME), periodo: z.string().max(7).nullish(), version: z.number().int().min(1).nullish() }),
   // F05. periodo: el lunes de la semana (AAAA-MM-DD) o el mes (AAAA-MM); sin el, el periodo de hoy.
   avanceDeProveedores: entradaVacia,
   tiempo: z.union([z.undefined(), z.null(), z.strictObject({ dia: dia.nullable().optional() })]),
@@ -441,6 +443,8 @@ export const entradaGuardarEscenario = z.strictObject({
   supuestos: z.strictObject({ meta: z.number().nullable(), actual: z.number(), transcurridos: z.number(), totales: z.number(), ritmoFuturo: z.number().nullable() }),
 });
 export const entradaArchivarEscenario = z.strictObject({ escenarioId: id, version, archivar: z.boolean() });
+/** Emitir el informe de un mes («AAAA-MM») o de un año («AAAA»). Que el periodo exista y ya haya empezado lo revisa la operacion. */
+export const entradaEmitirInforme = z.strictObject({ tipo: z.enum(TIPOS_DE_INFORME), periodo: z.string().max(7), nota: z.string().max(LARGO_DE_LA_NOTA_DE_INFORME).nullish() });
 export const entradaFijarCurva = z.strictObject({ objetivoId: id, version, pesos: z.array(z.number().int().min(0).max(10_000)).min(1).max(120).nullable() });
 /** Los hitos se guardan todos juntos: el que trae id se conserva (con su aceptacion); el que no, es nuevo; el que falta, se quita. */
 export const entradaGuardarHitos = z.strictObject({
@@ -545,6 +549,7 @@ export const esquemasDeOperacion = {
   fijarCurva: entradaFijarCurva,
   guardarEscenario: entradaGuardarEscenario,
   archivarEscenario: entradaArchivarEscenario,
+  emitirInforme: entradaEmitirInforme,
   guardarHitos: entradaGuardarHitos,
   aceptarHito: entradaAceptarHito,
   reabrirHito: entradaReabrirHito,

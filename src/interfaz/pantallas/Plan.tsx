@@ -9,6 +9,7 @@ import { cuando, diaCompleto, diaCorto, textosDeFalla } from '../formato';
 import { renglonesDeEvento, tituloDeEvento } from '../ficha/Historial';
 import { textoDeError, textos } from '../textos';
 import { Decision, Decisiones } from './PlanDecisiones';
+import { Informes } from './PlanInformes';
 import { Proyecciones } from './PlanProyecciones';
 import { ResumenSemanal } from './PlanResumen';
 import { Hitos } from './PlanHitos';
@@ -25,7 +26,7 @@ const plazo = (o: ObjetivoResumen): string => (o.diasAlCorte >= 0 ? to.faltanDia
 
 interface Sugerencia { nombre: string; indicador: string; razon: string; fuente: FuenteDeObjetivo; unidad: UnidadDeObjetivo; corte: string }
 
-export const PESTANAS_DEL_PLAN = ['objetivos', 'proyectos', 'decisiones', 'proyecciones', 'resumen'] as const;
+export const PESTANAS_DEL_PLAN = ['objetivos', 'proyectos', 'decisiones', 'proyecciones', 'resumen', 'informes'] as const;
 export type PestanaDelPlan = (typeof PESTANAS_DEL_PLAN)[number];
 /** En qué parte del plan está Francisco. Lo guarda la aplicación: al volver de una ficha regresa al mismo lugar. */
 export interface LugarDelPlan {
@@ -63,6 +64,7 @@ export function Plan({ lugar, alCambiar, alIr, alAbrir }: {
       </div>
       {pestana === 'objetivos' ? <Objetivos alAbrir={abrirObjetivo} /> : pestana === 'proyectos' ? <Proyectos alAbrir={abrirProyecto} />
         : pestana === 'proyecciones' ? <Proyecciones alAbrirObjetivo={abrirObjetivo} />
+        : pestana === 'informes' ? <Informes />
         : pestana === 'resumen' ? <ResumenSemanal semana={lugar.semana} alCambiarSemana={(semana) => alCambiar(semana === null ? { pestana: 'resumen' } : { pestana: 'resumen', semana })} alAbrirFicha={alAbrir} alAbrirDecision={abrirDecision} />
         : <Decisiones alAbrir={abrirDecision} sobreFichaId={lugar.sobreFichaId} alSoltarFicha={() => { if (lugar.sobreFichaId) alCambiar({ pestana: 'decisiones' }); }} />}
     </div>

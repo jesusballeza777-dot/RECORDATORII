@@ -4,12 +4,13 @@ import type { MomentoDeDecision, Valoracion } from '../dominio/decisiones';
 import type { ContenidoDeResumen } from '../dominio/resumen';
 import type { ProyeccionLineal, ProyeccionPorCurva } from '../dominio/proyeccion';
 import type { BaseDeEscenario, ResultadoDeEscenario, SupuestosDeEscenario } from '../dominio/escenario';
+import type { Conciliacion, ContenidoDeInforme, TipoDeInforme } from '../dominio/informe';
 import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
-  'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal',
+  'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal', 'informe',
   'indicadores', 'avanceDeProveedores', 'tiempo', 'tiempoDeFicha', 'relojEnCurso', 'valoracion',
   'proyecciones'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
@@ -43,7 +44,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'registrarDecision', 'editarDecision', 'evaluarDecision', 'generarResumen', 'editarResumen',
   'iniciarTiempo', 'detenerTiempo', 'anotarTiempo', 'corregirTiempo', 'anularTiempo', 'valorarFicha',
   // F06 · Proyecciones e informes completos
-  'fijarCurva', 'guardarEscenario', 'archivarEscenario'] as const;
+  'fijarCurva', 'guardarEscenario', 'archivarEscenario', 'emitirInforme'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -786,6 +787,20 @@ export interface EscenarioGuardado {
   archivadoEn: string | null; creadoEn: string;
 }
 export interface ResultadoEscenario { escenarioId: string; version: number; cambio: boolean }
+
+// --- F06 · Informe mensual y anual con corte (H06.3). Un informe emitido es una foto: no cambia. ---
+export interface InformeEmitido extends VersionDeInforme { periodo: string; contenido: ContenidoDeInforme }
+/** El informe de un mes o de un año. informe: la version que se muestra, o null si ese periodo no tiene informe. */
+export interface InformeDePeriodo extends Momento {
+  disponible: boolean; tipo: TipoDeInforme; periodo: string; desde: string; hasta: string; anterior: string; siguiente: string | null; esActual: boolean; futuro: boolean;
+  /** De la mas nueva a la mas vieja. */
+  versiones: VersionDeInforme[]; informe: InformeEmitido | null;
+  /** La version que se muestra, comparada con las mediciones de la base (puerta de salida de F06). */
+  conciliacion: Conciliacion | null;
+  /** Los periodos de ese tipo que ya tienen informe, del mas nuevo al mas viejo. */
+  emitidos: { periodo: string; versiones: number; corte: string }[];
+}
+export interface ResultadoInforme { informeId: string; tipo: TipoDeInforme; periodo: string; version: number; cambio: boolean }
 export interface Proyecciones extends Momento {
   disponible: boolean;
   objetivos: ProyeccionDeObjetivo[];

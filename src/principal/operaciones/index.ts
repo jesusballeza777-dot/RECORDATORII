@@ -34,6 +34,7 @@ import { guardarVista, quitarVista } from './vistas';
 import { anotarJornada, empezarPiloto, marcarRequisito } from './piloto';
 import { crearSerie, editarSerie, generarOcurrencias, terminarSerie } from './series';
 import { archivarEscenario, guardarEscenario } from './escenarios';
+import { emitirInforme } from './informes';
 import { aceptarHito, archivarObjetivo, crearObjetivo, editarObjetivo, fijarCurva, guardarHitos, reabrirHito, registrarLectura } from './plan';
 import { editarDecision, evaluarDecision, registrarDecision } from './decisiones';
 import { editarResumen, generarResumen } from './resumen';
@@ -99,6 +100,7 @@ export const catalogo: { [K in OperacionDeDatos]: (tx: Tx, e: Entrada<K>, ctx: C
   fijarCurva,
   guardarEscenario,
   archivarEscenario,
+  emitirInforme,
   guardarHitos,
   aceptarHito,
   reabrirHito,
