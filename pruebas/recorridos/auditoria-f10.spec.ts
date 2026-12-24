@@ -11,6 +11,9 @@ const usoEnDisco = (p: Programa): { desde: string | null; partes: Record<string,
 test('T279 (programa) auditoría de F10: tras un clic en el texto de la lista de atajos, Tab no se sale de ella y Esc la cierra', async () => {
   const p = await abrirConReloj(`${LUNES_DE_SEMILLA}T09:00`);
   try {
+    // La ventana ya cargó, pero el programa puede tardar un instante en estar listo para oír teclas (en Windows de GitHub, más).
+    await expect(p.ventana.locator('[data-prueba="nav-hoy"]')).toBeVisible();
+    await expect(p.ventana.locator('[data-prueba="titulo-hoy"], h1').first()).toBeVisible();
     await p.ventana.keyboard.press('F1');
     const lista = p.ventana.locator('[data-prueba="atajos"]');
     await expect(lista).toBeVisible();

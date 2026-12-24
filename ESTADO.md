@@ -499,6 +499,7 @@ Una prueba solo cuenta como aprobada cuando se ejecutó. "Dominio" = la regla pu
 | Auditoría de F10: simulaciones | Aprobado: 40 historias de 300 pasos con la semilla 23301 (antes de corregir) y con la 23302 (después, con el simulador ocultando pantallas): sin fallas | `AXIOM_SIMULACIONES=40 AXIOM_PASOS=300 AXIOM_SEMILLA=23302 npm run simular` |
 | Auditoría de F10: las 47 pruebas críticas del catálogo | 44 con prueba automática, todas aprobadas en Linux y en Windows de GitHub; T43 aprobada en GitHub con el instalador real; T39 solo se puede a mano; T20 no existe (F07). Las 10 marcadas «W» siguen sin hacerse a mano | tabla en `docs/AUDITORIA-F10.md` |  |
 | GitHub Actions de los puntos «H10.2», «H10.4» y «H10.5» | Aprobado en Windows los tres: reglas (687, 693 y 702), recorridos (182, 189 y 191), instalador y T43 | Windows (GitHub Actions), 2026-12-24 |
+| GitHub Actions del punto «Auditoría de F10» (82a82d5) | **Falló 1 de 194 en Windows:** T279 no vio abrirse la lista de atajos tras presionar F1 nada más abrir el programa (en Linux pasó 6 de 6). Lo demás aprobado: 710 reglas, 193 recorridos, instalador y T43. Mi lectura, sin confirmar: la prueba presionaba F1 antes de que el programa estuviera listo para oír teclas; ahora espera a ver el menú. Si vuelve a fallar en Windows, es del programa y no de la prueba | Windows (GitHub Actions), 2026-12-24 |
 
 
 ## Pendiente de Windows (id, pasos, quién lo hará)
