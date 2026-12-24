@@ -911,3 +911,14 @@ Tiempo: 8 minutos. Usa datos ficticios. Entra con Alt + R y pulsa la pestaña «
 | 7 | Deja pasar un día (o revisa mañana) | La celda detenida dice «hace 1 día» y la tarjeta «La que más lleva detenida: 1 día» | |
 | 8 | Pasa el cursor sobre una celda | Un recuadro con la situación, los días detenida en total, los días en negociación y el motivo | |
 | 9 | Da de baja un proveedor (en su expediente, quita «Activo») y regresa | Ya no aparece en la tabla; arriba dice «No se cuenta 1 proveedor dado de baja.» | |
+
+## Menú completo en una ventana pequeña
+
+Tiempo: 2 minutos. Es una corrección: con 16 pantallas, el menú de la izquierda ya no cabía en ventanas bajas.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Con AXIOM abierto, quita el «maximizado» y arrastra el borde de abajo hacia arriba hasta que la ventana ya no se haga más chica | El menú se aprieta (menos espacio entre renglones). Siguen a la vista «+ Capturar» y «Atajos del teclado» | |
+| 2 | Busca «Piloto», la última pantalla del menú | Se ve completa, o aparece una barrita para desplazar solo el menú y llegar a ella | |
+| 3 | Pulsa «Piloto» y luego «Rendimiento» | Las dos abren | |
+| 4 | Maximiza la ventana | El menú regresa a su espacio normal | |

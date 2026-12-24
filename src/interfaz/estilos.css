@@ -1325,3 +1325,20 @@ button.resumen-renglon-boton:hover, button.resumen-renglon-boton:focus-visible {
 .avance-celda-elegida { background: var(--azul-suave); border-color: var(--azul); }
 .marca-punteada { background: none; border: 1px dashed var(--linea); color: var(--tenue); }
 @media (prefers-reduced-motion: reduce) { .avance-celda { transition: none; } }
+
+/* --- El menú lateral siempre alcanza: se compacta en ventanas bajas y, si aun así no cabe, se desplaza él solo --- */
+.lateral nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent; margin-right: -6px; padding-right: 6px; }
+.lateral-boton, .lateral-capturar, .lateral-ayuda, .lateral-marca { flex-shrink: 0; }
+@media (max-height: 860px) {
+  .lateral { padding-top: 12px; padding-bottom: 10px; gap: 3px; }
+  .lateral-marca { padding-bottom: 8px; }
+  .lateral nav { gap: 1px; }
+  .lateral-boton { padding-top: 6px; padding-bottom: 6px; }
+}
+@media (max-height: 720px) {
+  .lateral { padding-top: 8px; padding-bottom: 8px; }
+  .lateral-marca { padding-bottom: 4px; }
+  .lateral nav { gap: 0; }
+  .lateral-boton { padding-top: 4px; padding-bottom: 4px; font-size: 14px; }
+  .lateral-capturar { padding: 7px; }
+}
