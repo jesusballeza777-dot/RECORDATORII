@@ -101,6 +101,17 @@ function Principal() {
     : vista.nombre === 'rendimiento' ? `rendimiento:${vista.rendimiento?.pestana ?? 'indicadores'}` : null;
   useEffect(() => { if (parteAbierta) void ordenar('anotarUso', nuevoId(), { parte: parteAbierta }); }, [parteAbierta]);
   useEffect(() => { if (pestanaAbierta) void ordenar('anotarUso', nuevoId(), { parte: pestanaAbierta }); }, [pestanaAbierta]);
+  // AXIOM suele quedarse abierto días enteros en la misma pantalla: al volver a la ventana se anota otra vez (el programa ya sabe si hoy estaba anotada).
+  useEffect(() => {
+    const alVolver = (): void => {
+      if (document.visibilityState !== 'visible') return;
+      if (parteAbierta) void ordenar('anotarUso', nuevoId(), { parte: parteAbierta });
+      if (pestanaAbierta) void ordenar('anotarUso', nuevoId(), { parte: pestanaAbierta });
+    };
+    window.addEventListener('focus', alVolver);
+    document.addEventListener('visibilitychange', alVolver);
+    return () => { window.removeEventListener('focus', alVolver); document.removeEventListener('visibilitychange', alVolver); };
+  }, [parteAbierta, pestanaAbierta]);
   const ocultas = useConsulta<Ajustes>('configuracion').datos?.menu.ocultas ?? [];
   const enElMenu = new Set<string>(seccionesVisibles(ocultas, seccion === 'cierre' ? 'hoy' : seccion));
   const sinLectura = diag?.base === 'danada' && !diag.soloLectura;

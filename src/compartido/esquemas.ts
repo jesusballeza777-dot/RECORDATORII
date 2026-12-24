@@ -1,6 +1,7 @@
 import { FORMATOS_DE_INFORME } from '../dominio/exportacion';
 import { LARGO_DE_LA_NOTA_DE_INFORME, TIPOS_DE_INFORME } from '../dominio/informe';
 import { TIPOS_DE_PERIODO } from '../dominio/indicadores';
+import { diaValido } from '../dominio/fechas';
 import { CATEGORIAS_DE_TIEMPO } from '../dominio/tiempo';
 import { DIAS_PARA_DECIDIR, PARTES_DE_USO, SECCIONES_OCULTABLES } from '../dominio/uso';
 import { MAXIMO_DE_CAPTURA_S, REQUISITOS } from '../dominio/piloto';
@@ -230,9 +231,11 @@ export const entradaGuardarConfiguracion = z.discriminatedUnion('clave', [
 // --- F10 · H10.5 Registro de uso: que pantalla y que dia. Nada mas. ---
 export const entradaAnotarUso = z.strictObject({ parte: z.enum(PARTES_DE_USO) });
 /** El archivo de uso, tal como se guarda. Un archivo con otra forma se descarta entero. */
+const diaQueExiste = dia.refine((d) => { try { diaValido(d); return true; } catch { return false; } });
 export const esquemaRegistroDeUso = z.strictObject({
-  desde: dia.nullable(),
-  partes: z.partialRecord(z.enum(PARTES_DE_USO), z.strictObject({ ultima: dia, dias: z.array(dia).max(DIAS_PARA_DECIDIR) })),
+  desde: diaQueExiste.nullable(),
+  partes: z.partialRecord(z.enum(PARTES_DE_USO), z.strictObject({ ultima: diaQueExiste, dias: z.array(diaQueExiste).max(DIAS_PARA_DECIDIR) })),
+  atrasos: z.array(diaQueExiste).max(2).optional(),
 });
 
 // --- F05 · H05.4 Puntaje ponderado opcional (15.4) ---

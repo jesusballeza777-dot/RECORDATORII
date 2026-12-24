@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ParteDeUso, ResumenDeUso, SeccionDelMenu, SeccionOcultable } from '../../dominio/uso';
 import { SECCIONES_OCULTABLES } from '../../dominio/uso';
 import { nuevoId, ordenar, useConsulta } from '../api';
@@ -26,17 +26,36 @@ export function LoQueUsas() {
   const { datos } = useConsulta<ResumenDeUso>('uso');
   const [fallas, setFallas] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
+  // Lo último que se pidió guardar. Manda sobre lo recibido hasta que llega la respuesta nueva: así dos clics seguidos no se pisan.
+  // La referencia se actualiza en el mismo instante del clic: tres clics antes de que la pantalla se repinte parten uno del otro.
+  const [pedidas, setPedidas] = useState<SeccionOcultable[] | null>(null);
+  const ultimas = useRef<SeccionOcultable[] | null>(null);
+  const pedir = (lista: SeccionOcultable[] | null): void => { ultimas.current = lista; setPedidas(lista); };
+  // Se suelta solo cuando lo recibido ya dice lo mismo: una respuesta vieja que llega tarde no deshace el clic más reciente.
+  useEffect(() => {
+    const recibidas = (datos?.secciones ?? []).filter((s) => s.oculta).map((s) => s.parte as string);
+    if (ultimas.current && SECCIONES_OCULTABLES.filter((s) => recibidas.includes(s)).join() === ultimas.current.join()) pedir(null);
+  }, [datos]);
   if (!datos) return null;
-  const ocultas = datos.secciones.filter((s) => s.oculta).map((s) => s.parte).filter(esOcultable);
+  const ocultas = pedidas ?? datos.secciones.filter((s) => s.oculta).map((s) => s.parte).filter(esOcultable);
+  const estaOculta = (s: string): boolean => (ocultas as string[]).includes(s);
 
   async function guardar(lista: SeccionOcultable[]): Promise<void> {
+    const enOrden = SECCIONES_OCULTABLES.filter((s) => lista.includes(s));
     setOcupado(true);
-    const r = await ordenar('guardarConfiguracion', nuevoId(), { clave: 'menu', valor: { ocultas: SECCIONES_OCULTABLES.filter((s) => lista.includes(s)) } });
+    pedir(enOrden);
+    const r = await ordenar('guardarConfiguracion', nuevoId(), { clave: 'menu', valor: { ocultas: enOrden } });
+    // Si mientras tanto se pidió otra lista, esta respuesta ya no manda.
+    if (ultimas.current !== enOrden) return;
     setOcupado(false);
+    if (!r.ok) pedir(null);
     setFallas(r.ok ? [] : textosDeFalla(r.codigo, r.detalle));
   }
-  const cambiar = (s: SeccionOcultable, visible: boolean): Promise<void> => guardar(visible ? ocultas.filter((o) => o !== s) : [...ocultas, s]);
-  const sugeridas = datos.porOcultar.filter(esOcultable);
+  const cambiar = (s: SeccionOcultable, visible: boolean): Promise<void> => {
+    const base = ultimas.current ?? ocultas;
+    return guardar(visible ? base.filter((o) => o !== s) : [...base, s]);
+  };
+  const sugeridas = datos.porOcultar.filter(esOcultable).filter((s) => !estaOculta(s));
 
   return (
     <section className="tarjeta" aria-labelledby="cfg-uso" data-prueba="uso">
@@ -48,7 +67,7 @@ export function LoQueUsas() {
             : sugeridas.length > 0 ? t.sinAbrir(sugeridas.map(nombreDe)) : t.usasTodo(datos.diasAnotados)}</strong>
         </span>
         {sugeridas.length > 0 && (
-          <button type="button" className="boton" disabled={ocupado} data-prueba="uso-ocultar-sugeridas" onClick={() => void guardar([...ocultas, ...sugeridas])}>
+          <button type="button" className="boton" disabled={ocupado} data-prueba="uso-ocultar-sugeridas" onClick={() => void guardar([...(ultimas.current ?? ocultas), ...sugeridas])}>
             {t.ocultarSugeridas(sugeridas.length)}
           </button>
         )}
@@ -62,10 +81,10 @@ export function LoQueUsas() {
           </thead>
           <tbody>
             {datos.secciones.map((s) => (
-              <tr key={s.parte} data-prueba={`uso-fila-${s.parte}`} data-sugerencia={s.sugerencia} data-oculta={s.oculta ? 'si' : 'no'}>
+              <tr key={s.parte} data-prueba={`uso-fila-${s.parte}`} data-sugerencia={s.sugerencia} data-oculta={estaOculta(s.parte) ? 'si' : 'no'}>
                 <th scope="row">
                   {nombreDe(s.parte)}
-                  {s.sugerencia === 'ocultar' && !s.oculta && <span className="marca marca-ambar" data-prueba="uso-sin-abrir">{t.marcaSinAbrir}</span>}
+                  {s.sugerencia === 'ocultar' && !estaOculta(s.parte) && <span className="marca marca-ambar" data-prueba="uso-sin-abrir">{t.marcaSinAbrir}</span>}
                 </th>
                 <td data-prueba="uso-ultima">{t.hace(s.diasSinAbrir)}</td>
                 <td data-prueba="uso-dias">{t.dias(s.diasUsados)}</td>
@@ -73,7 +92,7 @@ export function LoQueUsas() {
                   {esOcultable(s.parte)
                     ? (
                       <label className="casilla">
-                        <input type="checkbox" checked={!s.oculta} disabled={ocupado} data-prueba={`uso-ver-${s.parte}`}
+                        <input type="checkbox" checked={!estaOculta(s.parte)} data-prueba={`uso-ver-${s.parte}`}
                           onChange={(e) => { if (esOcultable(s.parte)) void cambiar(s.parte, e.target.checked); }} />
                         <span>{t.visible}<span className="oculto-visual"> {t.visibleDe(nombreDe(s.parte))}</span></span>
                       </label>

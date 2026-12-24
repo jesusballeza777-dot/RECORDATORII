@@ -26,13 +26,15 @@ export function AyudaDeAtajos({ atajos, alCerrar }: { atajos: Atajo[]; alCerrar:
     const controles = [...(caja.current?.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href]') ?? [])].filter((x) => !x.matches(':disabled'));
     const primero = controles[0], ultimo = controles.at(-1);
     if (!primero || !ultimo) return;
+    // Tras un clic en el texto, el foco queda en la caja (no en un control): Tab entra al primero o al último, nunca sale.
+    if (!controles.includes(document.activeElement as HTMLElement)) { e.preventDefault(); (e.shiftKey ? ultimo : primero).focus(); return; }
     if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
     else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
   }
   const visibles = atajos.filter((a) => plano(`${a.teclas} ${a.que}`).includes(plano(texto.trim())));
   return (
     <div className="velo" onMouseDown={(e) => { if (e.target === e.currentTarget) alCerrar(); }} data-prueba="atajos">
-      <div className="dialogo" role="dialog" aria-modal="true" aria-labelledby="titulo-atajos" ref={caja} onKeyDown={alTeclear}>
+      <div className="dialogo" role="dialog" aria-modal="true" aria-labelledby="titulo-atajos" ref={caja} tabIndex={-1} onKeyDown={alTeclear}>
         <div className="cabeza-ficha">
           <h2 id="titulo-atajos" className="sin-margen">{t.titulo}</h2>
           <button type="button" className="boton" onClick={alCerrar} data-prueba="atajos-cerrar">{t.cerrar}</button>

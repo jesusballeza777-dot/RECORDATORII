@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { MedicionDeRapidez, PantallaMedida } from '../../compartido/tipos';
 import { aMilisegundos, localAUTC, sumarMinutos } from '../../dominio/fechas';
@@ -52,19 +52,21 @@ export interface OpcionesDeFicticios {
  * se mide y se borra. La base de la persona no se abre, no se copia y no se toca.
  */
 export async function medirConFicticios(o: OpcionesDeFicticios): Promise<MedicionDeRapidez> {
-  const carpeta = mkdtempSync(join(o.raizTemporal, 'axiom-medir-'));
-  const { db } = abrirBase({ ruta: join(carpeta, 'medir.db'), dirSql: o.dirSql, dirCopias: join(carpeta, 'copias'), marca: 'medir' });
+  const carpeta = mkdtempSync(join(o.raizTemporal, PREFIJO_DE_MEDIR));
+  let db: ReturnType<typeof abrirBase>['db'] | null = null;
   try {
+    db = abrirBase({ ruta: join(carpeta, 'medir.db'), dirSql: o.dirSql, dirCopias: join(carpeta, 'copias'), marca: 'medir' }).db;
+    const base = db;
     // Es una base desechable: no hace falta esperar al disco en cada guardado. La del programa siempre usa FULL.
-    db.pragma('synchronous = OFF');
+    base.pragma('synchronous = OFF');
     let ahora = localAUTC('2027-01-04T08:00', 'America/Monterrey');
-    const datos = crearDatos(db, () => new Date(aMilisegundos(ahora)));
+    const datos = crearDatos(base, () => new Date(aMilisegundos(ahora)));
     const partes = llenarPorPartes({ datos, avanzar: (minutos) => { ahora = sumarMinutos(ahora, minutos); } }, o.volumen);
     for (;;) {
       const x = partes.next();
       if (x.done) {
         const lecturas = medirLecturas(datos);
-        const unaFicha = db.prepare('SELECT id FROM ficha ORDER BY numero DESC LIMIT 1').pluck().get() as string;
+        const unaFicha = base.prepare('SELECT id FROM ficha ORDER BY numero DESC LIMIT 1').pluck().get() as string;
         const guardarMs = mediana(() => {
           datos.ordenar('capturar', randomUUID(), { texto: `Captura de medición ${randomUUID()}`, origen: 'manual' });
           datos.ordenar('agregarEvidencia', randomUUID(), { fichaId: unaFicha, tipo: 'nota', contenido: 'Avance de medición' });
@@ -75,7 +77,24 @@ export async function medirConFicticios(o: OpcionesDeFicticios): Promise<Medicio
       await o.pausa();
     }
   } finally {
-    if (db.open) db.close();
+    if (db?.open) db.close();
     rmSync(carpeta, { recursive: true, force: true });
   }
+}
+
+const PREFIJO_DE_MEDIR = 'axiom-medir-';
+/**
+ * Si el programa se cerró a media medición, su base de datos ficticios se quedó en la carpeta temporal. Al abrir se borra.
+ * Solo toca carpetas «axiom-medir-…»; nunca falla (una carpeta en uso o sin permiso se deja para la próxima vez).
+ * Devuelve cuántas borró.
+ */
+export function limpiarMedicionesViejas(raizTemporal: string): number {
+  let borradas = 0;
+  try {
+    for (const x of readdirSync(raizTemporal, { withFileTypes: true })) {
+      if (!x.isDirectory() || !x.name.startsWith(PREFIJO_DE_MEDIR)) continue;
+      try { rmSync(join(raizTemporal, x.name), { recursive: true, force: true }); borradas++; } catch { /* la próxima vez */ }
+    }
+  } catch { /* sin carpeta temporal no hay nada que limpiar */ }
+  return borradas;
 }

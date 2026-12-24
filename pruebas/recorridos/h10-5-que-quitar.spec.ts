@@ -127,6 +127,14 @@ test('T269 (programa) qué quitar: el día 1 solo anota; el día 60 sugiere ocul
     await expect(enMenu(p, 'notas')).toBeVisible();
     await expect(p.ventana.locator('.lateral-boton')).toHaveCount(10);
 
+    // --- La Bitácora lo cuenta con palabras: qué pantallas se ocultaron, con el nombre que tienen en el menú. ---
+    await irA(p, 'bitacora');
+    const bitacora = p.ventana.locator('main');
+    await expect(bitacora).toContainText('Menú');
+    await expect(bitacora).toContainText('Seguimiento, Agenda, Rendimiento, Archivo, Notas, Proveedores, Piloto');
+    await expect(bitacora).toContainText('Pantallas ocultas: Seguimiento, Agenda, Rendimiento, Archivo, Notas, Proveedores, Piloto → Seguimiento, Agenda, Rendimiento, Archivo, Proveedores, Piloto');
+    await expect(bitacora).not.toContainText(/\bmenu\b|ocultas:? ?\[/);
+
     // --- Al cerrar y abrir el programa, el menú y lo anotado siguen igual. Un día después, Plan cumple 60 días sin abrirse. ---
     const datos = p.datos;
     await p.cerrar({ conservarDatos: true });
@@ -143,15 +151,16 @@ test('T269 (programa) qué quitar: el día 1 solo anota; el día 60 sugiere ocul
   } finally { await p.cerrar(); }
 });
 
-test('T270 (programa) qué quitar: el registro de uso no entra a la base ni al respaldo, y con el archivo dañado el programa abre igual', async () => {
+test('T270 (programa) qué quitar: abrir pantallas no deja renglones en la Bitácora, y con el archivo de uso dañado el programa abre igual', async () => {
   let p = await abrirConReloj(`${LUNES_DE_SEMILLA}T09:00`);
   try {
-    await irA(p, 'plan');
+    const antes = sinHora(await consultar(p, 'bitacora'));
+    for (const s of ['plan', 'notas', 'credito', 'rendimiento', 'agenda']) await irA(p, s);
     await verUso(p);
     await expect(fila(p, 'plan').locator('[data-prueba="uso-ultima"]')).toHaveText('Hoy');
-    // Ni una orden guardada ni un evento por abrir pantallas: el historial es del trabajo, no de los clics.
-    const bitacora = JSON.stringify(await consultar(p, 'bitacora'));
-    expect(bitacora).not.toContain('anotarUso');
+    // Seis pantallas abiertas y la Bitácora está idéntica: el historial es del trabajo, no de los clics.
+    expect(sinHora(await consultar(p, 'bitacora'))).toBe(antes);
+    expect(Object.keys(usoEnDisco(p).partes).sort()).toEqual(['agenda', 'configuracion', 'credito', 'hoy', 'notas', 'plan', 'plan:objetivos', 'rendimiento', 'rendimiento:indicadores']);
     const datos = p.datos;
     await p.cerrar({ conservarDatos: true });
     // El archivo se daña (o alguien lo borra): se empieza a contar de nuevo, sin avisos de error.

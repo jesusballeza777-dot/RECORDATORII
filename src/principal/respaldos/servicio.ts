@@ -108,7 +108,8 @@ export function crearRespaldos(o: OpcionesDeRespaldos) {
       return {
         ...m,
         carpeta: o.carpeta(),
-        carpetaExiste: ((c) => c !== null && existsSync(c))(o.carpeta()),
+        // La misma comprobación que hace el respaldo: una carpeta que existe pero no deja escribir tampoco sirve.
+        carpetaExiste: ((c) => { try { exigirCarpeta(c); return true; } catch { return false; } })(o.carpeta()),
         hayFrase: o.frase.leer() !== null,
         puedeGuardarFrase: o.frase.disponible(),
         ultimo: u ? { archivo: basename(u.ruta), carpeta: u.ruta.slice(0, -basename(u.ruta).length - 1), creadoEn: u.creado_en, bytes: u.bytes } : null,

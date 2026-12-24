@@ -24,7 +24,7 @@ import { atenderActivaciones, mostrarEnPC, retirarDePC, type Salidas } from './e
 import { arrancar, despertar, mostrarVentana, rotularIcono, ventanaPrincipal, type Nucleo } from './escritorio/principal';
 import { crearPruebaDeAviso, FICHA_DE_PRUEBA } from './escritorio/pruebaAviso';
 import { crearRegistro } from './escritorio/registro';
-import { medirConFicticios, medirConMisDatos } from './rendimiento/medicion';
+import { limpiarMedicionesViejas, medirConFicticios, medirConMisDatos } from './rendimiento/medicion';
 import { crearProgramador, type Programador } from './programador/programador';
 import {
   aplicarRestauracionPendiente, crearRespaldos, dejarRestauracionPendiente, prepararRescate, type Respaldos,
@@ -93,6 +93,8 @@ function abrirDatos(reloj: () => Date): { datos: Datos | null; estado: EstadoBas
 
 /** Se llama una vez, cuando Electron esta listo y antes de crear la ventana. */
 function crearNucleo(): Nucleo {
+  // Si AXIOM se cerró a media medición de rapidez, su base de datos ficticios quedó en la carpeta temporal: se borra al abrir.
+  limpiarMedicionesViejas(app.getPath('temp'));
   // Seguridad (12.6): sin permisos del navegador y sin menu con herramientas de desarrollo.
   session.defaultSession.setPermissionRequestHandler((_contenido, _permiso, responder) => responder(false));
   if (app.isPackaged) Menu.setApplicationMenu(null);

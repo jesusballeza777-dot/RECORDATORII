@@ -16,7 +16,8 @@ import { REQUISITOS } from '../../src/dominio/piloto';
 import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { aMinutosDelDia } from '../../src/dominio/calculos';
-import { minutosUtiles } from '../../src/dominio/configuracion';
+import { minutosUtiles, type Configuracion } from '../../src/dominio/configuracion';
+import { SECCIONES_FIJAS, SECCIONES_OCULTABLES } from '../../src/dominio/uso';
 import { alMinuto, horaLocal, hoyLocal, inicioDelDia, lunesDe, mesDeUnDia, mesesDeUnMesAOtro, minutosEntre, sumarDias, sumarMinutos } from '../../src/dominio/fechas';
 import { TOPE_DE_UN_TRAMO_MIN } from '../../src/dominio/tiempo';
 import { INDICADORES } from '../../src/dominio/indicadores';
@@ -135,6 +136,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const rP = azarCon(semilla * 7919 + 13);
   // Y otro para encimar tramos de tiempo a propósito (auditoría de F05), por la misma razón.
   const rT = azarCon(semilla * 104729 + 7);
+  // H10.5: el menú tiene su propio azar, para que las historias de las semillas anteriores sigan siendo las mismas.
+  const rM = azarCon(semilla * 15485863 + 29);
   // La curva planeada (H06.1) también lleva su propio azar: así las historias de antes siguen siendo las mismas.
   const rC = azarCon(semilla * 15485863 + 11);
   // Y los escenarios (H06.2), el suyo.
@@ -2148,6 +2151,22 @@ export function simular(semilla: number, pasos: number): Resumen {
         return r.si(0.5) ? { inhabiles, nombres: Object.fromEntries(inhabiles.map((d, i) => [d, i % 2 === 0 ? ' Inventario ' : ''])) } : { inhabiles };
       };
       const [a, b] = [hora(), hora()].sort() as [string, string];
+      if (rM.si(0.15)) {
+        // H10.5: ocultar pantallas del menú. Una fija o una repetida debe rechazarse sin cambiar lo guardado; ocultar nunca toca los pendientes.
+        const ocultas = SECCIONES_OCULTABLES.filter(() => rM.si(0.3)) as string[];
+        const mala = rM.si(0.25);
+        if (mala) ocultas.push(rM.si(0.5) ? rM.uno([...SECCIONES_FIJAS]) : (ocultas[0] ?? 'inventada'));
+        const antes = JSON.stringify((datos.consultas.configuracion(undefined) as Configuracion).menu);
+        const fichasAntes = cuenta('SELECT COUNT(*) FROM ficha');
+        const x = ordenar(paso, 'guardarConfiguracion', { clave: 'menu', valor: { ocultas } });
+        const despues = (datos.consultas.configuracion(undefined) as Configuracion).menu;
+        if (mala) {
+          if (x.ok || x.codigo !== 'ENTRADA_INVALIDA') falla(paso, `ocultar ${ocultas.join(', ')} respondió ${x.codigo ?? 'que sí guardó'}`);
+          if (JSON.stringify(despues) !== antes) falla(paso, 'un menú rechazado cambió lo guardado');
+        } else if (!x.ok) falla(paso, `ocultar ${ocultas.join(', ')} respondió ${String(x.codigo)}`);
+        else if (JSON.stringify(despues.ocultas) !== JSON.stringify(ocultas)) falla(paso, `el menú guardó ${despues.ocultas.join(', ')} y se pidió ${ocultas.join(', ')}`);
+        if (cuenta('SELECT COUNT(*) FROM ficha') !== fichasAntes) falla(paso, 'ocultar pantallas cambió el número de pendientes');
+      }
       if (r.si(0.2)) ordenar(paso, 'guardarConfiguracion', { clave: 'burbuja', valor: { activa: r.si(0.7), mostrarTexto: r.si(0.7) } });
       else if (r.si(0.2)) ordenar(paso, 'guardarConfiguracion', { clave: 'reglas', valor: { diasProntoPago: r.entero(0, 7), gestionesParaEscalar: r.entero(1, 4) } });
       else if (r.si(0.5)) ordenar(paso, 'guardarConfiguracion', { clave: 'jornada', valor: { dias, inicio: a, fin: b, reservaMin: r.entero(0, 120), ...(r.si(0.5) ? { comidaMin: r.uno([0, 30, 45, 60, 90]) } : {}), ...diasInhabiles() } });

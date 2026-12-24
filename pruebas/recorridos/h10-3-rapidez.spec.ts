@@ -93,7 +93,7 @@ test('T244 (programa) mientras se mide con datos de ejemplo se puede seguir trab
     // Lo capturado es lo único que hay en mis datos: nada de lo de ejemplo se coló.
     await x(tarjeta, 'medir-mis-datos').click();
     await expect(x(tarjeta, 'rapidez-resultado')).toHaveAttribute('data-con', 'mis_datos');
-    await expect(x(tarjeta, 'rapidez-volumen')).toContainText('Medido con tus datos: 1 pendientes y');
+    await expect(x(tarjeta, 'rapidez-volumen')).toContainText('Medido con tus datos: 1 pendiente y');
     expect((await consultar<Bitacora>(p, 'bitacora', {})).eventos.every((e) => !JSON.stringify(e).includes('ficticio'))).toBe(true);
     expect(basesDeMedir()).toEqual([]);
   } finally { await p.cerrar(); }

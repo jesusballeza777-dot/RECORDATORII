@@ -1189,3 +1189,15 @@ Tiempo: 10 minutos hoy, y un vistazo a los 60 días. Explicación completa: `doc
 | 10 | **A los 60 días:** entra otra vez a «Lo que usas» | Una franja ámbar con lo que no abriste y el botón «Ocultar las … del menú». Decide y cuéntame qué ocultaste | |
 
 Si en el paso 10 la lista no coincide con lo que recuerdas haber usado, anótalo: es justo lo que esta prueba quiere averiguar.
+
+## Auditoría de F10: lo corregido
+
+Tiempo: 5 minutos. Detalle en `docs/AUDITORIA-F10.md`.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | En Configuración › «Lo que usas», quita la marca de Piloto y abre la **Bitácora** | Un renglón «Menú» con «Pantallas ocultas: Piloto». No aparece la palabra «menu» en minúsculas ni corchetes | |
+| 2 | Vuelve a «Lo que usas» y quita **rápido**, una tras otra, las marcas de Notas y Agenda | Las dos desaparecen del menú. Ninguna regresa sola. Vuelve a marcarlas | |
+| 3 | Presiona **F1**, haz **clic** en el texto gris de la lista de atajos y presiona **Tab** varias veces | El foco se queda dentro de la lista. **Esc** la cierra | |
+| 4 | Deja AXIOM abierto en una pantalla (por ejemplo Seguimiento) de un día para otro. Al día siguiente vuelve a su ventana y mira «Lo que usas» | Seguimiento dice «Hoy» y un día más que ayer | |
+| 5 | En Diagnóstico › Rapidez presiona «Medir con mis datos» teniendo un solo pendiente (o mira el texto) | Si es uno, dice «1 pendiente», no «1 pendientes» | |

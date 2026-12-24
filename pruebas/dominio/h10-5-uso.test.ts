@@ -26,7 +26,10 @@ describe('H10.5 Decidir qué quitar: qué se anota', () => {
     expect(a).toEqual({ desde: D1, partes: { plan: { ultima: D1, dias: [D1] } } });
     expect(REGISTRO_VACIO).toEqual({ desde: null, partes: {} });                      // no se modifica lo recibido
     expect(anotarUso(a, 'plan', D1)).toBe(a);                                          // el mismo día: nada que guardar
-    expect(anotarUso(a, 'plan', sumarDias(D1, -1))).toBe(a);                           // el reloj se atrasó: no retrocede
+    // El reloj se atrasó: no se anota nada en las pantallas ni se mueve el primer día (solo se apunta que pasó).
+    const atrasado = anotarUso(a, 'plan', sumarDias(D1, -1));
+    expect(atrasado).toMatchObject({ desde: D1, partes: a.partes });
+    expect(anotarUso(a, 'notas', sumarDias(D1, -1))).toMatchObject({ desde: D1, partes: a.partes });      // tampoco una pantalla nueva
     const b = anotarUso(a, 'notas', sumarDias(D1, 3));
     expect(b.desde).toBe(D1);
     expect(b.partes.notas).toEqual({ ultima: '2027-01-07', dias: ['2027-01-07'] });
@@ -123,7 +126,9 @@ describe('H10.5 Decidir qué quitar: el archivo de esta computadora', () => {
   it('T265 un archivo ilegible, con otra forma o con una pantalla inventada se descarta entero; si no se puede escribir, el programa sigue', () => {
     const ruta = join(dir, 'uso.json');
     for (const malo of ['esto no es JSON', '{"desde":"ayer","partes":{}}', `{"desde":"${D1}","partes":{"inventada":{"ultima":"${D1}","dias":[]}}}`,
-      `{"desde":"${D1}","partes":{"hoy":{"ultima":"${D1}","dias":[],"texto":"algo"}}}`, '[]']) {
+      `{"desde":"${D1}","partes":{"hoy":{"ultima":"${D1}","dias":[],"texto":"algo"}}}`, '[]',
+      // Fechas con forma de fecha que no existen: darían cuentas sin sentido.
+      '{"desde":"2027-13-45","partes":{}}', `{"desde":"${D1}","partes":{"hoy":{"ultima":"2027-02-30","dias":[]}}}`]) {
       writeFileSync(ruta, malo, 'utf8');
       expect(crearUso(ruta).leer()).toEqual(REGISTRO_VACIO);
     }

@@ -71,10 +71,22 @@ Las siete fijas son las que hacen falta para trabajar, ver el historial, pedir a
 | ¿Puedo abrirla todavía? | Sí: con **Ctrl + K** y su nombre, o con su atajo (por ejemplo Alt + N para Notas). Mientras está abierta aparece en el menú |
 | ¿Los avisos siguen llegando? | Sí. Ocultar solo cambia el menú |
 | ¿Cómo la regreso? | Configuración › «Lo que usas» › marca su casilla |
-| ¿Queda registro de que la oculté? | Sí, en la Bitácora, como cualquier cambio de Configuración |
+| ¿Queda registro de que la oculté? | Sí, en la Bitácora: «Menú · Pantallas ocultas: Piloto» |
 | ¿Viaja en el respaldo? | El menú que elegiste **sí**. La cuenta de días **no**: en otra PC empieza de cero |
 
 **AXIOM nunca oculta nada solo.** Solo sugiere.
+
+## Si el reloj de la computadora está mal
+
+Una PC con la pila gastada puede arrancar con una fecha vieja hasta que Windows la corrige. Para que eso no haga creer que «ya pasaron 60 días»:
+
+| Si pasa esto… | AXIOM hace esto |
+|---|---|
+| Un día arranca con una fecha **anterior** al primer día anotado | No anota nada con esa fecha. La cuenta sigue igual |
+| El **primer** día se anotó con una fecha muy vieja | Al corregirse el reloj, la cuenta empieza de nuevo desde hoy |
+| Un día el reloj marcó una fecha **futura** | Esa fecha se borra en cuanto vuelves a abrir la pantalla con la fecha buena |
+| No abres AXIOM en **más de 60 días** | No hay con qué comparar: la cuenta empieza de nuevo |
+| Dejas AXIOM abierto varios días en la misma pantalla | Cuenta cada día que vuelves a su ventana |
 
 ---
 
@@ -107,8 +119,8 @@ Lo que **no** recomiendo quitar aunque no se abra: Diagnóstico y los respaldos 
 
 | | |
 |---|---|
-| **Probado y aprobado** | Las reglas (T260 a T263), el archivo local (T264, T265), el guardado del menú (T266 a T268) y el recorrido en el programa real, del día 1 al día 61 (T269, T270) |
-| **Falló y se corrigió** | Nada en el programa. Tres detalles de la prueba misma (el nombre «Archivo», la hora del reloj al comparar datos y una ventana cerrada) |
+| **Probado y aprobado** | Las reglas (T260 a T263), el archivo local (T264, T265), el guardado del menú (T266 a T268), el recorrido en el programa real, del día 1 al día 61 (T269, T270) y el reloj equivocado (T271 a T274, T281) |
+| **Falló y se corrigió** | Una revisión independiente encontró cinco fallas en esta parte: una fecha vieja adelantaba la cuenta; una fecha futura dejaba una pantalla «sin abrir» aunque se abriera a diario; la Bitácora decía «menu» en vez de «Menú» y los nombres; una pantalla que se quedaba abierta varios días no contaba; y un archivo con una fecha imposible daba cuentas sin sentido. Las cinco quedaron corregidas y con prueba |
 | **Falta** | Verlo en Windows (sección «H10.5» de `pruebas/manual-windows.md`) y, sobre todo, **60 días de uso real**: sin eso no hay nada que quitar por uso |
 
 | Prueba | Qué comprueba |
@@ -123,7 +135,13 @@ Lo que **no** recomiendo quitar aunque no se abra: Diagnóstico y los respaldos 
 | T267 | Ocultar pasa por la puerta única, queda en el historial, **no borra ningún renglón de ninguna tabla** y se deshace |
 | T268 | Ni por fuera se pueden ocultar las fijas |
 | T269 | En el programa: día 1, día 59, día 60, ocultar, atajo, buscador, deshacer, cerrar y abrir, día 61 |
-| T270 | El registro no entra a la Bitácora; con el archivo dañado abre sin errores |
+| T270 | Abrir pantallas no deja renglones en la Bitácora; con el archivo dañado abre sin errores |
+| T271 | Una fecha vieja al arrancar no adelanta la cuenta, ni repetida muchas veces |
+| T272 | Si el primer día se anotó con una fecha vieja, o pasan más de 60 días sin abrir AXIOM, la cuenta empieza de nuevo |
+| T273 | Una fecha futura anotada por error no deja congelada la pantalla |
+| T274 | Si lo anotado estaba en el futuro, al tercer día la cuenta empieza de nuevo |
+| T280 | Varias casillas marcadas de corrido se guardan todas |
+| T281 | Una pantalla abierta varios días cuenta cada día que se vuelve a la ventana |
 
 ---
 

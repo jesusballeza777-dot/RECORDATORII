@@ -36,19 +36,44 @@ export interface RegistroDeUso {
   /** El primer día anotado: desde entonces se cuenta. null = todavía no se anota nada. */
   desde: string | null;
   partes: Partial<Record<ParteDeUso, { ultima: string; dias: string[] }>>;
+  /** Días en que el reloj marcó una fecha anterior a `desde` (hasta dos). Ver anotarUso. */
+  atrasos?: string[] | undefined;
 }
 export const REGISTRO_VACIO: RegistroDeUso = { desde: null, partes: {} };
 
+/** El día más reciente anotado en cualquier parte. */
+function ultimoDia(r: RegistroDeUso): string | null {
+  let ultimo: string | null = null;
+  for (const u of Object.values(r.partes)) if (u && (ultimo === null || u.ultima > ultimo)) ultimo = u.ultima;
+  return ultimo;
+}
+
 /**
- * Anota que `parte` se abrió `hoy`. Devuelve el mismo objeto si ya estaba anotado hoy (no hay nada que guardar).
- * Un día anterior al último anotado (el reloj de la PC se atrasó) no se anota: el registro no retrocede.
+ * Anota que `parte` se abrió `hoy`. Devuelve el mismo objeto si no hay nada que guardar (ya estaba anotado hoy).
+ *
+ * El reloj de una PC puede estar mal (una pila gastada la hace arrancar con una fecha vieja, hasta que Windows la corrige).
+ * Para que una fecha equivocada no haga creer que «ya pasaron 60 días»:
+ *  - Un día ANTERIOR al primero anotado no se anota: el registro no retrocede. Si eso pasa en tres días distintos seguidos,
+ *    sin ninguno bueno en medio, el reloj de ahora es el que vale y la cuenta empieza de nuevo desde hoy.
+ *  - Si lo último anotado quedó fuera de la ventana de 60 días (el programa no se abrió en todo ese tiempo, o el primer día
+ *    se anotó con una fecha muy vieja), no hay nada con qué comparar: la cuenta empieza de nuevo desde hoy.
+ *  - Un día FUTURO anotado por error se borra en cuanto la parte se vuelve a abrir con la fecha correcta.
  */
 export function anotarUso(r: RegistroDeUso, parte: ParteDeUso, hoy: string): RegistroDeUso {
-  const antes = r.partes[parte];
-  if (antes && antes.ultima >= hoy) return r;
+  const deNuevo: RegistroDeUso = { desde: hoy, partes: { [parte]: { ultima: hoy, dias: [hoy] } } };
+  if (r.desde === null) return deNuevo;
+  if (hoy < r.desde) {
+    const atrasos = r.atrasos ?? [];
+    if (atrasos.includes(hoy)) return r;
+    return atrasos.length < 2 ? { ...r, atrasos: [...atrasos, hoy] } : deNuevo;
+  }
   const corte = sumarDias(hoy, -(DIAS_PARA_DECIDIR - 1));
-  const dias = [...(antes?.dias ?? []).filter((d) => d >= corte), hoy];
-  return { desde: r.desde === null || hoy < r.desde ? hoy : r.desde, partes: { ...r.partes, [parte]: { ultima: hoy, dias } } };
+  const ultimo = ultimoDia(r);
+  if (ultimo !== null && ultimo < corte) return deNuevo;
+  const antes = r.partes[parte];
+  if (antes?.ultima === hoy) return r.atrasos ? { desde: r.desde, partes: r.partes } : r;
+  const dias = [...(antes?.dias ?? []).filter((d) => d >= corte && d < hoy), hoy];
+  return { desde: r.desde, partes: { ...r.partes, [parte]: { ultima: hoy, dias } } };
 }
 
 /**

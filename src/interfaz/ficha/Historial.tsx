@@ -124,6 +124,8 @@ function valorDeConfiguracion(campo: string, v: unknown, lado: Mapa = {}): strin
     return v.length === 0 ? tc.ningunDia : v.length <= 3 ? v.map(dia).join(', ') : tc.variosDias(v.length);
   }
   if (campo === 'reservaMin' || campo === 'comidaMin') return textos.minutos(String(v));
+  // H10.5: las pantallas ocultas del menú, con el nombre que se ve en él.
+  if (campo === 'ocultas' && Array.isArray(v)) return v.length === 0 ? tc.ningunaOculta : v.map((s) => (textos.nav as Record<string, string>)[String(s)] ?? String(s)).join(', ');
   if (campo === 'diasProntoPago') return tc.diasHabiles(Number(v));
   if (campo === 'gestionesParaEscalar') return tc.gestiones(Number(v));
   return `«${String(v)}»`;

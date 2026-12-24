@@ -4,6 +4,7 @@
 const segundos = (ms: number): string => { const s = Math.round(ms / 100) / 10; return s === 1 ? '1 segundo' : `${s} segundos`; };
 /** Números como se leen en México: 10,000 y 75.6. */
 const numero = (n: number): string => n.toLocaleString('es-MX', { maximumFractionDigits: 1 });
+const milesimas = (ms: number): string => (ms === 1 ? '1 milésima' : `${numero(ms)} milésimas`);
 
 export const textos = {
   programa: 'AXIOM',
@@ -131,11 +132,11 @@ export const textos = {
     conFicticios: 'Medir con 10,000 pendientes de ejemplo',
     notaFicticios: 'La medición de ejemplo crea una base aparte con datos inventados, la mide y la borra. Tus datos no se tocan. Tarda unos minutos y puedes seguir trabajando.',
     avance: (porciento: number) => (porciento >= 95 ? 'Midiendo…' : `Creando los datos de ejemplo… ${porciento} %`),
-    bien: (pantalla: string, ms: number) => `Todo responde en menos de un segundo. Lo más lento fue ${pantalla}: ${numero(ms)} milésimas de segundo.`,
+    bien: (pantalla: string, ms: number) => `Todo responde en menos de un segundo. Lo más lento fue ${pantalla}: ${milesimas(ms)} de segundo.`,
     lento: (pantalla: string) => `${pantalla} tardó más de un segundo. Guarda una foto de esta pantalla y avisa a quien te ayuda con AXIOM.`,
-    conLosMios: (fichas: number, renglones: number) => `Medido con tus datos: ${numero(fichas)} pendientes y ${numero(renglones)} renglones de historial.`,
-    conEjemplo: (fichas: number, renglones: number) => `Medido con datos de ejemplo: ${numero(fichas)} pendientes y ${numero(renglones)} renglones de historial.`,
-    guardar: (ms: number) => `Guardar un pendiente con un avance tardó ${numero(ms)} milésimas de segundo.`,
+    conLosMios: (fichas: number, renglones: number) => `Medido con tus datos: ${fichas === 1 ? '1 pendiente' : `${numero(fichas)} pendientes`} y ${renglones === 1 ? '1 renglón' : `${numero(renglones)} renglones`} de historial.`,
+    conEjemplo: (fichas: number, renglones: number) => `Medido con datos de ejemplo: ${fichas === 1 ? '1 pendiente' : `${numero(fichas)} pendientes`} y ${renglones === 1 ? '1 renglón' : `${numero(renglones)} renglones`} de historial.`,
+    guardar: (ms: number) => `Guardar un pendiente con un avance tardó ${milesimas(ms)} de segundo.`,
     unidad: 'Tiempo en milésimas de segundo. Mil milésimas hacen un segundo.',
     columnaPantalla: 'Pantalla',
     columnaTiempo: 'Milésimas',
@@ -1271,16 +1272,17 @@ export const textos = {
     puntual: 'a tiempo', tarde: 'tarde',
     actores: { francisco: '', reloj: 'automático', sistema: 'programa' },
     configuracion: {
-      grupos: { avisos: 'Avisos', programa: 'Programa', jornada: 'Jornada', respaldo: 'Respaldos', burbuja: 'Burbuja flotante', reglas: 'Reglas', puntaje: 'Puntaje ponderado' },
+      grupos: { avisos: 'Avisos', programa: 'Programa', jornada: 'Jornada', respaldo: 'Respaldos', burbuja: 'Burbuja flotante', reglas: 'Reglas', puntaje: 'Puntaje ponderado', menu: 'Menú' },
       campos: {
         mostrarTitulo: 'Título en el aviso', silencioDesde: 'Silencio desde', silencioHasta: 'Silencio hasta', repasoManana: 'Repaso de la mañana',
         iniciarConWindows: 'Iniciar con Windows', atajo: 'Atajo de captura', tema: 'Tema',
         dias: 'Días de trabajo', inicio: 'Empiezo', fin: 'Termino', reservaMin: 'Reserva', comidaMin: 'Comida', inhabiles: 'Días inhábiles',
         carpeta: 'Carpeta de respaldos', activa: 'Burbuja a la vista', mostrarTexto: 'Texto en la burbuja',
-        diasProntoPago: 'Anticipación de pronto pago', gestionesParaEscalar: 'Escalar tras', activo: 'Usar el puntaje',
+        diasProntoPago: 'Anticipación de pronto pago', gestionesParaEscalar: 'Escalar tras', activo: 'Usar el puntaje', ocultas: 'Pantallas ocultas',
       },
       dias: ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'],
       variosDias: (n: number) => `${n} días`,
+      ningunaOculta: 'ninguna',
       diaConNombre: (dia: string, nombre: string) => `${dia} (${nombre})`,
       ningunDia: 'ninguno',
       diasHabiles: (n: number) => `${n} ${n === 1 ? 'día hábil' : 'días hábiles'}`,
