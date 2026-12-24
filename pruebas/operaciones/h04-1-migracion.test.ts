@@ -18,7 +18,7 @@ afterEach(() => { b.cerrar(); });
 const volcar = (db: Database.Database, tabla: string) => db.prepare(`SELECT * FROM ${tabla} ORDER BY rowid`).all() as Record<string, unknown>[];
 const tablasDe = (db: Database.Database) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").pluck().all() as string[];
 const NUEVAS = ['decision', 'hito', 'informe', 'lectura_objetivo', 'objetivo', 'proyecto', 'vinculo_plan'];
-const POSTERIORES = ['registro_tiempo', 'valoracion'];
+const POSTERIORES = ['registro_tiempo', 'valoracion', 'escenario', 'cierre_anual'];
 const AHORA = '2027-01-04T14:00:00Z';
 /** El mensaje del candado que detuvo la escritura ("" si la base la aceptó). */
 const candado = (fn: () => unknown): string => { try { fn(); return ''; } catch (e) { return e instanceof Error ? e.message : String(e); } };
