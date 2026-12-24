@@ -318,6 +318,31 @@ Diez minutos después (11:30) el real es 80.
 2. Un día con un bloque de 120 minutos en la Agenda y ningún tramo: planeado 120, real **«Sin registro»**, sin diferencia. No dice «0 min» ni «120 min menos».
 3. Una ficha sin tramos: **«Sin registro»**; si además no tiene duración estimada, «Sin estimado».
 
+## Caso 8D · un rato de madrugada entre dos días (auditoría de F05)
+
+Un tramo cuenta en el día en que **empieza**, aunque termine pasada la medianoche.
+
+| Tramo | Empieza | Termina | Minutos | Cuenta en |
+|---|---|---|---|---|
+| T8 (reloj) | lunes 15, 23:30 | martes 16, 00:45 | 75 | lunes |
+| T9 (a mano) | martes 16, 00:30 | martes 16, 01:00 | 30 | martes |
+
+Los dos se enciman de 00:30 a 00:45: **15 minutos**. Ese rato ya se contó el lunes, así que el martes no se vuelve a contar.
+
+| Día | Suma simple | Tiempo real | Encimado |
+|---|---|---|---|
+| Lunes 15 | 75 | **75** | 0 (su tramo se marca «Se encima», con uno del día siguiente) |
+| Martes 16 | 30 | **15** | 15 (con uno que empezó el día anterior) |
+| La semana | 105 | **90** | 15 |
+
+De 23:30 a 01:00 son 90 minutos: lo mismo que dice la ficha del pendiente.
+
+Otros tres que se resolvieron a mano en la auditoría:
+
+1. **Hasta la medianoche.** Un tramo de 22:00 a 00:00 dura **120 min** y es del día en que empezó.
+2. **Dos relojes en el mismo minuto.** Inicias un reloj a las 9:00 y cinco segundos, y otro a las 9:00 y cuarenta: el primero queda de 9:00 a 9:01 y el segundo empieza a las **9:01**. A las 9:30 la suma simple y el real son **30 min**; nada se encima.
+3. **El reloj olvidado.** Un reloj iniciado el lunes a las 10:50 y olvidado hasta el miércoles a esa misma hora cuenta **16 h** (960 min, su tope), no 48. Sigue avisando hasta que digas a qué hora terminó de verdad.
+
 ---
 
 # Puntaje ponderado opcional (H05.4)
@@ -441,6 +466,8 @@ En una base recién creada (lunes 8 de marzo, 9:00):
 
 «Coincide» quiere decir que una prueba automática compara la cifra de este documento con la que da el programa, y pasa. El resultado de cada corrida está en `ESTADO.md`.
 
+**Cómo se redondea un porcentaje.** Se divide y el resultado se redondea **una sola vez**, a un decimal: 6 ÷ 11 = 54.5454… → **54.5 %**; 2 ÷ 3 = 66.666… → **66.7 %**. (La auditoría encontró que antes se redondeaba dos veces y 6 de 11 salía 54.6 %. Prueba T147.)
+
 | Caso | Qué calcula | Cifra a mano | Dónde se compara |
 |---|---|---|---|
 | 1A, 1B, 1C | Puntualidad interna | 40.0 %, 66.7 %, sin datos | T109 |
@@ -453,6 +480,7 @@ En una base recién creada (lunes 8 de marzo, 9:00):
 | Sin compromisos | Los seis indicadores | Sin datos | **T18**, T18 (programa) |
 | 7A, 7B, 7C | Días por etapa de un proveedor | 4 / 5 / 5 días; 10 días detenida; sin iniciar | T119, T122, T124 (programa) |
 | 8A, 8B, 8C | Tiempo real con traslapes | 180 de 225; 70 y 80; sin registro | T125, T127 a T129, T132 (programa) |
+| 8D | Un rato de madrugada entre dos días, hasta la medianoche, dos relojes en un minuto y el reloj olvidado | 75 y 15 (90 en la semana); 120; 30 sin encimar; 960 | T146, T148, T150, T151, T152 (programa) |
 | 9A, 9B, 9C | Puntaje y su orden | 88; 100, 88, 60, 60 y dos sin calificar; apagado | T133 a T137, T139 (programa) |
 | 10 | Las diez cifras en una sola base | Las de la tabla de arriba | **T140**, **T143 (programa)** |
 | 10, sin datos | Las diez cifras en una base vacía | «Sin datos», «Sin registro», «Sin calificar» | **T141**, **T142 (programa)** |

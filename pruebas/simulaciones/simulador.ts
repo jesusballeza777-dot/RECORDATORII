@@ -17,7 +17,7 @@ import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { aMinutosDelDia } from '../../src/dominio/calculos';
 import { minutosUtiles } from '../../src/dominio/configuracion';
-import { alMinuto, hoyLocal, inicioDelDia, lunesDe, minutosEntre, sumarDias, sumarMinutos } from '../../src/dominio/fechas';
+import { alMinuto, horaLocal, hoyLocal, inicioDelDia, lunesDe, minutosEntre, sumarDias, sumarMinutos } from '../../src/dominio/fechas';
 import { TOPE_DE_UN_TRAMO_MIN } from '../../src/dominio/tiempo';
 import { INDICADORES } from '../../src/dominio/indicadores';
 import { ETAPAS } from '../../src/dominio/expediente';
@@ -112,6 +112,7 @@ export interface Resumen {
   resumenesArmados: number; resumenesEditados: number; resumenesSinCambio: number;
   indicadoresConDatos: number; indicadoresSinDatos: number; etapasConHistoria: number;
   tiemposIniciados: number; tiemposDetenidos: number; tiemposAnotados: number; tiemposCorregidos: number; tiemposAnulados: number; diasConTraslape: number;
+  diasEncimadosConOtro: number; relojesOlvidadosEnCerradas: number; relojesSeguidos: number; tramosHastaMedianoche: number;
   puntajesPuestos: number; puntajeEncendido: number; listasPorPuntaje: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
@@ -121,6 +122,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const r = azarCon(semilla);
   // El puntaje (H05.4) tira su propio dado: así las historias de siempre no cambian por haberlo agregado.
   const rP = azarCon(semilla * 7919 + 13);
+  // Y otro para encimar tramos de tiempo a propósito (auditoría de F05), por la misma razón.
+  const rT = azarCon(semilla * 104729 + 7);
   const carpeta = mkdtempSync(join(tmpdir(), 'axiom-simulacion-'));
   const ruta = join(carpeta, 'axiom.db');
   let reloj = DateTime.fromISO('2027-01-04T08:00', { zone: ZONA });
@@ -185,6 +188,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   let resumenesArmados = 0, resumenesEditados = 0, resumenesSinCambio = 0;
   let indicadoresConDatos = 0, indicadoresSinDatos = 0, etapasConHistoria = 0;
   let tiemposIniciados = 0, tiemposDetenidos = 0, tiemposAnotados = 0, tiemposCorregidos = 0, tiemposAnulados = 0, diasConTraslape = 0;
+  let diasEncimadosConOtro = 0, relojesOlvidadosEnCerradas = 0, relojesSeguidos = 0, tramosHastaMedianoche = 0;
   let puntajesPuestos = 0, puntajeEncendido = 0, listasPorPuntaje = 0;
   const valoracionesVistas = new Map<string, number>();   // una valoración nunca desaparece ni retrocede de versión
   const tiemposVistos = new Map<string, { origen: string; anulado: boolean; foto: string; version: number }>();   // un tramo nunca desaparece
@@ -620,7 +624,7 @@ export function simular(semilla: number, pasos: number): Resumen {
           const de = (papel: string): number => i.grupos.filter((g) => g.papel === papel).reduce((n, g) => n + g.cuenta, 0);
           if (i.numerador !== de('arriba') || i.denominador !== de('arriba') + de('abajo')) falla(paso, `${dice}: ${i.clave} dice ${i.numerador} de ${i.denominador} y sus grupos suman otra cosa`);
           if ((i.pb === null) !== (i.denominador === 0)) falla(paso, `${dice}: ${i.clave} con denominador ${i.denominador} dice ${i.pb === null ? '«sin datos»' : i.pb}`);
-          if (i.pb !== null && (i.pb !== Math.round((i.numerador * 10000) / i.denominador) || i.pb < 0 || i.pb > 10000)) falla(paso, `${dice}: ${i.clave} ${i.numerador} de ${i.denominador} no da ${i.pb}`);
+          if (i.pb !== null && (i.pb !== Math.floor((i.numerador * 10000) / i.denominador) || i.pb < 0 || i.pb > 10000)) falla(paso, `${dice}: ${i.clave} ${i.numerador} de ${i.denominador} no da ${i.pb}`);
           const vistos = new Set<string>();
           for (const g of i.grupos) {
             if (g.renglones.length !== Math.min(g.cuenta, 500)) falla(paso, `${dice}: ${i.clave} · ${g.clave} dice ${g.cuenta} y abre ${g.renglones.length}`);
@@ -683,7 +687,7 @@ export function simular(semilla: number, pasos: number): Resumen {
           if (re.cuentas[s] !== (enLaBase.find((y) => y.situacion === s)?.n ?? 0)) falla(paso, `resumen de ${re.etapa}: ${re.cuentas[s]} en «${s}» y la base dice ${enLaBase.find((y) => y.situacion === s)?.n ?? 0}`);
         }
         const aplican = av.proveedores.length - re.cuentas.no_aplica;
-        if (re.etapa !== ETAPAS[i] || re.logradas !== re.cuentas.lograda || re.aplican !== aplican || (re.pb === null) !== (aplican === 0) || (re.pb !== null && re.pb !== Math.round((re.logradas * 10000) / aplican))) falla(paso, `resumen de ${re.etapa}: ${re.logradas} de ${re.aplican} no da ${String(re.pb)}`);
+        if (re.etapa !== ETAPAS[i] || re.logradas !== re.cuentas.lograda || re.aplican !== aplican || (re.pb === null) !== (aplican === 0) || (re.pb !== null && re.pb !== Math.floor((re.logradas * 10000) / aplican))) falla(paso, `resumen de ${re.etapa}: ${re.logradas} de ${re.aplican} no da ${String(re.pb)}`);
         const masVieja = av.proveedores.map((pv) => pv.etapas[i]!).filter((e) => e.situacion === 'detenida').reduce<number | null>((m, e) => (m === null || e.diasEnLaActual > m ? e.diasEnLaActual : m), null);
         if (re.detenidaMasVieja !== masVieja) falla(paso, `resumen de ${re.etapa}: la detenida más vieja dice ${String(re.detenidaMasVieja)} y es ${String(masVieja)}`);
       }
@@ -760,6 +764,12 @@ export function simular(semilla: number, pasos: number): Resumen {
     {
       const regs = db.prepare('SELECT * FROM registro_tiempo ORDER BY rowid').all() as FilaTiempo[];
       if (regs.filter((x) => x.fin === null).length > 1) falla(paso, 'hay dos relojes corriendo a la vez');
+      // Al completar o cancelar una ficha su reloj se detiene; solo el olvidado (más de 16 horas) se queda, avisando.
+      const corriendo = regs.find((x) => x.fin === null);
+      if (corriendo?.ficha_id && CERRADOS.includes((db.prepare('SELECT estado FROM ficha WHERE id = ?').pluck().get(corriendo.ficha_id)) as never)) {
+        if (minutosEntre(corriendo.inicio, alMinuto(datos.ahora())) <= TOPE_DE_UN_TRAMO_MIN) falla(paso, 'sigue corriendo el reloj de una ficha que ya está cerrada');
+        else relojesOlvidadosEnCerradas += 1;
+      }
       const vivosAhora = new Set(regs.map((x) => x.id));
       for (const id of tiemposVistos.keys()) if (!vivosAhora.has(id)) falla(paso, 'desapareció un tramo del registro de tiempo');
       for (const x of regs) {
@@ -787,9 +797,12 @@ export function simular(semilla: number, pasos: number): Resumen {
         const d = leerPantalla<DatosDeTiempo>('tiempo', () => datos.consultas.tiempo({ dia: diaT }));
         const enBase = db.prepare('SELECT * FROM registro_tiempo WHERE fecha = ? ORDER BY inicio').all(diaT) as FilaTiempo[];
         const vivos = enBase.filter((x) => x.anulado_en === null), ahoraMin = Math.floor(Date.parse(ahoraT) / 60_000);
-        const rango = (x: FilaTiempo): { de: number; a: number } => ({ de: minuto(x.inicio), a: x.fin === null ? ahoraMin : minuto(x.fin) });
+        const rango = (x: FilaTiempo): { de: number; a: number } => ({ de: minuto(x.inicio), a: x.fin === null ? Math.min(ahoraMin, minuto(x.inicio) + TOPE_DE_UN_TRAMO_MIN) : minuto(x.fin) });
+        // Los tramos vivos de los días de junto: lo que ya cubre uno de ayer no se vuelve a contar hoy (auditoría de F05).
+        const vivosDel = (otro: string): { de: number; a: number }[] => (db.prepare('SELECT * FROM registro_tiempo WHERE fecha = ? AND anulado_en IS NULL').all(otro) as FilaTiempo[]).map(rango).filter((y) => y.a > y.de);
+        const deAyer = vivosDel(sumarDias(diaT, -1)), deManana = vivosDel(sumarDias(diaT, 1));
         if (d.tramos.length !== vivos.length || d.anulados.length !== enBase.length - vivos.length) falla(paso, `Tiempo del ${diaT}: ${d.tramos.length} tramos y ${d.anulados.length} anulados; la base tiene ${vivos.length} y ${enBase.length - vivos.length}`);
-        const real = union(vivos.map(rango)), bruto = vivos.reduce((n, x) => n + Math.max(0, rango(x).a - rango(x).de), 0);
+        const real = union([...vivos.map(rango), ...deAyer]) - union(deAyer), bruto = vivos.reduce((n, x) => n + Math.max(0, rango(x).a - rango(x).de), 0);
         if ((d.realMin === null) !== (vivos.length === 0)) falla(paso, `Tiempo del ${diaT}: real ${String(d.realMin)} con ${vivos.length} tramos`);
         if (d.realMin !== null && d.realMin !== real) falla(paso, `Tiempo del ${diaT}: el programa dice ${d.realMin} min reales y contando minuto por minuto son ${real}`);
         if (d.brutoMin !== bruto || d.traslapeMin !== bruto - real || d.traslapeMin < 0) falla(paso, `Tiempo del ${diaT}: suma simple ${d.brutoMin} (es ${bruto}), encimado ${d.traslapeMin} (es ${bruto - real})`);
@@ -797,11 +810,18 @@ export function simular(semilla: number, pasos: number): Resumen {
         for (const x of d.tramos) {
           const mio = vivos.find((y) => y.id === x.id);
           if (!mio) { falla(paso, `Tiempo del ${diaT}: enseña un tramo que no es de ese día`); continue; }
-          const yo = rango(mio), encima = vivos.some((y) => y.id !== mio.id && rango(y).de < yo.a && yo.de < rango(y).a && rango(y).a > rango(y).de && yo.a > yo.de);
+          const toca = (y: { de: number; a: number }): boolean => y.de < yo.a && yo.de < y.a && y.a > y.de && yo.a > yo.de;
+          const yo = rango(mio), encima = vivos.some((y) => y.id !== mio.id && toca(rango(y))) || deAyer.some(toca) || deManana.some(toca);
           if (x.seEncima !== encima) falla(paso, `Tiempo del ${diaT}: el tramo de las ${x.desde} ${x.seEncima ? 'se marca' : 'no se marca'} encimado y ${encima ? 'sí' : 'no'} lo está`);
           if (x.minutos !== Math.max(0, yo.a - yo.de) || x.hastaMin - x.desdeMin !== x.minutos) falla(paso, `Tiempo del ${diaT}: el tramo de las ${x.desde} dice ${x.minutos} min`);
         }
-        if ((d.traslapeMin > 0) !== d.tramos.some((x) => x.seEncima)) falla(paso, `Tiempo del ${diaT}: ${d.traslapeMin} min encimados pero ${d.tramos.filter((x) => x.seEncima).length} tramos marcados`);
+        // Lo que se enciman los tramos del día entre sí o con uno de ayer se descuenta aquí; lo que se encima con uno de mañana se descuenta allá.
+        const conAyer = vivos.some((y) => deAyer.some((v) => v.de < rango(y).a && rango(y).de < v.a && rango(y).a > rango(y).de));
+        const conManana = vivos.some((y) => deManana.some((v) => v.de < rango(y).a && rango(y).de < v.a && rango(y).a > rango(y).de));
+        if (d.encimaConElAnterior !== conAyer || d.encimaConElSiguiente !== conManana) falla(paso, `Tiempo del ${diaT}: dice encimarse con el día anterior ${String(d.encimaConElAnterior)} (es ${String(conAyer)}) y con el siguiente ${String(d.encimaConElSiguiente)} (es ${String(conManana)})`);
+        if (d.traslapeMin > 0 && !d.tramos.some((x) => x.seEncima)) falla(paso, `Tiempo del ${diaT}: ${d.traslapeMin} min encimados y ningún tramo marcado`);
+        if (d.traslapeMin === 0 && d.tramos.some((x) => x.seEncima) && !conManana) falla(paso, `Tiempo del ${diaT}: hay tramos marcados como encimados y no se descontó nada`);
+        if (conAyer || conManana) diasEncimadosConOtro += 1;
         if (d.traslapeMin > 0) diasConTraslape += 1;
         for (const c of ['trabajo', 'reunion', 'imprevisto', 'otro'] as const) {
           if (d.porCategoria[c] !== union(vivos.filter((x) => x.categoria === c).map(rango))) falla(paso, `Tiempo del ${diaT}: «${c}» dice ${d.porCategoria[c]} min`);
@@ -828,7 +848,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       if (lista.length > 0) {
         const fT = r.uno(lista), dT = leerPantalla<TiempoDeFicha>('tiempoDeFicha', () => datos.consultas.tiempoDeFicha({ fichaId: fT.id }));
         const ahoraMin = Math.floor(Date.parse(ahoraT) / 60_000);
-        const suyos = (db.prepare('SELECT * FROM registro_tiempo WHERE ficha_id = ? AND anulado_en IS NULL').all(fT.id) as FilaTiempo[]).map((x) => ({ de: minuto(x.inicio), a: x.fin === null ? ahoraMin : minuto(x.fin) }));
+        const suyos = (db.prepare('SELECT * FROM registro_tiempo WHERE ficha_id = ? AND anulado_en IS NULL').all(fT.id) as FilaTiempo[]).map((x) => ({ de: minuto(x.inicio), a: x.fin === null ? Math.min(ahoraMin, minuto(x.inicio) + TOPE_DE_UN_TRAMO_MIN) : minuto(x.fin) }));
         const realT = suyos.length === 0 ? null : union(suyos);
         if (dT.realMin !== realT || dT.tramos !== suyos.length || dT.estimadoMin !== ((db.prepare('SELECT duracion_min FROM ficha WHERE id = ?').pluck().get(fT.id) as number | null) ?? null)) falla(paso, `el tiempo de P-${fT.numero} dice ${String(dT.realMin)} min en ${dT.tramos} tramos y son ${String(realT)} en ${suyos.length}`);
         if (dT.diferenciaMin !== (dT.estimadoMin === null || realT === null ? null : realT - dT.estimadoMin)) falla(paso, `el tiempo de P-${fT.numero} resta mal lo estimado`);
@@ -1758,7 +1778,11 @@ export function simular(semilla: number, pasos: number): Resumen {
         if (x.ok) {
           tiemposIniciados += 1;
           const res = x.resultado as ResultadoTiempo, nuevo = leer(res.registroId);
-          if (nuevo.inicio !== ahoraMinuto || nuevo.fin !== null || nuevo.origen !== 'reloj' || nuevo.version !== 1) falla(paso, `el reloj nuevo quedó ${JSON.stringify(nuevo)}`);
+          const recien = (db.prepare('SELECT fin FROM registro_tiempo WHERE anulado_en IS NULL AND fin IS NOT NULL AND id <> ?').pluck().all(nuevo.id) as string[])
+            .filter((f) => f > ahoraMinuto && f <= sumarMinutos(ahoraMinuto, 2)).sort().at(-1);
+          if (recien) relojesSeguidos += 1;
+          if (nuevo.inicio !== (recien ?? ahoraMinuto) || nuevo.fin !== null || nuevo.origen !== 'reloj' || nuevo.version !== 1) falla(paso, `el reloj nuevo quedó ${JSON.stringify(nuevo)}`);
+          if (res.traslapeMin !== 0 && recien) falla(paso, 'un reloj iniciado justo después de otro dice encimarse');
           if ((res.detenidoId ?? null) !== (corre?.id ?? null)) falla(paso, 'iniciar el reloj no dijo cuál detuvo');
           if (corre && (leer(corre.id).fin === null || leer(corre.id).fin! <= corre.inicio)) falla(paso, 'el reloj anterior no quedó detenido al iniciar otro');
           if (nuevo.ficha_id && CERRADOS.includes((db.prepare('SELECT estado FROM ficha WHERE id = ?').pluck().get(nuevo.ficha_id)) as never)) falla(paso, 'se inició el reloj en una ficha cerrada');
@@ -1779,12 +1803,30 @@ export function simular(semilla: number, pasos: number): Resumen {
           }
         }
       } else if (q <= 7) {
-        const d = dia(-3, 1), desde = hora(), hasta = r.si(0.7) ? `${String(Math.min(23, Number(desde.slice(0, 2)) + r.entero(0, 3))).padStart(2, '0')}:${r.uno(['10', '20', '40', '50'])}` : hora();
+        let d = dia(-3, 1), desde = hora(), hasta = r.si(0.7) ? `${String(Math.min(23, Number(desde.slice(0, 2)) + r.entero(0, 3))).padStart(2, '0')}:${r.uno(['10', '20', '40', '50'])}` : hora();
+        // A propósito: a veces el tramo cae encima de otro que ya existe (el mismo día, o en la madrugada del día siguiente
+        // si aquel pasó de la medianoche), y a veces termina justo a la medianoche.
+        const terminados = regs.filter((y) => y.anulado_en === null && y.fin !== null), suerte = rT.entero(1, 10);
+        if (suerte <= 5 && terminados.length > 0) {
+          // De preferencia uno de hoy: es el día que más se mira.
+          const deHoy = terminados.filter((y) => y.fecha === hoyLocal(datos.ahora(), datos.zona));
+          const base = rT.uno(deHoy.length > 0 && rT.si(0.7) ? deHoy : terminados), finLocal = hoyLocal(base.fin!, datos.zona);
+          if (finLocal > base.fecha && rT.si(0.7)) { d = finLocal; desde = '00:00'; hasta = `0${rT.entero(0, 3)}:${rT.uno(['10', '20', '40', '50'])}`; }
+          else { d = base.fecha; desde = horaLocal(base.inicio, datos.zona); hasta = `${String(Math.min(23, Number(desde.slice(0, 2)) + rT.entero(0, 2))).padStart(2, '0')}:${rT.uno(['10', '20', '40', '59'])}`; }
+        } else if (suerte === 6) {
+          d = sumarDias(hoyLocal(datos.ahora(), datos.zona), -rT.entero(1, 3)); desde = `${rT.entero(18, 23)}:${rT.uno(['00', '30'])}`; hasta = '00:00';
+        }
         const x = ordenar(paso, 'anotarTiempo', { dia: d, desde, hasta, categoria, ...deFicha, ...nota });
         if (x.ok) {
           tiemposAnotados += 1;
           const res = x.resultado as ResultadoTiempo, nuevo = leer(res.registroId);
-          if (nuevo.fecha !== d || nuevo.origen !== 'a_mano' || nuevo.fin === null || nuevo.fin > ahoraMinuto || res.minutos !== aMinutosDelDia(hasta) - aMinutosDelDia(desde)) falla(paso, `el tramo anotado quedó ${JSON.stringify(nuevo)}`);
+          if (nuevo.fecha !== d || nuevo.origen !== 'a_mano' || nuevo.fin === null || nuevo.fin > ahoraMinuto || res.minutos !== (hasta === '00:00' ? 1440 : aMinutosDelDia(hasta)) - aMinutosDelDia(desde)) falla(paso, `el tramo anotado quedó ${JSON.stringify(nuevo)}`);
+          if (hasta === '00:00') tramosHastaMedianoche += 1;
+          // Lo que la orden avisó al guardar («se encima») y lo que enseña la pantalla de ese día tienen que decir lo mismo.
+          const vistaT = datos.consultas.tiempo({ dia: d }) as DatosDeTiempo, suyoT = vistaT.tramos.find((y) => y.id === res.registroId);
+          if (!suyoT || suyoT.seEncima !== (res.traslapeMin > 0)) falla(paso, `un tramo anotado avisó ${res.traslapeMin} min encimados y en su día ${suyoT ? (suyoT.seEncima ? 'sale' : 'no sale') : 'no aparece'} marcado`);
+          if (vistaT.traslapeMin > 0) diasConTraslape += 1;
+          if (vistaT.encimaConElAnterior || vistaT.encimaConElSiguiente) diasEncimadosConOtro += 1;
           if (res.traslapeMin < 0 || res.traslapeMin > res.minutos) falla(paso, `un tramo de ${res.minutos} min dice encimarse ${res.traslapeMin}`);
         }
       } else if (q <= 9) {
@@ -2065,7 +2107,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,
       indicadoresConDatos, indicadoresSinDatos, etapasConHistoria,
-      tiemposIniciados, tiemposDetenidos, tiemposAnotados, tiemposCorregidos, tiemposAnulados, diasConTraslape,
+      tiemposIniciados, tiemposDetenidos, tiemposAnotados, tiemposCorregidos, tiemposAnulados, diasConTraslape, diasEncimadosConOtro, relojesOlvidadosEnCerradas, relojesSeguidos, tramosHastaMedianoche,
       puntajesPuestos, puntajeEncendido, listasPorPuntaje,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,

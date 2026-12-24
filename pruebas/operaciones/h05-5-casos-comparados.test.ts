@@ -116,7 +116,7 @@ describe('H05.5 casos hechos a mano y comparados · puerta de salida de F05', ()
     expect(cifra('seguimiento')).toEqual([1, 3, 3333]);
     expect([fichasDe(de(semana, 'seguimiento'), 'mismo_dia'), fichasDe(de(semana, 'seguimiento'), 'sin_atender')]).toEqual([[s.ana], [s.c, s.beto]]);
     // 5 · Arrastre: de E, A y B, el lunes solo se cerró E → 2 de 3 = 66.7 %.
-    expect(cifra('arrastre')).toEqual([2, 3, 6667]);
+    expect(cifra('arrastre')).toEqual([2, 3, 6666]);
     expect([fichasDe(de(semana, 'arrastre'), 'cerrado'), fichasDe(de(semana, 'arrastre'), 'siguio_abierto')]).toEqual([[s.e], [s.a, s.bb]]);
     // 6 · Sin control (foto del lunes 8): abiertas C, E, la de Ana y la de Beto; solo la de Ana no tiene acción, revisión ni aviso → 1 de 4.
     expect(cifra('sin_control')).toEqual([1, 4, 2500]);

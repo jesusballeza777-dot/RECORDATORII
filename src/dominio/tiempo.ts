@@ -15,18 +15,24 @@ export const TOPE_DE_UN_TRAMO_MIN = 16 * 60;
 export interface TramoReal { id: string; inicio: string; fin: string | null; categoria: CategoriaDeTiempo; fichaId: string | null }
 
 const ORIGEN = '2000-01-01T00:00:00Z';
-/** El tramo en minutos sobre una misma regla, para poder unir y comparar. */
-const enMinutos = (t: Pick<TramoReal, 'inicio' | 'fin'>, ahora: string): Tramo =>
-  ({ inicio: minutosEntre(ORIGEN, t.inicio), fin: minutosEntre(ORIGEN, t.fin ?? alMinuto(ahora)) });
+/**
+ * El tramo en minutos sobre una misma regla, para poder unir y comparar. El reloj que sigue corriendo cuenta hasta `ahora`,
+ * pero nunca mas que el tope: un reloj olvidado tres dias no convierte un lunes en un dia de 50 horas.
+ */
+const enMinutos = (t: Pick<TramoReal, 'inicio' | 'fin'>, ahora: string): Tramo => {
+  const inicio = minutosEntre(ORIGEN, t.inicio);
+  return { inicio, fin: t.fin === null ? Math.min(minutosEntre(ORIGEN, alMinuto(ahora)), inicio + TOPE_DE_UN_TRAMO_MIN) : minutosEntre(ORIGEN, t.fin) };
+};
 
-/** Minutos que dura un tramo; el que sigue corriendo, hasta `ahora`. Nunca negativo. */
+/** Minutos que cuenta un tramo; el que sigue corriendo, hasta `ahora` y con el tope de 16 horas. Nunca negativo. */
 export const minutosDeTramo = (t: Pick<TramoReal, 'inicio' | 'fin'>, ahora: string): number => {
   const m = enMinutos(t, ahora);
   return Math.max(0, m.fin - m.inicio);
 };
 
 /** Un reloj que lleva corriendo mas de lo que puede durar un tramo. */
-export const relojOlvidado = (t: Pick<TramoReal, 'inicio' | 'fin'>, ahora: string): boolean => t.fin === null && minutosDeTramo(t, ahora) > TOPE_DE_UN_TRAMO_MIN;
+export const relojOlvidado = (t: Pick<TramoReal, 'inicio' | 'fin'>, ahora: string): boolean =>
+  t.fin === null && minutosEntre(t.inicio, alMinuto(ahora)) > TOPE_DE_UN_TRAMO_MIN;
 
 export interface ResumenDeTramos {
   /** Minutos cubiertos por al menos un tramo: lo encimado cuenta una vez. null = no hay ningun tramo («sin registro»). */
@@ -38,12 +44,23 @@ export interface ResumenDeTramos {
   porFicha: Map<string, number>;
   /** Los tramos que se enciman con algun otro. */
   encimados: Set<string>;
+  /** Alguno se encima con un tramo que empezo el dia anterior (ese rato ya se conto alla) o con uno del dia siguiente (se cuenta aqui). */
+  conElAnterior: boolean; conElSiguiente: boolean;
 }
 
-/** El resumen de un grupo de tramos (los de un dia, o los de una ficha). No recibe tramos anulados. */
-export function resumenDeTramos(tramos: readonly TramoReal[], ahora: string): ResumenDeTramos {
+/** Los tramos de los dias de junto. Un tramo cuenta en el dia en que empieza, y puede terminar pasada la medianoche. */
+export interface TramosVecinos { anteriores: readonly TramoReal[]; siguientes: readonly TramoReal[] }
+
+/**
+ * El resumen de un grupo de tramos (los de un dia, o los de una ficha). No recibe tramos anulados.
+ * Con `vecinos` (al resumir un dia): el rato que ya cubre un tramo del dia anterior no se vuelve a contar en este, y los
+ * tramos que se enciman con uno de otro dia tambien quedan marcados. Asi la semana no suma dos veces un rato de madrugada.
+ */
+export function resumenDeTramos(tramos: readonly TramoReal[], ahora: string, vecinos?: TramosVecinos): ResumenDeTramos {
   const t = tramos.map((x) => ({ ...x, m: enMinutos(x, ahora) })).filter((x) => x.m.fin > x.m.inicio);
   const union = (de: typeof t): number => minutosOcupados(de.map((x) => x.m));
+  const otroDia = (de: readonly TramoReal[] | undefined): Tramo[] => (de ?? []).map((x) => enMinutos(x, ahora)).filter((m) => m.fin > m.inicio);
+  const antes = otroDia(vecinos?.anteriores), despues = otroDia(vecinos?.siguientes);
   const porCategoria = Object.fromEntries(CATEGORIAS_DE_TIEMPO.map((c) => [c, union(t.filter((x) => x.categoria === c))])) as Record<CategoriaDeTiempo, number>;
   const porFicha = new Map<string, number>();
   // Tambien la ficha cuyo unico tramo es un reloj recien iniciado (0 minutos): tiene registro, aunque todavia no sume.
@@ -52,8 +69,15 @@ export function resumenDeTramos(tramos: readonly TramoReal[], ahora: string): Re
   for (let i = 0; i < t.length; i += 1) for (let j = i + 1; j < t.length; j += 1) {
     if (seEnciman(t[i]!.m, t[j]!.m)) { encimados.add(t[i]!.id); encimados.add(t[j]!.id); }
   }
-  const brutoMin = t.reduce((n, x) => n + (x.m.fin - x.m.inicio), 0), real = union(t);
-  return { realMin: tramos.length === 0 ? null : real, brutoMin, traslapeMin: brutoMin - real, porCategoria, porFicha, encimados };
+  let conElAnterior = false, conElSiguiente = false;
+  for (const x of t) {
+    if (antes.some((v) => seEnciman(x.m, v))) { encimados.add(x.id); conElAnterior = true; }
+    if (despues.some((v) => seEnciman(x.m, v))) { encimados.add(x.id); conElSiguiente = true; }
+  }
+  const brutoMin = t.reduce((n, x) => n + (x.m.fin - x.m.inicio), 0);
+  // Lo cubierto por estos tramos que no estaba ya cubierto por los del dia anterior.
+  const real = antes.length === 0 ? union(t) : minutosOcupados([...t.map((x) => x.m), ...antes]) - minutosOcupados(antes);
+  return { realMin: tramos.length === 0 ? null : real, brutoMin, traslapeMin: brutoMin - real, porCategoria, porFicha, encimados, conElAnterior, conElSiguiente };
 }
 
 /** Cuantos minutos de un tramo se enciman con otros (para avisarlo al guardar). */

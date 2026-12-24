@@ -890,6 +890,8 @@ export interface DatosDeTiempo extends Momento {
   tramos: TramoDeTiempo[]; anulados: TramoDeTiempo[];
   /** realMin null = «sin registro»; planeadoMin null = «sin plan». */
   realMin: number | null; brutoMin: number; traslapeMin: number; porCategoria: Record<CategoriaDeTiempo, number>;
+  /** Un tramo del día se encima con otro que empezó el día anterior (ese rato ya se contó allá) o con uno del día siguiente (se cuenta aquí). */
+  encimaConElAnterior: boolean; encimaConElSiguiente: boolean;
   planeadoMin: number | null; diferenciaMin: number | null;
   bloques: BloquePlaneado[];
   /** La hora local de la lectura, «HH:mm». */

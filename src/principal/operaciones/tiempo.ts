@@ -1,6 +1,6 @@
 import type { Entrada } from '../../compartido/esquemas';
 import type { ResultadoTiempo } from '../../compartido/tipos';
-import { alMinuto, diaValido, hoyLocal, localAUTC, minutosEntre, sumarMinutos } from '../../dominio/fechas';
+import { alMinuto, diaValido, hoyLocal, localAUTC, minutosEntre, sumarDias, sumarMinutos } from '../../dominio/fechas';
 import { TOPE_DE_UN_TRAMO_MIN, minutosEncimados, type CategoriaDeTiempo } from '../../dominio/tiempo';
 import { ErrorOperacion, fichaDelEspacio, nuevoId, type Tx } from '../datos/ejecutar';
 import { conCodigo, type Ctx } from './comun';
@@ -39,21 +39,39 @@ function encimado(tx: Tx, r: { id: string; inicio: string; fin: string | null })
 }
 
 /** Cierra el reloj que corre. Si lleva menos de un minuto, queda de un minuto: un tramo siempre termina después de empezar. */
-function cerrar(tx: Tx, r: Fila, fin: string, por: 'detenido' | 'otro_reloj'): { fin: string; minutos: number } {
+function cerrar(tx: Tx, r: Fila, fin: string, por: 'detenido' | 'otro_reloj' | 'ficha_cerrada'): { fin: string; minutos: number } {
   const real = fin > r.inicio ? fin : sumarMinutos(r.inicio, 1);
   const minutos = minutosEntre(r.inicio, real);
   tx.db.prepare('UPDATE registro_tiempo SET fin = ?, version = version + 1, actualizado_en = ? WHERE id = ?').run(real, tx.o.ahora, r.id);
   tx.evento({
     ...(r.ficha_id ? { fichaId: r.ficha_id } : {}), tipo: 'tiempo',
-    despues: { accion: 'detenido', registro_id: r.id, categoria: r.categoria, inicio: r.inicio, fin: real, minutos, ...(por === 'otro_reloj' ? { por } : {}), ...deFicha(tx, r.ficha_id) },
+    despues: { accion: 'detenido', registro_id: r.id, categoria: r.categoria, inicio: r.inicio, fin: real, minutos, ...(por === 'detenido' ? {} : { por }), ...deFicha(tx, r.ficha_id) },
   });
   return { fin: real, minutos };
 }
 
-/** De «día + desde + hasta» (hora local) a dos instantes, con todas sus reglas. */
-function tramoEscrito(tx: Tx, ctx: Ctx, e: { dia: string; desde: string; hasta: string }): { inicio: string; fin: string } {
+/**
+ * Al completar o cancelar una ficha, el reloj que corría en ella se detiene en ese momento: una ficha cerrada no sigue
+ * sumando tiempo. El reloj olvidado (más de 16 horas) no se toca: sigue avisando hasta que se diga a qué hora terminó de verdad.
+ */
+export function detenerRelojDeLaFicha(tx: Tx, fichaId: string): void {
+  if (!hayTiempo(tx)) return;
+  const corre = tx.db.prepare(`SELECT ${CAMPOS} FROM registro_tiempo WHERE espacio_id = ? AND fin IS NULL AND ficha_id = ?`).get(tx.o.espacioId, fichaId) as Fila | undefined;
+  const ahora = alMinuto(tx.o.ahora);
+  if (!corre || minutosEntre(corre.inicio, ahora) > TOPE_DE_UN_TRAMO_MIN) return;
+  cerrar(tx, corre, ahora, 'ficha_cerrada');
+}
+
+/**
+ * De «día + desde + hasta» (hora local) a dos instantes, con todas sus reglas.
+ * «hasta» 00:00 o 24:00 es la medianoche en que termina ese día. Al corregir un tramo que ya pasaba de la medianoche
+ * (`cruzaba`), un «hasta» que no es posterior a «desde» es del día siguiente: así se le puede cambiar la categoría sin recortarlo.
+ */
+function tramoEscrito(tx: Tx, ctx: Ctx, e: { dia: string; desde: string; hasta: string }, cruzaba = false): { inicio: string; fin: string } {
   conCodigo(() => diaValido(e.dia));
-  const inicio = conCodigo(() => localAUTC(`${e.dia}T${e.desde}`, ctx.zona)), fin = conCodigo(() => localAUTC(`${e.dia}T${e.hasta}`, ctx.zona));
+  const medianoche = e.hasta === '24:00' || e.hasta === '00:00';
+  const diaDelFin = medianoche || (cruzaba && e.hasta <= e.desde) ? sumarDias(e.dia, 1) : e.dia;
+  const inicio = conCodigo(() => localAUTC(`${e.dia}T${e.desde}`, ctx.zona)), fin = conCodigo(() => localAUTC(`${diaDelFin}T${medianoche ? '00:00' : e.hasta}`, ctx.zona));
   if (fin <= inicio) throw new ErrorOperacion('HORA_FIN_INVALIDA');
   if (fin > alMinuto(tx.o.ahora)) throw new ErrorOperacion('TIEMPO_EN_EL_FUTURO');
   if (minutosEntre(inicio, fin) > TOPE_DE_UN_TRAMO_MIN) throw new ErrorOperacion('TIEMPO_DEMASIADO_LARGO');
@@ -76,14 +94,19 @@ export function iniciarTiempo(tx: Tx, e: Entrada<'iniciarTiempo'>, ctx: Ctx): Re
     if (minutosEntre(corre.inicio, ahora) > TOPE_DE_UN_TRAMO_MIN) throw new ErrorOperacion('TIEMPO_OLVIDADO', { registroId: corre.id });
     cerrar(tx, corre, ahora, 'otro_reloj');
   }
+  // Un reloj detenido en el mismo minuto en que empezó queda de un minuto y termina un minuto adelante. El nuevo empieza
+  // donde ese termina: dos relojes seguidos nunca se enciman entre sí.
+  const recien = tx.db.prepare('SELECT MAX(fin) FROM registro_tiempo WHERE espacio_id = ? AND anulado_en IS NULL AND fin > ? AND fin <= ?')
+    .pluck().get(tx.o.espacioId, ahora, sumarMinutos(ahora, 2)) as string | null;
+  const inicio = recien ?? ahora;
   const id = nuevoId(), nota = limpia(e.nota);
   tx.db.prepare(`INSERT INTO registro_tiempo (id, espacio_id, fecha, inicio, categoria, ficha_id, nota, origen, creado_en, actualizado_en) VALUES (?,?,?,?,?,?,?,'reloj',?,?)`)
-    .run(id, tx.o.espacioId, hoyLocal(ahora, ctx.zona), ahora, e.categoria, e.fichaId ?? null, nota, tx.o.ahora, tx.o.ahora);
+    .run(id, tx.o.espacioId, hoyLocal(inicio, ctx.zona), inicio, e.categoria, e.fichaId ?? null, nota, tx.o.ahora, tx.o.ahora);
   tx.evento({
     ...(e.fichaId ? { fichaId: e.fichaId } : {}), tipo: 'tiempo',
-    despues: { accion: 'iniciado', registro_id: id, categoria: e.categoria, inicio: ahora, ...(nota ? { nota } : {}), ...deFicha(tx, e.fichaId ?? null) },
+    despues: { accion: 'iniciado', registro_id: id, categoria: e.categoria, inicio, ...(nota ? { nota } : {}), ...deFicha(tx, e.fichaId ?? null) },
   });
-  return { registroId: id, version: 1, minutos: 0, traslapeMin: encimado(tx, { id, inicio: ahora, fin: null }), detenidoId: corre?.id ?? null };
+  return { registroId: id, version: 1, minutos: 0, traslapeMin: encimado(tx, { id, inicio, fin: null }), detenidoId: corre?.id ?? null };
 }
 
 /**
@@ -128,7 +151,7 @@ export function anotarTiempo(tx: Tx, e: Entrada<'anotarTiempo'>, ctx: Ctx): Resu
 export function corregirTiempo(tx: Tx, e: Entrada<'corregirTiempo'>, ctx: Ctx): ResultadoTiempo {
   const r = registroVigente(tx, e.registroId, e.version);
   if (r.fin === null) throw new ErrorOperacion('TIEMPO_CORRIENDO');
-  const { inicio, fin } = tramoEscrito(tx, ctx, e);
+  const { inicio, fin } = tramoEscrito(tx, ctx, e, hoyLocal(r.fin, ctx.zona) > hoyLocal(r.inicio, ctx.zona));
   const fichaId = e.fichaId ?? null, nota = limpia(e.nota), minutos = minutosEntre(inicio, fin);
   if (fichaId !== null && fichaId !== r.ficha_id) fichaDelEspacio(tx, fichaId);
   if (inicio === r.inicio && fin === r.fin && e.categoria === r.categoria && fichaId === r.ficha_id && nota === r.nota) throw new ErrorOperacion('TIEMPO_SIN_CAMBIO');

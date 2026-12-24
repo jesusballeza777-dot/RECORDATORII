@@ -139,7 +139,7 @@ describe('H05.1 indicadores por semana y mes', () => {
 
     // Arrastre: el lunes se fijaron E, A y B. E se cerró ese día (reabrirlo el martes no lo cambia); A y B seguían abiertos → 2 de 3 = 66.7 %.
     const arrastre = de(semana, 'arrastre');
-    expect(leer(arrastre)).toEqual({ de: '2 de 3', pb: 6667, grupos: { siguio_abierto: 2, cerrado: 1 } });
+    expect(leer(arrastre)).toEqual({ de: '2 de 3', pb: 6666, grupos: { siguio_abierto: 2, cerrado: 1 } });
     expect([fichasDe(arrastre, 'cerrado'), fichasDe(arrastre, 'siguio_abierto')]).toEqual([[e], [a, bb]]);
 
     // Sin control (foto del lunes 8): abiertas C, E, la de Ana y la de Beto. La de Ana quedó esperando su cierre sin siguiente
@@ -184,7 +184,7 @@ describe('H05.1 indicadores por semana y mes', () => {
     const d = indicadores();
     expect(d).toMatchObject({ periodo: '2027-03-01', esActual: true });
     const puntualidad = de(d, 'puntualidad');
-    expect(leer(puntualidad)).toEqual({ de: '2 de 3', pb: 6667, grupos: { a_tiempo: 2, vencida: 1, en_plazo: 1 } });
+    expect(leer(puntualidad)).toEqual({ de: '2 de 3', pb: 6666, grupos: { a_tiempo: 2, vencida: 1, en_plazo: 1 } });
     expect([fichasDe(puntualidad, 'en_plazo'), fichasDe(puntualidad, 'vencida')]).toEqual([[deHoy], [atrasada]]);
     // La revisión de las 10:00 ya es exigible y hoy todavía se puede atender: aparte. La de las 16:00 aún no llega: no aparece.
     expect(leer(de(d, 'seguimiento'))).toEqual({ de: '0 de 0', pb: null, grupos: { toca_hoy: 1 } });

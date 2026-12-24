@@ -984,3 +984,17 @@ Si quieres un ejemplo ya resuelto para comparar tu manera de contar, está en `d
 | 10 | Con el puntaje encendido, abre un pendiente calificado y pulsa «Cambiar valores». Multiplica cada valor por su peso, divide entre 5 y suma | El total de la tarjeta es tu suma. Cada renglón muestra su cuenta | |
 | 11 | Abre Rendimiento en una semana donde no hubo nada (por ejemplo, una de hace meses) | Todas las tarjetas dicen «Sin datos». Ninguna dice «0%» | |
 | 12 | Revisa todas las pantallas de Rendimiento | En ninguna hay una calificación general, un promedio de puntos ni una comparación entre personas | |
+
+## Auditoría de F05: lo corregido en el registro de tiempo
+
+Tiempo: 10 minutos. Usa datos ficticios. Necesitas un pendiente abierto.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre un pendiente y pulsa «Iniciar» en su tarjeta de tiempo | El reloj aparece en el menú | |
+| 2 | Sin detenerlo, completa ese pendiente | El reloj desaparece del menú. En el historial del pendiente: «Reloj detenido» y «Se detuvo solo al cerrar el pendiente» | |
+| 3 | En Rendimiento › Tiempo, pulsa «Iniciar» y, antes de que pase un minuto, vuelve a pulsar «Iniciar» con otra categoría | Quedan dos tramos seguidos (uno de 1 minuto y el que corre). Ninguno dice «Se encima» | |
+| 4 | Detén el reloj. Ve a un día anterior con las flechas y anota un tramo de 22:00 a 00:00 | Se guarda con 2 h. No dice «La hora de fin debe ser después de la de inicio» | |
+| 5 | Pulsa «Corregir» en ese tramo, cambia solo la categoría y guarda | Se guarda y sigue de 2 h | |
+| 6 | Ve al día siguiente y anota un tramo de 00:00 a 00:30 | No se encima con el anterior (aquel terminó justo a la medianoche) | |
+| 7 | Abre Rendimiento (Alt + R) con tus datos de siempre | La pantalla aparece sin espera, aunque ya tengas muchos avisos atendidos | |

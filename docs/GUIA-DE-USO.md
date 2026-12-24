@@ -27,6 +27,8 @@ En **Rendimiento › Tiempo** (Alt + R y la pestaña «Tiempo») ves en qué se 
 - **Reloj.** Elige qué vas a hacer y pulsa «Iniciar». Al terminar, «Detener». Solo corre uno: si inicias otro, el anterior se detiene solo. Mientras corre lo ves en el menú desde cualquier pantalla.
 - **Se te olvidó el reloj.** Pulsa «Anotar un tramo que ya pasó» y escribe de qué hora a qué hora. Si lo dejaste prendido más de 16 horas, AXIOM te pregunta a qué hora terminaste de verdad.
 - **Dos tramos se enciman.** No pasa nada: se marcan con «Se encima» y ese rato se cuenta una sola vez.
+- **Trabajaste pasada la medianoche.** El tramo es del día en que empezó. Si terminó justo a la medianoche, escribe 00:00 en «A». Si se encima con uno de la madrugada siguiente, ese rato cuenta una sola vez (en el día en que empezó el primero) y la pantalla te lo avisa.
+- **Completaste o cancelaste el pendiente con el reloj corriendo.** El reloj se detiene solo en ese momento.
 - **Te equivocaste.** «Corregir» cambia las horas; «Anular» lo quita de la cuenta, con su motivo. Nada se borra.
 - **Planeado contra real.** Lo planeado son los bloques de «Trabajo» y «Reunión» de tu Agenda. Abajo ves, pendiente por pendiente, cuánto le tocaba y cuánto le dedicaste.
 

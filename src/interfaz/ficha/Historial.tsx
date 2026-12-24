@@ -384,6 +384,7 @@ function renglonesDeTiempo(antes: Mapa, despues: Mapa, m: Momento): string[] {
   const extra = [
     ...(typeof despues.nota === 'string' && despues.nota !== antes.nota ? [te.nota(despues.nota)] : []),
     ...(despues.por === 'otro_reloj' ? [te.detenidoPorOtro] : []),
+    ...(despues.por === 'ficha_cerrada' ? [te.detenidoAlCerrar] : []),
     ...(despues.corria === true ? [te.corria] : []),
   ];
   if (despues.accion !== 'corregido') return [rato(despues), ...(typeof despues.ficha_numero === 'number' ? [pendiente(despues)] : []), ...extra];

@@ -1,6 +1,7 @@
 // Indicadores del apartado 15.3 (F05, H05.1). Solo reglas: reciben filas ya leidas y la hora como parametro.
 // Cada caso de docs/CASOS-F05.md se resolvio a mano antes de escribir estas funciones.
 // No hay calificacion global ni comparacion entre personas (16.8).
+import { puntosBase } from './credito';
 import { diasDeUnDiaAOtro, esInstante, estaVencido, hoyLocal, lunesDe, mesValido, sumarDias, sumarMeses, ultimoDiaDelMes } from './fechas';
 
 export const INDICADORES = ['puntualidad', 'promesas', 'aceptacion', 'seguimiento', 'arrastre', 'sin_control'] as const;
@@ -27,9 +28,12 @@ export function diasDelPeriodo(tipo: TipoDePeriodo, clave: string): Periodo | nu
 export const periodoVecino = (tipo: TipoDePeriodo, clave: string, paso: -1 | 1): string =>
   (tipo === 'semana' ? sumarDias(clave, 7 * paso) : sumarMeses(clave, paso));
 
-/** En puntos base. Sin denominador no hay porcentaje: null es «sin datos», nunca 0 % (15.3, T18). */
-export const razonPb = (numerador: number, denominador: number): number | null =>
-  (denominador <= 0 ? null : Math.round((numerador * 10000) / denominador));
+/**
+ * En puntos base. Sin denominador no hay porcentaje: null es «sin datos», nunca 0 % (15.3, T18).
+ * Se trunca, igual que en Credito: asi el decimal que se enseña es el redondeo del valor real y coincide con la cuenta
+ * hecha a mano. Redondear dos veces hacia que 6 de 11 (54.545 %) se viera como 54.6 %.
+ */
+export const razonPb = (numerador: number, denominador: number): number | null => (denominador <= 0 ? null : puntosBase(numerador, denominador));
 
 const dentro = (dia: string, p: Periodo): boolean => dia >= p.desde && dia <= p.hasta;
 

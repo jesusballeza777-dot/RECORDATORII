@@ -54,7 +54,14 @@ export function consultarTiempo(l: Lector, ahora: string, pedido?: string | null
   if (dia > hoy) throw new ErrorOperacion('FECHA_FUTURA');
 
   const filas = l.db.prepare(`${SELECCION} WHERE r.espacio_id = ? AND r.fecha = ? ORDER BY r.inicio, r.creado_en, r.id`).all(l.espacioId, dia) as Fila[];
-  const vivos = filas.filter((x) => x.anulado_en === null), r = resumenDeTramos(vivos.map(real), ahora);
+  // La semana del dia que se mira, con un dia de mas a cada lado: un tramo puede terminar pasada la medianoche y encimarse
+  // con los del dia siguiente. Ese rato cuenta una sola vez, en el dia del tramo que empezo primero.
+  const lunes = lunesDe(dia), domingo = sumarDias(lunes, 6);
+  const cerca = l.db.prepare(`${SELECCION} WHERE r.espacio_id = ? AND r.fecha BETWEEN ? AND ? AND r.anulado_en IS NULL`)
+    .all(l.espacioId, sumarDias(lunes, -1), sumarDias(domingo, 1)) as Fila[];
+  const delDia = (d: string): TramoReal[] => cerca.filter((x) => x.fecha === d).map(real);
+  const vecinosDe = (d: string): { anteriores: TramoReal[]; siguientes: TramoReal[] } => ({ anteriores: delDia(sumarDias(d, -1)), siguientes: delDia(sumarDias(d, 1)) });
+  const vivos = filas.filter((x) => x.anulado_en === null), r = resumenDeTramos(vivos.map(real), ahora, vecinosDe(dia));
   const bloques = bloquesDe(l, dia, dia), planeadoMin = union(aTramos(bloques));
 
   // Planeado contra real: un renglon por ficha y, para lo que no es de ninguna ficha, uno por categoria.
@@ -81,14 +88,12 @@ export function consultarTiempo(l: Lector, ahora: string, pedido?: string | null
   ];
 
   // La semana del dia que se mira: planeado y real de cada dia. De un dia que no ha llegado solo se sabe lo planeado.
-  const lunes = lunesDe(dia), domingo = sumarDias(lunes, 6);
-  const deLaSemana = l.db.prepare(`${SELECCION} WHERE r.espacio_id = ? AND r.fecha BETWEEN ? AND ? AND r.anulado_en IS NULL`).all(l.espacioId, lunes, domingo) as Fila[];
   const bloquesDeLaSemana = bloquesDe(l, lunes, domingo);
   const semana: DiaDeTiempo[] = Array.from({ length: 7 }, (_, i) => {
     const d = sumarDias(lunes, i);
     return {
       dia: d, planeadoMin: union(aTramos(bloquesDeLaSemana.filter((b) => b.fecha === d))),
-      realMin: d > hoy ? null : resumenDeTramos(deLaSemana.filter((x) => x.fecha === d).map(real), ahora).realMin,
+      realMin: d > hoy ? null : resumenDeTramos(delDia(d), ahora, vecinosDe(d)).realMin,
     };
   });
 
@@ -102,6 +107,7 @@ export function consultarTiempo(l: Lector, ahora: string, pedido?: string | null
     enCurso: enCurso(l, ahora),
     tramos: vivos.map((x) => aTramo(x, ahora, r.encimados, l.zona)), anulados: filas.filter((x) => x.anulado_en !== null).map((x) => aTramo(x, ahora, new Set(), l.zona)),
     realMin: r.realMin, brutoMin: r.brutoMin, traslapeMin: r.traslapeMin, porCategoria: r.porCategoria,
+    encimaConElAnterior: r.conElAnterior, encimaConElSiguiente: r.conElSiguiente,
     planeadoMin, diferenciaMin: diferenciaDeTiempo(planeadoMin, r.realMin),
     bloques: bloques.map((x): BloquePlaneado => ({ inicioMin: x.inicio_min, finMin: x.fin_min, tipo: x.tipo, titulo: x.titulo, ficha: x.ficha_id === null ? null : fichaPorId.get(x.ficha_id) ?? null })),
     horaActual: horaLocal(ahora, l.zona),

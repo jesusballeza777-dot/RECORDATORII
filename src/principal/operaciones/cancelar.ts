@@ -5,6 +5,7 @@ import { cambiarFicha, fichaVigente, type Tx } from '../datos/ejecutar';
 import type { FilaFicha } from '../datos/filas';
 import { contextoDe, exigir, invalidarPendientes } from './comun';
 import { cerrarSolicitudes } from './entregas';
+import { detenerRelojDeLaFicha } from './tiempo';
 
 /** cancelar (14.2): igual que completar, pero exige motivo y no cuenta como resultado. */
 export function cancelar(tx: Tx, e: Entrada<'cancelar'>): ResultadoFicha {
@@ -18,6 +19,7 @@ export function cancelarFicha(tx: Tx, f: FilaFicha, motivo: string | null): Resu
   const nueva = cambiarFicha(tx, f, 'cancelada',
     { estado: 'cancelada', cerrada_en: tx.o.ahora, motivo_cierre: motivo, ...(f.estado === 'bloqueada' ? { bloqueo_causa: null, bloqueo_responsable: null } : {}) }, motivo ?? undefined);
   cerrarSolicitudes(tx, nueva, 'cancelada');
+  detenerRelojDeLaFicha(tx, nueva.id);
   liberarDependientes(tx, nueva, 'cancelada');
   invalidarPendientes(tx, f.id);
   return { fichaId: nueva.id, version: nueva.version };

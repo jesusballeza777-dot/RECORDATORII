@@ -89,13 +89,16 @@ export function consultarIndicadores(l: Lector, ahora: string, tipo: TipoDePerio
   }));
 
   // 6. Sin control: foto de hoy.
+  // Los avisos activos se cuentan en una sola pasada. Preguntar ficha por ficha recorría toda la tabla de avisos cada vez
+  // (no hay índice por ficha, y los avisos nunca se borran): con miles de fichas abiertas la pantalla tardaba segundos.
+  const avisosActivos = new Map((l.db.prepare(`SELECT a.ficha_id AS id, COUNT(*) AS n FROM aviso a
+    WHERE a.estado IN ('pendiente', 'mostrado', 'pospuesto') GROUP BY a.ficha_id`).all() as { id: string; n: number }[]).map((x) => [x.id, x.n]));
   const abiertas = l.db.prepare(`SELECT ${FICHA}, f.siguiente_accion, f.creada_en,
-      (SELECT COUNT(*) FROM revision r WHERE r.ficha_id = f.id AND r.estado = 'activa') AS revisiones,
-      (SELECT COUNT(*) FROM aviso a WHERE a.ficha_id = f.id AND a.estado IN ('pendiente', 'mostrado', 'pospuesto')) AS avisos
+      (SELECT COUNT(*) FROM revision r WHERE r.ficha_id = f.id AND r.estado = 'activa') AS revisiones
     FROM ficha f WHERE f.espacio_id = ? AND f.estado NOT IN ('completada', 'cancelada') ORDER BY f.creada_en, f.numero`)
-    .all(l.espacioId) as (DeFicha & { siguiente_accion: string | null; creada_en: string; revisiones: number; avisos: number })[];
+    .all(l.espacioId) as (DeFicha & { siguiente_accion: string | null; creada_en: string; revisiones: number })[];
   const sinControl = armarIndicador('sin_control', abiertas.map((f) =>
-    [grupoDeControl({ estado: f.estado, siguienteAccion: f.siguiente_accion, revisionesActivas: f.revisiones, avisosActivos: f.avisos, creadaEn: f.creada_en }, c),
+    [grupoDeControl({ estado: f.estado, siguienteAccion: f.siguiente_accion, revisionesActivas: f.revisiones, avisosActivos: avisosActivos.get(f.ficha_id) ?? 0, creadaEn: f.creada_en }, c),
       renglon(f.ficha_id, f, { a: f.creada_en, dias: Math.max(0, diasDeUnDiaAOtro(hoyLocal(f.creada_en, l.zona), hoy)) })] as const));
 
   return {

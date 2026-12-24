@@ -37,7 +37,7 @@ describe('H05.1 indicadores: casos hechos a mano', () => {
       f('2027-03-02', 'completada', L('2027-03-02T10:00')), f('2027-03-03', 'en_curso'),
       f('2027-03-05', 'completada', L('2027-03-02T10:00')), f('2027-03-01', 'lista'),
     ];
-    expect(leer('puntualidad', b, (x) => grupoDePuntualidad(x, SEMANA, A_MEDIAS))).toEqual({ de: '2 de 3', pb: 6667, grupos: { a_tiempo: 2, vencida: 1, en_plazo: 1 } });
+    expect(leer('puntualidad', b, (x) => grupoDePuntualidad(x, SEMANA, A_MEDIAS))).toEqual({ de: '2 de 3', pb: 6666, grupos: { a_tiempo: 2, vencida: 1, en_plazo: 1 } });
     // Caso 1C: sin datos, nunca 0 %
     const c = [f('2027-03-08', 'lista'), f('2027-03-02', 'cancelada', L('2027-03-01T10:00'))];
     expect(leer('puntualidad', c, (x) => grupoDePuntualidad(x, SEMANA, TERMINADA))).toEqual({ de: '0 de 0', pb: null, grupos: { cancelada: 1 } });
@@ -72,7 +72,7 @@ describe('H05.1 indicadores: casos hechos a mano', () => {
     // Caso 3A (solo llegan las primeras entregas)
     const a = [e('aceptada', '2027-03-01T10:00', '2027-03-02T10:00'), e('devuelta', '2027-03-02T10:00', '2027-03-03T10:00'),
       e('aceptada', '2027-03-04T09:00', '2027-03-04T10:00'), e('por_revisar', '2027-03-05T10:00')];
-    expect(leer('aceptacion', a, (x) => grupoDeEntrega(x, SEMANA, TERMINADA))).toEqual({ de: '2 de 3', pb: 6667, grupos: { aceptada: 2, devuelta: 1, por_revisar: 1 } });
+    expect(leer('aceptacion', a, (x) => grupoDeEntrega(x, SEMANA, TERMINADA))).toEqual({ de: '2 de 3', pb: 6666, grupos: { aceptada: 2, devuelta: 1, por_revisar: 1 } });
     // Caso 3B
     expect(leer('aceptacion', [e('devuelta', '2027-03-02T10:00', '2027-03-03T10:00')], (x) => grupoDeEntrega(x, SEMANA, TERMINADA))).toEqual({ de: '0 de 1', pb: 0, grupos: { devuelta: 1 } });
     // Caso 3C
@@ -162,7 +162,8 @@ describe('H05.1 indicadores: casos hechos a mano', () => {
     expect(razonPb(0, 0)).toBeNull();
     expect(razonPb(0, 4)).toBe(0);
     expect(razonPb(1, 3)).toBe(3333);
-    expect(razonPb(2, 3)).toBe(6667);
+    expect(razonPb(2, 3)).toBe(6666);                // se trunca: en pantalla 66.7 %
+    expect(razonPb(6, 11)).toBe(5454);               // 54.545 % se ve 54.5 %, no 54.6 %
     expect(razonPb(4, 4)).toBe(10000);
     // El tope limita los renglones que viajan a la pantalla, nunca la cuenta.
     const i = armarIndicador('arrastre', Array.from({ length: 7 }, (_, n) => ['cerrado', n] as const), 3);

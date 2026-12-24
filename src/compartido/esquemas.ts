@@ -483,10 +483,10 @@ const notaDeTiempo = z.string().trim().max(300).nullish();
 export const entradaIniciarTiempo = z.strictObject({ categoria: categoriaDeTiempo, fichaId: id.nullish(), nota: notaDeTiempo });
 /** Sin «fin» se detiene ahora. Con «fin» (hora local) se dice cuándo terminó de verdad: para el reloj olvidado. */
 export const entradaDetenerTiempo = z.strictObject({ registroId: id, version, fin: z.strictObject({ dia, hora }).optional() });
-/** Un tramo que ya pasó, del mismo día: de «desde» a «hasta», hora local. */
-export const entradaAnotarTiempo = z.strictObject({ dia, desde: hora, hasta: hora, categoria: categoriaDeTiempo, fichaId: id.nullish(), nota: notaDeTiempo });
+/** Un tramo que ya pasó: de «desde» a «hasta», hora local de ese día. «hasta» 00:00 o 24:00 es la medianoche en que termina el día. */
+export const entradaAnotarTiempo = z.strictObject({ dia, desde: hora, hasta: horaFin, categoria: categoriaDeTiempo, fichaId: id.nullish(), nota: notaDeTiempo });
 /** El tramo completo como debe quedar. */
-export const entradaCorregirTiempo = z.strictObject({ registroId: id, version, dia, desde: hora, hasta: hora, categoria: categoriaDeTiempo, fichaId: id.nullish(), nota: notaDeTiempo });
+export const entradaCorregirTiempo = z.strictObject({ registroId: id, version, dia, desde: hora, hasta: horaFin, categoria: categoriaDeTiempo, fichaId: id.nullish(), nota: notaDeTiempo });
 export const entradaAnularTiempo = z.strictObject({ registroId: id, version, motivo: z.string().trim().min(1).max(300) });
 
 export const esquemasDeOperacion = {

@@ -2274,6 +2274,8 @@ export const textos = {
         masAyuda: 'Le dedicaste más de lo planeado.', menosAyuda: 'Le dedicaste menos de lo planeado.', igualAyuda: 'Salió como estaba en la Agenda.',
       },
       traslape: (cuanto: string, suma: string, real: string) => `Hay ${cuanto} en que dos tramos se enciman. Ese rato se contó una sola vez: la suma simple daría ${suma}, el tiempo real es ${real}.`,
+      encimaConElAnterior: 'Un tramo de este día se encima con otro que empezó el día anterior y pasó de la medianoche. Ese rato ya se contó en el día anterior.',
+      encimaConElSiguiente: 'Un tramo de este día pasa de la medianoche y se encima con otro del día siguiente. Ese rato se cuenta aquí, no allá.',
       linea: {
         titulo: 'El día en una línea', planeado: 'Planeado', real: 'Real', ahora: 'Ahora',
         vacia: 'Cuando haya bloques en la Agenda o tramos anotados, aquí se ven uno junto al otro.',
@@ -2295,7 +2297,7 @@ export const textos = {
       forma: {
         anotar: 'Anotar un tramo que ya pasó', corregir: 'Corregir el tramo', desde: 'De', hasta: 'A',
         guardarAnotar: 'Anotar', guardarCorregir: 'Guardar cambios', cancelar: 'Cancelar',
-        ayuda: (dia: string) => `Se anota en ${dia}. Para otro día, muévete con las flechas de arriba.`,
+        ayuda: (dia: string) => `Se anota en ${dia}. Para otro día, muévete con las flechas de arriba. Si terminó a la medianoche, escribe 00:00 en «A».`,
         faltanHoras: 'Escribe la hora de inicio y la de fin.',
       },
       anular: {
@@ -2341,7 +2343,7 @@ export const textos = {
       },
       evento: {
         iniciado: 'Reloj iniciado', detenido: 'Reloj detenido', anotado: 'Tiempo anotado', corregido: 'Tiempo corregido', anulado: 'Tiempo anulado',
-        detenidoPorOtro: 'Se detuvo al iniciar otro reloj',
+        detenidoPorOtro: 'Se detuvo al iniciar otro reloj', detenidoAlCerrar: 'Se detuvo solo al cerrar el pendiente',
         corria: 'El reloj seguía corriendo',
         rato: (categoria: string, de: string, a: string, cuanto: string) => `${categoria} · ${de} → ${a} · ${cuanto}`,
         desde: (categoria: string, de: string) => `${categoria} · desde ${de}`,
@@ -2557,6 +2559,7 @@ const TEXTO_POR_CODIGO: Record<string, string> = {
   SIN_DIAS_LABORALES: 'Configura tus días laborales para calcular esta fecha.',
   BASE_OCUPADA: 'No se pudo guardar. Tu texto sigue aquí.',
   BASE_DANADA: 'La base de datos tiene un problema. No se modificó nada.',
+  COPIA_PREVIA_YA_EXISTE: 'Ya existe una copia de seguridad con ese nombre y no se va a encimar. Cierra AXIOM, espera un minuto y ábrelo otra vez.',
   BASE_MAS_NUEVA: 'Estos datos son de una versión más nueva de AXIOM. Instala la versión más reciente.',
   FRASE_INCORRECTA_O_ARCHIVO_DANADO: 'La frase no abre este respaldo o el archivo está dañado.',
   RESPALDO_INVALIDO: 'La frase no abre este respaldo o el archivo está dañado.',

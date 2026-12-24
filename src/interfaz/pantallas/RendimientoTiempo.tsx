@@ -301,6 +301,8 @@ export function Tiempo({ lugar, alCambiar, alAbrirFicha }: {
         </article>
       </div>
 
+      {datos.encimaConElAnterior && <p className="ayuda sin-margen" data-prueba="tiempo-encima-anterior">{tt.encimaConElAnterior}</p>}
+      {datos.encimaConElSiguiente && <p className="ayuda sin-margen" data-prueba="tiempo-encima-siguiente">{tt.encimaConElSiguiente}</p>}
       {datos.traslapeMin > 0 && (
         <p className="franja franja-ambar sin-margen" role="status" data-prueba="tiempo-traslape" data-min={datos.traslapeMin}>
           <span>{tt.traslape(dur(datos.traslapeMin), dur(datos.brutoMin), dur(datos.realMin ?? 0))}</span>

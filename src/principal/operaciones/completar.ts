@@ -7,6 +7,7 @@ import type { FilaFicha } from '../datos/filas';
 import { liberarDependientes } from './bloqueos';
 import { contextoDe, exigir, invalidarPendientes, type Ctx } from './comun';
 import { cerrarSolicitudes } from './entregas';
+import { detenerRelojDeLaFicha } from './tiempo';
 
 /** true = cerro dentro del limite (hasta ese segundo inclusive, 7.2). null = no tenia limite. */
 export function fuePuntual(f: FilaFicha, ahora: string, zona: string): boolean | null {
@@ -37,6 +38,7 @@ export function completar(tx: Tx, e: Entrada<'completar'>, ctx: Ctx): ResultadoC
     { estado: 'completada', cerrada_en: tx.o.ahora, resultado_real: e.resultado || null },
     puntual === null ? undefined : puntual ? 'puntual' : 'tarde');
   cerrarSolicitudes(tx, nueva, 'completada');
+  detenerRelojDeLaFicha(tx, nueva.id);
   invalidarPendientes(tx, f.id);
   const liberadas = liberarDependientes(tx, nueva, 'completada');
   return { fichaId: nueva.id, version: nueva.version, puntual, liberadas };
