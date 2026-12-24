@@ -1,5 +1,5 @@
 import { INDICADORES } from '../../dominio/indicadores';
-import { dineroDeInforme, numeroDeInforme, porcentajeDeInforme, tiempoDeInforme, type ContenidoDeInforme, type ObjetivoDeInforme } from '../../dominio/informe';
+import { dineroDeInforme, numeroDeInforme, porcentajeDeInforme, tiempoDeInforme, type Conciliacion, type ContenidoDeInforme, type ObjetivoDeInforme } from '../../dominio/informe';
 import { sumarMeses } from '../../dominio/fechas';
 import { textos } from '../textos';
 
@@ -16,14 +16,22 @@ export interface Celda {
   /** Solo en pantalla: una barra del porcentaje contra el objetivo. */
   barra?: { pb: number; objetivoPb: number };
   fuerte?: boolean;
+  /** Solo en pantalla: el texto va en una marca de color («Sí» en verde, «No» en rojo). */
+  marca?: 'verde' | 'rojo';
 }
-export interface HojaDeInforme { clave: 'resumen' | 'credito' | 'indicadores' | 'objetivos' | 'pendientes' | 'tiempo'; titulo: string; columnas: string[]; filas: Celda[][]; pie?: string }
+export interface HojaDeInforme {
+  clave: 'resumen' | 'credito' | 'indicadores' | 'objetivos' | 'pendientes' | 'tiempo' | 'conciliacion'; titulo: string; columnas: string[]; filas: Celda[][]; pie?: string;
+  /** Un nombre por renglon, para encontrarlo en las pruebas. */
+  claves?: string[];
+}
 
 const texto = (x: string, fuerte = false): Celda => (fuerte ? { texto: x, fuerte } : { texto: x });
 const dinero = (centavos: number, fuerte = false): Celda => ({ texto: dineroDeInforme(centavos), numero: centavos / 100, formato: 'dinero', ...(fuerte ? { fuerte } : {}) });
 const porcentaje = (pb: number | null, fuerte = false): Celda => (pb === null ? texto(th.sinDatos, fuerte) : { texto: porcentajeDeInforme(pb), numero: pb / 10_000, formato: 'porcentaje', ...(fuerte ? { fuerte } : {}) });
 const entero = (n: number): Celda => ({ texto: n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','), numero: n, formato: 'entero' });
-const decimal = (n: number): Celda => ({ texto: numeroDeInforme(n), numero: Math.round(n * 100) / 100, formato: 'decimal' });
+/** El numero que se guarda es el que se lee: sale del texto ya redondeado, no de otra cuenta. */
+const leido = (texto: string): number => Number(texto.replace(/,/g, ''));
+const decimal = (n: number): Celda => { const tx = numeroDeInforme(n); return { texto: tx, numero: leido(tx), formato: 'decimal' }; };
 const VACIA: Celda = { texto: '' };
 
 export const nombreDeMes = (mes: string): string => textos.credito.meses[Number(mes.slice(5)) - 1]!;
@@ -34,7 +42,11 @@ export const nombreDePeriodo = (tipo: ContenidoDeInforme['tipo'], periodo: strin
 function valorDe(o: ObjetivoDeInforme, v: number | null, exacto: boolean): Celda {
   if (v === null) return texto(th.sinDatos);
   if (o.unidad === 'dinero') return dinero(Math.round(v));
-  if (o.unidad === 'porcentaje') return Number.isInteger(v) ? porcentaje(v) : { texto: `${numeroDeInforme(v / 100)}%`, numero: Math.round(v) / 10_000, formato: 'porcentaje' };
+  if (o.unidad === 'porcentaje') {
+    if (Number.isInteger(v)) return porcentaje(v);
+    const tx = numeroDeInforme(v / 100);
+    return { texto: `${tx}%`, numero: leido(tx) / 100, formato: 'porcentaje' };
+  }
   return exacto && Number.isInteger(v) ? entero(v) : decimal(v);
 }
 const llega = (o: ObjetivoDeInforme, x: boolean | null): Celda => texto(x === null ? th.sinDatos : o.terminado ? (x ? th.logrado : th.noLogrado) : x ? th.si : th.no);
@@ -90,8 +102,30 @@ export function hojasDeInforme(c: ContenidoDeInforme, emitido: string, version: 
     { clave: 'tiempo', titulo: th.titulos.tiempo, columnas: [th.columnas.concepto, th.columnas.tiempo, th.columnas.minutos], filas: [
       [texto(th.tiempo.registrado), texto(r === null ? th.sinRegistro : tiempoDeInforme(r)), r === null ? VACIA : entero(r)],
       [texto(th.tiempo.planeado), texto(p === null ? th.sinPlan : tiempoDeInforme(p)), p === null ? VACIA : entero(p)],
-      ...(r !== null && p !== null ? [[texto(th.tiempo.diferencia), texto(`${r - p < 0 ? '−' : r - p > 0 ? '+' : ''}${tiempoDeInforme(Math.abs(r - p))}`), entero(r - p)]] : []),
+      ...(r !== null && p !== null ? [[texto(th.tiempo.diferencia), texto(r === p ? th.tiempo.igual : r > p ? th.tiempo.deMas(tiempoDeInforme(r - p)) : th.tiempo.deMenos(tiempoDeInforme(p - r))), entero(r - p)]] : []),
       [texto(th.tiempo.dias), VACIA, entero(c.tiempo.diasConRegistro)],
     ] },
   ];
+}
+
+/**
+ * La conciliacion como tabla: cada mes del informe junto a la medicion que uso, tal como esta guardada, y la suma.
+ * No es parte de lo emitido: se calcula al mirar, contra la base de hoy.
+ */
+export function hojaDeConciliacion(c: ContenidoDeInforme, k: Conciliacion): HojaDeInforme {
+  const tc = t.conciliacion, coincide = (si: boolean): Celda => ({ texto: si ? tc.si : tc.no, marca: si ? 'verde' : 'rojo' });
+  const meses = (lista: string[]): string => lista.map((m) => nombreDeMes(m).toLowerCase()).join(', ');
+  return {
+    clave: 'conciliacion', titulo: tc.titulo,
+    columnas: [tc.columnas.mes, tc.columnas.totalInforme, tc.columnas.creditoInforme, tc.columnas.medicion, tc.columnas.totalOriginal, tc.columnas.creditoOriginal, tc.columnas.coincide, tc.columnas.hoy],
+    claves: [...k.renglones.map((r) => r.mes), 'suma'],
+    filas: [
+      ...k.renglones.map((r) => [texto(nombreDeMes(r.mes)), dinero(r.enInforme.totalCentavos), dinero(r.enInforme.creditoCentavos), texto(th.version(r.enInforme.version)),
+        ...(r.original === null ? [texto(tc.noEsta), VACIA] : [dinero(r.original.totalCentavos), dinero(r.original.creditoCentavos)]), coincide(r.coincide),
+        texto(r.vigenteHoy === null ? tc.igual : tc.cambio(r.vigenteHoy.version, dineroDeInforme(r.vigenteHoy.totalCentavos), dineroDeInforme(r.vigenteHoy.creditoCentavos)))]),
+      [texto(tc.suma, true), dinero(c.credito.acumulado.totalCentavos, true), dinero(c.credito.acumulado.creditoCentavos, true), VACIA,
+        dinero(k.suma.totalCentavos, true), dinero(k.suma.creditoCentavos, true), coincide(k.sumaCoincide), VACIA],
+    ],
+    pie: [k.concilia ? tc.concilia : tc.noConcilia, ...(k.cambiaronDespues.length > 0 ? [tc.cambiaron(meses(k.cambiaronDespues))] : []), ...(k.medidosDespues.length > 0 ? [tc.medidos(meses(k.medidosDespues))] : [])].join(' · '),
+  };
 }

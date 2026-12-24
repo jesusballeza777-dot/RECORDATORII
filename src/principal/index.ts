@@ -5,7 +5,7 @@ import type { Cambio, EstadoBase, OrdenDeEscritorio } from '../compartido/tipos'
 import { abrirBase, abrirSoloLectura, leerMigraciones } from './datos/conexion';
 import { ErrorOperacion } from './datos/ejecutar';
 import { crearDatos, crearDatosDeSoloLectura, type Datos } from './datos/nucleo';
-import type { CentroDeAvisos, EstadoDeRespaldos, Momento } from '../compartido/tipos';
+import type { CentroDeAvisos, EstadoDeRespaldos, InformeDePeriodo, Momento } from '../compartido/tipos';
 import { CONFIGURACION_INICIAL, type Configuracion } from '../dominio/configuracion';
 import { marcaConSegundos } from '../dominio/fechas';
 import { numeroDeFicha, textos } from '../interfaz/textos';
@@ -14,6 +14,8 @@ import { crearBurbuja } from './escritorio/burbuja';
 import { crearCaptura } from './escritorio/captura';
 import { crearAjustes, leerAcercaDe } from './escritorio/ajustes';
 import { leerDiagnostico } from './escritorio/diagnostico';
+import { imprimirPDF } from './escritorio/imprimir';
+import { contenidoDeExportacion, guardarExportacion } from './informes/exportar';
 import { crearAlmacenDeFrase, crearAlmacenDePrueba } from './escritorio/frase';
 import { crearBancoDePruebas, type BancoDePruebas } from './escritorio/modoPruebas';
 import { atenderActivaciones, mostrarEnPC, retirarDePC, type Salidas } from './escritorio/notificador';
@@ -204,6 +206,14 @@ function crearNucleo(): Nucleo {
       return null;
     },
     burbuja: (_id, e) => burbuja.cambiarModo(e.modo),
+    // Exportar un informe emitido (H06.4): solo lee la base y escribe un archivo donde la persona diga.
+    exportarInforme: async (_id, e) => {
+      const p = conDatos().consultas.informe({ tipo: e.tipo, periodo: e.periodo, version: e.version }) as InformeDePeriodo;
+      if (!p.informe) throw new ErrorOperacion('INFORME_NO_ENCONTRADO');
+      const { carpeta } = await ajustes.elegirCarpeta(ventanaPrincipal());
+      if (!carpeta) return null;
+      return guardarExportacion(p, e.formato, carpeta, await contenidoDeExportacion(p, e.formato, imprimirPDF));
+    },
     exportar: async (_id, e) => {
       const r = conRespaldos();
       const { carpeta } = await ajustes.elegirCarpeta(ventanaPrincipal());

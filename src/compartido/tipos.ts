@@ -22,7 +22,7 @@ export type Consulta = (typeof CONSULTAS)[number];
 /** Ordenes que mueven ventanas o archivos de trabajo. No escriben en la base. */
 export const ORDENES_DE_ESCRITORIO = ['probarAviso', 'abrirCaptura', 'cerrarCaptura', 'guardarBorrador',
   'abrirFicha', 'elegirCarpeta', 'guardarFrase', 'respaldar', 'elegirRespaldo', 'restaurar', 'exportar',
-  'abrirPrincipal', 'burbuja'] as const;
+  'abrirPrincipal', 'burbuja', 'exportarInforme'] as const;
 export type OrdenDeEscritorio = (typeof ORDENES_DE_ESCRITORIO)[number];
 
 /** Las operaciones del apartado 14: cada una escribe datos y pasa por ejecutar(). */
@@ -801,6 +801,8 @@ export interface InformeDePeriodo extends Momento {
   emitidos: { periodo: string; versiones: number; corte: string }[];
 }
 export interface ResultadoInforme { informeId: string; tipo: TipoDeInforme; periodo: string; version: number; cambio: boolean }
+/** El archivo que quedo guardado al exportar un informe (H06.4). */
+export interface ResultadoExportarInforme { archivo: string; nombre: string; carpeta: string; bytes: number }
 export interface Proyecciones extends Momento {
   disponible: boolean;
   objetivos: ProyeccionDeObjetivo[];

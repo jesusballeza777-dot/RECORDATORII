@@ -35,6 +35,11 @@ import { hechosSinAviso } from '../../src/principal/datos/vigilancia';
 import type { AvisoPC, Salidas } from '../../src/principal/escritorio/notificador';
 import { crearProgramador, type Programador } from '../../src/principal/programador/programador';
 import { DIR_SQL, ZONA } from '../operaciones/ayuda';
+import { comoSeLee, leerLibro } from '../ayuda/leerLibro';
+import { letraDeColumna } from '../../src/dominio/exportacion';
+import { libroDeExcel, RENGLON } from '../../src/principal/informes/excel';
+import { piezasDeInforme } from '../../src/principal/informes/exportar';
+import { paginaDeInforme } from '../../src/principal/informes/pagina';
 
 // Simulador de uso: una persona imaginaria usa AXIOM al azar durante dias (captura, mueve, cierra, reabre,
 // pospone avisos, cambia la configuracion, da de alta proveedores, apaga y prende la computadora) y despues de
@@ -109,6 +114,7 @@ export interface Resumen {
   curvasFijadas: number; curvasQuitadas: number; proyeccionesRevisadas: number; proyeccionesConCurva: number;
   escenariosGuardados: number; escenariosCambiados: number; escenariosArchivados: number; escenariosRevisados: number;
   informesEmitidos: number; informesSinCambio: number; informesRechazados: number; informesConciliados: number;
+  exportacionesRevisadas: number; celdasExportadas: number; textosNeutralizados: number;
   hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
@@ -133,6 +139,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const rE = azarCon(semilla * 32452843 + 13);
   // Y los informes mensuales y anuales (H06.3), el suyo.
   const rI = azarCon(semilla * 49979687 + 17);
+  // Y exportarlos a Excel y PDF (H06.4), el suyo.
+  const rX = azarCon(semilla * 86028121 + 19);
   const carpeta = mkdtempSync(join(tmpdir(), 'axiom-simulacion-'));
   const ruta = join(carpeta, 'axiom.db');
   let reloj = DateTime.fromISO('2027-01-04T08:00', { zone: ZONA });
@@ -196,6 +204,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   /** Todo menos los escenarios, el historial y el registro de órdenes: lo que un escenario jamás puede tocar. */
   const huellaReal = (): string => huellaDe(tablas().filter((t) => !['escenario', 'evento', 'operacion'].includes(t)));
   let informesEmitidos = 0, informesSinCambio = 0, informesRechazados = 0, informesConciliados = 0;
+  let exportacionesRevisadas = 0, celdasExportadas = 0, textosNeutralizados = 0;
   /** Todo menos los informes, el historial y el registro de órdenes: lo que emitir un informe jamás puede tocar. */
   const huellaSinInformes = (): string => huellaDe(tablas().filter((t) => !['informe', 'evento', 'operacion'].includes(t)));
   let hitosVistos = 0, hitosGuardados = 0, hitosAceptados = 0, hitosReabiertos = 0;
@@ -2357,6 +2366,56 @@ export function simular(semilla: number, pasos: number): Resumen {
     if (huellaSinInformes() !== real) falla(paso, 'emitir un informe cambió un dato');
   }
 
+  /**
+   * Exportar (H06.4): toma un informe emitido cualquiera (a veces emite antes uno con una nota que empieza con = + - @ o con signos de
+   * etiqueta), arma su libro de Excel y su página de PDF, y los lee con otro lector: cada celda dice lo que dice la tabla de la pantalla,
+   * las cifras son números que se leen igual, ningún texto empieza con un signo peligroso y la base no cambia.
+   * No crea objetivos ni fichas: así las historias de siempre siguen siendo las mismas (los nombres peligrosos se prueban en T201 y T205).
+   */
+  function jugarExportacion(paso: number): void {
+    if (!rX.si(0.06)) return;
+    const PELIGRO = ['=', '+', '-', '@', '\t=', '=cmd|', '<b>', '</t></is></c>', '&', ']]>', '"', "'"];
+    const texto = (): string => `${rX.uno(PELIGRO)}${rX.uno(['SUMA(A1:A9)', '1+1', '52 81 5550 0100', 'nota', 'HIPERVINCULO("x";"y")'])}`;
+    if (rX.si(0.5)) ordenar(paso, 'emitirInforme', { tipo: rX.si(0.7) ? 'mensual' : 'anual', periodo: rX.si(0.7) ? reloj.toFormat('yyyy-MM') : reloj.toFormat('yyyy'), nota: texto() }, rX.uuid());
+    const emitidos = db.prepare("SELECT tipo, periodo, version FROM informe WHERE tipo <> 'semanal' ORDER BY rowid").all() as { tipo: 'mensual' | 'anual'; periodo: string; version: number }[];
+    if (emitidos.length === 0) return;
+    const f = rX.uno(emitidos), deQuien = `el informe ${f.tipo} de ${f.periodo} (versión ${f.version})`, antes = huellaTotal();
+    let x: ReturnType<typeof piezasDeInforme>, xlsx: Buffer, pagina: string;
+    try {
+      x = piezasDeInforme(datos.consultas.informe({ tipo: f.tipo, periodo: f.periodo, version: f.version }) as InformeDePeriodo);
+      xlsx = libroDeExcel(x.hojas, x.titulo, x.fecha);
+      pagina = paginaDeInforme(x.titulo, x.sello, x.hojas.filter((h) => h.clave !== 'resumen'), x.pie);
+    } catch (e) { return falla(paso, `no se pudo exportar ${deQuien}: ${e instanceof Error ? e.message : String(e)}`); }
+    let libro: ReturnType<typeof leerLibro>;
+    try { libro = leerLibro(xlsx); } catch (e) { return falla(paso, `el Excel de ${deQuien} no se puede leer: ${e instanceof Error ? e.message : String(e)}`); }
+    if (libro.hojas.length !== x.hojas.length) falla(paso, `el Excel de ${deQuien} trae ${libro.hojas.length} hojas y son ${x.hojas.length}`);
+    const seguro = (t: string): string => (/^[=+\-@\t\r\n]/.test(t) ? `'${t}` : t);
+    const enPagina = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    x.hojas.forEach((h, n) => {
+      const leida = libro.hojas[n]!;
+      h.filas.forEach((fila, r) => fila.forEach((c, i) => {
+        const ref = `${letraDeColumna(i + 1)}${RENGLON.datos + r}`, celda = leida.celdas.get(ref), donde = `${deQuien}, «${h.titulo}» ${ref}`;
+        if (c.texto === '') { if (celda) falla(paso, `${donde}: la tabla está vacía y el Excel trae «${celda.valor}»`); return; }
+        if (!celda) return falla(paso, `${donde}: falta «${c.texto}» en el Excel`);
+        if (c.numero !== undefined) {
+          if (celda.tipo !== 'numero' || !Number.isFinite(Number(celda.valor))) falla(paso, `${donde}: «${c.texto}» no quedó como número (${celda.valor})`);
+          const leido = comoSeLee(celda.valor, libro.formatos.get(celda.estilo) ?? '');
+          if (leido !== c.texto) falla(paso, `${donde}: en pantalla dice «${c.texto}» y en Excel se lee «${leido}»`);
+        } else {
+          if (celda.tipo !== 'texto' || celda.valor !== seguro(c.texto)) falla(paso, `${donde}: en pantalla dice «${c.texto}» y el Excel guarda «${celda.valor}»`);
+          if (celda.valor !== c.texto) textosNeutralizados += 1;
+        }
+        if (h.clave !== 'resumen' && !pagina.includes(`>${enPagina(c.texto)}<`)) falla(paso, `${donde}: «${c.texto}» no está en la página del PDF`);
+        celdasExportadas += 1;
+      }));
+      for (const [ref, celda] of leida.celdas) if (celda.tipo === 'texto' && /^[=+\-@\t\r\n]/.test(celda.valor)) falla(paso, `${deQuien}, «${h.titulo}» ${ref}: un texto empieza con un signo que Excel ejecutaría`);
+    });
+    if (/<script|<img|<iframe|<link|https?:\/\//i.test(pagina)) falla(paso, `la página del PDF de ${deQuien} trae algo que no es texto`);
+    if (!libroDeExcel(x.hojas, x.titulo, x.fecha).equals(xlsx)) falla(paso, `exportar dos veces ${deQuien} dio archivos distintos`);
+    if (huellaTotal() !== antes) falla(paso, 'exportar un informe cambió algo en la base');
+    exportacionesRevisadas += 1;
+  }
+
   try {
     abrir();
     comprobar(0, true);
@@ -2364,6 +2423,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       accion(paso);
       jugarEscenario(paso);
       jugarInforme(paso);
+      jugarExportacion(paso);
       if (r.si(0.35)) tiempo(paso);
       comprobar(paso, paso % 10 === 0 || paso === pasos);
     }
@@ -2385,6 +2445,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       curvasFijadas, curvasQuitadas, proyeccionesRevisadas, proyeccionesConCurva,
       escenariosGuardados, escenariosCambiados, escenariosArchivados, escenariosRevisados,
       informesEmitidos, informesSinCambio, informesRechazados, informesConciliados,
+      exportacionesRevisadas, celdasExportadas, textosNeutralizados,
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,

@@ -294,12 +294,12 @@ Conciliar es comprobar, renglón por renglón, que cada número del informe es e
 
 Para la versión 1 del informe de marzo, después de la corrección del caso 5B:
 
-| Mes | En el informe | Medición original (la versión que usó) | ¿Coincide? | Vigente hoy |
-|---|---|---|---|---|
-| Enero | $100,000.00 · $50,000.00 | versión 1: $100,000.00 · $50,000.00 | Sí | igual |
-| Febrero | $100,000.00 · $55,000.00 | versión 1: $100,000.00 · $55,000.00 | Sí | igual |
-| Marzo | $100,000.00 · $65,000.00 | versión 1: $100,000.00 · $65,000.00 | Sí | **cambió: versión 2, $70,000.00** |
-| Suma | $300,000.00 · $170,000.00 | $300,000.00 · $170,000.00 | Sí | |
+| Mes | Total en el informe | A crédito en el informe | Medición usada | Total original | A crédito original | ¿Coincide? | Vigente hoy |
+|---|---|---|---|---|---|---|---|
+| Enero | $100,000.00 | $50,000.00 | versión 1 | $100,000.00 | $50,000.00 | Sí | igual |
+| Febrero | $100,000.00 | $55,000.00 | versión 1 | $100,000.00 | $55,000.00 | Sí | igual |
+| Marzo | $100,000.00 | $65,000.00 | versión 1 | $100,000.00 | $65,000.00 | Sí | **cambió · versión 2: $100,000.00 · $70,000.00** |
+| Suma | $300,000.00 | $170,000.00 | | $300,000.00 | $170,000.00 | Sí | |
 
 Resultado: **«Concilia con las mediciones originales.»** y, aparte, «Un mes cambió después de emitir el informe: marzo».
 
@@ -333,3 +333,61 @@ Un pendiente creado en febrero y completado en marzo cuenta en «completados» d
 | «2027-13» o «27» | «Ese periodo no existe» |
 | Emitir otra vez sin que nada haya cambiado | No se guarda otra versión: «No hay cambios desde la última versión» |
 | Cambiar o borrar un informe emitido | No hay botón; y la base lo rechaza |
+
+---
+
+# 6. Exportar a PDF y Excel (H06.4)
+
+Condición de la historia: **«Las cifras coinciden con pantalla. El Excel neutraliza textos que empiecen con = , + , - o @».**
+
+Se exporta una versión ya emitida de un informe. Exportar solo lee: no cambia ningún dato ni crea otra versión.
+
+## Caso 6A · las mismas celdas en los tres lugares
+
+La pantalla, el PDF y el Excel salen de las mismas tablas. Para el informe de marzo del caso 5A:
+
+| Tabla | Renglón | En pantalla | En el PDF | En el Excel (valor guardado · formato) |
+|---|---|---|---|---|
+| Crédito | Marzo · compras totales | $100,000.00 | $100,000.00 | 100000 · `"$"#,##0.00` |
+| Crédito | Marzo · a crédito | $65,000.00 | $65,000.00 | 65000 · `"$"#,##0.00` |
+| Crédito | Marzo · porcentaje | 65.00% | 65.00% | 0.65 · `0.00%` |
+| Crédito | Acumulado · porcentaje | 56.66% | 56.66% | 0.5666 · `0.00%` |
+| Pendientes | Creados en el periodo | 4 | 4 | 4 · `#,##0` |
+| Tiempo | Registrado · minutos | 135 | 135 | 135 · `#,##0` |
+
+En Excel las cifras son **números** (se pueden sumar), y con su formato se leen igual que en pantalla. El 56.66% se guarda como 0.5666, no como 0.566666…: es el mismo número truncado del informe, no uno recalculado.
+
+## Caso 6B · textos que Excel podría tomar por fórmula
+
+Un texto escrito por la persona (la nota del informe, el nombre de un objetivo) que empiece con `=`, `+`, `-` o `@` se guarda en Excel **como texto y con un apóstrofo delante**, para que nunca se ejecute:
+
+| Lo que se escribió | Lo que queda en la celda de Excel |
+|---|---|
+| `=SUMA(A1:A9)` | `'=SUMA(A1:A9)` |
+| `+52 81 5550 0100` | `'+52 81 5550 0100` |
+| `-10% contra febrero` | `'-10% contra febrero` |
+| `@compras revisar` | `'@compras revisar` |
+| `Marzo cerró = bien` | `Marzo cerró = bien` (no empieza con el signo: queda igual) |
+| un tabulador o salto de línea al inicio seguido de `=1+1` | con apóstrofo delante |
+
+Las cifras negativas (un número, no un texto) no llevan apóstrofo: son números.
+
+En pantalla y en el PDF el texto se ve tal cual se escribió (ahí no hay fórmulas); en el PDF los signos `<`, `>` y `&` se escriben como texto, no como parte de la página.
+
+## Caso 6C · nombre y lugar del archivo
+
+| Informe | Formato | Nombre |
+|---|---|---|
+| Mensual de marzo de 2027, versión 1 | PDF | `AXIOM informe 2027-03 v1.pdf` |
+| Mensual de marzo de 2027, versión 2 | Excel | `AXIOM informe 2027-03 v2.xlsx` |
+| Anual de 2027, versión 1 | Excel | `AXIOM informe anual 2027 v1.xlsx` |
+
+Se guarda en la carpeta que la persona elige. Si ya hay un archivo con ese nombre **no se encima**: el nuevo se llama `… v1 (2).pdf`.
+
+## Caso 6D · lo que no se exporta
+
+| Se intenta | Respuesta |
+|---|---|
+| Exportar un periodo sin informe emitido | No hay botón; por dentro: «Ese resumen o informe no existe.» |
+| Cancelar al elegir la carpeta | No se guarda nada y no hay aviso de error |
+| Una carpeta donde no se puede escribir | «Esa carpeta no está disponible…» y no queda archivo a medias |

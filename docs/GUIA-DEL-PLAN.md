@@ -130,6 +130,29 @@ flowchart LR
 
 Abajo de cada informe está la **conciliación**: compara cada número de crédito con la medición original que usó. Si después corregiste un mes, lo dice («Después de emitir se corrigió: marzo») sin tocar el informe. Un mes sin medir sale como «Sin medición», nunca como cero.
 
+#### Guardarlo como PDF o como Excel
+
+![Los botones para guardar el informe](imagenes/h06-4-exportar.png)
+
+Debajo del sello de cada informe hay dos botones: **«Guardar como PDF»** y **«Guardar como Excel»**. Eliges una carpeta y AXIOM deja ahí el archivo de la versión que estás viendo.
+
+| | PDF | Excel |
+|---|---|---|
+| Para qué | Enviarlo o imprimirlo: una hoja carta | Seguir trabajando los números |
+| Qué trae | Las mismas tablas de la pantalla | Una hoja por tabla, más la conciliación |
+| Las cifras | Como se ven en pantalla | Son números de verdad (se pueden sumar) y se leen igual |
+| Nombre | `AXIOM informe 2027-03 v1.pdf` | `AXIOM informe 2027-03 v1.xlsx` |
+
+![Así se ve el PDF](imagenes/h06-4-pdf.png)
+
+Tres cuidados que AXIOM tiene por ti:
+
+1. **Las cifras son las de la pantalla**, porque las tres cosas salen de las mismas tablas.
+2. **Nada se encima.** Si ya hay un archivo con ese nombre, el nuevo se llama `… v1 (2).pdf`.
+3. **Ningún texto se ejecuta en Excel.** Si una nota o un nombre empieza con `=`, `+`, `-` o `@`, en Excel queda como texto con un apóstrofo delante (`'=SUMA(A1)`). Es una protección conocida contra archivos que ejecutan fórmulas sin que te des cuenta.
+
+Exportar solo lee: no cambia tus datos ni crea otra versión del informe. AXIOM no envía el archivo a nadie; tú decides qué hacer con él.
+
 ## Un ritmo que funciona
 
 | Cuándo | Qué hacer | Cuánto tarda |
@@ -152,7 +175,7 @@ Abajo de cada informe está la **conciliación**: compara cada número de crédi
 
 ## Lo que el Plan no hace
 
-No dibuja diagramas de Gantt, no arma presentaciones y no envía nada a nadie. El resumen se copia y tú decides dónde pegarlo.
+No dibuja diagramas de Gantt, no arma presentaciones y no envía nada a nadie. El resumen se copia y tú decides dónde pegarlo; el informe se guarda como PDF o Excel y tú decides a quién dárselo.
 
 ## Diez preguntas para ti
 

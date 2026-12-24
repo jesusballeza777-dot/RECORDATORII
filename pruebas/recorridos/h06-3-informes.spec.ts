@@ -58,8 +58,8 @@ test('T194 (programa) emitir el informe de marzo: las cifras de la pantalla son 
     await expect(x(v, 'conciliacion-resultado')).toHaveText('Concilia con las mediciones originales');
     await expect(x(v, 'conciliacion-cambiaron')).toHaveCount(0);
     await x(v, 'conciliacion-ver').click();
-    await expect(x(v, 'conciliacion-2027-03').locator('th, td')).toHaveText(['Marzo', '$100,000.00 · $65,000.00', 'versión 1: $100,000.00 · $65,000.00', 'Sí', 'igual']);
-    await expect(x(v, 'conciliacion-suma').locator('th, td')).toHaveText(['Suma', '$300,000.00 · $170,000.00', '$300,000.00 · $170,000.00', 'Sí', '']);
+    await expect(x(v, 'conciliacion-2027-03').locator('th, td')).toHaveText(['Marzo', '$100,000.00', '$65,000.00', 'versión 1', '$100,000.00', '$65,000.00', 'Sí', 'igual']);
+    await expect(x(v, 'conciliacion-suma').locator('th, td')).toHaveText(['Suma', '$300,000.00', '$170,000.00', '', '$300,000.00', '$170,000.00', 'Sí', '']);
     // Emitir otra vez sin cambios no guarda otra versión.
     await x(v, 'informe-emitir').click();
     await expect(x(v, 'plan-dicho')).toHaveText('No hay cambios desde la versión 1: no se guardó otra.');
@@ -91,7 +91,7 @@ test('T195 (programa) corregir un dato después no cambia el informe emitido; la
     await expect(x(v, 'conciliacion-resultado')).toHaveText('Concilia con las mediciones originales');
     await expect(x(v, 'conciliacion-cambiaron')).toHaveText('Después de emitir se corrigió: marzo. El informe conserva lo que valía entonces.');
     await x(v, 'conciliacion-ver').click();
-    await expect(x(v, 'conciliacion-2027-03').locator('th, td')).toHaveText(['Marzo', '$100,000.00 · $65,000.00', 'versión 1: $100,000.00 · $65,000.00', 'Sí', 'cambió · versión 2: $100,000.00 · $70,000.00']);
+    await expect(x(v, 'conciliacion-2027-03').locator('th, td')).toHaveText(['Marzo', '$100,000.00', '$65,000.00', 'versión 1', '$100,000.00', '$65,000.00', 'Sí', 'cambió · versión 2: $100,000.00 · $70,000.00']);
     // Versión nueva: 70.00% y 58.33%.
     await x(v, 'informe-emitir').click();
     await expect(x(v, 'plan-dicho')).toHaveText('Versión 2 emitida. Es una foto de este momento.');

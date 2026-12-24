@@ -1,3 +1,4 @@
+import { FORMATOS_DE_INFORME } from '../dominio/exportacion';
 import { LARGO_DE_LA_NOTA_DE_INFORME, TIPOS_DE_INFORME } from '../dominio/informe';
 import { TIPOS_DE_PERIODO } from '../dominio/indicadores';
 import { CATEGORIAS_DE_TIEMPO } from '../dominio/tiempo';
@@ -243,6 +244,8 @@ export const entradaGuardarFrase = z.strictObject({ frase, confirmacion: z.strin
 export const entradaRestaurar = z.strictObject({ archivo: z.string().min(1).max(1000).regex(/\.axbk$/i), frase });
 /** sinCifrar: Francisco confirmo en pantalla que la exportacion sale sin cifrar (14.2). */
 export const entradaExportar = z.strictObject({ formato: z.enum(FORMATOS_DE_EXPORTACION), sinCifrar: z.literal(true) });
+/** Exportar una version emitida de un informe (H06.4). */
+export const entradaExportarInforme = z.strictObject({ tipo: z.enum(TIPOS_DE_INFORME), periodo: z.string().max(7), version: z.number().int().min(1), formato: z.enum(FORMATOS_DE_INFORME) });
 
 // --- Consultas ---
 
@@ -516,6 +519,7 @@ export const esquemasDeOperacion = {
   exportar: entradaExportar,
   abrirPrincipal: entradaAbrirPrincipal,
   burbuja: entradaBurbuja,
+  exportarInforme: entradaExportarInforme,
   guardarNota: entradaGuardarNota,
   archivarNota: entradaArchivarNota,
   convertirNota: entradaConvertirNota,

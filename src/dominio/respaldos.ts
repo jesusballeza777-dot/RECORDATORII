@@ -1,3 +1,4 @@
+import { neutralizar } from './exportacion';
 import { diaValido, marcaDeArchivo, semanaDe } from './fechas';
 
 // Respaldos (17.3). Reglas puras: nombres, que se conserva y cuando falta uno. Sin Electron ni archivos.
@@ -58,7 +59,7 @@ export function celdaCSV(v: unknown): string {
   if (v === null || v === undefined) return '';
   if (typeof v === 'number' || typeof v === 'bigint') return String(v);
   let t = String(v);
-  if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+  t = neutralizar(t);
   return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 export const aCSV = (columnas: string[], filas: Record<string, unknown>[]): string =>

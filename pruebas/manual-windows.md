@@ -1051,3 +1051,21 @@ Tiempo: 10 minutos. Usa datos ficticios. Necesitas al menos un mes medido en «C
 | 9 | Pulsa «Versión 1» | Las cifras del paso 4, idénticas. No ofrece emitir desde una versión vieja | |
 | 10 | Pulsa «Anual» y «Emitir informe» | Doce meses; los medidos con su cifra, el que falta dice «Sin medición» y al pie «Falta medir: …». Dice «Parcial: el periodo no había terminado» | |
 | 11 | Abre la Bitácora | «Emitiste el informe de (mes) de (año) (versión 1)», la versión 2 y el anual, cada uno con su crédito acumulado | |
+
+## H06.4 Exportar a PDF y Excel
+
+Tiempo: 10 minutos. Usa datos ficticios. Necesitas un informe emitido (sección anterior) y tener Excel, o cualquier programa que abra .xlsx, y un lector de PDF.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | En Plan › Informes, emite un informe con esta nota: `=SUMA(A1:A9)` | La nota se ve tal cual en la pantalla | |
+| 2 | Pulsa «Guardar como PDF» y elige el Escritorio | «Guardado: AXIOM informe (periodo) v(n).pdf» y la carpeta. El botón se apaga mientras trabaja | |
+| 3 | Abre el PDF | Una hoja carta con el título, «Emitido el …», la versión, la nota y las tablas. **Compara tres cifras con la pantalla** (un porcentaje, un total y el acumulado): son iguales | |
+| 4 | Pulsa «Guardar como Excel» y elige el Escritorio | «Guardado: AXIOM informe (periodo) v(n).xlsx» | |
+| 5 | Abre el archivo en Excel | Excel lo abre **sin avisos de reparación**. Hay siete hojas: Datos del informe, Crédito, Indicadores, Objetivos, Pendientes, Tiempo y Conciliación | |
+| 6 | En la hoja «Crédito», selecciona las celdas de «A crédito» de los meses | Abajo, Excel muestra la suma: son números. La suma es el «Acumulado» | |
+| 7 | Compara la hoja «Crédito» con la tabla de la pantalla | Mismos pesos y mismos porcentajes, con dos decimales | |
+| 8 | En la hoja «Datos del informe», mira la celda de la nota | Dice `'=SUMA(A1:A9)` con el apóstrofo delante. **No** muestra un resultado ni un error de fórmula | |
+| 9 | Pulsa otra vez «Guardar como PDF» en la misma carpeta | Se guarda como «… v(n) (2).pdf». El primero sigue ahí | |
+| 10 | Pulsa «Guardar como Excel» y en la ventana de carpetas pulsa «Cancelar» | No pasa nada: ni archivo ni mensaje de error | |
+| 11 | Desconecta el internet de la PC y exporta un PDF | Funciona igual: AXIOM no necesita internet para esto | |

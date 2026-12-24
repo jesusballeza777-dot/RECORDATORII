@@ -1082,6 +1082,7 @@ button.nota-texto:disabled { color: inherit; }
 .informe-nota-campo { display: grid; gap: 3px; font-size: 13px; color: var(--tenue); max-width: 640px; }
 .informe-nota p { white-space: pre-wrap; }
 .informe-otra { display: grid; gap: 10px; }
+.informe-exportar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .grafica-globo dl { margin: 4px 0 0; display: grid; gap: 3px; }
 .grafica-globo dl div { display: flex; justify-content: space-between; gap: 14px; }
 .grafica-globo dt { color: var(--tenue); }
