@@ -375,3 +375,84 @@ P-002 va antes que P-006 porque empatan y su día planeado es anterior. P-005 va
 
 1. Puntaje **apagado** (como viene): no se muestran puntos ni se puede calificar; la lista sale en su orden por fecha.
 2. Puntaje encendido y **ningún** pendiente calificado: todos dicen «Sin calificar» y el orden por puntaje es idéntico al orden por fecha.
+
+---
+
+# 10. Una semana de Compras: las diez cifras de la puerta de salida (H05.5)
+
+Todos los casos de arriba se probaron cada uno por separado. Aquí se juntan: **una sola semana ficticia, en una sola base**, y diez cifras calculadas a mano que el programa debe dar iguales. Es la «puerta de salida» de la fase: *T18 aprobada y diez cifras reproducidas a mano*.
+
+## La historia
+
+Semana del **lunes 1 al domingo 7 de marzo de 2027**. Se mira el **lunes 8 a las 14:10**.
+
+**Pendientes** (todos se capturan el lunes 1 a las 8:00):
+
+| Ficha | Qué es | Límite original | Qué pasó |
+|---|---|---|---|
+| P-001 (A) | Renovar la póliza de la camioneta 3 | martes 2 | Se completó el martes 2 a las 17:00 |
+| P-002 (B) | Enviar comprobante de domicilio | miércoles 3 | Se completó el jueves 4 (un día tarde) |
+| P-003 (C) | Pedir estado de cuenta a Llantas Muestra | jueves 4 | Sigue abierta. El miércoles su límite se movió al viernes 5 (el original no cambia). Tenía un recordatorio el miércoles 3 a las 10:00 que nadie atendió |
+| P-004 (D) | Cotizar rines nuevos | viernes 5 | Se canceló el martes 2, con motivo |
+| P-005 (E) | Contar las cajas de balatas | (sin límite) | Se completó el lunes 1 a las 15:00; el martes se reabrió |
+| P-006 | Carta de crédito (se le pidió a Ana) | — | Ana prometió para el martes 10:00. Entregó el martes 9:00 y se aceptó |
+| P-007 | Lista de precios (se le pidió a Beto) | — | Beto prometió para el miércoles 10:00. Entregó el jueves 11:00 y se le devolvió («Falta el flete») |
+
+El lunes 1 se fijaron como **resultados del día**: E, A y B.
+**Seguimientos:** el de Ana tocaba el lunes 16:00 y se atendió el lunes 16:30. El de Beto del miércoles 10:05 se retiró solo cuando llegó su entrega. Al devolverle, se creó otro para el viernes 10:00, que sigue pendiente.
+
+**Proveedor** «Neumáticos Ejemplo» (alta: lunes 1). Etapa *Acercamiento*: lunes 1 → en negociación; miércoles 3 → detenida («No contestan»); viernes 5 → en negociación otra vez.
+
+**Lunes 8.** En la Agenda: Trabajo para P-003 de 9:00 a 11:00 y «Junta de Compras» de 12:00 a 12:30. Tramos de tiempo anotados: 9:00–10:30 Trabajo (P-003), 10:00–11:00 Reunión, 13:00–13:45 Trabajo (P-003) y 13:30–14:00 Imprevisto (P-005). Se enciende el puntaje y P-003 se califica con 5, 4, 3, 5, 4 y 5; a P-005 se le ponen cinco valores (falta el último).
+
+## Las diez cifras, a mano
+
+| # | Cifra | Cuenta | Resultado |
+|---|---|---|---|
+| 1 | Puntualidad interna | Con límite en la semana: A (a tiempo), B (tarde), C (vencida). D se canceló: va aparte. 1 ÷ 3 | **33.3 %** (1 de 3) |
+| 2 | Promesas cumplidas | Primeras promesas que vencían en la semana: Ana (cumplió) y Beto (no). 1 ÷ 2 | **50.0 %** (1 de 2) |
+| 3 | Aceptación a la primera | Primeras entregas revisadas: la de Ana (aceptada) y la de Beto (devuelta). 1 ÷ 2 | **50.0 %** (1 de 2) |
+| 4 | Seguimiento oportuno | Tocaban tres: Ana (atendido el mismo día), el recordatorio de C y el nuevo de Beto (sin atender). El de Beto que se retiró solo va aparte. 1 ÷ 3 | **33.3 %** (1 de 3) |
+| 5 | Arrastre | Resultados del lunes: E (se cerró ese día), A y B (seguían abiertos). 2 ÷ 3 | **66.7 %** (2 de 3) |
+| 6 | Sin control | Abiertas el lunes 8: P-003, P-005, P-006 y P-007. Solo P-006 no tiene siguiente acción, revisión ni aviso | **1** (de 4) |
+| 7 | Días detenida, etapa Acercamiento | Detenida del miércoles 3 al viernes 5 = 2 días. (En negociación: 2 + 3 = 5 días. Total 7 = días de alta) | **2 días** |
+| 8 | Tiempo real del lunes 8 | Suma simple: 90 + 60 + 45 + 30 = 225 min. Se enciman 30 min (10:00–10:30) y 15 min (13:30–13:45) = 45. 225 − 45 | **180 min** (3 h) |
+| 9 | Diferencia contra lo planeado | Planeado: 120 + 30 = 150 min. 180 − 150 | **30 min más** |
+| 10 | Puntaje de P-003 | 30×5÷5 + 20×4÷5 + 15×3÷5 + 15×5÷5 + 10×4÷5 + 10×5÷5 = 30 + 16 + 9 + 15 + 8 + 10 | **88 puntos** |
+
+Y lo que acompaña: P-005 queda «Sin calificar» (le falta un valor) y va después de P-003 en el orden por puntaje. Por pendiente, P-003 tenía 120 min planeados y lleva 135 (15 más).
+
+## Las mismas diez, sin datos
+
+En una base recién creada (lunes 8 de marzo, 9:00):
+
+| # | Cifra | Debe decir |
+|---|---|---|
+| 1 a 5 | Los cinco porcentajes | «Sin datos» (nunca 0 %) |
+| 6 | Sin control | «Sin datos» (no hay fichas abiertas) |
+| 7 | Avance de proveedores | «Sin datos» en las seis etapas («No hay proveedores activos») |
+| 8 | Tiempo real | «Sin registro» (nunca «0 min») |
+| 9 | Diferencia | «Sin comparación» |
+| 10 | Puntaje | Apagado: no aparece. Encendido y sin valores: «Sin calificar» |
+
+---
+
+# Comparación: cada caso contra el programa
+
+«Coincide» quiere decir que una prueba automática compara la cifra de este documento con la que da el programa, y pasa. El resultado de cada corrida está en `ESTADO.md`.
+
+| Caso | Qué calcula | Cifra a mano | Dónde se compara |
+|---|---|---|---|
+| 1A, 1B, 1C | Puntualidad interna | 40.0 %, 66.7 %, sin datos | T109 |
+| 2A, 2B, 2C | Promesas cumplidas | 33.3 %, 100.0 %, sin datos | T110 |
+| 3A, 3B, 3C | Aceptación a la primera | 66.7 %, 0.0 %, sin datos | T111 |
+| 4A, 4B, 4C | Seguimiento oportuno | 40.0 %, 100.0 %, sin datos | T112 |
+| 5A, 5B, 5C | Arrastre | 33.3 %, 0.0 %, sin datos | T113 |
+| 6A, 6B, 6C | Sin control | 2 de 5, 0, sin datos | T114 |
+| Semana completa | Los seis indicadores con operaciones reales | 33.3 %, 50.0 %, 50.0 %, 33.3 %, 66.7 %, 1 de 4 | T116, T118 (programa) |
+| Sin compromisos | Los seis indicadores | Sin datos | **T18**, T18 (programa) |
+| 7A, 7B, 7C | Días por etapa de un proveedor | 4 / 5 / 5 días; 10 días detenida; sin iniciar | T119, T122, T124 (programa) |
+| 8A, 8B, 8C | Tiempo real con traslapes | 180 de 225; 70 y 80; sin registro | T125, T127 a T129, T132 (programa) |
+| 9A, 9B, 9C | Puntaje y su orden | 88; 100, 88, 60, 60 y dos sin calificar; apagado | T133 a T137, T139 (programa) |
+| 10 | Las diez cifras en una sola base | Las de la tabla de arriba | **T140**, **T143 (programa)** |
+| 10, sin datos | Las diez cifras en una base vacía | «Sin datos», «Sin registro», «Sin calificar» | **T141**, **T142 (programa)** |

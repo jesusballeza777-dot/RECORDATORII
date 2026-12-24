@@ -963,3 +963,24 @@ Tiempo: 8 minutos. Usa datos ficticios. Necesitas al menos tres pendientes abier
 | 12 | En el pendiente de 88, pulsa «Cambiar valores», pulsa «Quitar» en un renglón y guarda | Vuelve a «Sin calificar» (no a 0). En el historial: «88 puntos → Sin calificar (5 de 6 valores)» | |
 | 13 | En «Hoy» pulsa «Elegir resultado» | Cada pendiente de la lista dice sus puntos o «Sin calificar» | |
 | 14 | Vuelve a Configuración, apaga el puntaje y guarda. Abre «Pendientes» | Ya no hay «Orden» ni puntos. Al encenderlo otra vez, lo que calificaste sigue ahí | |
+
+## Puerta de salida de F05: diez cifras reproducidas a mano
+
+Tiempo: 20 minutos. Necesitas papel, lápiz y lo que hiciste en las secciones H05.1 a H05.4 (o tus datos del piloto). La regla de esta prueba: **primero haces la cuenta a mano y la anotas; después miras lo que dice el programa**. Si no coinciden, anota las dos cifras y no sigas.
+
+Si quieres un ejemplo ya resuelto para comparar tu manera de contar, está en `docs/CASOS-F05.md`, sección 10 («Una semana de Compras»).
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre Rendimiento (Alt + R) en una semana que ya terminó. En «Puntualidad interna» pulsa cada cifra chica y cuenta las fichas de cada lista | Tu cuenta (a tiempo ÷ (a tiempo + tarde + vencidas)) da el porcentaje de la tarjeta. Las canceladas no entran | |
+| 2 | Haz lo mismo con «Promesas cumplidas» | Cumplidas ÷ primeras promesas que vencían esa semana | |
+| 3 | «Aceptación a la primera» | Aceptadas ÷ primeras entregas revisadas | |
+| 4 | «Seguimiento oportuno» | Atendidas el mismo día ÷ revisiones que tocaban. Las retiradas no entran | |
+| 5 | «Arrastre» | Resultados que seguían abiertos al terminar su día ÷ resultados fijados | |
+| 6 | «Sin control» | El número es la cantidad de fichas de su lista. Cada una abre su ficha: no tiene siguiente acción, revisión ni aviso | |
+| 7 | Pestaña «Proveedores». Elige una etapa que haya estado detenida. Abre el expediente y, con las fechas de su historial, cuenta los días que estuvo detenida | La celda dice «Detenida … días en total» con tu misma cuenta | |
+| 8 | Pestaña «Tiempo», en un día con tramos encimados. Suma a mano los minutos de cada tramo y resta los ratos repetidos | «Tiempo real» da tu resultado. La franja ámbar dice la suma simple | |
+| 9 | Suma los bloques de «Trabajo» y «Reunión» de la Agenda de ese día y réstalos del tiempo real | «Diferencia» da tu resultado («… más» o «… menos») | |
+| 10 | Con el puntaje encendido, abre un pendiente calificado y pulsa «Cambiar valores». Multiplica cada valor por su peso, divide entre 5 y suma | El total de la tarjeta es tu suma. Cada renglón muestra su cuenta | |
+| 11 | Abre Rendimiento en una semana donde no hubo nada (por ejemplo, una de hace meses) | Todas las tarjetas dicen «Sin datos». Ninguna dice «0%» | |
+| 12 | Revisa todas las pantallas de Rendimiento | En ninguna hay una calificación general, un promedio de puntos ni una comparación entre personas | |
