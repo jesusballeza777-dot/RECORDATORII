@@ -7,6 +7,7 @@ import { calendarioDe, esLaboral } from '../../dominio/calendario';
 import { hayAgenda } from './agenda';
 import { estadoDelCierre } from './cierre';
 import { leerConfiguracion } from './configuracion';
+import { porPuntaje, puntajesDelEspacio } from './puntaje';
 import type { Lector } from './consultas';
 import { ErrorOperacion } from './ejecutar';
 
@@ -40,6 +41,8 @@ export function consultarResultados(l: Lector, ahora: string, pedida?: string): 
     lograda: f.estado === 'completada', cancelada: f.estado === 'cancelada', duracionMin: f.duracion_min, siguienteAccion: f.siguiente_accion,
   }));
   const elegidas = new Set(filas.map((f) => f.id));
+  // H05.4: con el puntaje encendido, dentro de cada grupo va primero lo de mas puntos; lo sin calificar sigue por fecha.
+  const puntajes = puntajesDelEspacio(l);
   // Lo que se puede elegir: abierto y ya clasificado. Primero lo planeado ese dia, luego lo atrasado, luego lo demas.
   const candidatas = (l.db.prepare(`SELECT id, numero, titulo, texto_original, estado, duracion_min, plan_fecha FROM ficha
     WHERE espacio_id = ? AND estado NOT IN ('bandeja', 'completada', 'cancelada')
@@ -47,13 +50,15 @@ export function consultarResultados(l: Lector, ahora: string, pedida?: string): 
     { id: string; numero: number; titulo: string | null; texto_original: string; estado: Estado; duracion_min: number | null; plan_fecha: string | null }[])
     .filter((f) => !elegidas.has(f.id) && !estaCerrada(f.estado))
     .map((f): CandidataAResultado => ({
+      ...(puntajes === null ? {} : { puntos: puntajes.get(f.id)?.puntos ?? null }),
       fichaId: f.id, numero: f.numero, titulo: tituloDe(f.titulo, f.texto_original), estado: f.estado, duracionMin: f.duracion_min, planFecha: f.plan_fecha,
       grupo: f.plan_fecha === fecha ? 'del_dia' : f.plan_fecha !== null && f.plan_fecha < fecha ? 'atrasada' : 'otra',
     }));
   const j = leerConfiguracion(l.db, l.espacioId).jornada;
   const laboral = esLaboral(fecha, calendarioDe(j));
   const cierre = fecha === hoy ? { hora: laboral ? j.fin : null, ...estadoDelCierre(l, hoy) } : null;
-  return { ...base, resultados, candidatas, despues: despuesDe(l, ahora, fecha, hoy), cierre };
+  const ordenadas = puntajes === null ? candidatas : porPuntaje(candidatas, (c) => c.fichaId, puntajes);
+  return { ...base, resultados, candidatas: ordenadas, despues: despuesDe(l, ahora, fecha, hoy), cierre };
 }
 
 /** «Despues» (11.1): los bloques del dia que todavia no terminan, en orden. Si el dia es hoy, de ahora en adelante. */

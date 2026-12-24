@@ -35,12 +35,15 @@ export interface ConfigReglas {
   gestionesParaEscalar: number;  // gestiones seguidas sin respuesta que proponen escalar (R12)
 }
 
+/** Puntaje ponderado opcional (15.4). Viene apagado: ordena pendientes, no evalua personas. */
+export interface ConfigPuntaje { activo: boolean }
+
 export interface Configuracion {
   avisos: ConfigAvisos; programa: ConfigPrograma; jornada: ConfigJornada; respaldo: ConfigRespaldo; burbuja: ConfigBurbuja;
-  reglas: ConfigReglas;
+  reglas: ConfigReglas; puntaje: ConfigPuntaje;
 }
 export type ClaveDeConfiguracion = keyof Configuracion;
-export const CLAVES_DE_CONFIGURACION = ['avisos', 'programa', 'jornada', 'respaldo', 'burbuja', 'reglas'] as const;
+export const CLAVES_DE_CONFIGURACION = ['avisos', 'programa', 'jornada', 'respaldo', 'burbuja', 'reglas', 'puntaje'] as const;
 
 export const CONFIGURACION_INICIAL: Configuracion = {
   avisos: { mostrarTitulo: false, silencioDesde: '20:00', silencioHasta: '07:30', repasoManana: true },
@@ -49,6 +52,7 @@ export const CONFIGURACION_INICIAL: Configuracion = {
   respaldo: { carpeta: null },
   burbuja: { activa: true, mostrarTexto: true },
   reglas: { diasProntoPago: 3, gestionesParaEscalar: 2 },
+  puntaje: { activo: false },
 };
 
 const aMinutos = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));

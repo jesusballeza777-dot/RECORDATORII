@@ -942,3 +942,24 @@ Tiempo: 10 minutos. Usa datos ficticios. Entra con Alt + R y pulsa la pestaña �
 | 11 | Pulsa la flecha «‹» junto a la fecha | Ves el día anterior. Aparece «Ir a hoy». La flecha «›» no deja pasar de hoy | |
 | 12 | Inicia el reloj y **déjalo corriendo hasta mañana** (más de 16 horas) | Al abrir «Tiempo» ya no hay botón «Detener»: pregunta «¿A qué hora terminaste de verdad?». Escribe la hora y pulsa «Detener a esa hora» | |
 | 13 | Cierra AXIOM con el reloj corriendo y vuelve a abrirlo | El reloj sigue corriendo desde la misma hora (no se reinició ni se perdió) | |
+
+## H05.4 Puntaje ponderado opcional
+
+Tiempo: 8 minutos. Usa datos ficticios. Necesitas al menos tres pendientes abiertos con día planeado distinto.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Sin tocar nada, abre «Pendientes» y luego un pendiente | No hay «Orden» arriba de la lista ni tarjeta «Puntaje» en el pendiente: el puntaje viene apagado | |
+| 2 | Abre Configuración y baja hasta «Puntaje ponderado (opcional)» | La casilla está apagada. La tabla dice los pesos 30, 20, 15, 15, 10 y 10, y «Total 100» | |
+| 3 | Marca «Usar el puntaje para ordenar pendientes» y pulsa «Guardar» | Aparece «Guardado» | |
+| 4 | Abre un pendiente. En «Puntaje» pulsa «Calificar» | Seis renglones, cada uno con botones del 0 al 5. Arriba dice «Sin calificar» | |
+| 5 | Elige 5, 4, 3, 5 y 4 en los cinco primeros | Sigue «Sin calificar» y dice «Falta 1 valor para tener puntos.» | |
+| 6 | Elige 5 en «Compromiso directivo» | Arriba aparece **88** «de 100 puntos». Cada renglón dice su cuenta (por ejemplo «20 × 4 ÷ 5 = 16») | |
+| 7 | Pulsa «Guardar puntaje» | «Guardado: 88 puntos.». La tarjeta se cierra y muestra los seis valores. En el historial: «Puntaje puesto» | |
+| 8 | Califica otro pendiente con todo en 3 y deja un tercero sin calificar | El segundo dice 60 | |
+| 9 | Abre «Pendientes» | Cada renglón dice sus puntos («88 pts», «60 pts») o «Sin calificar». La lista sigue en su orden por fecha | |
+| 10 | En «Orden» pulsa «Por puntaje» | Primero el de 88, luego el de 60 y al final el «Sin calificar» | |
+| 11 | Abre un pendiente y regresa a «Pendientes» | Sigue «Por puntaje» | |
+| 12 | En el pendiente de 88, pulsa «Cambiar valores», pulsa «Quitar» en un renglón y guarda | Vuelve a «Sin calificar» (no a 0). En el historial: «88 puntos → Sin calificar (5 de 6 valores)» | |
+| 13 | En «Hoy» pulsa «Elegir resultado» | Cada pendiente de la lista dice sus puntos o «Sin calificar» | |
+| 14 | Vuelve a Configuración, apaga el puntaje y guarda. Abre «Pendientes» | Ya no hay «Orden» ni puntos. Al encenderlo otra vez, lo que calificaste sigue ahí | |

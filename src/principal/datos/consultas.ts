@@ -10,6 +10,7 @@ import { horasEntre } from '../../dominio/fechas';
 import { HORAS_SIN_RESPALDO } from '../../dominio/respaldos';
 import { respuestasDesde, sinRespuestaSeguidas, sugiereEscalar } from '../../dominio/gestiones';
 import { leerConfiguracion } from './configuracion';
+import { porPuntaje, puntajesDelEspacio } from './puntaje';
 import { bloquesDeFicha } from './agenda';
 import { resultadoDeHoy } from './prioridades';
 import { rutinaDeFicha } from './rutinas';
@@ -278,7 +279,13 @@ export function consultarFichas(l: Lector, grupo: GrupoDeFichas, ahora: string):
     : `SELECT * FROM ficha WHERE espacio_id = ? AND estado IN ('completada', 'cancelada')
        ORDER BY (archivada_en IS NOT NULL), cerrada_en DESC, numero DESC LIMIT 500`;
   const filas = l.db.prepare(sql).all(l.espacioId) as FilaFicha[];
-  return { ...momento(l, ahora), fichas: filas.map(aResumen), filtros: filtrosDeLista(l.db, l.espacioId, filas, grupo, l.zona) };
+  // H05.4: con el puntaje encendido, cada pendiente abierto dice sus puntos y la lista se puede ver por puntaje.
+  const puntajes = grupo === 'abiertas' ? puntajesDelEspacio(l) : null;
+  const puntaje = puntajes === null ? null : {
+    deFicha: Object.fromEntries(filas.map((f) => [f.id, puntajes.get(f.id) ?? { puntos: null, puestos: 0 }])),
+    orden: porPuntaje(filas, (f) => f.id, puntajes).map((f) => f.id),
+  };
+  return { ...momento(l, ahora), fichas: filas.map(aResumen), filtros: filtrosDeLista(l.db, l.espacioId, filas, grupo, l.zona), puntaje };
 }
 
 const ORDEN_DE_MOTIVO = { limite_vencido: 0, promesa_incumplida: 1, revision_exigible: 2, sin_folio_360: 3 } as const;

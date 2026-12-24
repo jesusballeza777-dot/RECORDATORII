@@ -360,6 +360,20 @@ const tituloDeInforme = (d: Mapa): string => {
 
 const tti = textos.rendimiento.tiempo;
 /** Un movimiento del registro de tiempo (H05.3): el rato, de qué pendiente y, al corregir, cómo estaba. */
+/** Puntaje (H05.4): los puntos de antes y de ahora, y cada valor que cambio. */
+const tpu = textos.puntaje;
+function renglonesDeValoracion(antes: Mapa, despues: Mapa): string[] {
+  const puntos = (x: Mapa): string => (typeof x.puntos === 'number' ? tpu.puntos(x.puntos)
+    : tpu.evento.sinCalificar(typeof x.puestos === 'number' ? x.puestos : Object.values(mapa(x.valores)).filter((v) => typeof v === 'number').length));
+  const va = mapa(antes.valores), vd = mapa(despues.valores);
+  const dicho = (v: unknown): string => (typeof v === 'number' ? String(v) : tpu.evento.vacio);
+  const hayAntes = Object.keys(va).length > 0;
+  const cambios = (Object.keys(tpu.criterios) as (keyof typeof tpu.criterios)[])
+    .filter((k) => (hayAntes ? (va[k] ?? null) !== (vd[k] ?? null) : typeof vd[k] === 'number'))
+    .map((k) => tpu.evento.valor(tpu.criterios[k], hayAntes ? `${dicho(va[k])} → ${dicho(vd[k])}` : dicho(vd[k])));
+  return [hayAntes ? `${puntos(antes)} → ${puntos(despues)}` : puntos(despues), ...cambios];
+}
+
 function renglonesDeTiempo(antes: Mapa, despues: Mapa, m: Momento): string[] {
   const te = tti.evento;
   const categoria = (x: Mapa): string => (tti.categorias as Record<string, string>)[String(x.categoria)] ?? '';
@@ -400,6 +414,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'decision') return renglonesDeDecision(antes, despues);
   if (e.tipo === 'informe') return renglonesDeInforme(antes, despues);
   if (e.tipo === 'tiempo') return renglonesDeTiempo(antes, despues, m);
+  if (e.tipo === 'valoracion') return renglonesDeValoracion(antes, despues);
   if (e.tipo === 'vinculo_plan') return typeof despues.numero === 'number' ? [tpv.ficha(numeroDeFicha(despues.numero))] : [];
   if (e.tipo === 'capturada') {
     return [
@@ -497,6 +512,7 @@ export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'decision') return tituloDeDecision(mapa(e.despues));
   if (e.tipo === 'informe') return tituloDeInforme(mapa(e.despues));
   if (e.tipo === 'tiempo') return (tti.evento as unknown as Record<string, unknown>)[String(mapa(e.despues).accion)] as string | undefined ?? t.tipos.tiempo;
+  if (e.tipo === 'valoracion') return e.antes === null || e.antes === undefined ? tpu.evento.calificada : Number(mapa(e.despues).puestos ?? 0) === 0 ? tpu.evento.quitada : tpu.evento.cambiada;
   if (e.tipo === 'capturada' && typeof mapa(e.despues).decision === 'string') return tpd.recordatorioCreado(String(mapa(e.despues).decision));
   if (e.tipo === 'revision' && mapa(e.despues).por === 'decision') return tpd.revision(String(mapa(e.despues).decision ?? ''));
   if (e.tipo === 'revision' && mapa(e.despues).por === 'decision_evaluada') return tpd.revisionAtendida(String(mapa(e.despues).decision ?? ''));

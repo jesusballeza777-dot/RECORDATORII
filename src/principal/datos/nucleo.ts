@@ -19,6 +19,7 @@ import { consultarResumenSemanal } from './resumen';
 import { consultarAvanceDeProveedores } from './avanceDeProveedores';
 import { consultarIndicadores } from './indicadores';
 import { consultarRelojEnCurso, consultarTiempo, consultarTiempoDeFicha } from './tiempo';
+import { consultarValoracion } from './puntaje';
 import { consultarProyecto, consultarProyectos, consultarVinculosDeFicha } from './proyectos';
 import { consultarResultados } from './prioridades';
 import { consultarRutinas } from './rutinas';
@@ -126,6 +127,7 @@ function consultasDe(lector: Lector, ahora: () => string): Datos['consultas'] {
     avanceDeProveedores: () => consultarAvanceDeProveedores(lector, ahora()),
     tiempo: (e) => consultarTiempo(lector, ahora(), esquemasDeConsulta.tiempo.parse(e)?.dia),
     relojEnCurso: () => consultarRelojEnCurso(lector, ahora()),
+    valoracion: (e) => consultarValoracion(lector, ahora(), esquemasDeConsulta.valoracion.parse(e).fichaId),
     tiempoDeFicha: (e) => consultarTiempoDeFicha(lector, ahora(), esquemasDeConsulta.tiempoDeFicha.parse(e).fichaId),
     indicadores: (e) => { const x = esquemasDeConsulta.indicadores.parse(e) ?? {}; return consultarIndicadores(lector, ahora(), x.tipo, x.periodo); },
   };

@@ -1445,3 +1445,46 @@ button.resumen-renglon-boton:hover, button.resumen-renglon-boton:focus-visible {
 /* El buscador va encima de la pantalla: la animacion de entrada crea una capa por cada bloque de .contenido y, sin esto,
    los bloques siguientes se dibujaban sobre la lista de resultados (se veia detras y no se podia pulsar con el raton). */
 .contenido > .buscador { z-index: 6; }
+
+/* --- Puntaje ponderado opcional (F05, H05.4) --- */
+.puntaje-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.puntaje-cabeza h2 { margin: 0; }
+.puntaje-cifra { font-size: 30px; line-height: 1; color: var(--azul-oscuro); font-variant-numeric: tabular-nums; }
+.puntaje-renglones { display: grid; gap: 4px; margin: 10px 0; }
+.puntaje-renglon { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 10px 0; border: 0; border-top: 1px solid var(--linea); min-width: 0; }
+.puntaje-renglon:first-child { border-top: 0; }
+.puntaje-nombre { float: left; width: 100%; padding: 0; }
+.puntaje-nombre .tenue { white-space: nowrap; margin-left: 4px; }
+.puntaje-ayuda { font-size: 13px; margin-top: -4px; }
+.puntaje-escala { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.puntaje-valor { position: relative; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--linea); background: var(--papel); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 0.12s, border-color 0.12s, transform 0.12s; }
+.puntaje-valor:hover { border-color: var(--azul); background: var(--azul-suave); }
+.puntaje-valor:has(input:focus-visible) { outline: 3px solid var(--azul); outline-offset: 2px; }
+.puntaje-valor-activo { background: var(--azul); border-color: var(--azul); color: var(--papel); transform: scale(1.06); }
+.puntaje-valor-activo:hover { background: var(--azul); }
+.puntaje-renglon:disabled .puntaje-valor { cursor: default; opacity: 0.75; }
+.puntaje-renglon:disabled .puntaje-valor:hover { border-color: var(--linea); background: var(--papel); }
+.puntaje-renglon:disabled .puntaje-valor-activo, .puntaje-renglon:disabled .puntaje-valor-activo:hover { background: var(--azul); border-color: var(--azul); }
+.puntaje-borrar { font-size: 13px; margin-left: 6px; }
+.puntaje-aporte { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.puntaje-pista { display: block; height: 8px; border-radius: 4px; background: var(--rejilla); overflow: hidden; }
+.puntaje-relleno { display: block; height: 100%; border-radius: 4px; background: var(--azul); transition: width 0.2s var(--suave); }
+.puntaje-cuenta { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.puntaje-resumen { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.puntaje-resumen li { display: inline-flex; gap: 6px; align-items: baseline; padding: 3px 10px; border-radius: 999px; background: var(--azul-suave); font-size: 13px; }
+.puntaje-resumen li strong { font-variant-numeric: tabular-nums; }
+.puntaje-resumen .puntaje-resumen-vacio { background: none; border: 1px dashed var(--linea); color: var(--tenue); }
+.puntaje-pesos { border-collapse: collapse; margin-top: 12px; min-width: 280px; }
+.puntaje-pesos caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+.puntaje-pesos th, .puntaje-pesos td { text-align: left; padding: 5px 16px 5px 0; border-bottom: 1px solid var(--linea); font-weight: 400; }
+.puntaje-pesos thead th { font-size: 13px; color: var(--tenue); font-weight: 600; }
+.puntaje-pesos tfoot th, .puntaje-pesos tfoot td { font-weight: 700; border-bottom: 0; }
+.puntaje-pesos .numero { text-align: right; font-variant-numeric: tabular-nums; padding-right: 0; }
+.orden-de-fichas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
+.segmentos { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--rejilla); gap: 2px; }
+.segmento { font: inherit; font-weight: 600; color: var(--tenue); background: none; border: 0; padding: 5px 12px; border-radius: 8px; cursor: pointer; }
+.segmento:hover { color: var(--tinta); }
+.segmento-activo { background: var(--papel); color: var(--azul-oscuro); box-shadow: 0 1px 2px rgba(15, 42, 85, 0.18); }
+.marca-puntos { background: var(--azul); color: var(--papel); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .puntaje-valor, .puntaje-relleno { transition: none; } .puntaje-valor-activo { transform: none; } }
+.puntaje-de-ficha .botones { margin-top: 10px; }

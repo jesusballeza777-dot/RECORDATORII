@@ -14,6 +14,7 @@ import { Recordatorio } from '../ficha/Recordatorio';
 import { Solicitudes } from '../ficha/Solicitudes';
 import { Tarea360 } from '../ficha/Tarea360';
 import { DecisionesDeFicha, RecordatorioDeDecision, type LugarDeDecision } from '../ficha/DecisionesDeFicha';
+import { PuntajeDeLaFicha } from '../ficha/PuntajeDeLaFicha';
 import { TiempoDeLaFicha } from '../ficha/TiempoDeLaFicha';
 import { PerteneceA, type DestinoEnElPlan } from '../ficha/PerteneceA';
 import { Vinculo } from '../ficha/Vinculo';
@@ -95,6 +96,7 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
               <Recordatorio d={datos} />
               <Definicion ficha={datos.ficha} />
               <TiempoDeLaFicha fichaId={fichaId} estado={datos.ficha.estado} alVerElDia={alIrAlTiempo} />
+              <PuntajeDeLaFicha fichaId={fichaId} />
               <Vinculo d={datos} alAbrirProveedor={alAbrirProveedor} />
               <PerteneceA fichaId={fichaId} alIr={alIrAlPlan} />
               <DecisionesDeFicha fichaId={fichaId} alIr={alIrADecision} />

@@ -3,6 +3,7 @@ import { primerDiaDelAnio } from '../../dominio/fechas';
 import { useState } from 'react';
 import type { AcercaDe, ResultadoElegirCarpeta } from '../../compartido/tipos';
 import { atajoLegible, minutosDeComida, minutosParaPlanear, minutosUtiles, type ConfigPrograma, type Configuracion as Datos } from '../../dominio/configuracion';
+import { CRITERIOS, PESOS } from '../../dominio/puntaje';
 import { ordenar, nuevoId, useConsulta } from '../api';
 import { Casilla, PieDeGrupo, useGrupo } from '../configuracion/Grupo';
 import { Respaldos } from '../configuracion/Respaldos';
@@ -60,6 +61,31 @@ function BurbujaFlotante({ c }: { c: Datos }) {
         <Casilla id="cfg-burbuja-texto" texto={b.mostrarTexto} ayuda={b.mostrarTextoAyuda} valor={g.valor.mostrarTexto} alCambiar={(v) => g.cambiar({ mostrarTexto: v })} />
         <PieDeGrupo id="burbuja" {...g} />
       </form>
+    </section>
+  );
+}
+
+/** Puntaje ponderado opcional (15.4, H05.4). Viene apagado. La tabla dice cuanto pesa cada valor. */
+function PuntajePonderado({ c }: { c: Datos }) {
+  const g = useGrupo('puntaje', c.puntaje);
+  const p = t.puntaje;
+  return (
+    <section className="tarjeta" aria-labelledby="cfg-puntaje" data-prueba="cfg-puntaje-seccion">
+      <h2 id="cfg-puntaje">{p.titulo}</h2>
+      <p className="ayuda">{p.ayuda}</p>
+      <form className="formulario" onSubmit={(e) => { e.preventDefault(); void g.guardar(); }}>
+        <Casilla id="cfg-puntaje-activo" texto={p.activo} ayuda={p.activoAyuda} valor={g.valor.activo} alCambiar={(v) => g.cambiar({ activo: v })} />
+        <PieDeGrupo id="puntaje" {...g} />
+      </form>
+      <table className="puntaje-pesos" data-prueba="cfg-puntaje-pesos">
+        <caption>{p.pesos}</caption>
+        <thead><tr><th scope="col">{p.criterio}</th><th scope="col" className="numero">{p.peso}</th></tr></thead>
+        <tbody>
+          {CRITERIOS.map((k) => <tr key={k}><th scope="row">{textos.puntaje.criterios[k]}</th><td className="numero">{PESOS[k]}</td></tr>)}
+        </tbody>
+        <tfoot><tr><th scope="row">{p.total}</th><td className="numero">{CRITERIOS.reduce((s, k) => s + PESOS[k], 0)}</td></tr></tfoot>
+      </table>
+      <p className="ayuda">{p.cuenta} {p.nota}</p>
     </section>
   );
 }
@@ -305,6 +331,7 @@ export function Configuracion() {
       <Programa c={c.datos} acerca={acerca.datos} />
       <Jornada c={c.datos} hoy={acerca.datos.hoy} />
       <Reglas c={c.datos} />
+      <PuntajePonderado c={c.datos} />
       <DatosDelPrograma c={c.datos} />
       <Respaldos />
       <Acerca a={acerca.datos} />

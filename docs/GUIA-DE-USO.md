@@ -38,6 +38,35 @@ Desde la ficha de un pendiente también puedes iniciar y detener el reloj, y ver
 
 Un día sin tramos dice «Sin registro», nunca «0 min»: no anotar no es lo mismo que no trabajar. Esto mide tu día; no califica a nadie.
 
+## Puntaje: decidir qué va primero (opcional)
+
+Viene **apagado**. Sirve cuando tienes muchos pendientes y no sabes cuál atacar. Se enciende en **Configuración › Puntaje ponderado**.
+
+![La sección de Configuración con la casilla y la tabla de pesos](imagenes/h05-4-configuracion.png)
+
+Con el puntaje encendido, cada pendiente abierto tiene una tarjeta «Puntaje». Pulsa «Calificar» y elige de 0 a 5 en seis preguntas:
+
+| Pregunta | Peso |
+|---|---|
+| Impacto: ¿cuánto mueve el resultado? | 30 |
+| Urgencia: ¿qué tan pronto hace falta? | 20 |
+| Efecto económico: ¿cuánto dinero hay de por medio? | 15 |
+| Riesgo: ¿qué tan grave es si no se hace? | 15 |
+| Dependencias que libera: ¿cuántas otras cosas destraba? | 10 |
+| Compromiso directivo: ¿hay un compromiso con Dirección? | 10 |
+
+![Calificar un pendiente: seis renglones con botones del 0 al 5 y la cuenta de cada uno](imagenes/h05-4-calificar.png)
+
+- **La cuenta.** Puntos = suma de peso × valor ÷ 5. Van de 0 a 100. Con 5, 4, 3, 5, 4 y 5 salen 88. La ves mientras eliges; nada se guarda hasta pulsar «Guardar puntaje».
+- **Si falta un valor** el pendiente queda «Sin calificar» (no en cero) y conserva su lugar por fecha.
+- **En Pendientes** aparece «Orden»: «Por fecha» (el de siempre) o «Por puntaje» (primero lo de más puntos; lo «Sin calificar», después, por fecha).
+- **En Hoy**, al elegir tus tres resultados, cada pendiente dice sus puntos.
+- **Apagarlo no borra nada.** Deja de verse; si lo enciendes otra vez, lo que calificaste sigue ahí.
+
+![Pendientes ordenados por puntaje](imagenes/h05-4-pendientes-por-puntaje.png)
+
+El puntaje ordena pendientes. **No se usa para evaluar personas.**
+
 ## Lo que conviene recordar
 
 - **La burbuja** flota en tu pantalla y te dice qué sigue y cuánto falta (a 2 horas, 1 hora, 30, 15 y 5 minutos). Arrástrala a donde no estorbe.

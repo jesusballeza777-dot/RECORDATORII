@@ -28,7 +28,7 @@ import { Configuracion } from './pantallas/Configuracion';
 import { DetalleDeFicha } from './pantallas/DetalleDeFicha';
 import { Diagnostico } from './pantallas/Diagnostico';
 import { Expediente } from './pantallas/Expediente';
-import { Fichas } from './pantallas/Fichas';
+import { Fichas, type OrdenDeFichas } from './pantallas/Fichas';
 import { Hoy } from './pantallas/Hoy';
 import { Proveedores } from './pantallas/Proveedores';
 import { Rescate } from './pantallas/Rescate';
@@ -61,6 +61,8 @@ function Principal() {
   const [vista, setVista] = useState<Vista>(INICIO);
   // H03.9: el filtro de cada lista sigue puesto mientras el programa esté abierto (al abrir una ficha y volver, al cambiar de pantalla).
   const [filtros, setFiltros] = useState<{ abiertas: FiltroDeFichas; cerradas: FiltroDeFichas }>({ abiertas: {}, cerradas: {} });
+  // H05.4: el orden de Pendientes (por fecha o por puntaje) también sigue puesto mientras el programa esté abierto.
+  const [ordenDePendientes, setOrdenDePendientes] = useState<OrdenDeFichas>('fecha');
 
   useEffect(() => alCambiar((c) => {
     const id = c.fichas[0];
@@ -200,7 +202,8 @@ function Principal() {
           )}
           {vista.nombre === 'avisos' && <Avisos alAbrir={abrirFicha} />}
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
-          {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} filtro={filtros[vista.nombre]} alFiltrar={(f) => setFiltros((x) => ({ ...x, [vista.nombre]: f }))} alAbrir={abrirFicha} />}
+          {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} filtro={filtros[vista.nombre]} alFiltrar={(f) => setFiltros((x) => ({ ...x, [vista.nombre]: f }))} alAbrir={abrirFicha}
+            {...(vista.nombre === 'abiertas' ? { orden: ordenDePendientes, alOrdenar: setOrdenDePendientes } : {})} />}
           {vista.nombre === 'proveedores' && <Proveedores alAbrir={abrirProveedor} />}
           {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} etapa={vista.etapa ?? null} volverA={vista.desde ? textos.rendimiento.titulo : undefined} alVolver={() => setVista(vista.desde ?? { nombre: 'proveedores' })} alAbrir={abrirProveedor} alAbrirFicha={abrirFicha} />}
           {vista.nombre === 'notas' && <Notas alAbrir={abrirFicha} />}

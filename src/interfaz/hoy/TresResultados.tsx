@@ -121,6 +121,7 @@ export function TresResultados({ alAbrir, alIrAAgenda, alCerrarDia }: { alAbrir:
                       <button type="button" className="candidata" data-prueba={`candidata-${c.numero}`} disabled={ocupado} onClick={() => elegir(c)}>
                         <span><strong>{numeroDeFicha(c.numero)}</strong> {c.titulo}</span>
                         <span className="tenue">
+                          {c.puntos !== undefined && <span data-prueba={`candidata-puntos-${c.numero}`} data-puntos={c.puntos ?? 'sin-calificar'}>{c.puntos === null ? textos.puntaje.sinCalificar : textos.puntaje.puntos(c.puntos)} · </span>}
                           {minutos(c.duracionMin)}{g !== 'del_dia' && c.planFecha ? ` · ${textos.fichas.plan(dia(c.planFecha, datos))}` : ''} · {textos.estados[c.estado]}
                         </span>
                       </button>

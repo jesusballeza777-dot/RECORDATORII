@@ -8,7 +8,7 @@ export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
   'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal',
-  'indicadores', 'avanceDeProveedores', 'tiempo', 'tiempoDeFicha', 'relojEnCurso'] as const;
+  'indicadores', 'avanceDeProveedores', 'tiempo', 'tiempoDeFicha', 'relojEnCurso', 'valoracion'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -38,7 +38,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo', 'guardarHitos', 'aceptarHito', 'reabrirHito',
   'crearProyecto', 'editarProyecto', 'cambiarSituacionDeProyecto', 'vincularFicha', 'desvincularFicha',
   'registrarDecision', 'editarDecision', 'evaluarDecision', 'generarResumen', 'editarResumen',
-  'iniciarTiempo', 'detenerTiempo', 'anotarTiempo', 'corregirTiempo', 'anularTiempo'] as const;
+  'iniciarTiempo', 'detenerTiempo', 'anotarTiempo', 'corregirTiempo', 'anularTiempo', 'valorarFicha'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -355,6 +355,8 @@ export interface ResultadoDelDia {
 export interface CandidataAResultado {
   fichaId: string; numero: number; titulo: string; estado: EstadoFicha; duracionMin: number | null; planFecha: string | null;
   grupo: 'del_dia' | 'atrasada' | 'otra';
+  /** H05.4: solo viene con el puntaje encendido. null = sin calificar. */
+  puntos?: number | null;
 }
 /** Un bloque del dia que todavia no termina (11.1 «Despues»). */
 export interface DespuesDeHoy { bloqueId: string; inicio: string; fin: string; tipo: TipoDeBloque; enCurso: boolean; titulo: string; fichaId: string | null; numero: number | null }
@@ -416,7 +418,11 @@ export interface FiltrosDeLista {
   vistas: VistaGuardada[];
 }
 export interface ResultadoVista { vistaId: string; cambio: boolean }
-export interface ListaDeFichas extends Momento { fichas: FichaResumen[]; filtros: FiltrosDeLista }
+export interface ListaDeFichas extends Momento {
+  fichas: FichaResumen[]; filtros: FiltrosDeLista;
+  /** H05.4: solo con el puntaje encendido y en la lista de abiertas. `orden` son las mismas fichas, ordenadas por puntaje. */
+  puntaje: { deFicha: Record<string, PuntajeDeFicha>; orden: string[] } | null;
+}
 
 /** Una ficha que pide atencion ahora, con todos sus motivos (11.1). desde: instante o dia del hecho. */
 export interface FilaDeIntervenir {
@@ -843,6 +849,20 @@ export interface AvanceDeProveedores extends Momento {
 
 export type CategoriaDeTiempo = import('../dominio/tiempo').CategoriaDeTiempo;
 /** traslapeMin: minutos de este tramo que caen sobre otros (se avisa; no se suman dos veces). detenidoId: el reloj que corría y se detuvo al iniciar otro. */
+// --- F05 · H05.4 Puntaje ponderado opcional (15.4) ---
+export type CriterioDePuntaje = 'impacto' | 'urgencia' | 'economico' | 'riesgo' | 'libera' | 'directivo';
+/** puntos null = «sin calificar» (falta al menos un valor). puestos: cuantos de los seis valores ya tiene. */
+export interface PuntajeDeFicha { puntos: number | null; puestos: number }
+export interface ResultadoValoracion extends PuntajeDeFicha { fichaId: string; version: number }
+export interface ValoracionDeFicha extends PuntajeDeFicha, Momento {
+  /** El puntaje esta encendido en Configuracion. Apagado: lo demas viene vacio. */
+  activo: boolean;
+  /** La ficha sigue abierta: solo asi se puede calificar. */
+  abierta: boolean;
+  version: number; valores: Record<CriterioDePuntaje, number | null>; valoradaEn: string | null;
+  desglose: { criterio: CriterioDePuntaje; peso: number; valor: number | null; puntos: number | null }[];
+}
+
 export interface ResultadoTiempo { registroId: string; version: number; minutos: number; traslapeMin: number; detenidoId: string | null }
 export interface FichaDeTiempo { id: string; numero: number; titulo: string; estado: EstadoFicha }
 /** Un tramo de trabajo real. fin null = el reloj sigue corriendo y `minutos` cuenta hasta la lectura. */

@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { DatosDeTiempo, ResultadoTiempo, TiempoDeFicha } from '../../src/compartido/tipos';
+import type { DatosDeTiempo, ResultadoTiempo, ResultadoValoracion, TiempoDeFicha, ValoracionDeFicha } from '../../src/compartido/tipos';
 import type { Agenda, AvanceDeProveedores, CierreDelDia, CreditoDelAnio, DatosDeIndicadores, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
@@ -81,6 +81,14 @@ const NOMBRES = ['Suspensiones Ejemplo', 'Frenos Prueba', 'Llantas Muestra', 'Mo
 const ZONAS = ['America/Monterrey', 'America/Cancun', 'America/Hermosillo', 'America/Tijuana', 'America/Bogota', 'Europe/Madrid'];
 const ESTADOS_MX = ['Nuevo León', 'Quintana Roo', 'Sonora', 'Jalisco'];
 const CERRADOS: readonly string[] = ['completada', 'cancelada'];
+// H05.4 Puntaje: la cuenta hecha aquí, por otro camino que el del programa (pesos escritos a mano, 15.4).
+interface FilaValoracion { ficha_id: string; version: number; impacto: number | null; urgencia: number | null; economico: number | null; riesgo: number | null; libera: number | null; directivo: number | null }
+const SEIS = ['impacto', 'urgencia', 'economico', 'riesgo', 'libera', 'directivo'] as const;
+type SeisValores = Record<(typeof SEIS)[number], number | null>;
+function puntosAMano(v: SeisValores): number | null {
+  if (SEIS.some((k) => v[k] === null)) return null;
+  return (30 * (v.impacto ?? 0) + 20 * (v.urgencia ?? 0) + 15 * (v.economico ?? 0) + 15 * (v.riesgo ?? 0) + 10 * (v.libera ?? 0) + 10 * (v.directivo ?? 0)) / 5;
+}
 
 interface FilaFicha {
   id: string; numero: number; estado: Estado; version: number; limite_original: string | null; limite_vigente: string | null;
@@ -104,12 +112,15 @@ export interface Resumen {
   resumenesArmados: number; resumenesEditados: number; resumenesSinCambio: number;
   indicadoresConDatos: number; indicadoresSinDatos: number; etapasConHistoria: number;
   tiemposIniciados: number; tiemposDetenidos: number; tiemposAnotados: number; tiemposCorregidos: number; tiemposAnulados: number; diasConTraslape: number;
+  puntajesPuestos: number; puntajeEncendido: number; listasPorPuntaje: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
 
 export function simular(semilla: number, pasos: number): Resumen {
   const r = azarCon(semilla);
+  // El puntaje (H05.4) tira su propio dado: así las historias de siempre no cambian por haberlo agregado.
+  const rP = azarCon(semilla * 7919 + 13);
   const carpeta = mkdtempSync(join(tmpdir(), 'axiom-simulacion-'));
   const ruta = join(carpeta, 'axiom.db');
   let reloj = DateTime.fromISO('2027-01-04T08:00', { zone: ZONA });
@@ -174,6 +185,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   let resumenesArmados = 0, resumenesEditados = 0, resumenesSinCambio = 0;
   let indicadoresConDatos = 0, indicadoresSinDatos = 0, etapasConHistoria = 0;
   let tiemposIniciados = 0, tiemposDetenidos = 0, tiemposAnotados = 0, tiemposCorregidos = 0, tiemposAnulados = 0, diasConTraslape = 0;
+  let puntajesPuestos = 0, puntajeEncendido = 0, listasPorPuntaje = 0;
+  const valoracionesVistas = new Map<string, number>();   // una valoración nunca desaparece ni retrocede de versión
   const tiemposVistos = new Map<string, { origen: string; anulado: boolean; foto: string; version: number }>();   // un tramo nunca desaparece
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
@@ -676,6 +689,72 @@ export function simular(semilla: number, pasos: number): Resumen {
       }
       if (antesDeMirar !== null && huellaTotal() !== antesDeMirar) falla(paso, 'mirar los indicadores o el avance de proveedores cambió algo en la base');
     }
+    // Puntaje ponderado (H05.4). En cada paso: ninguna valoración desaparece ni retrocede; sus valores van de 0 a 5 o vacíos;
+    // cada cambio dejó su renglón en el historial (tantos renglones como versiones).
+    const valoraciones = db.prepare('SELECT * FROM valoracion').all() as FilaValoracion[];
+    {
+      const vivas = new Set(valoraciones.map((x) => x.ficha_id));
+      for (const id of valoracionesVistas.keys()) if (!vivas.has(id)) falla(paso, 'desapareció la valoración de una ficha');
+      const renglones = new Map((db.prepare("SELECT ficha_id, COUNT(*) AS n FROM evento WHERE tipo = 'valoracion' GROUP BY ficha_id").all() as { ficha_id: string; n: number }[]).map((x) => [x.ficha_id, x.n]));
+      for (const x of valoraciones) {
+        const previa = valoracionesVistas.get(x.ficha_id);
+        if (previa !== undefined && x.version < previa) falla(paso, 'la versión de una valoración retrocedió');
+        valoracionesVistas.set(x.ficha_id, x.version);
+        for (const k of SEIS) { const n = x[k]; if (n !== null && (!Number.isInteger(n) || n < 0 || n > 5)) falla(paso, `una valoración guardó ${k} = ${n}`); }
+        if ((renglones.get(x.ficha_id) ?? 0) !== x.version) falla(paso, `una valoración va en la versión ${x.version} y tiene ${renglones.get(x.ficha_id) ?? 0} renglones de historial`);
+      }
+      for (const id of renglones.keys()) if (!vivas.has(id)) falla(paso, 'hay historial de puntaje de una ficha sin valoración');
+    }
+    // Al mirar: apagado no se ve nada; encendido, cada pendiente dice los puntos de la cuenta hecha aquí y el orden por puntaje es
+    // «primero lo calificado, de más a menos; los empates y lo sin calificar, en su orden por fecha» (15.4).
+    if (completo || paso % 4 === 0) {
+      const antesP = completo ? huellaTotal() : null;
+      const activo = leerConfiguracion(db, datos.espacioId).puntaje.activo;
+      const mios = new Map(valoraciones.map((x) => [x.ficha_id, { puntos: puntosAMano(x), puestos: SEIS.filter((k) => x[k] !== null).length }]));
+      const lp = leerPantalla<ListaDeFichas>('pendientes con puntaje', () => datos.consultas.fichas({ grupo: 'abiertas' }));
+      const la = leerPantalla<ListaDeFichas>('archivo', () => datos.consultas.fichas({ grupo: 'cerradas' }));
+      if (la.puntaje !== null) falla(paso, 'el Archivo trae puntaje');
+      if (!activo && lp.puntaje !== null) falla(paso, 'con el puntaje apagado, Pendientes trae puntos');
+      if (activo && lp.puntaje === null) falla(paso, 'con el puntaje encendido, Pendientes no trae puntos');
+      if (activo && lp.puntaje !== null) {
+        const con = lp.fichas.map((f, i) => ({ id: f.id, i, p: mios.get(f.id)?.puntos ?? null }));
+        const calificadas = con.filter((x): x is { id: string; i: number; p: number } => x.p !== null).sort((a, b) => b.p - a.p || a.i - b.i);
+        const esperado = [...calificadas, ...con.filter((x) => x.p === null)].map((x) => x.id);
+        if (JSON.stringify(lp.puntaje.orden) !== JSON.stringify(esperado)) falla(paso, 'el orden por puntaje de Pendientes no es el de la cuenta hecha a mano');
+        if (Object.keys(lp.puntaje.deFicha).length !== lp.fichas.length) falla(paso, 'Pendientes trae puntos de fichas que no están en la lista (o le faltan)');
+        for (const f of lp.fichas) {
+          const suyo = lp.puntaje.deFicha[f.id], mio = mios.get(f.id) ?? { puntos: null, puestos: 0 };
+          if (!suyo || suyo.puntos !== mio.puntos || suyo.puestos !== mio.puestos) falla(paso, `P-${f.numero} dice ${String(suyo?.puntos)} puntos y la cuenta a mano da ${String(mio.puntos)}`);
+          if (suyo && suyo.puntos !== null && (suyo.puntos < 0 || suyo.puntos > 100 || !Number.isInteger(suyo.puntos))) falla(paso, `P-${f.numero} tiene ${suyo.puntos} puntos`);
+        }
+        if (calificadas.length > 0) listasPorPuntaje += 1;
+      }
+      // Las candidatas a resultado del día: llevan puntos solo con el puntaje encendido; dentro de cada grupo, de más a menos.
+      const rp = leerPantalla<ResultadosDelDia>('resultados con puntaje', () => datos.consultas.resultados(undefined));
+      for (const c of rp.candidatas) {
+        if (('puntos' in c) !== activo) falla(paso, activo ? 'una candidata no trae sus puntos' : 'con el puntaje apagado, una candidata trae puntos');
+        if (activo && (c.puntos ?? null) !== (mios.get(c.fichaId)?.puntos ?? null)) falla(paso, `la candidata P-${c.numero} dice ${String(c.puntos)} puntos`);
+      }
+      if (activo) for (const g of ['del_dia', 'atrasada', 'otra'] as const) {
+        const ps = rp.candidatas.filter((c) => c.grupo === g).map((c) => c.puntos ?? null);
+        for (let i = 1; i < ps.length; i += 1) { const a = ps[i - 1] ?? null, b = ps[i] ?? null; if (b !== null && (a === null || a < b)) falla(paso, `las candidatas «${g}» no van de más a menos puntos`); }
+      }
+      // La tarjeta de una ficha cualquiera: sus puntos, su cuenta renglón por renglón y si se puede calificar.
+      if (lista.length > 0) {
+        const fP = rP.uno(lista), vP = leerPantalla<ValoracionDeFicha>('valoracion', () => datos.consultas.valoracion({ fichaId: fP.id }));
+        const mio = mios.get(fP.id) ?? { puntos: null, puestos: 0 };
+        if (vP.activo !== activo || vP.abierta !== !CERRADOS.includes(fP.estado)) falla(paso, `la tarjeta de puntaje de P-${fP.numero} dice activo ${String(vP.activo)} y abierta ${String(vP.abierta)}`);
+        if (!activo && (vP.puntos !== null || vP.version !== 0 || vP.puestos !== 0)) falla(paso, 'con el puntaje apagado, la tarjeta de una ficha trae valores');
+        if (activo) {
+          if (vP.puntos !== mio.puntos || vP.puestos !== mio.puestos) falla(paso, `la tarjeta de P-${fP.numero} dice ${String(vP.puntos)} puntos y la cuenta a mano da ${String(mio.puntos)}`);
+          const suma = vP.desglose.reduce((s, d) => s + (d.puntos ?? 0), 0);
+          if (vP.puntos !== null && suma !== vP.puntos) falla(paso, `los renglones del puntaje de P-${fP.numero} suman ${suma} y el total dice ${vP.puntos}`);
+          if (vP.desglose.reduce((s, d) => s + d.peso, 0) !== 100) falla(paso, 'los pesos del puntaje no suman 100');
+          if (vP.version !== (valoracionesVistas.get(fP.id) ?? 0)) falla(paso, 'la tarjeta de puntaje trae otra versión que la base');
+        }
+      }
+      if (antesP !== null && huellaTotal() !== antesP) falla(paso, 'mirar el puntaje cambió algo en la base');
+    }
     // Registro de tiempo (H05.3). En cada paso: corre un solo reloj; ningún tramo desaparece; lo anulado ya no cambia; las horas van al
     // minuto y en su día; cada tramo tiene su renglón en el historial.
     {
@@ -991,10 +1070,48 @@ export function simular(semilla: number, pasos: number): Resumen {
   const talleres = (): { id: string; nombre: string; estado_mx: string; activo: number }[] => db.prepare('SELECT id, nombre, estado_mx, activo FROM taller ORDER BY nombre').all() as never;
   const contactos = (): { id: string; proveedor_id: string | null; nombre: string }[] => db.prepare('SELECT id, proveedor_id, nombre FROM contacto ORDER BY nombre').all() as never;
 
+  /**
+   * Puntaje ponderado (H05.4): encenderlo o apagarlo, y calificar una ficha; a veces con el puntaje apagado, con valores fuera
+   * de 0 a 5, con una versión vieja, sobre una ficha cerrada o que no existe, o sin cambiar nada. Se sabe de antemano qué debe pasar.
+   */
+  function puntuar(paso: number, lista: FilaFicha[], abiertas: FilaFicha[]): void {
+    const activo = leerConfiguracion(db, datos.espacioId).puntaje.activo;
+    if (rP.si(activo ? 0.12 : 0.5)) {
+      const nuevo = rP.si(0.8);
+      const x = ordenar(paso, 'guardarConfiguracion', { clave: 'puntaje', valor: { activo: nuevo } }, rP.uuid());
+      if (!x.ok) falla(paso, `no se pudo ${nuevo ? 'encender' : 'apagar'} el puntaje: ${String(x.codigo)}`);
+      if (leerConfiguracion(db, datos.espacioId).puntaje.activo !== nuevo) falla(paso, 'el puntaje no quedó como se pidió');
+      if (nuevo && !activo) puntajeEncendido += 1;
+      return;
+    }
+    if (lista.length === 0) return;
+    const f = rP.si(0.04) ? null : rP.si(0.9) && abiertas.length > 0 ? rP.uno(abiertas) : rP.uno(lista);
+    const fichaId = f?.id ?? rP.uuid();
+    const hay = db.prepare('SELECT * FROM valoracion WHERE ficha_id = ?').get(fichaId) as FilaValoracion | undefined;
+    const actual = hay?.version ?? 0, version = rP.si(0.06) ? Math.max(0, actual - 1) : actual;
+    const uno = (): number | null => (rP.si(0.1) ? null : rP.si(0.03) ? rP.uno([6, -1, 2.5]) : rP.entero(0, 5));
+    const valores = (hay && rP.si(0.08) ? Object.fromEntries(SEIS.map((k) => [k, hay[k]])) : Object.fromEntries(SEIS.map((k) => [k, uno()]))) as SeisValores;
+    const malos = SEIS.some((k) => { const n = valores[k]; return n !== null && (!Number.isInteger(n) || n < 0 || n > 5); });
+    const igual = SEIS.every((k) => (hay?.[k] ?? null) === valores[k]);
+    const debe = malos ? 'ENTRADA_INVALIDA' : !activo ? 'PUNTAJE_APAGADO' : !f ? 'NO_ENCONTRADA' : CERRADOS.includes(f.estado) ? 'FICHA_CERRADA'
+      : version !== actual ? 'CONFLICTO_VERSION' : igual ? 'VALORACION_SIN_CAMBIO' : null;
+    const x = ordenar(paso, 'valorarFicha', { fichaId, version, valores }, rP.uuid());
+    if (x.ok !== (debe === null) || (!x.ok && x.codigo !== debe)) falla(paso, `calificar debía ${debe === null ? 'guardarse' : `rechazarse con ${debe}`} y ${x.ok ? 'se guardó' : `respondió ${String(x.codigo)}`}`);
+    if (x.ok) {
+      puntajesPuestos += 1;
+      const res = x.resultado as ResultadoValoracion;
+      if (res.puntos !== puntosAMano(valores) || res.version !== actual + 1 || res.puestos !== SEIS.filter((k) => valores[k] !== null).length) falla(paso, `calificar respondió ${JSON.stringify(res)} para ${JSON.stringify(valores)}`);
+      const ficha = f ? db.prepare('SELECT version FROM ficha WHERE id = ?').pluck().get(f.id) as number : 0;
+      if (f && ficha !== f.version) falla(paso, 'calificar una ficha le cambió la versión');
+    }
+  }
+
   /** Cada accion es algo que una persona puede hacer desde las pantallas. */
   function accion(paso: number): void {
     const lista = fichas();
     const abiertas = lista.filter((f) => !CERRADOS.includes(f.estado));
+    // H05.4: aparte de la acción del paso, de vez en cuando se toca el puntaje.
+    if (rP.si(0.09)) puntuar(paso, lista, abiertas);
     const cerradas = lista.filter((f) => CERRADOS.includes(f.estado));
     const alguna = (): FilaFicha | null => (lista.length === 0 ? null : r.si(0.8) && abiertas.length > 0 ? r.uno(abiertas) : r.uno(lista));
     const t = r.entero(1, 100);
@@ -1949,6 +2066,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,
       indicadoresConDatos, indicadoresSinDatos, etapasConHistoria,
       tiemposIniciados, tiemposDetenidos, tiemposAnotados, tiemposCorregidos, tiemposAnulados, diasConTraslape,
+      puntajesPuestos, puntajeEncendido, listasPorPuntaje,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

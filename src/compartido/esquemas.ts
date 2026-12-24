@@ -210,6 +210,7 @@ export const esquemasDeConfiguracion = {
   respaldo: z.strictObject({ carpeta: z.string().min(1).max(1000).nullable() }),
   burbuja: z.strictObject({ activa: z.boolean(), mostrarTexto: z.boolean() }),
   reglas: z.strictObject({ diasProntoPago: z.number().int().min(1).max(15), gestionesParaEscalar: z.number().int().min(2).max(9) }),
+  puntaje: z.strictObject({ activo: z.boolean() }),
 } as const;
 export const entradaGuardarConfiguracion = z.discriminatedUnion('clave', [
   z.strictObject({ clave: z.literal('avisos'), valor: esquemasDeConfiguracion.avisos }),
@@ -218,7 +219,16 @@ export const entradaGuardarConfiguracion = z.discriminatedUnion('clave', [
   z.strictObject({ clave: z.literal('respaldo'), valor: esquemasDeConfiguracion.respaldo }),
   z.strictObject({ clave: z.literal('burbuja'), valor: esquemasDeConfiguracion.burbuja }),
   z.strictObject({ clave: z.literal('reglas'), valor: esquemasDeConfiguracion.reglas }),
+  z.strictObject({ clave: z.literal('puntaje'), valor: esquemasDeConfiguracion.puntaje }),
 ]);
+
+// --- F05 · H05.4 Puntaje ponderado opcional (15.4) ---
+const valorDePuntaje = z.number().int().min(0).max(5).nullable();
+/** version 0 = la ficha todavia no tiene valoracion. Un valor null es «todavia no lo califico». */
+export const entradaValorarFicha = z.strictObject({
+  fichaId: id, version: z.number().int().min(0),
+  valores: z.strictObject({ impacto: valorDePuntaje, urgencia: valorDePuntaje, economico: valorDePuntaje, riesgo: valorDePuntaje, libera: valorDePuntaje, directivo: valorDePuntaje }),
+});
 
 // --- Ordenes de escritorio (no escriben en la base) ---
 
@@ -398,6 +408,7 @@ export const esquemasDeConsulta = {
   tiempo: z.union([z.undefined(), z.null(), z.strictObject({ dia: dia.nullable().optional() })]),
   tiempoDeFicha: z.strictObject({ fichaId: id }),
   relojEnCurso: entradaVacia,
+  valoracion: z.strictObject({ fichaId: id }),
   indicadores: z.union([z.undefined(), z.null(), z.strictObject({ tipo: z.enum(TIPOS_DE_PERIODO).optional(), periodo: z.string().max(10).nullable().optional() })]),
 } as const;
 
@@ -553,6 +564,7 @@ export const esquemasDeOperacion = {
   atenderAviso: entradaAtenderAviso,
   revisarReloj: entradaVacia,
   guardarConfiguracion: entradaGuardarConfiguracion,
+  valorarFicha: entradaValorarFicha,
   guardarProveedor: entradaGuardarProveedor,
   guardarContacto: entradaGuardarContacto,
   guardarTaller: entradaGuardarTaller,

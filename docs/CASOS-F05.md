@@ -317,3 +317,61 @@ Diez minutos después (11:30) el real es 80.
 1. Un día sin tramos y sin bloques: real **«Sin registro»**, planeado **«Sin plan»**, sin diferencia.
 2. Un día con un bloque de 120 minutos en la Agenda y ningún tramo: planeado 120, real **«Sin registro»**, sin diferencia. No dice «0 min» ni «120 min menos».
 3. Una ficha sin tramos: **«Sin registro»**; si además no tiene duración estimada, «Sin estimado».
+
+---
+
+# Puntaje ponderado opcional (H05.4)
+
+**Regla (15.4).** Viene **apagado**. Si lo enciendes en Configuración, cada pendiente abierto puede llevar seis valores de 0 a 5:
+
+| Criterio | Peso |
+|---|---|
+| Impacto | 30 |
+| Urgencia | 20 |
+| Efecto económico | 15 |
+| Riesgo | 15 |
+| Dependencias que libera | 10 |
+| Compromiso directivo | 10 |
+
+**Puntos = suma de (peso × valor ÷ 5).** Van de 0 a 100. Si falta **un solo** valor, el pendiente queda **«Sin calificar»** y no tiene puntos.
+
+Al ordenar por puntaje: primero los calificados, de más a menos puntos; con los mismos puntos, el orden por fecha de siempre (día planeado y luego número). Los «Sin calificar» van después, **en su orden por fecha**.
+
+El puntaje ordena pendientes. **No se usa para evaluar personas.**
+
+## Caso 9A · el ejemplo del documento
+
+Valores 5, 4, 3, 5, 4 y 5 (en el orden de la tabla):
+
+| Criterio | Peso | Valor | Peso × valor ÷ 5 |
+|---|---|---|---|
+| Impacto | 30 | 5 | 30 |
+| Urgencia | 20 | 4 | 16 |
+| Efecto económico | 15 | 3 | 9 |
+| Riesgo | 15 | 5 | 15 |
+| Dependencias que libera | 10 | 4 | 8 |
+| Compromiso directivo | 10 | 5 | 10 |
+
+Total: 30 + 16 + 9 + 15 + 8 + 10 = **88 puntos**.
+
+Otros dos, para los extremos: todo en 5 da **100**; todo en 0 da **0** (calificado con cero, que no es lo mismo que «Sin calificar»). Todo en 3 da 18 + 12 + 9 + 9 + 6 + 6 = **60**.
+
+## Caso 9B · ordenar seis pendientes
+
+| Pendiente | Día planeado | Valores | Puntos |
+|---|---|---|---|
+| P-001 | 8 de marzo | 5, 4, 3, 5, 4, 5 | 88 |
+| P-002 | 9 de marzo | 3, 3, 3, 3, 3, 3 | 60 |
+| P-003 | 12 de marzo | 5, 5, 5, 5, 5, 5 | 100 |
+| P-004 | 10 de marzo | (ninguno) | Sin calificar |
+| P-005 | 8 de marzo | 5, 5, 5, 5, 5 y falta el último | Sin calificar |
+| P-006 | 11 de marzo | 3, 3, 3, 3, 3, 3 | 60 |
+
+Orden por fecha (el de siempre): P-001, P-005, P-002, P-004, P-006, P-003.
+Orden por puntaje: **P-003 (100), P-001 (88), P-002 (60), P-006 (60), P-005, P-004.**
+P-002 va antes que P-006 porque empatan y su día planeado es anterior. P-005 va antes que P-004 por fecha: a los dos les faltan datos.
+
+## Caso 9C · sin datos
+
+1. Puntaje **apagado** (como viene): no se muestran puntos ni se puede calificar; la lista sale en su orden por fecha.
+2. Puntaje encendido y **ningún** pendiente calificado: todos dicen «Sin calificar» y el orden por puntaje es idéntico al orden por fecha.
