@@ -83,7 +83,7 @@ export function Tablero({ buscado, alAbrir }: { buscado: string; alAbrir: (prove
                   <li key={x.proveedorId}>
                     <button type="button" draggable className={`tarjeta-proveedor situacion-${x.situacion}${x.activo ? '' : ' renglon-apagado'}`}
                       data-prueba="tablero-tarjeta" data-nombre={x.nombre} data-situacion={x.situacion}
-                      aria-label={tt.tarjeta(x.nombre, t.etapas.claves[c.clave], situacionDe(x))}
+                      title={tt.tarjeta(x.nombre, t.etapas.claves[c.clave], situacionDe(x))}
                       onClick={() => alAbrir(x.proveedorId)}
                       onDragStart={(e) => { e.dataTransfer.setData('text/plain', `${x.proveedorId}|${c.clave}`); e.dataTransfer.effectAllowed = 'move'; }}
                       onDragEnd={() => setSobre(null)}>

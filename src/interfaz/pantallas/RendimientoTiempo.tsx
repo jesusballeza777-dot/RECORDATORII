@@ -419,7 +419,7 @@ export function Tiempo({ lugar, alCambiar, alAbrirFicha }: {
             const planeado = d.planeadoMin === null ? tt.cifras.sinPlan : dur(d.planeadoMin), real = d.realMin === null ? tt.cifras.sinRegistro : dur(d.realMin);
             return (
               <button key={d.dia} type="button" className={`tiempo-dia${d.dia === datos.dia ? ' tiempo-dia-elegido' : ''}`} disabled={d.dia > datos.hoy} aria-pressed={d.dia === datos.dia}
-                aria-label={tt.semana.irAlDia(diaCompleto(d.dia), planeado, real)} data-prueba="semana-dia" data-dia={d.dia} data-planeado={d.planeadoMin ?? 'sin-plan'} data-real={d.realMin ?? 'sin-registro'}
+                title={tt.semana.irAlDia(diaCompleto(d.dia), planeado, real)} data-prueba="semana-dia" data-dia={d.dia} data-planeado={d.planeadoMin ?? 'sin-plan'} data-real={d.realMin ?? 'sin-registro'}
                 onClick={() => ir(d.dia)}>
                 <span className="tiempo-dia-barras" aria-hidden="true">
                   {d.planeadoMin !== null && <span className="tiempo-dia-plan" style={{ height: `${(d.planeadoMin / maximo) * 100}%` }} />}

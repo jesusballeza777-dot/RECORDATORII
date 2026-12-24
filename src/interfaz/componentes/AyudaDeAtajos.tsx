@@ -1,5 +1,5 @@
 import { textoPlano as plano } from '../../dominio/texto';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { textos } from '../textos';
 
 export interface Atajo { teclas: string; que: string }
@@ -12,12 +12,27 @@ export function AyudaDeAtajos({ atajos, alCerrar }: { atajos: Atajo[]; alCerrar:
   const t = textos.atajos;
   const [texto, setTexto] = useState('');
   const campo = useRef<HTMLInputElement>(null);
-  useEffect(() => { campo.current?.focus(); }, []);
+  const caja = useRef<HTMLDivElement>(null);
+  // Al abrir, el foco entra al buscador; al cerrar, regresa a donde estaba (H10.4).
+  useEffect(() => {
+    const antes = document.activeElement;
+    campo.current?.focus();
+    return () => { if (antes instanceof HTMLElement && antes.isConnected) antes.focus(); };
+  }, []);
+  /** Mientras la lista está abierta, Tab da vueltas dentro de ella: no se va a los botones que quedaron detrás. */
+  function alTeclear(e: KeyboardEvent<HTMLDivElement>): void {
+    if (e.key === 'Escape') { e.stopPropagation(); alCerrar(); return; }
+    if (e.key !== 'Tab') return;
+    const controles = [...(caja.current?.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href]') ?? [])].filter((x) => !x.matches(':disabled'));
+    const primero = controles[0], ultimo = controles.at(-1);
+    if (!primero || !ultimo) return;
+    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+  }
   const visibles = atajos.filter((a) => plano(`${a.teclas} ${a.que}`).includes(plano(texto.trim())));
   return (
     <div className="velo" onMouseDown={(e) => { if (e.target === e.currentTarget) alCerrar(); }} data-prueba="atajos">
-      <div className="dialogo" role="dialog" aria-modal="true" aria-labelledby="titulo-atajos"
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); alCerrar(); } }}>
+      <div className="dialogo" role="dialog" aria-modal="true" aria-labelledby="titulo-atajos" ref={caja} onKeyDown={alTeclear}>
         <div className="cabeza-ficha">
           <h2 id="titulo-atajos" className="sin-margen">{t.titulo}</h2>
           <button type="button" className="boton" onClick={alCerrar} data-prueba="atajos-cerrar">{t.cerrar}</button>

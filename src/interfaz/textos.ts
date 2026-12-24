@@ -85,7 +85,7 @@ export const textos = {
     titulo: 'Prueba de aviso',
     ayuda: 'Comprueba que Windows te muestra los avisos de AXIOM aunque esta ventana esté cerrada.',
     pasos: [
-      'Pulsa «Probar en 10 segundos».',
+      'Presiona «Probar en 10 segundos».',
       'Cierra esta ventana con la X.',
       'Espera el aviso junto al reloj. Dirá «P-000» y «Aviso de prueba de AXIOM».',
       'Haz clic en el aviso. Esta ventana debe volver a aparecer.',
@@ -927,7 +927,7 @@ export const textos = {
       ocultar: 'Ocultar',
       copiar: 'Copiar',
       copiado: 'Copiado. Pégalo donde lo vayas a mandar.',
-      noCopio: 'No se pudo copiar solo. El texto ya está marcado: pulsa Ctrl + C.',
+      noCopio: 'No se pudo copiar solo. El texto ya está marcado: presiona Ctrl + C.',
       texto: {
         pedido: (nombre: string, lugar: string, cuando: string) => `Pedido a ${nombre} (${lugar}) el ${cuando}:`,
         gestion: (cuando: string, medio: string, respuesta: string) => `- ${cuando} · ${medio}: ${respuesta}`,
@@ -1069,7 +1069,7 @@ export const textos = {
     etiqueta: 'Texto del mensaje',
     copiar: 'Copiar', restablecer: 'Restablecer', cerrar: 'Cerrar',
     copiado: 'Copiado. Pégalo donde se lo vayas a mandar.',
-    noCopio: 'No se pudo copiar solo. El texto ya está marcado: pulsa Ctrl + C.',
+    noCopio: 'No se pudo copiar solo. El texto ya está marcado: presiona Ctrl + C.',
     registrar: 'Ya lo mandé: registrar gestión',
     plantilla: {
       saludo: (nombre: string) => `Hola ${nombre}:`,
@@ -2490,7 +2490,6 @@ export const textos = {
       detenidaEnTotal: (dias: number) => (dias === 1 ? 'Detenida 1 día en total' : `Detenida ${dias} días en total`),
       negociando: (dias: number) => (dias === 1 ? 'En negociación 1 día' : `En negociación ${dias} días`),
       motivo: (motivo: string) => `Motivo: ${motivo}`,
-      abrirEtapa: (proveedor: string, etapa: string) => `Abrir ${etapa} de ${proveedor}`,
       abrirProveedor: (proveedor: string) => `Abrir el expediente de ${proveedor}`,
       comoSeCuenta: 'Cómo se cuenta',
       formula: 'Cada etapa empieza en «Sin iniciar» el día del alta del proveedor. Cada cambio de situación que guardaste en «Etapas» abre un tramo nuevo, y los días de cada tramo van de una fecha a la otra (de lunes a miércoles son 2). «Detenida en total» suma todos los tramos en que la etapa estuvo detenida. El porcentaje es: etapas logradas entre los proveedores a los que esa etapa les aplica.',

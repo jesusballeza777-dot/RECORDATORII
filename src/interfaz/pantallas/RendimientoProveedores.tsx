@@ -116,7 +116,7 @@ export function AvanceDeProveedoresPorEtapa({ lugar, alCambiar, alAbrirProveedor
                       <td key={e.etapa}>
                         <button type="button" className={`avance-celda${filtro?.columna === i ? ' avance-celda-elegida' : ''}`} data-prueba={`avance-celda-${e.etapa}`}
                           data-situacion={e.situacion} data-dias={e.diasEnLaActual} data-detenida={e.dias.detenida}
-                          title={explicacion(e)} aria-label={`${tp.abrirEtapa(p.nombre, te.claves[e.etapa])}. ${explicacion(e)}`}
+                          title={explicacion(e)}
                           onClick={() => alAbrirProveedor(p.proveedorId, e.etapa)}>
                           <span className={`marca marca-${TONO[e.situacion]}`}>{te.situaciones[e.situacion]}</span>
                           <small>{tp.hace(e.diasEnLaActual)}</small>

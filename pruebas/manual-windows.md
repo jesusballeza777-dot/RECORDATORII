@@ -1149,3 +1149,24 @@ Tiempo: 20 minutos. Necesitas **otra computadora con Windows** (prestada sirve),
 | 11 | Llena la «Hoja del ensayo» de la guía. Después desinstala AXIOM de la PC prestada y borra su carpeta de datos (`%APPDATA%\AXIOM`) | — | |
 
 **La prueba pasa si lo lograste solo, con la guía.** Si dudaste en algún paso, anótalo: la guía se corrige, no tú.
+
+## H10.4 Teclado, lector de pantalla y letra grande
+
+Tiempo: 20 minutos. Datos ficticios o los tuyos. Lo automático ya se revisó (`docs/ACCESIBILIDAD.md`); aquí va lo que solo se puede ver en Windows.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | **Guarda el ratón.** Con AXIOM abierto presiona **F1** | La lista «Atajos del teclado», con el cursor en el buscador | |
+| 2 | Presiona **Tab** varias veces | El foco va de «Cerrar» al buscador y de regreso: no se sale de la lista. **Esc** la cierra | |
+| 3 | Desde otro programa (el Bloc de notas), presiona tu atajo global (Ctrl + Alt + A) | Aparece la ventana de captura con el cursor listo. Escribe algo y presiona Enter: «Guardado P-…» | |
+| 4 | **Alt + 3** y, sin soltar el ritmo, **1** | Bandeja; el cursor cae en «¿Qué sigue?» | |
+| 5 | Escribe qué sigue, **Tab** hasta «Hoy», **Espacio**, **Tab** hasta «Clasificar y seguir», **Enter** | El pendiente sale de la Bandeja | |
+| 6 | **Ctrl + K**, escribe parte del texto, **Enter** | Se abre ese pendiente | |
+| 7 | **Tab** hasta «Completar», **Enter**, escribe el resultado, **Tab** hasta el botón «Completar» que aparece debajo, **Enter** | Estado «Completada» | |
+| 8 | Recorre el menú con **Tab** | En cada botón se ve un contorno claro, también en «+ Capturar» | |
+| 9 | Abre el **Narrador** de Windows (Ctrl + tecla Windows + Enter) y recorre Hoy con Tab | Dice el nombre de cada botón (no «botón» a secas). Ciérralo con la misma combinación | |
+| 10 | Configuración de Windows › Accesibilidad › Temas de contraste › elige uno y aplica | AXIOM se sigue leyendo: ningún texto desaparece ni queda del mismo color que su fondo. Regresa a «Ninguno» | |
+| 11 | Configuración de Windows › Pantalla › Escala: **125 %** (y **150 %** si tu pantalla lo ofrece) | AXIOM se ve más grande y **cabe en la pantalla**: se alcanza el menú completo y el botón «+ Capturar». Regresa a tu escala | |
+| 12 | Configuración de Windows › Accesibilidad › Efectos visuales › apaga «Efectos de animación» y abre Hoy | Los globos y tarjetas aparecen sin moverse. Vuelve a encenderlo si quieres | |
+
+Si en el paso 11 la ventana **no cabe** (pantallas chicas con escala alta), anótalo con el tamaño de tu pantalla: el tamaño mínimo de la ventana es 960 × 640.

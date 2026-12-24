@@ -24,7 +24,7 @@ export function TiraDeEtapas({ etapas, completa = false, resaltada = null, alEle
         return alElegir
           ? (
             <button key={e.clave} type="button" className={`${clase} etapa-boton`} data-etapa={e.clave} data-situacion={e.situacion}
-              aria-expanded={resaltada === e.clave} aria-label={t.abrir(t.claves[e.clave], t.situaciones[e.situacion])} onClick={() => alElegir(e.clave)}>
+              aria-expanded={resaltada === e.clave} title={t.abrir(t.claves[e.clave], t.situaciones[e.situacion])} onClick={() => alElegir(e.clave)}>
               {dentro}
             </button>
           )

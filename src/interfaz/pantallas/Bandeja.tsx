@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Bandeja as Datos, FichaDeBandeja } from '../../compartido/tipos';
 import { nuevoId, ordenar, useConsulta } from '../api';
 import { ElegirDia } from '../componentes/ElegirDia';
@@ -44,8 +44,13 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
   const enviar = useRef<() => void>(() => undefined);
 
   // Teclado: flechas cambian de ficha, 1, 4 y 5 eligen destino. Dentro de un campo son texto.
+  // El oyente se pone una sola vez y lee lo último que se pintó: así una tecla pulsada en el instante en que la
+  // Bandeja aparece («Alt + 3, 1» de corrido) no se pierde (H10.4).
+  const vivo = useRef({ actual, fichas, destino });
+  useLayoutEffect(() => { vivo.current = { actual, fichas, destino }; });
   useEffect(() => {
     function tecla(e: KeyboardEvent): void {
+      const { actual, fichas, destino } = vivo.current;
       if (e.key === 'Escape' && escribiendo(e)) { (e.target as HTMLElement).blur(); panel.current?.focus(); return; }
       if (escribiendo(e) || e.ctrlKey || e.altKey || e.metaKey || !actual) return;
       // Enter confirma aunque el cursor todavia no este en un campo (quien teclea rapido: "4, Enter").
@@ -60,7 +65,7 @@ export function Bandeja({ alAbrir }: { alAbrir: (fichaId: string) => void }) {
     }
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, [actual, fichas, destino, elegir, elegirDestino]);
+  }, [elegir, elegirDestino]);
 
   /** "Clasificar y seguir": pasa a la siguiente de la lista. */
   function seguir(): void {
