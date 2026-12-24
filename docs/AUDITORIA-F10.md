@@ -102,7 +102,8 @@ Son las 47 del catálogo (apartado 18.2). Cuatro columnas de resultado, porque n
 
 Notas:
 
-- Las reglas también se corren en Windows de GitHub (702 de 702 en el punto de H10.5); ahí solo se imprime el total, por eso no hay columna aparte.
+- Las reglas también se corren en Windows de GitHub (710 de 710); ahí solo se imprime el total, por eso no hay columna aparte.
+- La columna de Windows de la tabla es de la corrida del punto de H10.5 (191 recorridos). La corrida final, con las pruebas de esta auditoría, pasó 194 de 194.
 - **T20** no existe porque F07 no ha empezado (necesita tu autorización).
 - **T39** («No molestar») no se puede automatizar: depende de un ajuste de Windows. Solo a mano.
 - **T43** se hace en GitHub con el instalador real: instala la versión anterior, guarda datos, instala la nueva encima, comprueba y desinstala.
@@ -115,7 +116,7 @@ Notas:
 | Reglas, en Linux | **710 de 710** en 104 archivos (`npm run revisar`, con tipos y compilación) |
 | Programa abierto, en Linux | **194 de 194, tres vueltas seguidas** (9.2, 8.9 y 8.8 min), sin fallas intermitentes. 1 se salta a propósito (T243: necesita la base de 10,000 pendientes; se corrió aparte en H10.3) |
 | Simulaciones de uso al azar | **40 historias de 300 pasos, dos veces** (semillas 23301 y 23302): sin fallas. En la segunda el simulador ya sabe ocultar pantallas al azar (también las que no se pueden, para ver que se rechazan) |
-| Windows en GitHub (del punto anterior, H10.5) | **Aprobado:** 702 reglas, 191 recorridos (10.4 min), instalador generado, e instalar-actualizar-desinstalar (T43). Las 11 pruebas nuevas de esta auditoría se corren ahí al subir este punto |
+| Windows en GitHub (este mismo punto) | **Aprobado:** 710 reglas, 194 recorridos de 194 (11.4 min), instalador generado, e instalar-actualizar-desinstalar (T43). En la corrida anterior falló 1 de 194 (T279): la prueba presionaba F1 antes de que el programa estuviera listo; se corrigió la prueba y pasó. Es una sola corrida buena: si vuelve a fallar, es del programa |
 | A mano en tu PC | **0 hechas** |
 
 ---
