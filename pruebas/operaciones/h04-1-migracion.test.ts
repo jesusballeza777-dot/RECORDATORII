@@ -18,6 +18,7 @@ afterEach(() => { b.cerrar(); });
 const volcar = (db: Database.Database, tabla: string) => db.prepare(`SELECT * FROM ${tabla} ORDER BY rowid`).all() as Record<string, unknown>[];
 const tablasDe = (db: Database.Database) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").pluck().all() as string[];
 const NUEVAS = ['decision', 'hito', 'informe', 'lectura_objetivo', 'objetivo', 'proyecto', 'vinculo_plan'];
+const POSTERIORES = ['registro_tiempo', 'valoracion'];
 const AHORA = '2027-01-04T14:00:00Z';
 /** El mensaje del candado que detuvo la escritura ("" si la base la aceptó). */
 const candado = (fn: () => unknown): string => { try { fn(); return ''; } catch (e) { return e instanceof Error ? e.message : String(e); } };
@@ -57,7 +58,8 @@ describe('H04.1 migración 008 sobre una base con datos de F03', () => {
           expect(volcar(copia, 'ficha')).toEqual(antes[anteriores.indexOf('ficha')]);
         } finally { copia.close(); }
         // Datos anteriores intactos: las mismas tablas, con las mismas columnas y los mismos valores, fila por fila.
-        expect(tablasDe(abierta.db)).toEqual([...anteriores, ...NUEVAS].sort());
+        // La base se abre hasta la migración más nueva: lo que llegó después de F04 (el tiempo y la valoración de F05) no se compara aquí.
+        expect(tablasDe(abierta.db).filter((t) => !POSTERIORES.includes(t))).toEqual([...anteriores, ...NUEVAS].sort());
         expect(anteriores.map((t) => volcar(abierta.db, t))).toEqual(antes);
         // Las tablas de F04 nacen vacías.
         for (const t of NUEVAS) expect(abierta.db.prepare(`SELECT COUNT(*) FROM ${t}`).pluck().get()).toBe(0);
