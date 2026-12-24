@@ -8,7 +8,7 @@ export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
   'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal',
-  'indicadores'] as const;
+  'indicadores', 'avanceDeProveedores'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -807,4 +807,33 @@ export type Indicador = import('../dominio/indicadores').IndicadorArmado<Renglon
 export interface DatosDeIndicadores {
   tipo: TipoDePeriodo; periodo: string; desde: string; hasta: string; anterior: string; siguiente: string | null; esActual: boolean;
   hoy: string; corte: string; zona: string; indicadores: Indicador[];
+}
+
+// --- F05 · H05.2 Avance de proveedores por etapa ---
+
+/** Una etapa de un proveedor, reconstruida del historial. dias: acumulado por situacion; su suma son los dias de alta. */
+export interface EtapaDeAvance {
+  etapa: ClaveDeEtapa; situacion: SituacionDeEtapa;
+  desde: string; diasEnLaActual: number;
+  dias: Record<SituacionDeEtapa, number>;
+  cambios: number;
+  /** Por que esta detenida o por que no aplica; null en las demas situaciones. */
+  motivo: string | null;
+}
+export interface ProveedorConAvance {
+  proveedorId: string; nombre: string; tipo: TipoDeProveedor | null;
+  alta: string; diasDeAlta: number;
+  etapas: EtapaDeAvance[];                // las seis, en su orden
+}
+/** logradas entre los proveedores a los que la etapa les aplica; pb null = «sin datos». */
+export interface ResumenDeEtapaDeAvance {
+  etapa: ClaveDeEtapa; cuentas: Record<SituacionDeEtapa, number>;
+  logradas: number; aplican: number; pb: number | null;
+  detenidaMasVieja: number | null;
+}
+/** Solo proveedores activos. inactivos: cuantos se dejaron fuera por estar dados de baja. */
+export interface AvanceDeProveedores extends Momento {
+  proveedores: ProveedorConAvance[];
+  resumen: ResumenDeEtapaDeAvance[];
+  inactivos: number;
 }

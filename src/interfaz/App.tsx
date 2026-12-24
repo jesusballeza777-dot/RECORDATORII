@@ -43,11 +43,11 @@ const teclaDe = (i: number): string => (MENU[i] === 'notas' ? 'Alt + N' : MENU[i
 export type Vista =
   | { nombre: Seccion; seguimiento?: VistaDeSeguimiento; plan?: LugarDelPlan; rendimiento?: LugarDeRendimiento }
   | { nombre: 'ficha'; fichaId: string; desde: Vista; mensajeDe?: string }
-  | { nombre: 'proveedor'; proveedorId: string; etapa?: ClaveDeEtapa };
+  | { nombre: 'proveedor'; proveedorId: string; etapa?: ClaveDeEtapa; desde?: Vista };
 
 const INICIO: Vista = { nombre: 'hoy' };
 /** Que boton del menu se marca: el expediente pertenece a Proveedores; una ficha, a la pantalla de donde se abrio. */
-const seccionDe = (v: Vista): Seccion => (v.nombre === 'proveedor' ? 'proveedores' : v.nombre === 'ficha' ? seccionDe(v.desde) : v.nombre);
+const seccionDe = (v: Vista): Seccion => (v.nombre === 'proveedor' ? (v.desde ? seccionDe(v.desde) : 'proveedores') : v.nombre === 'ficha' ? seccionDe(v.desde) : v.nombre);
 
 /** La misma pagina sirve a las dos ventanas: la principal y la de captura rapida (#captura). */
 export function App() {
@@ -130,6 +130,9 @@ function Principal() {
   const abrirFicha = (fichaId: string, mensajeDe?: string): void =>
     setVista((actual) => ({ nombre: 'ficha', fichaId, desde: actual.nombre === 'ficha' ? actual.desde : actual, ...(mensajeDe ? { mensajeDe } : {}) }));
   const abrirProveedor = (proveedorId: string, etapa?: ClaveDeEtapa): void => setVista({ nombre: 'proveedor', proveedorId, ...(etapa ? { etapa } : {}) });
+  /** Como abrirProveedor, pero «Volver» regresa a la pantalla desde la que se abrió (Rendimiento) y no al catálogo. */
+  const abrirProveedorYVolver = (proveedorId: string, etapa?: ClaveDeEtapa): void =>
+    setVista((actual) => ({ nombre: 'proveedor', proveedorId, ...(etapa ? { etapa } : {}), desde: actual }));
   const boton = (nombre: Seccion, texto: string, cuenta?: number) => (
     <button type="button" className="lateral-boton" data-prueba={`nav-${nombre}`}
       aria-current={(seccion === 'cierre' ? 'hoy' : seccion) === nombre ? 'page' : undefined} onClick={() => setVista({ nombre })}>
@@ -196,13 +199,13 @@ function Principal() {
           {vista.nombre === 'bandeja' && <Bandeja alAbrir={abrirFicha} />}
           {(vista.nombre === 'abiertas' || vista.nombre === 'cerradas') && <Fichas grupo={vista.nombre} filtro={filtros[vista.nombre]} alFiltrar={(f) => setFiltros((x) => ({ ...x, [vista.nombre]: f }))} alAbrir={abrirFicha} />}
           {vista.nombre === 'proveedores' && <Proveedores alAbrir={abrirProveedor} />}
-          {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} etapa={vista.etapa ?? null} alVolver={() => setVista({ nombre: 'proveedores' })} alAbrir={abrirProveedor} alAbrirFicha={abrirFicha} />}
+          {vista.nombre === 'proveedor' && <Expediente key={vista.proveedorId} proveedorId={vista.proveedorId} etapa={vista.etapa ?? null} volverA={vista.desde ? textos.rendimiento.titulo : undefined} alVolver={() => setVista(vista.desde ?? { nombre: 'proveedores' })} alAbrir={abrirProveedor} alAbrirFicha={abrirFicha} />}
           {vista.nombre === 'notas' && <Notas alAbrir={abrirFicha} />}
           {vista.nombre === 'agenda' && <Agenda alAbrir={abrirFicha} />}
           {vista.nombre === 'credito' && <Credito />}
           {vista.nombre === 'piloto' && <Piloto />}
           {vista.nombre === 'plan' && <Plan lugar={vista.plan ?? {}} alCambiar={(plan) => setVista({ nombre: 'plan', plan })} alIr={(nombre) => setVista({ nombre })} alAbrir={abrirFicha} />}
-          {vista.nombre === 'rendimiento' && <Rendimiento lugar={vista.rendimiento ?? {}} alCambiar={(rendimiento) => setVista({ nombre: 'rendimiento', rendimiento })} alAbrir={abrirFicha} />}
+          {vista.nombre === 'rendimiento' && <Rendimiento lugar={vista.rendimiento ?? {}} alCambiar={(rendimiento) => setVista({ nombre: 'rendimiento', rendimiento })} alAbrir={abrirFicha} alAbrirProveedor={abrirProveedorYVolver} />}
           {vista.nombre === 'cierre' && <CierreDelDia alAbrir={abrirFicha} alVolver={() => setVista({ nombre: 'hoy' })} />}
           {vista.nombre === 'bitacora' && <Bitacora alAbrir={abrirFicha} />}
           {vista.nombre === 'configuracion' && <Configuracion />}

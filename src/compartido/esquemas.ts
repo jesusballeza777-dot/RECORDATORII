@@ -393,6 +393,7 @@ export const esquemasDeConsulta = {
   decisionesDeFicha: z.strictObject({ fichaId: id }),
   resumenSemanal: z.strictObject({ semana: dia.nullable().optional(), version: z.number().int().min(1).nullable().optional() }),
   // F05. periodo: el lunes de la semana (AAAA-MM-DD) o el mes (AAAA-MM); sin el, el periodo de hoy.
+  avanceDeProveedores: entradaVacia,
   indicadores: z.union([z.undefined(), z.null(), z.strictObject({ tipo: z.enum(TIPOS_DE_PERIODO).optional(), periodo: z.string().max(10).nullable().optional() })]),
 } as const;
 

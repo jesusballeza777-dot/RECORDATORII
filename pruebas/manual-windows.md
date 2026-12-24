@@ -895,3 +895,19 @@ Tiempo: 10 minutos. Usa datos ficticios. Es la primera pantalla de la fase F05: 
 | 8 | Captura dos fichas más: clasifica una con su siguiente acción y deja la otra en la Bandeja. Regresa a Rendimiento | «Sin control» muestra un número (no un porcentaje), la leyenda «Foto de hoy» y «0 de 1 fichas abiertas». La de la Bandeja aparece en «Aparte · 1 Bandeja: de hoy» | |
 | 9 | En cualquier tarjeta pulsa «Cómo se calcula» | Una explicación corta de qué se divide entre qué y qué va aparte | |
 | 10 | Mira «Bitácora» antes y después de pasear por Rendimiento | Mirar indicadores no agrega ningún renglón al historial | |
+
+## H05.2 Avance de proveedores por etapa y días detenidos
+
+Tiempo: 8 minutos. Usa datos ficticios. Entra con Alt + R y pulsa la pestaña «Proveedores».
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Sin proveedores dados de alta, abre Rendimiento › «Proveedores» | Seis tarjetas, una por etapa, todas en «Sin datos» y «No hay proveedores activos.». Ningún «0%» | |
+| 2 | Da de alta dos proveedores ficticios en «Proveedores». Regresa a Rendimiento › «Proveedores» | Una tabla con los dos proveedores y seis columnas. Todas las celdas dicen «Sin iniciar · hoy». Las tarjetas dicen «0.0%» y «0 de 2 ya la lograron» | |
+| 3 | Pulsa la celda «Crédito» de uno de ellos | Se abre su expediente con la etapa «Crédito» ya abierta. Arriba dice «‹ Rendimiento» | |
+| 4 | Marca «Detenida», escribe un motivo, guarda y pulsa «‹ Rendimiento» | Regresas a la misma pestaña. La celda dice «Detenida · hoy». La tarjeta de Crédito muestra «1 Detenida» y «Detenida desde hoy». **No tuviste que capturar nada aquí** | |
+| 5 | Pulsa «1 Detenida» en la tarjeta de Crédito | Franja azul: «1 proveedor con «Crédito» en «Detenida»…» y la tabla solo con ese proveedor. «Ver todos» la regresa completa | |
+| 6 | Pon una etapa en «No aplica» para los dos proveedores | La tarjeta de esa etapa dice «Sin datos» y «A ningún proveedor le aplica esta etapa.» (no 0 %) | |
+| 7 | Deja pasar un día (o revisa mañana) | La celda detenida dice «hace 1 día» y la tarjeta «La que más lleva detenida: 1 día» | |
+| 8 | Pasa el cursor sobre una celda | Un recuadro con la situación, los días detenida en total, los días en negociación y el motivo | |
+| 9 | Da de baja un proveedor (en su expediente, quita «Activo») y regresa | Ya no aparece en la tabla; arriba dice «No se cuenta 1 proveedor dado de baja.» | |

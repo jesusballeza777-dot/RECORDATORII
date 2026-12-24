@@ -7,7 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
-import type { Agenda, CierreDelDia, CreditoDelAnio, DatosDeIndicadores, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
+import type { Agenda, AvanceDeProveedores, CierreDelDia, CreditoDelAnio, DatosDeIndicadores, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
 import { moverResultado, ponerResultado } from '../../src/dominio/prioridades';
@@ -18,6 +18,7 @@ import { aMinutosDelDia } from '../../src/dominio/calculos';
 import { minutosUtiles } from '../../src/dominio/configuracion';
 import { hoyLocal, inicioDelDia, lunesDe, sumarDias } from '../../src/dominio/fechas';
 import { INDICADORES } from '../../src/dominio/indicadores';
+import { ETAPAS } from '../../src/dominio/expediente';
 import { SECCIONES_DE_RESUMEN, SECCION_DE_CLASE, type ContenidoDeResumen } from '../../src/dominio/resumen';
 import { repartirParejo } from '../../src/dominio/plan';
 import { instanteDeRevision } from '../../src/dominio/prontoPago';
@@ -95,7 +96,7 @@ export interface Resumen {
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
   resumenesArmados: number; resumenesEditados: number; resumenesSinCambio: number;
-  indicadoresConDatos: number; indicadoresSinDatos: number;
+  indicadoresConDatos: number; indicadoresSinDatos: number; etapasConHistoria: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
@@ -164,7 +165,7 @@ export function simular(semilla: number, pasos: number): Resumen {
   let decisionesVistas = 0, evaluadasVistas = 0, decisionesRegistradas = 0, decisionesCambiadas = 0, decisionesEvaluadas = 0;
   const informesVistos = new Map<string, string>();             // versión de un resumen → lo guardado, que no cambia
   let resumenesArmados = 0, resumenesEditados = 0, resumenesSinCambio = 0;
-  let indicadoresConDatos = 0, indicadoresSinDatos = 0;
+  let indicadoresConDatos = 0, indicadoresSinDatos = 0, etapasConHistoria = 0;
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
   let pilotoAntes = { terminadas: '', omitidos: 0 };
@@ -635,7 +636,36 @@ export function simular(semilla: number, pasos: number): Resumen {
       // Un periodo que no ha empezado no se puede mirar, y el intento no cambia nada.
       try { datos.consultas.indicadores({ tipo: 'semana', periodo: sumarDias(lunesDe(hoyI), 7) }); falla(paso, 'se pudieron mirar los indicadores de una semana que no ha empezado'); }
       catch (e) { if (!(e instanceof ErrorOperacion) || e.codigo !== 'PERIODO_FUTURO') throw e; }
-      if (antesDeMirar !== null && huellaTotal() !== antesDeMirar) falla(paso, 'mirar los indicadores cambió algo en la base');
+      // Avance de proveedores (H05.2): sale del historial y coincide con el expediente; los días de cada etapa suman los días de alta;
+      // el resumen es la cuenta de la tabla de etapas hecha por otro camino; «sin datos» solo si a nadie le aplica.
+      const av = leerPantalla<AvanceDeProveedores>('avanceDeProveedores', () => datos.consultas.avanceDeProveedores(undefined));
+      if (av.proveedores.length !== cuenta('SELECT COUNT(*) FROM proveedor WHERE activo = 1') || av.inactivos !== cuenta('SELECT COUNT(*) FROM proveedor WHERE activo = 0')) falla(paso, `el avance enseña ${av.proveedores.length} proveedores y deja fuera ${av.inactivos}; la base dice otra cosa`);
+      const situacionHoy = db.prepare('SELECT situacion FROM etapa WHERE proveedor_id = ? AND clave = ?').pluck();
+      const cambiosDe = db.prepare("SELECT COUNT(*) FROM evento WHERE tipo = 'etapa' AND json_extract(despues, '$.proveedor_id') = ? AND json_extract(despues, '$.etapa') = ?").pluck();
+      for (const pv of av.proveedores) {
+        if (pv.etapas.map((e) => e.etapa).join() !== ETAPAS.join()) falla(paso, `el avance de ${pv.nombre} no trae las seis etapas en su orden`);
+        if (pv.diasDeAlta < 0) falla(paso, `${pv.nombre} lleva ${pv.diasDeAlta} días de alta`);
+        for (const e of pv.etapas) {
+          const suma = Object.values(e.dias).reduce((a, b) => a + b, 0);
+          if (suma !== pv.diasDeAlta || Object.values(e.dias).some((d) => d < 0)) falla(paso, `${pv.nombre} · ${e.etapa}: los días por situación suman ${suma} y lleva ${pv.diasDeAlta} de alta`);
+          if (e.situacion !== situacionHoy.get(pv.proveedorId, e.etapa)) falla(paso, `${pv.nombre} · ${e.etapa}: el avance dice «${e.situacion}» y el expediente otra cosa`);
+          if (e.cambios !== cambiosDe.get(pv.proveedorId, e.etapa)) falla(paso, `${pv.nombre} · ${e.etapa}: el avance cuenta ${e.cambios} cambios y el historial ${String(cambiosDe.get(pv.proveedorId, e.etapa))}`);
+          if (e.diasEnLaActual < 0 || e.diasEnLaActual > e.dias[e.situacion] || (e.cambios === 0 && (e.situacion !== 'sin_iniciar' || e.diasEnLaActual !== pv.diasDeAlta))) falla(paso, `${pv.nombre} · ${e.etapa}: lleva ${e.diasEnLaActual} días en «${e.situacion}» y eso no cuadra con su historia`);
+          if ((e.motivo !== null) !== (e.situacion === 'detenida' || e.situacion === 'no_aplica')) falla(paso, `${pv.nombre} · ${e.etapa}: «${e.situacion}» ${e.motivo === null ? 'sin' : 'con'} motivo`);
+          if (e.cambios > 0) etapasConHistoria += 1;
+        }
+      }
+      for (const [i, re] of av.resumen.entries()) {
+        const enLaBase = db.prepare('SELECT e.situacion, COUNT(*) AS n FROM etapa e JOIN proveedor p ON p.id = e.proveedor_id WHERE p.activo = 1 AND e.clave = ? GROUP BY e.situacion').all(re.etapa) as { situacion: string; n: number }[];
+        for (const s of Object.keys(re.cuentas) as (keyof typeof re.cuentas)[]) {
+          if (re.cuentas[s] !== (enLaBase.find((y) => y.situacion === s)?.n ?? 0)) falla(paso, `resumen de ${re.etapa}: ${re.cuentas[s]} en «${s}» y la base dice ${enLaBase.find((y) => y.situacion === s)?.n ?? 0}`);
+        }
+        const aplican = av.proveedores.length - re.cuentas.no_aplica;
+        if (re.etapa !== ETAPAS[i] || re.logradas !== re.cuentas.lograda || re.aplican !== aplican || (re.pb === null) !== (aplican === 0) || (re.pb !== null && re.pb !== Math.round((re.logradas * 10000) / aplican))) falla(paso, `resumen de ${re.etapa}: ${re.logradas} de ${re.aplican} no da ${String(re.pb)}`);
+        const masVieja = av.proveedores.map((pv) => pv.etapas[i]!).filter((e) => e.situacion === 'detenida').reduce<number | null>((m, e) => (m === null || e.diasEnLaActual > m ? e.diasEnLaActual : m), null);
+        if (re.detenidaMasVieja !== masVieja) falla(paso, `resumen de ${re.etapa}: la detenida más vieja dice ${String(re.detenidaMasVieja)} y es ${String(masVieja)}`);
+      }
+      if (antesDeMirar !== null && huellaTotal() !== antesDeMirar) falla(paso, 'mirar los indicadores o el avance de proveedores cambió algo en la base');
     }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
     const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
@@ -1759,7 +1789,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,
-      indicadoresConDatos, indicadoresSinDatos,
+      indicadoresConDatos, indicadoresSinDatos, etapasConHistoria,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

@@ -18,13 +18,14 @@ const t = textos.proveedores;
  * Expediente del proveedor (11.7): sus seis etapas, sus pendientes, las condiciones vigentes, sus contactos, los talleres
  * que atiende, la retroalimentacion y su historial.
  */
-export function Expediente({ proveedorId, etapa = null, alVolver, alAbrir, alAbrirFicha }: {
-  proveedorId: string; etapa?: ClaveDeEtapa | null; alVolver: () => void; alAbrir: (proveedorId: string) => void; alAbrirFicha: (fichaId: string) => void;
+export function Expediente({ proveedorId, etapa = null, volverA, alVolver, alAbrir, alAbrirFicha }: {
+  /** volverA: el nombre de la pantalla a la que regresa «‹», cuando no es el catálogo de proveedores. */
+  proveedorId: string; etapa?: ClaveDeEtapa | null; volverA?: string | undefined; alVolver: () => void; alAbrir: (proveedorId: string) => void; alAbrirFicha: (fichaId: string) => void;
 }) {
   const { datos, codigo } = useConsulta<ExpedienteDeProveedor>('proveedor', { proveedorId });
   // La etapa abierta: la que se eligio en la tira, o aquella sobre la que se solto la tarjeta en el tablero (11.6).
   const [abierta, setAbierta] = useState<ClaveDeEtapa | null>(etapa);
-  const volver = <button type="button" className="enlace" data-prueba="expediente-volver" onClick={alVolver}>‹ {t.volver}</button>;
+  const volver = <button type="button" className="enlace" data-prueba="expediente-volver" onClick={alVolver}>‹ {volverA ?? t.volver}</button>;
   if (codigo) return <>{volver}<div className="franja franja-roja arriba" role="alert"><span>{textoDeError(codigo)}</span></div></>;
   if (!datos) return <p className="tenue">{textos.cargando}</p>;
   const p = datos.proveedor;
