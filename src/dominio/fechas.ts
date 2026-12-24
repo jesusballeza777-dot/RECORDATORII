@@ -213,3 +213,9 @@ export const ultimoDiaDelMes = (mes: string): string => DateTime.fromISO(`${mes}
 
 /** Suma meses a un mes AAAA-MM (negativo resta): "2027-01" menos 1 da "2026-12". */
 export const sumarMeses = (mes: string, n: number): string => DateTime.fromISO(`${mes}-01`, { zone: 'utc' }).plus({ months: n }).toFormat('yyyy-MM');
+
+/** Un instante sin sus segundos: «09:00:42» queda en «09:00:00». El registro de tiempo se guarda al minuto (H05.3). */
+export const alMinuto = (utc: string): string => `${utc.slice(0, 17)}00Z`;
+
+/** Minutos completos de un instante a otro (negativo si "hasta" es anterior). */
+export const minutosEntre = (desdeUTC: string, hastaUTC: string): number => Math.floor(segundosEntre(desdeUTC, hastaUTC) / 60);

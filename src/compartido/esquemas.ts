@@ -1,4 +1,5 @@
 import { TIPOS_DE_PERIODO } from '../dominio/indicadores';
+import { CATEGORIAS_DE_TIEMPO } from '../dominio/tiempo';
 import { MAXIMO_DE_CAPTURA_S, REQUISITOS } from '../dominio/piloto';
 import { z } from 'zod';
 import {
@@ -394,6 +395,9 @@ export const esquemasDeConsulta = {
   resumenSemanal: z.strictObject({ semana: dia.nullable().optional(), version: z.number().int().min(1).nullable().optional() }),
   // F05. periodo: el lunes de la semana (AAAA-MM-DD) o el mes (AAAA-MM); sin el, el periodo de hoy.
   avanceDeProveedores: entradaVacia,
+  tiempo: z.union([z.undefined(), z.null(), z.strictObject({ dia: dia.nullable().optional() })]),
+  tiempoDeFicha: z.strictObject({ fichaId: id }),
+  relojEnCurso: entradaVacia,
   indicadores: z.union([z.undefined(), z.null(), z.strictObject({ tipo: z.enum(TIPOS_DE_PERIODO).optional(), periodo: z.string().max(10).nullable().optional() })]),
 } as const;
 
@@ -461,6 +465,19 @@ export const entradaEditarResumen = z.strictObject({
   secciones: z.strictObject({ logros: seccionEditada, desvios: seccionEditada, bloqueos: seccionEditada, decisiones: seccionEditada }),
 });
 
+// --- F05 · H05.3 Registro de tiempo ---
+const categoriaDeTiempo = z.enum(CATEGORIAS_DE_TIEMPO);
+const notaDeTiempo = z.string().trim().max(300).nullish();
+/** Echa a andar el reloj ahora. La ficha es opcional. */
+export const entradaIniciarTiempo = z.strictObject({ categoria: categoriaDeTiempo, fichaId: id.nullish(), nota: notaDeTiempo });
+/** Sin «fin» se detiene ahora. Con «fin» (hora local) se dice cuándo terminó de verdad: para el reloj olvidado. */
+export const entradaDetenerTiempo = z.strictObject({ registroId: id, version, fin: z.strictObject({ dia, hora }).optional() });
+/** Un tramo que ya pasó, del mismo día: de «desde» a «hasta», hora local. */
+export const entradaAnotarTiempo = z.strictObject({ dia, desde: hora, hasta: hora, categoria: categoriaDeTiempo, fichaId: id.nullish(), nota: notaDeTiempo });
+/** El tramo completo como debe quedar. */
+export const entradaCorregirTiempo = z.strictObject({ registroId: id, version, dia, desde: hora, hasta: hora, categoria: categoriaDeTiempo, fichaId: id.nullish(), nota: notaDeTiempo });
+export const entradaAnularTiempo = z.strictObject({ registroId: id, version, motivo: z.string().trim().min(1).max(300) });
+
 export const esquemasDeOperacion = {
   probarAviso: entradaProbarAviso,
   abrirCaptura: entradaVacia,
@@ -518,6 +535,11 @@ export const esquemasDeOperacion = {
   evaluarDecision: entradaEvaluarDecision,
   generarResumen: entradaGenerarResumen,
   editarResumen: entradaEditarResumen,
+  iniciarTiempo: entradaIniciarTiempo,
+  detenerTiempo: entradaDetenerTiempo,
+  anotarTiempo: entradaAnotarTiempo,
+  corregirTiempo: entradaCorregirTiempo,
+  anularTiempo: entradaAnularTiempo,
   cancelar: entradaCancelar,
   reabrir: entradaReabrir,
   fijarLimite: entradaFijarLimite,

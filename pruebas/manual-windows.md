@@ -922,3 +922,23 @@ Tiempo: 2 minutos. Es una corrección: con 16 pantallas, el menú de la izquierd
 | 2 | Busca «Piloto», la última pantalla del menú | Se ve completa, o aparece una barrita para desplazar solo el menú y llegar a ella | |
 | 3 | Pulsa «Piloto» y luego «Rendimiento» | Las dos abren | |
 | 4 | Maximiza la ventana | El menú regresa a su espacio normal | |
+
+## H05.3 Registro de tiempo: iniciar, detener y corregir
+
+Tiempo: 10 minutos. Usa datos ficticios. Entra con Alt + R y pulsa la pestaña «Tiempo».
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre Rendimiento › «Tiempo» en un día sin nada anotado | «Tiempo real: Sin registro», «Planeado en la Agenda: Sin plan» (o lo que tengas en la Agenda) y «Diferencia: Sin comparación». Ningún «0 min» | |
+| 2 | En «Reloj» elige «Trabajo» y un pendiente, y pulsa «Iniciar» | La tarjeta se pinta de azul: «Corriendo desde las …» y «Lleva 0 min». Abajo a la izquierda, en el menú, aparece «Reloj: 0 min · P-…» | |
+| 3 | Ve a otra pantalla (por ejemplo «Hoy») y espera un minuto | El aviso «Reloj: 1 min · P-…» sigue en el menú. Al pulsarlo regresas a «Tiempo» | |
+| 4 | Pulsa «Detener» | Franja verde «Reloj detenido: … min.». El tramo aparece en «Tramos del día» y el aviso del menú desaparece | |
+| 5 | Pulsa «Anotar un tramo que ya pasó». Escribe de 09:00 a 10:30, «Trabajo», y guarda. Anota otro de 10:00 a 11:00, «Reunión» | Al guardar el segundo: «Se encima 30 min con otro tramo: ese rato se cuenta una sola vez.». Los dos renglones llevan la marca «Se encima» | |
+| 6 | Mira las cifras de arriba y la franja ámbar | «Tiempo real» cuenta 2 h por esos dos tramos (no 2 h 30 min). La franja dice cuánto daría la suma simple y cuánto es el tiempo real | |
+| 7 | Mira «El día en una línea» | Los dos tramos encimados se ven en dos renglones, uno bajo el otro. Arriba, con línea punteada, lo planeado en la Agenda | |
+| 8 | Pulsa «Corregir» en la reunión, cámbiala a 10:30 – 11:00 y guarda | «Tramo corregido: ahora dura 30 min.». Las marcas «Se encima» desaparecen y la franja ámbar también | |
+| 9 | Pulsa «Anular» en un tramo. Intenta confirmar sin motivo; luego escribe uno y confirma | Sin motivo el botón no deja. Con motivo: «Tramo anulado. Ya no cuenta.». Abajo aparece «1 tramo anulado (no cuenta)» con su motivo | |
+| 10 | Abre el pendiente del paso 2 (pulsa su nombre en la tabla) | En su tarjeta «Tiempo»: lo estimado, lo real y el botón «Iniciar reloj». En su historial: «Reloj iniciado», «Reloj detenido» | |
+| 11 | Pulsa la flecha «‹» junto a la fecha | Ves el día anterior. Aparece «Ir a hoy». La flecha «›» no deja pasar de hoy | |
+| 12 | Inicia el reloj y **déjalo corriendo hasta mañana** (más de 16 horas) | Al abrir «Tiempo» ya no hay botón «Detener»: pregunta «¿A qué hora terminaste de verdad?». Escribe la hora y pulsa «Detener a esa hora» | |
+| 13 | Cierra AXIOM con el reloj corriendo y vuelve a abrirlo | El reloj sigue corriendo desde la misma hora (no se reinició ni se perdió) | |

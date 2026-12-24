@@ -7,6 +7,7 @@ import { DateTime } from 'luxon';
 import type {
   Bitacora, CatalogoDeProveedores, CentroDeAvisos, DetalleFicha, ExpedienteDeProveedor, Hoy, ListaDeFichas, Notas, Proximos, Seguimiento, Tablero,
 } from '../../src/compartido/tipos';
+import type { DatosDeTiempo, ResultadoTiempo, TiempoDeFicha } from '../../src/compartido/tipos';
 import type { Agenda, AvanceDeProveedores, CierreDelDia, CreditoDelAnio, DatosDeIndicadores, Decisiones, EstadoDelPiloto, Plan, Proyectos, ResultadosDelDia, ResumenSemanal, VinculosDeFicha } from '../../src/compartido/tipos';
 import { TAREAS_360, TIPOS_DE_PROVEEDOR } from '../../src/compartido/tipos';
 import { ESTADOS_DE_FILTRO, cuantosFiltros, cumpleFiltro, faltaEnFiltro, type FiltroDeFichas } from '../../src/dominio/filtros';
@@ -16,7 +17,8 @@ import { TRANSICIONES, type Estado } from '../../src/dominio/estados';
 import { enSilencio } from '../../src/dominio/avisos';
 import { aMinutosDelDia } from '../../src/dominio/calculos';
 import { minutosUtiles } from '../../src/dominio/configuracion';
-import { hoyLocal, inicioDelDia, lunesDe, sumarDias } from '../../src/dominio/fechas';
+import { alMinuto, hoyLocal, inicioDelDia, lunesDe, minutosEntre, sumarDias, sumarMinutos } from '../../src/dominio/fechas';
+import { TOPE_DE_UN_TRAMO_MIN } from '../../src/dominio/tiempo';
 import { INDICADORES } from '../../src/dominio/indicadores';
 import { ETAPAS } from '../../src/dominio/expediente';
 import { SECCIONES_DE_RESUMEN, SECCION_DE_CLASE, type ContenidoDeResumen } from '../../src/dominio/resumen';
@@ -66,6 +68,10 @@ const NUNCA = new Set(['ERROR_INTERNO', 'VERSION_INVALIDA', 'HISTORIAL_INMUTABLE
   'ESPACIO_INMUTABLE', 'FICHA_NO_SE_BORRA', 'BASE_OCUPADA', 'BASE_DANADA', 'RELACIONES_ROTAS']);
 /** Tablas que no son datos de trabajo: el registro de operaciones, el historial mismo y la lista de respaldos. */
 const NO_SON_DATOS = new Set(['operacion', 'evento', 'respaldo']);
+interface FilaTiempo {
+  id: string; version: number; fecha: string; inicio: string; fin: string | null; categoria: string; ficha_id: string | null; nota: string | null;
+  origen: string; anulado_en: string | null; motivo_anulado: string | null; creado_en: string; actualizado_en: string;
+}
 
 const PALABRAS = ['Pedir', 'carta', 'crédito', 'Carlos', 'cotización', 'llantas', 'revisar', 'factura', 'Laura', 'contrato',
   'descuento', 'enviar', 'lista', 'precios', 'taller', 'Norte', 'confirmar', 'entrega', 'baterías', 'ñandú', 'año', 'P-041',
@@ -97,6 +103,7 @@ export interface Resumen {
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
   resumenesArmados: number; resumenesEditados: number; resumenesSinCambio: number;
   indicadoresConDatos: number; indicadoresSinDatos: number; etapasConHistoria: number;
+  tiemposIniciados: number; tiemposDetenidos: number; tiemposAnotados: number; tiemposCorregidos: number; tiemposAnulados: number; diasConTraslape: number;
   vistasGuardadas: number; vistasQuitadas: number;
   cambiosDePiloto: number; capturasMedidas: number; omitidosVistos: number;
 }
@@ -166,6 +173,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const informesVistos = new Map<string, string>();             // versión de un resumen → lo guardado, que no cambia
   let resumenesArmados = 0, resumenesEditados = 0, resumenesSinCambio = 0;
   let indicadoresConDatos = 0, indicadoresSinDatos = 0, etapasConHistoria = 0;
+  let tiemposIniciados = 0, tiemposDetenidos = 0, tiemposAnotados = 0, tiemposCorregidos = 0, tiemposAnulados = 0, diasConTraslape = 0;
+  const tiemposVistos = new Map<string, { origen: string; anulado: boolean; foto: string; version: number }>();   // un tramo nunca desaparece
   let vistasGuardadas = 0, vistasQuitadas = 0;
   let cambiosDePiloto = 0, capturasMedidas = 0, omitidosVistos = 0;
   let pilotoAntes = { terminadas: '', omitidos: 0 };
@@ -666,6 +675,88 @@ export function simular(semilla: number, pasos: number): Resumen {
         if (re.detenidaMasVieja !== masVieja) falla(paso, `resumen de ${re.etapa}: la detenida más vieja dice ${String(re.detenidaMasVieja)} y es ${String(masVieja)}`);
       }
       if (antesDeMirar !== null && huellaTotal() !== antesDeMirar) falla(paso, 'mirar los indicadores o el avance de proveedores cambió algo en la base');
+    }
+    // Registro de tiempo (H05.3). En cada paso: corre un solo reloj; ningún tramo desaparece; lo anulado ya no cambia; las horas van al
+    // minuto y en su día; cada tramo tiene su renglón en el historial.
+    {
+      const regs = db.prepare('SELECT * FROM registro_tiempo ORDER BY rowid').all() as FilaTiempo[];
+      if (regs.filter((x) => x.fin === null).length > 1) falla(paso, 'hay dos relojes corriendo a la vez');
+      const vivosAhora = new Set(regs.map((x) => x.id));
+      for (const id of tiemposVistos.keys()) if (!vivosAhora.has(id)) falla(paso, 'desapareció un tramo del registro de tiempo');
+      for (const x of regs) {
+        const previo = tiemposVistos.get(x.id), foto = JSON.stringify(x);
+        if (previo && previo.origen !== x.origen) falla(paso, 'cambió el origen de un tramo (reloj o a mano)');
+        if (previo?.anulado && previo.foto !== foto) falla(paso, 'cambió un tramo que ya estaba anulado');
+        if (previo && x.version < previo.version) falla(paso, 'la versión de un tramo retrocedió');
+        tiemposVistos.set(x.id, { origen: x.origen, anulado: x.anulado_en !== null, foto, version: x.version });
+        if (!x.inicio.endsWith(':00Z') || (x.fin !== null && !x.fin.endsWith(':00Z'))) falla(paso, `un tramo guardó segundos: ${x.inicio} – ${String(x.fin)}`);
+        if (x.fin !== null && (x.fin <= x.inicio || minutosEntre(x.inicio, x.fin) > TOPE_DE_UN_TRAMO_MIN)) falla(paso, `un tramo va de ${x.inicio} a ${x.fin}`);
+        if (x.fecha !== hoyLocal(x.inicio, datos.zona)) falla(paso, `un tramo que empezó ${x.inicio} quedó en el día ${x.fecha}`);
+        if (x.anulado_en !== null && (x.fin === null || (x.motivo_anulado ?? '').trim() === '')) falla(paso, 'un tramo anulado quedó sin fin o sin motivo');
+      }
+      const nacidos = cuenta("SELECT COUNT(*) FROM evento WHERE tipo = 'tiempo' AND json_extract(despues, '$.accion') IN ('iniciado', 'anotado')");
+      if (nacidos !== regs.length) falla(paso, `hay ${regs.length} tramos y ${nacidos} renglones de historial que los crean`);
+    }
+    // Al mirar un día: el tiempo real es la unión de sus tramos contada minuto por minuto (otro camino que el del programa);
+    // lo encimado es la suma simple menos el real; «sin registro» si y solo si no hay tramos; lo planeado sale de la Agenda.
+    if (completo || paso % 4 === 0) {
+      const antesT = completo ? huellaTotal() : null;
+      const ahoraT = datos.ahora(), hoyT = hoyLocal(ahoraT, datos.zona);
+      const minuto = (utc: string): number => Math.floor(Date.parse(utc) / 60_000);
+      const union = (tramos: { de: number; a: number }[]): number => { const s = new Set<number>(); for (const x of tramos) for (let m = x.de; m < x.a; m += 1) s.add(m); return s.size; };
+      for (const diaT of [hoyT, sumarDias(hoyT, -r.entero(1, 3))]) {
+        const d = leerPantalla<DatosDeTiempo>('tiempo', () => datos.consultas.tiempo({ dia: diaT }));
+        const enBase = db.prepare('SELECT * FROM registro_tiempo WHERE fecha = ? ORDER BY inicio').all(diaT) as FilaTiempo[];
+        const vivos = enBase.filter((x) => x.anulado_en === null), ahoraMin = Math.floor(Date.parse(ahoraT) / 60_000);
+        const rango = (x: FilaTiempo): { de: number; a: number } => ({ de: minuto(x.inicio), a: x.fin === null ? ahoraMin : minuto(x.fin) });
+        if (d.tramos.length !== vivos.length || d.anulados.length !== enBase.length - vivos.length) falla(paso, `Tiempo del ${diaT}: ${d.tramos.length} tramos y ${d.anulados.length} anulados; la base tiene ${vivos.length} y ${enBase.length - vivos.length}`);
+        const real = union(vivos.map(rango)), bruto = vivos.reduce((n, x) => n + Math.max(0, rango(x).a - rango(x).de), 0);
+        if ((d.realMin === null) !== (vivos.length === 0)) falla(paso, `Tiempo del ${diaT}: real ${String(d.realMin)} con ${vivos.length} tramos`);
+        if (d.realMin !== null && d.realMin !== real) falla(paso, `Tiempo del ${diaT}: el programa dice ${d.realMin} min reales y contando minuto por minuto son ${real}`);
+        if (d.brutoMin !== bruto || d.traslapeMin !== bruto - real || d.traslapeMin < 0) falla(paso, `Tiempo del ${diaT}: suma simple ${d.brutoMin} (es ${bruto}), encimado ${d.traslapeMin} (es ${bruto - real})`);
+        if (d.tramos.reduce((n, x) => n + x.minutos, 0) !== d.brutoMin) falla(paso, `Tiempo del ${diaT}: los tramos no suman la suma simple`);
+        for (const x of d.tramos) {
+          const mio = vivos.find((y) => y.id === x.id);
+          if (!mio) { falla(paso, `Tiempo del ${diaT}: enseña un tramo que no es de ese día`); continue; }
+          const yo = rango(mio), encima = vivos.some((y) => y.id !== mio.id && rango(y).de < yo.a && yo.de < rango(y).a && rango(y).a > rango(y).de && yo.a > yo.de);
+          if (x.seEncima !== encima) falla(paso, `Tiempo del ${diaT}: el tramo de las ${x.desde} ${x.seEncima ? 'se marca' : 'no se marca'} encimado y ${encima ? 'sí' : 'no'} lo está`);
+          if (x.minutos !== Math.max(0, yo.a - yo.de) || x.hastaMin - x.desdeMin !== x.minutos) falla(paso, `Tiempo del ${diaT}: el tramo de las ${x.desde} dice ${x.minutos} min`);
+        }
+        if ((d.traslapeMin > 0) !== d.tramos.some((x) => x.seEncima)) falla(paso, `Tiempo del ${diaT}: ${d.traslapeMin} min encimados pero ${d.tramos.filter((x) => x.seEncima).length} tramos marcados`);
+        if (d.traslapeMin > 0) diasConTraslape += 1;
+        for (const c of ['trabajo', 'reunion', 'imprevisto', 'otro'] as const) {
+          if (d.porCategoria[c] !== union(vivos.filter((x) => x.categoria === c).map(rango))) falla(paso, `Tiempo del ${diaT}: «${c}» dice ${d.porCategoria[c]} min`);
+        }
+        const bloques = db.prepare("SELECT inicio_min AS de, fin_min AS a, ficha_id FROM bloque WHERE fecha = ? AND tipo IN ('trabajo', 'reunion')").all(diaT) as { de: number; a: number; ficha_id: string | null }[];
+        const planeado = bloques.length === 0 ? null : union(bloques);
+        if (d.planeadoMin !== planeado) falla(paso, `Tiempo del ${diaT}: planeado ${String(d.planeadoMin)} y la Agenda da ${String(planeado)}`);
+        if (d.diferenciaMin !== (planeado === null || d.realMin === null ? null : d.realMin - planeado)) falla(paso, `Tiempo del ${diaT}: diferencia ${String(d.diferenciaMin)}`);
+        for (const rg of d.comparacion) {
+          if (rg.ficha) {
+            const suyo = vivos.filter((x) => x.ficha_id === rg.ficha!.id), plan = bloques.filter((x) => x.ficha_id === rg.ficha!.id);
+            if (rg.realMin !== (suyo.length === 0 ? null : union(suyo.map(rango))) || rg.planeadoMin !== (plan.length === 0 ? null : union(plan))) falla(paso, `Tiempo del ${diaT}: el renglón de P-${rg.ficha.numero} no coincide con sus tramos y bloques`);
+          }
+          if (rg.diferenciaMin !== (rg.planeadoMin === null || rg.realMin === null ? null : rg.realMin - rg.planeadoMin)) falla(paso, `Tiempo del ${diaT}: un renglón de planeado contra real resta mal`);
+          if (rg.planeadoMin === null && rg.realMin === null) falla(paso, `Tiempo del ${diaT}: hay un renglón sin plan y sin registro`);
+        }
+        const deSemana = d.semana.find((x) => x.dia === diaT);
+        if (d.semana.length !== 7 || !deSemana || deSemana.realMin !== d.realMin || deSemana.planeadoMin !== d.planeadoMin) falla(paso, `Tiempo del ${diaT}: la semana no coincide con el día`);
+        if (d.semana.some((x) => x.dia > hoyT && x.realMin !== null)) falla(paso, 'la semana enseña tiempo real de un día que no ha llegado');
+        const corre = db.prepare('SELECT id FROM registro_tiempo WHERE fin IS NULL').pluck().get() as string | undefined;
+        if ((d.enCurso?.id ?? null) !== (corre ?? null)) falla(paso, 'el reloj que enseña «Tiempo» no es el que corre en la base');
+      }
+      // El tiempo de una ficha: todos sus tramos vivos, del día que sean.
+      if (lista.length > 0) {
+        const fT = r.uno(lista), dT = leerPantalla<TiempoDeFicha>('tiempoDeFicha', () => datos.consultas.tiempoDeFicha({ fichaId: fT.id }));
+        const ahoraMin = Math.floor(Date.parse(ahoraT) / 60_000);
+        const suyos = (db.prepare('SELECT * FROM registro_tiempo WHERE ficha_id = ? AND anulado_en IS NULL').all(fT.id) as FilaTiempo[]).map((x) => ({ de: minuto(x.inicio), a: x.fin === null ? ahoraMin : minuto(x.fin) }));
+        const realT = suyos.length === 0 ? null : union(suyos);
+        if (dT.realMin !== realT || dT.tramos !== suyos.length || dT.estimadoMin !== ((db.prepare('SELECT duracion_min FROM ficha WHERE id = ?').pluck().get(fT.id) as number | null) ?? null)) falla(paso, `el tiempo de P-${fT.numero} dice ${String(dT.realMin)} min en ${dT.tramos} tramos y son ${String(realT)} en ${suyos.length}`);
+        if (dT.diferenciaMin !== (dT.estimadoMin === null || realT === null ? null : realT - dT.estimadoMin)) falla(paso, `el tiempo de P-${fT.numero} resta mal lo estimado`);
+      }
+      try { datos.consultas.tiempo({ dia: sumarDias(hoyT, 1) }); falla(paso, 'se pudo mirar el tiempo de un día que no ha llegado'); }
+      catch (e) { if (!(e instanceof ErrorOperacion) || e.codigo !== 'FECHA_FUTURA') throw e; }
+      if (antesT !== null && huellaTotal() !== antesT) falla(paso, 'mirar el registro de tiempo cambió algo en la base');
     }
     const bandeja = leerPantalla<{ fichas: unknown[] }>('bandeja', () => datos.consultas.bandeja(undefined));
     const enBandeja = lista.filter((f) => f.estado === 'bandeja').length;
@@ -1534,6 +1625,73 @@ export function simular(semilla: number, pasos: number): Resumen {
       } else if (r.si(0.5)) ordenar(paso, 'editarSerie', { serieId: una(), ...regla(), motivo: 'La rutina cambió' });
       else if (r.si(0.4)) ordenar(paso, 'terminarSerie', { serieId: una(), motivo: 'La rutina terminó' });
       else ordenar(paso, 'generarOcurrencias', r.si(0.5) ? {} : { hasta: dia(-2, 10) });
+    } else if (u > 77 && u <= 82) {
+      // Registro de tiempo (H05.3): iniciar, detener, anotar, corregir y anular; a veces con versión vieja, horas al revés,
+      // en el futuro, de más de 16 horas, sobre una ficha cerrada o que no existe, o sobre un tramo ya anulado.
+      const regs = db.prepare('SELECT * FROM registro_tiempo ORDER BY rowid').all() as FilaTiempo[];
+      const corre = regs.find((x) => x.fin === null) ?? null;
+      const categoria = r.uno(['trabajo', 'trabajo', 'reunion', 'imprevisto', 'otro']);
+      const deFicha = lista.length > 0 && r.si(0.6) ? { fichaId: r.si(0.04) ? r.uuid() : r.uno(r.si(0.85) && abiertas.length > 0 ? abiertas : lista).id } : {};
+      const nota = r.si(0.3) ? { nota: texto().slice(0, 200) } : {};
+      const versionT = (x: FilaTiempo): number => (r.si(0.06) ? Math.max(1, x.version - 1) : x.version);
+      const leer = (id: string): FilaTiempo => db.prepare('SELECT * FROM registro_tiempo WHERE id = ?').get(id) as FilaTiempo;
+      const ahoraMinuto = alMinuto(datos.ahora()), q = r.entero(1, 10);
+      if (q <= 3) {
+        const x = ordenar(paso, 'iniciarTiempo', { categoria, ...deFicha, ...nota });
+        if (x.ok) {
+          tiemposIniciados += 1;
+          const res = x.resultado as ResultadoTiempo, nuevo = leer(res.registroId);
+          if (nuevo.inicio !== ahoraMinuto || nuevo.fin !== null || nuevo.origen !== 'reloj' || nuevo.version !== 1) falla(paso, `el reloj nuevo quedó ${JSON.stringify(nuevo)}`);
+          if ((res.detenidoId ?? null) !== (corre?.id ?? null)) falla(paso, 'iniciar el reloj no dijo cuál detuvo');
+          if (corre && (leer(corre.id).fin === null || leer(corre.id).fin! <= corre.inicio)) falla(paso, 'el reloj anterior no quedó detenido al iniciar otro');
+          if (nuevo.ficha_id && CERRADOS.includes((db.prepare('SELECT estado FROM ficha WHERE id = ?').pluck().get(nuevo.ficha_id)) as never)) falla(paso, 'se inició el reloj en una ficha cerrada');
+        } else if (x.codigo === 'TIEMPO_OLVIDADO' && (!corre || minutosEntre(corre.inicio, ahoraMinuto) <= TOPE_DE_UN_TRAMO_MIN)) falla(paso, 'se dijo «reloj olvidado» sin que hubiera uno de más de 16 horas');
+      } else if (q <= 5) {
+        const cual = corre && r.si(0.85) ? corre : regs.length > 0 ? r.uno(regs) : null;
+        if (cual) {
+          const olvidado = cual.fin === null && minutosEntre(cual.inicio, ahoraMinuto) > TOPE_DE_UN_TRAMO_MIN;
+          const conFin = olvidado ? r.si(0.8) : r.si(0.15);
+          const x = ordenar(paso, 'detenerTiempo', { registroId: cual.id, version: versionT(cual), ...(conFin ? { fin: { dia: r.si(0.7) ? cual.fecha : dia(-2, 1), hora: hora() } } : {}) });
+          if (x.ok) {
+            tiemposDetenidos += 1;
+            const ya = leer(cual.id);
+            if (cual.fin !== null || cual.anulado_en !== null) falla(paso, 'se detuvo un reloj que no corría');
+            if (ya.fin === null || ya.version !== cual.version + 1 || (x.resultado as ResultadoTiempo).minutos !== minutosEntre(ya.inicio, ya.fin)) falla(paso, `el reloj detenido quedó ${JSON.stringify(ya)}`);
+            if (ya.fin !== null && ya.fin > sumarMinutos(ahoraMinuto, 1)) falla(paso, 'un reloj se detuvo en el futuro');
+            if (!conFin && olvidado) falla(paso, 'un reloj olvidado se detuvo «ahora», con más de 16 horas');
+          }
+        }
+      } else if (q <= 7) {
+        const d = dia(-3, 1), desde = hora(), hasta = r.si(0.7) ? `${String(Math.min(23, Number(desde.slice(0, 2)) + r.entero(0, 3))).padStart(2, '0')}:${r.uno(['10', '20', '40', '50'])}` : hora();
+        const x = ordenar(paso, 'anotarTiempo', { dia: d, desde, hasta, categoria, ...deFicha, ...nota });
+        if (x.ok) {
+          tiemposAnotados += 1;
+          const res = x.resultado as ResultadoTiempo, nuevo = leer(res.registroId);
+          if (nuevo.fecha !== d || nuevo.origen !== 'a_mano' || nuevo.fin === null || nuevo.fin > ahoraMinuto || res.minutos !== aMinutosDelDia(hasta) - aMinutosDelDia(desde)) falla(paso, `el tramo anotado quedó ${JSON.stringify(nuevo)}`);
+          if (res.traslapeMin < 0 || res.traslapeMin > res.minutos) falla(paso, `un tramo de ${res.minutos} min dice encimarse ${res.traslapeMin}`);
+        }
+      } else if (q <= 9) {
+        if (regs.length > 0) {
+          const cual = r.uno(regs), desde = hora(), hasta = r.si(0.7) ? `${String(Math.min(23, Number(desde.slice(0, 2)) + r.entero(0, 3))).padStart(2, '0')}:${r.uno(['10', '20', '40', '50'])}` : hora();
+          const x = ordenar(paso, 'corregirTiempo', { registroId: cual.id, version: versionT(cual), dia: r.si(0.7) ? cual.fecha : dia(-3, 1), desde, hasta, categoria, ...deFicha, ...nota });
+          if (x.ok) {
+            tiemposCorregidos += 1;
+            const ya = leer(cual.id);
+            if (cual.fin === null || cual.anulado_en !== null) falla(paso, 'se corrigió un tramo que corría o que estaba anulado');
+            if (ya.version !== cual.version + 1 || ya.origen !== cual.origen || ya.creado_en !== cual.creado_en) falla(paso, 'corregir un tramo le cambió lo que no cambia');
+            if (JSON.stringify({ ...ya, version: 0, actualizado_en: '' }) === JSON.stringify({ ...cual, version: 0, actualizado_en: '' })) falla(paso, 'una corrección que no cambió nada se guardó');
+          }
+        }
+      } else if (regs.length > 0) {
+        const cual = r.uno(regs);
+        const x = ordenar(paso, 'anularTiempo', { registroId: cual.id, version: versionT(cual), motivo: `Motivo ${r.uno(PALABRAS)}` });
+        if (x.ok) {
+          tiemposAnulados += 1;
+          const ya = leer(cual.id);
+          if (cual.anulado_en !== null) falla(paso, 'se anuló dos veces el mismo tramo');
+          if (ya.anulado_en === null || ya.fin === null || ya.inicio !== cual.inicio) falla(paso, `el tramo anulado quedó ${JSON.stringify(ya)}`);
+        }
+      }
     } else if (t <= 14 || !f) {
       // H03.10: la captura rápida manda cuántos segundos tomó; a veces un valor imposible, que se rechaza entero.
       const segundos = r.si(0.6) ? (r.si(0.96) ? r.entero(1, 45) : r.uno([3601, -1, 2.5])) : undefined;
@@ -1790,6 +1948,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,
       indicadoresConDatos, indicadoresSinDatos, etapasConHistoria,
+      tiemposIniciados, tiemposDetenidos, tiemposAnotados, tiemposCorregidos, tiemposAnulados, diasConTraslape,
       vistasGuardadas, vistasQuitadas,
       cambiosDePiloto, capturasMedidas, omitidosVistos,
       rutinas: cuenta('SELECT COUNT(*) FROM serie'), ocurrencias: cuenta('SELECT COUNT(*) FROM serie_ocurrencia'),

@@ -2,8 +2,9 @@ import type { ClaveDeEtapa, ClaveDeIndicador, SituacionDeEtapa, TipoDePeriodo } 
 import { textos } from '../textos';
 import { Indicadores } from './RendimientoIndicadores';
 import { AvanceDeProveedoresPorEtapa } from './RendimientoProveedores';
+import { Tiempo } from './RendimientoTiempo';
 
-export const PESTANAS_DE_RENDIMIENTO = ['indicadores', 'proveedores'] as const;
+export const PESTANAS_DE_RENDIMIENTO = ['indicadores', 'proveedores', 'tiempo'] as const;
 export type PestanaDeRendimiento = (typeof PESTANAS_DE_RENDIMIENTO)[number];
 
 /**
@@ -16,6 +17,8 @@ export interface LugarDeRendimiento {
   tipo?: TipoDePeriodo; periodo?: string; indicador?: ClaveDeIndicador; grupo?: string;
   // Proveedores: la cifra del resumen que se abrió
   etapa?: ClaveDeEtapa; situacion?: SituacionDeEtapa;
+  // Tiempo: el día que se mira (sin día = hoy)
+  dia?: string;
 }
 
 const t = textos.rendimiento;
@@ -34,7 +37,9 @@ export function Rendimiento({ lugar, alCambiar, alAbrir, alAbrirProveedor }: {
             data-prueba={`rendimiento-pestana-${p}`} onClick={() => alCambiar({ pestana: p })}>{t.pestanas[p]}</button>
         ))}
       </div>
-      {pestana === 'proveedores'
+      {pestana === 'tiempo'
+        ? <Tiempo lugar={lugar} alCambiar={(x) => alCambiar({ ...x, pestana: 'tiempo' })} alAbrirFicha={alAbrir} />
+        : pestana === 'proveedores'
         ? <AvanceDeProveedoresPorEtapa lugar={lugar} alCambiar={(x) => alCambiar({ ...x, pestana: 'proveedores' })} alAbrirProveedor={alAbrirProveedor} />
         : <Indicadores lugar={lugar} alCambiar={(x) => alCambiar({ ...x, pestana: 'indicadores' })} alAbrirFicha={alAbrir} />}
     </div>

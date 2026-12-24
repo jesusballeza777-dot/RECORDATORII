@@ -18,6 +18,26 @@ AXIOM guarda tus pendientes con proveedores y te avisa en la PC. La idea es simp
                                  └──► se lo pedí a alguien ─► SEGUIMIENTO ─► me lo entregó ✓
 ```
 
+## Tu tiempo: planeado contra real
+
+En **Rendimiento › Tiempo** (Alt + R y la pestaña «Tiempo») ves en qué se te fue el día.
+
+![El reloj corriendo, las tres cifras del día y la línea del día](imagenes/h05-3-linea-del-dia.png)
+
+- **Reloj.** Elige qué vas a hacer y pulsa «Iniciar». Al terminar, «Detener». Solo corre uno: si inicias otro, el anterior se detiene solo. Mientras corre lo ves en el menú desde cualquier pantalla.
+- **Se te olvidó el reloj.** Pulsa «Anotar un tramo que ya pasó» y escribe de qué hora a qué hora. Si lo dejaste prendido más de 16 horas, AXIOM te pregunta a qué hora terminaste de verdad.
+- **Dos tramos se enciman.** No pasa nada: se marcan con «Se encima» y ese rato se cuenta una sola vez.
+- **Te equivocaste.** «Corregir» cambia las horas; «Anular» lo quita de la cuenta, con su motivo. Nada se borra.
+- **Planeado contra real.** Lo planeado son los bloques de «Trabajo» y «Reunión» de tu Agenda. Abajo ves, pendiente por pendiente, cuánto le tocaba y cuánto le dedicaste.
+
+![Planeado contra real y la semana](imagenes/h05-3-planeado-contra-real.png)
+
+Desde la ficha de un pendiente también puedes iniciar y detener el reloj, y ver lo estimado contra lo real.
+
+![El reloj en la ficha de un pendiente](imagenes/h05-3-reloj-en-la-ficha.png)
+
+Un día sin tramos dice «Sin registro», nunca «0 min»: no anotar no es lo mismo que no trabajar. Esto mide tu día; no califica a nadie.
+
 ## Lo que conviene recordar
 
 - **La burbuja** flota en tu pantalla y te dice qué sigue y cuánto falta (a 2 horas, 1 hora, 30, 15 y 5 minutos). Arrástrala a donde no estorbe.

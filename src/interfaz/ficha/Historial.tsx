@@ -358,6 +358,28 @@ const tituloDeInforme = (d: Mapa): string => {
   return d.accion === 'editado' ? tpr.evento.editado(semana, Number(d.version)) : tpr.evento.generado(semana, Number(d.version));
 };
 
+const tti = textos.rendimiento.tiempo;
+/** Un movimiento del registro de tiempo (H05.3): el rato, de qué pendiente y, al corregir, cómo estaba. */
+function renglonesDeTiempo(antes: Mapa, despues: Mapa, m: Momento): string[] {
+  const te = tti.evento;
+  const categoria = (x: Mapa): string => (tti.categorias as Record<string, string>)[String(x.categoria)] ?? '';
+  const rato = (x: Mapa): string => (typeof x.fin === 'string'
+    ? te.rato(categoria(x), cuando(String(x.inicio), m), cuando(x.fin, m), tti.duracion(Number(x.minutos ?? 0)))
+    : te.desde(categoria(x), cuando(String(x.inicio), m)));
+  const pendiente = (x: Mapa): string => (typeof x.ficha_numero === 'number' ? te.pendiente(numeroDeFicha(x.ficha_numero)) : te.sinPendiente);
+  const extra = [
+    ...(typeof despues.nota === 'string' && despues.nota !== antes.nota ? [te.nota(despues.nota)] : []),
+    ...(despues.por === 'otro_reloj' ? [te.detenidoPorOtro] : []),
+    ...(despues.corria === true ? [te.corria] : []),
+  ];
+  if (despues.accion !== 'corregido') return [rato(despues), ...(typeof despues.ficha_numero === 'number' ? [pendiente(despues)] : []), ...extra];
+  return [
+    `${rato(antes)} → ${rato(despues)}`,
+    ...((antes.ficha_numero ?? null) !== (despues.ficha_numero ?? null) ? [`${pendiente(antes)} → ${pendiente(despues)}`] : []),
+    ...extra,
+  ];
+}
+
 /** Los cambios de un evento, dichos en palabras. Lo usan el historial de la ficha y la Bitacora. */
 export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   const antes = { ...mapa(e.antes) }, despues = { ...mapa(e.despues) };          // copias: abajo se completan sin tocar el evento
@@ -377,6 +399,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'proyecto') return renglonesDeProyecto(antes, despues);
   if (e.tipo === 'decision') return renglonesDeDecision(antes, despues);
   if (e.tipo === 'informe') return renglonesDeInforme(antes, despues);
+  if (e.tipo === 'tiempo') return renglonesDeTiempo(antes, despues, m);
   if (e.tipo === 'vinculo_plan') return typeof despues.numero === 'number' ? [tpv.ficha(numeroDeFicha(despues.numero))] : [];
   if (e.tipo === 'capturada') {
     return [
@@ -473,6 +496,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
 export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'decision') return tituloDeDecision(mapa(e.despues));
   if (e.tipo === 'informe') return tituloDeInforme(mapa(e.despues));
+  if (e.tipo === 'tiempo') return (tti.evento as unknown as Record<string, unknown>)[String(mapa(e.despues).accion)] as string | undefined ?? t.tipos.tiempo;
   if (e.tipo === 'capturada' && typeof mapa(e.despues).decision === 'string') return tpd.recordatorioCreado(String(mapa(e.despues).decision));
   if (e.tipo === 'revision' && mapa(e.despues).por === 'decision') return tpd.revision(String(mapa(e.despues).decision ?? ''));
   if (e.tipo === 'revision' && mapa(e.despues).por === 'decision_evaluada') return tpd.revisionAtendida(String(mapa(e.despues).decision ?? ''));

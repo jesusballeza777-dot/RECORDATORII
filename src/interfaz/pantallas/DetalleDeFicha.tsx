@@ -14,6 +14,7 @@ import { Recordatorio } from '../ficha/Recordatorio';
 import { Solicitudes } from '../ficha/Solicitudes';
 import { Tarea360 } from '../ficha/Tarea360';
 import { DecisionesDeFicha, RecordatorioDeDecision, type LugarDeDecision } from '../ficha/DecisionesDeFicha';
+import { TiempoDeLaFicha } from '../ficha/TiempoDeLaFicha';
 import { PerteneceA, type DestinoEnElPlan } from '../ficha/PerteneceA';
 import { Vinculo } from '../ficha/Vinculo';
 import { Icono } from '../componentes/Iconos';
@@ -26,9 +27,9 @@ const COLOR: Record<string, string> = {
 };
 
 /** Detalle de ficha (11.4). El texto original y el historial no se editan. */
-export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor, alAbrirFicha, alIrAlPlan, alIrADecision }: {
+export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor, alAbrirFicha, alIrAlPlan, alIrADecision, alIrAlTiempo }: {
   fichaId: string; mensajeDe?: string; alVolver: () => void; alAbrirProveedor: (proveedorId: string, etapa?: ClaveDeEtapa) => void; alAbrirFicha: (fichaId: string) => void;
-  alIrAlPlan: (destino: DestinoEnElPlan) => void; alIrADecision: (lugar: LugarDeDecision) => void;
+  alIrAlPlan: (destino: DestinoEnElPlan) => void; alIrADecision: (lugar: LugarDeDecision) => void; alIrAlTiempo: () => void;
 }) {
   const { datos, codigo, recargar } = useConsulta<DetalleFicha>('ficha', { fichaId });
   const [focoEvidencia, setFocoEvidencia] = useState(0);
@@ -93,6 +94,7 @@ export function DetalleDeFicha({ fichaId, mensajeDe, alVolver, alAbrirProveedor,
               <ProntoPago d={datos} />
               <Recordatorio d={datos} />
               <Definicion ficha={datos.ficha} />
+              <TiempoDeLaFicha fichaId={fichaId} estado={datos.ficha.estado} alVerElDia={alIrAlTiempo} />
               <Vinculo d={datos} alAbrirProveedor={alAbrirProveedor} />
               <PerteneceA fichaId={fichaId} alIr={alIrAlPlan} />
               <DecisionesDeFicha fichaId={fichaId} alIr={alIrADecision} />

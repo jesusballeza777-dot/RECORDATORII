@@ -7,6 +7,7 @@ import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { Burbuja } from './burbuja/Burbuja';
 import { Icono } from './componentes/Iconos';
 import { Tostadas } from './componentes/Tostadas';
+import { RelojDelMarco } from './componentes/RelojDelMarco';
 import { Notas } from './pantallas/Notas';
 import { Agenda } from './pantallas/Agenda';
 import { CapturaRapida } from './captura/CapturaRapida';
@@ -114,6 +115,7 @@ function Principal() {
   }, [sinLectura]);
   const acciones = useMemo<Accion[]>(() => [
     ...MENU.map((nombre, i) => ({ id: nombre, texto: textos.paleta.irA(textos.nav[nombre]), atajo: teclaDe(i), hacer: () => setVista({ nombre }) })),
+    { id: 'tiempo', texto: textos.paleta.irA(`${textos.rendimiento.titulo} · ${textos.rendimiento.pestanas.tiempo}`), hacer: () => setVista({ nombre: 'rendimiento', rendimiento: { pestana: 'tiempo' } }) },
     { id: 'capturar', texto: textos.paleta.capturar, atajo: 'C', hacer: () => { void ordenar('abrirCaptura', nuevoId()); } },
     { id: 'atajos', texto: textos.paleta.atajos, atajo: '?', hacer: () => setVerAtajos(true) },
   ], []);
@@ -166,6 +168,7 @@ function Principal() {
           {boton('diagnostico', textos.nav.diagnostico)}
           {boton('piloto', textos.nav.piloto)}
         </nav>
+        <RelojDelMarco alIr={() => setVista({ nombre: 'rendimiento', rendimiento: { pestana: 'tiempo' } })} />
         <button type="button" className="lateral-capturar" data-prueba="nav-capturar"
           onClick={() => void ordenar('abrirCaptura', nuevoId())}>
           {textos.nav.capturar}
@@ -212,7 +215,8 @@ function Principal() {
           {vista.nombre === 'diagnostico' && <Diagnostico />}
           {vista.nombre === 'ficha' && <DetalleDeFicha key={vista.fichaId} fichaId={vista.fichaId} {...(vista.mensajeDe ? { mensajeDe: vista.mensajeDe } : {})} alVolver={() => setVista(vista.desde)} alAbrirProveedor={abrirProveedor} alAbrirFicha={abrirFicha}
             alIrAlPlan={(d) => setVista({ nombre: 'plan', plan: d.tipo === 'proyecto' ? { pestana: 'proyectos', proyectoId: d.id } : { pestana: 'objetivos', objetivoId: d.objetivoId ?? d.id } })}
-            alIrADecision={(lugar) => setVista({ nombre: 'plan', plan: { pestana: 'decisiones', ...lugar } })} />}
+            alIrADecision={(lugar) => setVista({ nombre: 'plan', plan: { pestana: 'decisiones', ...lugar } })}
+            alIrAlTiempo={() => setVista({ nombre: 'rendimiento', rendimiento: { pestana: 'tiempo' } })} />}
         </div>
       </main>
       <Tostadas />

@@ -1342,3 +1342,106 @@ button.resumen-renglon-boton:hover, button.resumen-renglon-boton:focus-visible {
   .lateral-boton { padding-top: 4px; padding-bottom: 4px; font-size: 14px; }
   .lateral-capturar { padding: 7px; }
 }
+
+/* --- Rendimiento · Tiempo (F05, H05.3) --- */
+/* Cuatro categorias, en orden fijo. Validadas con el script de paleta en claro (#fff) y en oscuro (#18243a): la tabla de tramos es su vista en texto. */
+:root { --tiempo-trabajo: #1d5bbf; --tiempo-reunion: #f47230; --tiempo-imprevisto: #00b894; --tiempo-otro: #f2a600; }
+:root[data-tema='oscuro'] { --tiempo-trabajo: #338ced; --tiempo-reunion: #e76624; --tiempo-imprevisto: #00a888; --tiempo-otro: #d28e05; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema]) { --tiempo-trabajo: #338ced; --tiempo-reunion: #e76624; --tiempo-imprevisto: #00a888; --tiempo-otro: #d28e05; } }
+.tiempo-trabajo { background: var(--tiempo-trabajo); }
+.tiempo-reunion { background: var(--tiempo-reunion); }
+.tiempo-imprevisto { background: var(--tiempo-imprevisto); }
+.tiempo-otro { background: var(--tiempo-otro); }
+.tiempo-muestra { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; flex: none; }
+.linea-muestra-plan { background: none; border: 2px dashed var(--tenue); }
+
+.reloj { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.reloj-corriendo { border-color: var(--azul); box-shadow: 0 0 0 3px var(--azul-suave); }
+.reloj-cara { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 260px; }
+.reloj-cara h2 { overflow-wrap: anywhere; }
+.reloj-pulso { width: 12px; height: 12px; border-radius: 50%; background: var(--azul); flex: none; animation: reloj-pulso 1.6s ease-in-out infinite; }
+@keyframes reloj-pulso { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--azul) 55%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
+@media (prefers-reduced-motion: reduce) { .reloj-pulso { animation: none; } }
+.reloj-lleva { display: grid; justify-items: end; }
+.reloj-lleva strong { font-size: 30px; line-height: 1.1; color: var(--marino); font-variant-numeric: tabular-nums; }
+.reloj-boton { min-width: 120px; }
+.reloj-olvidado { display: grid; gap: 10px; flex: 1 1 100%; }
+.reloj-aviso { display: flex; align-items: center; gap: 8px; }
+.tiempo-campos { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.tiempo-campos .campo { flex: 0 1 150px; min-width: 120px; }
+.tiempo-campos .tiempo-campo-ancho { flex: 1 1 220px; }
+.tiempo-campos .entrada { width: 100%; }
+.tiempo-forma { display: grid; gap: 10px; border-color: var(--azul); }
+.tiempo-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.tiempo-cifras .indicador-cifra { font-size: 34px; }
+.tiempo-cifras .indicador-sin-datos .indicador-cifra { font-size: 24px; padding: 5px 0; }
+.tiempo-cifras h2 { font-size: 15px; color: var(--tenue); }
+.tiempo-subtitulo { margin: 14px 0 6px; font-size: 14px; color: var(--tenue); }
+
+.linea-del-dia { display: grid; gap: 6px; margin-top: 10px; }
+.linea-fila { display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: 8px; }
+.linea-rotulo { font-size: 13px; font-weight: 600; color: var(--tenue); }
+.linea-pista { position: relative; height: 34px; border-radius: 8px; background: var(--fondo); border: 1px solid var(--linea); overflow: hidden; }
+.linea-bloque, .linea-tramo { position: absolute; top: 2px; height: 28px; border-radius: 4px; overflow: hidden; display: flex; align-items: center; min-width: 3px; }
+.linea-bloque { border: 2px dashed var(--tenue); background: var(--papel); }
+.linea-bloque > span, .linea-tramo > span { padding: 0 6px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.linea-bloque > span { color: var(--tenue); }
+.linea-tramo { box-shadow: 0 0 0 1px var(--papel); }
+.linea-tramo > span { color: #ffffff; }
+.linea-tramo.tiempo-otro > span { color: #0b0b0b; }
+.linea-corriendo { border-top-right-radius: 0; border-bottom-right-radius: 0; background-image: linear-gradient(90deg, transparent 70%, color-mix(in srgb, var(--papel) 55%, transparent)); }
+.linea-ahora { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--rojo); }
+.linea-horas .linea-pista { height: 16px; background: none; border: 0; overflow: visible; }
+.linea-regla span { position: absolute; top: 0; transform: translateX(-50%); font-size: 11px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.linea-regla span:first-child { transform: none; }
+.linea-regla span:last-child { transform: translateX(-100%); }
+.linea-leyenda { list-style: none; margin: 4px 0 0; padding: 0; display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--tenue); }
+.linea-leyenda li { display: inline-flex; align-items: center; }
+
+.tiempo-categorias { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tiempo-categorias li { display: grid; grid-template-columns: 120px 1fr 90px; align-items: center; gap: 10px; }
+.tiempo-categorias strong { text-align: right; font-variant-numeric: tabular-nums; }
+.tiempo-categoria-nombre { display: inline-flex; align-items: center; margin-right: 6px; }
+.tiempo-categoria-barra { height: 10px; border-radius: 4px; background: var(--fondo); overflow: hidden; }
+.tiempo-categoria-barra span { display: block; height: 100%; border-radius: 4px; min-width: 3px; }
+.tiempo-tabla .marca { margin-left: 6px; }
+.tiempo-tabla tbody th { min-width: 200px; }
+.tiempo-hora { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tiempo-acciones { white-space: nowrap; text-align: right; }
+.tiempo-acciones .boton + .boton { margin-left: 6px; }
+.tiempo-anulados { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+
+.tiempo-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.tiempo-dia { display: grid; gap: 4px; justify-items: center; font: inherit; color: var(--tinta); background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 6px; cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.12s ease; }
+.tiempo-dia:hover:not(:disabled) { border-color: var(--azul); transform: translateY(-1px); }
+.tiempo-dia:disabled { cursor: default; opacity: 0.6; }
+.tiempo-dia:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.tiempo-dia-elegido, .tiempo-dia-elegido:hover:not(:disabled) { border-color: var(--azul); background: var(--azul-suave); }
+.tiempo-dia-barras { display: flex; align-items: flex-end; gap: 2px; height: 56px; }
+.tiempo-dia-barras span { width: 14px; border-radius: 4px 4px 0 0; min-height: 0; }
+.tiempo-dia-plan { border: 2px dashed var(--tenue); border-bottom: 0; }
+.tiempo-dia-real { background: var(--tiempo-trabajo); }
+.tiempo-dia-dato { display: inline-flex; align-items: center; font-size: 12px; color: var(--tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tiempo-semana-leyenda { margin-top: 8px; font-size: 13px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+@media (max-width: 1100px) { .tiempo-dia-dato { font-size: 11px; } .tiempo-dia-dato .tiempo-muestra { display: none; } }
+
+.tiempo-de-ficha { display: grid; gap: 8px; }
+.tiempo-de-ficha-datos { display: flex; gap: 24px; flex-wrap: wrap; margin: 0; }
+.tiempo-de-ficha-datos dt { font-size: 13px; color: var(--tenue); }
+.tiempo-de-ficha-datos dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.lateral-reloj { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin: 8px 12px 0; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 600; text-align: left;
+  color: #ffffff; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 10px; cursor: pointer; }
+.lateral-reloj:hover { background: rgba(255, 255, 255, 0.18); }
+.lateral-reloj:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+.lateral-reloj .reloj-pulso { background: #7fdaa0; width: 10px; height: 10px; }
+.lateral-reloj-olvidado { border-color: #f2bd55; }
+.lateral-reloj-olvidado .reloj-pulso { background: #f2bd55; }
+.lateral-reloj > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tiempo-tabla .boton-enlace { text-align: left; }
+.tiempo-dia-barras span { min-height: 3px; }
+
+/* El buscador va encima de la pantalla: la animacion de entrada crea una capa por cada bloque de .contenido y, sin esto,
+   los bloques siguientes se dibujaban sobre la lista de resultados (se veia detras y no se podia pulsar con el raton). */
+.contenido > .buscador { z-index: 6; }

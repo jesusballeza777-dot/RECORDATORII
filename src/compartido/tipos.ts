@@ -8,7 +8,7 @@ export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja
   'avisos', 'configuracion', 'momento', 'hoy', 'acercaDe', 'respaldos', 'bitacora',
   'proveedores', 'proveedor', 'tablero', 'proximos', 'burbuja', 'notas', 'personas', 'seguimiento', 'rutinas', 'agenda', 'resultados', 'cierre', 'credito', 'piloto',
   'objetivos', 'objetivo', 'proyectos', 'proyecto', 'vinculosDeFicha', 'decisiones', 'decision', 'decisionesDeFicha', 'resumenSemanal',
-  'indicadores', 'avanceDeProveedores'] as const;
+  'indicadores', 'avanceDeProveedores', 'tiempo', 'tiempoDeFicha', 'relojEnCurso'] as const;
 export type Consulta = (typeof CONSULTAS)[number];
 
 /**
@@ -37,7 +37,8 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   // F04 · Plan, proyectos, decisiones y resumen semanal
   'crearObjetivo', 'editarObjetivo', 'registrarLectura', 'archivarObjetivo', 'guardarHitos', 'aceptarHito', 'reabrirHito',
   'crearProyecto', 'editarProyecto', 'cambiarSituacionDeProyecto', 'vincularFicha', 'desvincularFicha',
-  'registrarDecision', 'editarDecision', 'evaluarDecision', 'generarResumen', 'editarResumen'] as const;
+  'registrarDecision', 'editarDecision', 'evaluarDecision', 'generarResumen', 'editarResumen',
+  'iniciarTiempo', 'detenerTiempo', 'anotarTiempo', 'corregirTiempo', 'anularTiempo'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -836,4 +837,54 @@ export interface AvanceDeProveedores extends Momento {
   proveedores: ProveedorConAvance[];
   resumen: ResumenDeEtapaDeAvance[];
   inactivos: number;
+}
+
+// --- F05 · H05.3 Registro de tiempo ---
+
+export type CategoriaDeTiempo = import('../dominio/tiempo').CategoriaDeTiempo;
+/** traslapeMin: minutos de este tramo que caen sobre otros (se avisa; no se suman dos veces). detenidoId: el reloj que corría y se detuvo al iniciar otro. */
+export interface ResultadoTiempo { registroId: string; version: number; minutos: number; traslapeMin: number; detenidoId: string | null }
+export interface FichaDeTiempo { id: string; numero: number; titulo: string; estado: EstadoFicha }
+/** Un tramo de trabajo real. fin null = el reloj sigue corriendo y `minutos` cuenta hasta la lectura. */
+export interface TramoDeTiempo {
+  id: string; version: number; fecha: string; inicio: string; fin: string | null; minutos: number;
+  /** Hora local «HH:mm». hasta null = sigue corriendo. Minutos contados desde las 00:00 de su día (pasa de 1440 si cruza la medianoche). */
+  desde: string; hasta: string | null; desdeMin: number; hastaMin: number; cruzaDia: boolean;
+  categoria: CategoriaDeTiempo; ficha: FichaDeTiempo | null; nota: string | null; origen: 'reloj' | 'a_mano';
+  anulado: { en: string; motivo: string } | null;
+  /** Se encima con otro tramo vivo. olvidado: el reloj lleva más de 16 horas corriendo. */
+  seEncima: boolean; olvidado: boolean;
+}
+/** Un renglón de «planeado contra real»: una ficha, o lo que no es de ninguna ficha agrupado por categoría. null = sin plan o sin registro. */
+export interface RenglonDeTiempo {
+  clave: string; ficha: FichaDeTiempo | null; categoria: CategoriaDeTiempo | null;
+  planeadoMin: number | null; realMin: number | null; diferenciaMin: number | null;
+}
+export interface DiaDeTiempo { dia: string; planeadoMin: number | null; realMin: number | null }
+/** Un bloque de la Agenda que cuenta como planeado (Trabajo o Reunión). */
+export interface BloquePlaneado { inicioMin: number; finMin: number; tipo: 'trabajo' | 'reunion'; titulo: string | null; ficha: FichaDeTiempo | null }
+export interface DatosDeTiempo extends Momento {
+  dia: string; anterior: string; siguiente: string | null; esHoy: boolean;
+  /** El reloj que corre ahora, sea del día que sea. */
+  enCurso: TramoDeTiempo | null;
+  tramos: TramoDeTiempo[]; anulados: TramoDeTiempo[];
+  /** realMin null = «sin registro»; planeadoMin null = «sin plan». */
+  realMin: number | null; brutoMin: number; traslapeMin: number; porCategoria: Record<CategoriaDeTiempo, number>;
+  planeadoMin: number | null; diferenciaMin: number | null;
+  bloques: BloquePlaneado[];
+  /** La hora local de la lectura, «HH:mm». */
+  horaActual: string;
+  comparacion: RenglonDeTiempo[];
+  semana: DiaDeTiempo[];
+  /** Fichas abiertas para elegir en el reloj y al anotar. */
+  fichas: FichaDeTiempo[];
+}
+/** Lo mínimo para avisar en todo el programa que el reloj está corriendo. */
+export interface RelojEnCurso extends Momento { enCurso: TramoDeTiempo | null }
+/** El tiempo de una ficha: lo estimado (su duración) contra lo real (todos sus tramos vivos). */
+export interface TiempoDeFicha extends Momento {
+  disponible: boolean;
+  estimadoMin: number | null; realMin: number | null; diferenciaMin: number | null; tramos: number;
+  /** El reloj que corre ahora. deEstaFicha dice si es de esta ficha. */
+  enCurso: TramoDeTiempo | null; deEstaFicha: boolean;
 }

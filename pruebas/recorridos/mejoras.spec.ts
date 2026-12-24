@@ -196,3 +196,24 @@ test('Hecho hoy: lo completado y capturado del dia aparece en Hoy y lleva a la B
     await expect(v.locator('[data-prueba="titulo-bitacora"]')).toBeVisible();
   } finally { await p.cerrar(); }
 });
+
+test('BU01 el buscador queda encima de cada pantalla: sus resultados se ven y se pulsan con el ratón', async () => {
+  const p = await abrirConReloj('2027-01-04T08:00');
+  try {
+    const v = p.ventana;
+    // De pantalla en pantalla, siempre con el ratón sobre la lista de resultados (antes quedaba detrás del contenido).
+    const pantallas = ['avisos', 'bandeja', 'seguimiento', 'abiertas', 'agenda', 'credito', 'plan', 'rendimiento', 'cerradas', 'notas', 'proveedores', 'bitacora', 'configuracion', 'diagnostico', 'piloto', 'hoy'];
+    await expect(v.locator('[data-prueba="nav-hoy"]')).toHaveAttribute('aria-current', 'page');
+    for (const destino of pantallas) {
+      await v.keyboard.press('Control+k');
+      await expect(v.locator('[data-prueba="buscador"]')).toBeFocused();
+      const accion = v.locator(`[data-prueba="accion-${destino}"]`);
+      await accion.scrollIntoViewIfNeeded();
+      // El punto del centro del renglón pertenece al renglón: nada lo tapa.
+      const encima = await accion.evaluate((e) => { const r = e.getBoundingClientRect(); const arriba = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return arriba !== null && e.contains(arriba); });
+      expect(encima, `en el camino a «${destino}» algo tapa la lista del buscador`).toBe(true);
+      await accion.click();
+      await expect(v.locator(`[data-prueba="nav-${destino}"]`)).toHaveAttribute('aria-current', 'page');
+    }
+  } finally { await p.cerrar(); }
+});

@@ -258,3 +258,62 @@ Mismo proveedor, etapa «Crédito». Un solo cambio: el **viernes 5 a las 23:30*
 | Descuento por volumen | las dos en «No aplica» | a ninguno le aplica → **Sin datos** |
 
 3. Una base sin proveedores: las seis etapas dicen **Sin datos**. Nunca 0 %.
+
+---
+
+# Registro de tiempo (H05.3)
+
+**Regla.** Un tramo es un rato de trabajo real: de una hora a otra, con su categoría (Trabajo, Reunión, Imprevisto u Otro) y, si quieres, su ficha.
+
+- Los tramos se guardan **al minuto** (sin segundos). Un tramo dura los minutos que van de su inicio a su fin.
+- **Tiempo real del día** = los minutos cubiertos por al menos un tramo. Si dos tramos se enciman, ese rato se cuenta **una sola vez**.
+- «Se encima» = la diferencia entre la suma simple de los tramos y el tiempo real. Los tramos que se enciman se marcan.
+- Por categoría y por ficha se hace lo mismo, pero solo con los tramos de esa categoría o de esa ficha.
+- Un tramo anulado no cuenta (se queda guardado, aparte, con su motivo). El reloj que sigue corriendo cuenta hasta el momento en que se mira.
+- **Planeado** = los minutos de los bloques de «Trabajo» y «Reunión» de la Agenda de ese día (también sin contar dos veces lo encimado).
+- Un día sin tramos dice **«Sin registro»**, nunca «0 min»: no anotar no es lo mismo que no trabajar. Sin real no se calcula diferencia.
+
+## Caso 8A · un día con dos traslapes
+
+Lunes 15 de marzo de 2027.
+
+| Tramo | De | A | Categoría | Ficha | Minutos |
+|---|---|---|---|---|---|
+| T1 | 09:00 | 10:30 | Trabajo | P-001 | 90 |
+| T2 | 10:00 | 11:00 | Reunión | — | 60 |
+| T3 | 13:00 | 13:45 | Trabajo | P-001 | 45 |
+| T4 | 13:30 | 14:00 | Imprevisto | P-002 | 30 |
+
+Suma simple: 90 + 60 + 45 + 30 = **225 min**.
+Tiempo real: de 09:00 a 11:00 son 120 (T1 y T2 se enciman de 10:00 a 10:30) y de 13:00 a 14:00 son 60 (T3 y T4 se enciman de 13:30 a 13:45) → **180 min = 3 h**.
+Se encima: 225 − 180 = **45 min** (30 + 15). Los cuatro tramos quedan marcados.
+Por categoría: Trabajo 90 + 45 = **135**, Reunión **60**, Imprevisto **30**. Por ficha: P-001 **135**, P-002 **30**.
+
+Agenda de ese día: un bloque de Trabajo para P-001 de 09:00 a 11:00 (120) y un bloque de Reunión de 12:00 a 12:30 (30).
+
+| Renglón | Planeado | Real | Diferencia |
+|---|---|---|---|
+| Todo el día | 150 | 180 | **30 min más** |
+| P-001 | 120 | 135 | 15 min más |
+| Reuniones | 30 | 60 | 30 min más |
+| P-002 (imprevisto) | Sin plan | 30 | — |
+
+## Caso 8B · el reloj corriendo y un tramo anulado
+
+Martes 16 de marzo, se mira a las 11:20.
+
+| Tramo | De | A | Categoría | Ficha | Minutos |
+|---|---|---|---|---|---|
+| T5 | 09:00 | 09:50 | Trabajo | P-003 | 50 |
+| T6 | 10:00 | 10:20 | Otro | — | anulado («Era de ayer») |
+| T7 | 11:00 | sigue corriendo | Trabajo | P-003 | 20 hasta las 11:20 |
+
+Tiempo real: 50 + 20 = **70 min**. No hay traslape. Anulados aparte: 1 (no cuenta sus 20 minutos).
+P-003 tiene un estimado de 60 minutos en su ficha: real 70 → **10 min más de lo estimado**.
+Diez minutos después (11:30) el real es 80.
+
+## Caso 8C · sin datos
+
+1. Un día sin tramos y sin bloques: real **«Sin registro»**, planeado **«Sin plan»**, sin diferencia.
+2. Un día con un bloque de 120 minutos en la Agenda y ningún tramo: planeado 120, real **«Sin registro»**, sin diferencia. No dice «0 min» ni «120 min menos».
+3. Una ficha sin tramos: **«Sin registro»**; si además no tiene duración estimada, «Sin estimado».
