@@ -1129,3 +1129,23 @@ Tiempo: 10 minutos (casi todo es esperar). Esta prueba **no toca tus datos**: el
 | 9 | Cierra AXIOM por completo y ábrelo otra vez con un cronómetro (el del celular sirve) | Desde el doble clic hasta ver «Hoy» con sus contadores. Anota aquí los segundos: ______ | |
 
 Si en el paso 6 sale una franja ámbar («… tardó más de un segundo»), toma una foto de la pantalla y guárdala: con eso se sabe qué pantalla hay que mejorar.
+
+## H10.2 Ensayo de recuperación en otra PC
+
+Tiempo: 20 minutos. Necesitas **otra computadora con Windows** (prestada sirve), tu memoria con el respaldo, tu frase y el instalador. Sigue la guía `docs/GUIA-DE-RECUPERACION.md` **sin pedir ayuda**: de eso se trata la prueba. Aquí solo se anota el resultado.
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | En tu PC: Configuración › Respaldo y restauración › «Respaldar ahora» | «Respaldo guardado y comprobado: axiom-(fecha)-(hora).axbk». El archivo está en tu memoria | |
+| 2 | Anota cuántos pendientes abiertos tienes y el número (P-…) del último | — | |
+| 3 | En la otra PC: instala AXIOM (paso 1 de la guía) | AXIOM abre vacío | |
+| 4 | Restaura con el archivo y una frase **mal escrita a propósito** | En rojo: «La frase no abre este respaldo o el archivo está dañado.» AXIOM sigue vacío | |
+| 5 | Ahora con la frase correcta | AXIOM se cierra y **se abre solo** | |
+| 6 | Mira arriba | Franja verde: «Listo: AXIOM abrió con los datos del respaldo. En esta computadora todavía no se hacen respaldos: falta elegir la carpeta y crear la frase.» | |
+| 7 | Revisa Hoy, Pendientes y Bitácora | Los mismos pendientes y números del paso 2. La Bitácora termina donde te quedaste | |
+| 8 | Pulsa «Ir a Configuración». Elige carpeta, guarda, crea la frase y pulsa «Respaldar ahora» | «Respaldo guardado y comprobado». La franja verde ya no dice que falta algo | |
+| 9 | Captura un pendiente | Toma el número que sigue al del paso 2 | |
+| 10 | Si tenías un recordatorio para hoy o mañana, deja AXIOM abierto en esa PC hasta que le toque | El aviso aparece junto al reloj de **esa** PC | |
+| 11 | Llena la «Hoja del ensayo» de la guía. Después desinstala AXIOM de la PC prestada y borra su carpeta de datos (`%APPDATA%\AXIOM`) | — | |
+
+**La prueba pasa si lo lograste solo, con la guía.** Si dudaste en algún paso, anótalo: la guía se corrige, no tú.

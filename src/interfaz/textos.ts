@@ -296,6 +296,7 @@ export const textos = {
     ahora: 'Respaldar ahora',
     trabajando: 'Trabajando…',
     hecho: (archivo: string) => `Respaldo guardado y comprobado: ${archivo}`,
+    carpetaNoEsta: (carpeta: string) => `La carpeta de respaldos no está en esta computadora: ${carpeta}. Conecta la memoria o el disco donde vive, o elige otra carpeta arriba.`,
     falta: (carpeta: boolean, frase: boolean) =>
       `Para respaldar falta ${[carpeta ? 'elegir y guardar la carpeta' : '', frase ? 'crear la frase' : ''].filter(Boolean).join(' y ')}.`,
     restaurar: 'Restaurar…',
@@ -774,6 +775,9 @@ export const textos = {
     sinRespaldo: 'Si no tienes ningún respaldo, no borres nada: copia el mensaje de Diagnóstico y pide ayuda.',
     masNueva: 'Estos datos son de una versión más nueva de AXIOM. Instala la versión más reciente; no se modificó nada.',
     restaurado: 'Listo: AXIOM abrió con los datos del respaldo.',
+    /** Tras restaurar en otra computadora: la frase la guardaba Windows en la anterior y la carpeta puede no existir aquí. */
+    faltaAqui: (carpeta: boolean, frase: boolean) => `En esta computadora todavía no se hacen respaldos: falta ${[carpeta ? 'elegir la carpeta' : '', frase ? 'crear la frase' : ''].filter(Boolean).join(' y ')}.`,
+    irARespaldos: 'Ir a Configuración',
     noRestaurado: 'La restauración no se pudo completar. Tus datos siguen como estaban; puedes intentarlo otra vez.',
     entendido: 'Entendido',
   },

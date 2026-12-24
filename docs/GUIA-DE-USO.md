@@ -94,6 +94,7 @@ El puntaje ordena pendientes. **No se usa para evaluar personas.**
 - ¿Se cerró solo? Tu texto a medio escribir sigue en la captura.
 - ¿Lo sientes lento? En «Diagnóstico», tarjeta «Rapidez», pulsa «Medir con mis datos». Te dice cuánto tarda cada pantalla y cuánto tardó en abrir. Detalle en `docs/RAPIDEZ.md`.
 - ¿Una franja dice que nada se guarda hasta restaurar un respaldo? Restaura el más reciente en Configuración › Respaldos.
+- ¿Cambiaste de computadora o se perdió la tuya? Sigue `docs/GUIA-DE-RECUPERACION.md`: con el archivo de respaldo, tu frase y el instalador, vuelves a tener todo en 10 minutos.
 
 Más detalle, paso a paso y con imágenes: `pruebas/manual-windows.md` y la carpeta `docs/imagenes/`.
 

@@ -2,7 +2,7 @@ import { BarreraDeErrores } from './BarreraDeErrores';
 import { useEffect, useMemo, useState } from 'react';
 import type { FiltroDeFichas } from '../dominio/filtros';
 import type {
-  Bandeja as DatosBandeja, CentroDeAvisos, ClaveDeEtapa, Diagnostico as DatosDeDiagnostico, Seguimiento as DatosDeSeguimiento,
+  Bandeja as DatosBandeja, CentroDeAvisos, ClaveDeEtapa, Diagnostico as DatosDeDiagnostico, EstadoDeRespaldos, Seguimiento as DatosDeSeguimiento,
 } from '../compartido/tipos';
 import { alCambiar, nuevoId, ordenar, useConsulta } from './api';
 import { Burbuja } from './burbuja/Burbuja';
@@ -50,6 +50,14 @@ export type Vista =
 const INICIO: Vista = { nombre: 'hoy' };
 /** Que boton del menu se marca: el expediente pertenece a Proveedores; una ficha, a la pantalla de donde se abrio. */
 const seccionDe = (v: Vista): Seccion => (v.nombre === 'proveedor' ? (v.desde ? seccionDe(v.desde) : 'proveedores') : v.nombre === 'ficha' ? seccionDe(v.desde) : v.nombre);
+
+/** Tras restaurar (sobre todo en otra computadora): dice si aquí falta algo para que AXIOM siga respaldando (H10.2). */
+function FaltaParaRespaldar() {
+  const e = useConsulta<EstadoDeRespaldos>('respaldos').datos;
+  const sinCarpeta = !e?.carpeta || !e.carpetaExiste;
+  if (!e || (e.hayFrase && !sinCarpeta)) return null;
+  return <strong data-prueba="franja-restauracion-falta"> {textos.rescate.faltaAqui(sinCarpeta, !e.hayFrase)}</strong>;
+}
 
 /** La misma pagina sirve a las dos ventanas: la principal y la de captura rapida (#captura). */
 export function App() {
@@ -191,7 +199,8 @@ function Principal() {
           {diag?.base === 'mas_nueva' && <div className="franja franja-roja" role="alert" data-prueba="franja-base"><span>{textos.rescate.masNueva}</span></div>}
           {diag?.restauracion && !avisoVisto && (
             <div className={`franja ${diag.restauracion === 'aplicada' ? 'franja-verde' : 'franja-roja'}`} role="status" data-prueba="franja-restauracion">
-              <span>{diag.restauracion === 'aplicada' ? textos.rescate.restaurado : textos.rescate.noRestaurado}</span>
+              <span>{diag.restauracion === 'aplicada' ? textos.rescate.restaurado : textos.rescate.noRestaurado}{diag.restauracion === 'aplicada' && <FaltaParaRespaldar />}</span>
+              {diag.restauracion === 'aplicada' && <button type="button" className="boton" data-prueba="franja-restauracion-respaldos" onClick={() => setVista({ nombre: 'configuracion' })}>{textos.rescate.irARespaldos}</button>}
               <button type="button" className="boton" data-prueba="franja-restauracion-cerrar" onClick={() => setAvisoVisto(true)}>{textos.rescate.entendido}</button>
             </div>
           )}

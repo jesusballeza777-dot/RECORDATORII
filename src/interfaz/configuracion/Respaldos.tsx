@@ -79,6 +79,7 @@ export function Respaldos() {
           <button type="button" className="boton" onClick={() => abrir('json')} data-prueba="resp-exportar-json">{t.exportarJSON}</button>
         </div>
         {(!e.hayFrase || !e.carpeta) && <p className="ayuda" data-prueba="resp-falta">{t.falta(!e.carpeta, !e.hayFrase)}</p>}
+        {e.carpeta && !e.carpetaExiste && <p className="rojo sin-margen" role="alert" data-prueba="resp-carpeta-falta">{t.carpetaNoEsta(e.carpeta)}</p>}
 
         {panel === 'frase' && (
           <form className="formulario panel" onSubmit={(x) => { x.preventDefault(); void guardarFrase(); }}>

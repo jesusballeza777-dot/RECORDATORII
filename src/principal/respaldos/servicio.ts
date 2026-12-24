@@ -108,6 +108,7 @@ export function crearRespaldos(o: OpcionesDeRespaldos) {
       return {
         ...m,
         carpeta: o.carpeta(),
+        carpetaExiste: ((c) => c !== null && existsSync(c))(o.carpeta()),
         hayFrase: o.frase.leer() !== null,
         puedeGuardarFrase: o.frase.disponible(),
         ultimo: u ? { archivo: basename(u.ruta), carpeta: u.ruta.slice(0, -basename(u.ruta).length - 1), creadoEn: u.creado_en, bytes: u.bytes } : null,

@@ -524,6 +524,8 @@ export const FORMATOS_DE_EXPORTACION = ['csv', 'json'] as const;
 export type FormatoDeExportacion = (typeof FORMATOS_DE_EXPORTACION)[number];
 export interface EstadoDeRespaldos extends Momento {
   carpeta: string | null;
+  /** La carpeta elegida existe en ESTA computadora. Tras restaurar en otra PC, o sin la memoria conectada, puede no existir (H10.2). */
+  carpetaExiste: boolean;
   hayFrase: boolean;
   puedeGuardarFrase: boolean;
   ultimo: { archivo: string; carpeta: string; creadoEn: string; bytes: number } | null;
