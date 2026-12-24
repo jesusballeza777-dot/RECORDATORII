@@ -435,6 +435,12 @@ export const entradaEditarObjetivo = z.strictObject({
 export const entradaRegistrarLectura = z.strictObject({ objetivoId: id, fecha: dia, valor: valorDeObjetivo, nota: opcionalCorto });
 export const entradaArchivarObjetivo = z.strictObject({ objetivoId: id, version, archivar: z.boolean() });
 /** La curva planeada: un peso por mes en puntos base. null la quita (el plan vuelve a ser parejo). */
+/** Un escenario (H06.2). Con escenarioId y version se cambia uno guardado; sin ellos nace uno nuevo. Las reglas las revisa la operacion. */
+export const entradaGuardarEscenario = z.strictObject({
+  objetivoId: id, escenarioId: id.optional(), version: version.optional(), nombre: z.string().max(80),
+  supuestos: z.strictObject({ meta: z.number().nullable(), actual: z.number(), transcurridos: z.number(), totales: z.number(), ritmoFuturo: z.number().nullable() }),
+});
+export const entradaArchivarEscenario = z.strictObject({ escenarioId: id, version, archivar: z.boolean() });
 export const entradaFijarCurva = z.strictObject({ objetivoId: id, version, pesos: z.array(z.number().int().min(0).max(10_000)).min(1).max(120).nullable() });
 /** Los hitos se guardan todos juntos: el que trae id se conserva (con su aceptacion); el que no, es nuevo; el que falta, se quita. */
 export const entradaGuardarHitos = z.strictObject({
@@ -537,6 +543,8 @@ export const esquemasDeOperacion = {
   registrarLectura: entradaRegistrarLectura,
   archivarObjetivo: entradaArchivarObjetivo,
   fijarCurva: entradaFijarCurva,
+  guardarEscenario: entradaGuardarEscenario,
+  archivarEscenario: entradaArchivarEscenario,
   guardarHitos: entradaGuardarHitos,
   aceptarHito: entradaAceptarHito,
   reabrirHito: entradaReabrirHito,

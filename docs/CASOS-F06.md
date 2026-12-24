@@ -166,3 +166,72 @@ Meses totales: enero a diciembre = 12. Transcurridos: enero a abril = 4. Es el c
 1. Crédito sin ninguna medición en el año: **«Sin datos»**.
 2. Crédito con mediciones pero sin estimado de compras: ritmo y proyectado sí; «faltan» y «necesario», **«Sin datos»** («Escribe el estimado de compras del año»).
 3. Objetivo con lecturas, sin ninguna lectura: **«Sin datos»**.
+
+---
+
+# 4. Escenarios: cambiar supuestos sin tocar datos (H06.2)
+
+Un escenario contesta «¿qué pasaría si…?». Parte de los datos reales de un objetivo y deja cambiar cinco supuestos:
+
+| Supuesto | Ejemplo |
+|---|---|
+| La meta | «¿Y si la meta fuera 100?» |
+| Dónde voy | «¿Y si ya llevara 40?» |
+| Meses transcurridos | «¿Y si contara desde febrero?» |
+| Meses en total | «¿Y si me dieran hasta marzo?» |
+| Ritmo de aquí en adelante | «¿Y si hago 11 por mes?» |
+
+Con el ritmo de aquí en adelante, la cuenta cambia en un renglón: `proyectado = logrado + ritmo nuevo × meses restantes`. Sin él, se sigue al ritmo que se lleva.
+
+**Un escenario nunca escribe en el objetivo.** Guarda sus propios números y la foto de los datos reales que usó.
+
+Los casos parten del 1A: meta 120, 32 logrados en 4 de 12 meses. Real: ritmo 8, proyectado 96, faltan 88, necesario 11. No llega.
+
+## Caso 4A · «Si hago 11 por mes»
+
+Ritmo de aquí en adelante: 11.
+
+| Cifra | Cuenta | Real | Escenario |
+|---|---|---|---|
+| Proyectado | 32 + 11 × 8 | 96 | **120** |
+| Faltan | 120 − 32 | 88 | **88** |
+| Necesario | 88 ÷ 8 | 11 | **11** |
+| ¿Llega? | 120 contra 120 | No | **Sí, justo** |
+
+## Caso 4B · «Si la meta baja a 100»
+
+Proyectado: 8 × 12 = **96** (igual). Faltan: 100 − 32 = **68**. Necesario: 68 ÷ 8 = **8.5 por mes**. Sigue sin llegar: 96 es menos que 100.
+
+## Caso 4C · «Si me dan hasta marzo» (15 meses)
+
+Proyectado: 8 × 15 = **120**. Faltan **88**. Meses restantes: 15 − 4 = 11. Necesario: 88 ÷ 11 = **8 por mes**. Llega justo.
+
+Al cambiar el número de meses, la curva planeada (si la hay) deja de aplicarse en el escenario: se escribió para otros meses.
+
+## Caso 4D · varios supuestos a la vez
+
+«Si ya llevara 40 y la meta fuera 150, a 12 por mes».
+Ritmo que llevaría: 40 ÷ 4 = **10**. Proyectado: 40 + 12 × 8 = **136**. Faltan: 150 − 40 = **110**. Necesario: 110 ÷ 8 = **13.75**. No llega: 136 es menos que 150.
+
+## Caso 4E · sobre un objetivo sin datos
+
+El objetivo no tiene ninguna lectura: su proyección real dice «Sin datos». En el escenario se supone «voy en 10, en 2 de 12 meses».
+Ritmo 10 ÷ 2 = **5**. Proyectado 5 × 12 = **60**. Faltan **110**. Necesario 110 ÷ 10 = **11**. La columna «Real» sigue diciendo «Sin datos»: el supuesto no se vuelve dato.
+
+## Caso 4F · lo que no se guarda
+
+| Se intenta | Respuesta |
+|---|---|
+| Guardar sin nombre | «Ponle un nombre al escenario» |
+| Dos escenarios vivos con el mismo nombre en un objetivo | «Ya hay un escenario con ese nombre» |
+| 13 meses transcurridos de 12 | «Los meses transcurridos no pueden pasar de los meses en total» |
+| 0 meses en total | «Escribe cuántos meses son en total» |
+| Una meta igual al punto de partida | «La meta no puede ser igual al punto de partida» |
+| Un ritmo negativo | «Ese número no sirve» |
+| Un escenario sobre un objetivo archivado | «Ese objetivo está archivado» |
+
+## Qué queda idéntico
+
+Antes y después de crear, cambiar, archivar o solo abrir y cerrar un escenario, estas tablas son **iguales byte por byte**: objetivos, lecturas, hitos, mediciones y meta de crédito, proyectos, decisiones, fichas, avisos e informes. Solo cambian la tabla de escenarios y el historial (que anota «Guardaste el escenario…»).
+
+Un escenario guardado tampoco se mueve solo: si después anotas otra lectura, sus cifras siguen siendo las del día en que lo guardaste, y la pantalla avisa «Tus datos cambiaron desde que lo guardaste».

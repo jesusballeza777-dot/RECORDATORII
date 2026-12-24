@@ -20,6 +20,8 @@ export interface DatosDeGrafica {
   proyectado: number | null;
   /** Pesos de la curva planeada. null: plan parejo. */
   curva: number[] | null;
+  /** Como se llama la linea punteada. Sin el, «Si sigues igual»; un escenario con ritmo propio la llama de otro modo. */
+  rotuloDeProyeccion?: string | undefined;
 }
 
 /** Un paso «redondo» para el eje: 1, 2, 2.5 o 5 por una potencia de diez. */
@@ -35,7 +37,7 @@ const nombreDeMes = (mes: string, corto: boolean): string => (corto ? textos.cre
  */
 export function GraficaDeProyeccion({ d }: { d: DatosDeGrafica }) {
   const [activo, setActivo] = useState<number | null>(null);
-  const totales = d.meses.length;
+  const totales = d.meses.length, rotulo = d.rotuloDeProyeccion ?? t.proyeccion;
   if (totales === 0) return null;
   const nivel = (x: number): string => `${cifraDeProyeccion(d.partida + d.sentido * x, d.unidad)}${d.unidad === 'porcentaje' ? '%' : ''}`;
   // Cada serie, contada desde la partida, al terminar el mes k (k = 0 es el arranque).
@@ -68,7 +70,7 @@ export function GraficaDeProyeccion({ d }: { d: DatosDeGrafica }) {
     <div className="grafica-credito grafica-de-proyeccion" data-prueba="grafica-proyeccion">
       <div className="grafica-leyenda" aria-hidden="true">
         <span><i className="clave-linea" /> {t.real}</span>
-        {hayProyeccion && <span><i className="clave-proyeccion" /> {t.proyeccion}</span>}
+        {hayProyeccion && <span><i className="clave-proyeccion" /> {rotulo}</span>}
         {plan && <span><i className="clave-plan" /> {d.curva ? t.plan : t.planParejo}</span>}
         {d.meta !== null && <span><i className="clave-meta" /> {t.meta(nivel(d.meta))}</span>}
       </div>
@@ -111,7 +113,7 @@ export function GraficaDeProyeccion({ d }: { d: DatosDeGrafica }) {
           {/* Una zona por mes, mas grande que la marca, para el raton y el teclado. */}
           {d.meses.map((mes, i) => {
             const k = i + 1, r = real.find((p) => p.mes === k), f = k > d.transcurridos ? futuro(k) : null;
-            const partes = [...(r ? [`${t.real} ${nivel(r.logrado)}`] : []), ...(f !== null ? [`${t.proyeccion} ${nivel(f)}`] : []), ...(plan ? [`${d.curva ? t.plan : t.planParejo} ${nivel(plan[k]!)}`] : [])];
+            const partes = [...(r ? [`${t.real} ${nivel(r.logrado)}`] : []), ...(f !== null ? [`${rotulo} ${nivel(f)}`] : []), ...(plan ? [`${d.curva ? t.plan : t.planParejo} ${nivel(plan[k]!)}`] : [])];
             return (
               <rect key={mes} className="grafica-zona" x={x(i)} y={PLANO.y0} width={x(k) - x(i)} height={PLANO.y1 - PLANO.y0} tabIndex={0}
                 aria-label={t.zona(`${nombreDeMes(mes, false)} ${mes.slice(0, 4)}`, partes.length > 0 ? partes : [t.sinDato])} data-prueba={`grafica-mes-${k}`}
@@ -125,7 +127,7 @@ export function GraficaDeProyeccion({ d }: { d: DatosDeGrafica }) {
             {elegido.real === null && elegido.futuro === null && elegido.plan === null ? <span className="tenue">{t.sinDato}</span> : (
               <dl>
                 {elegido.real !== null && <div><dt><i className="clave-linea" /> {t.real}</dt><dd>{nivel(elegido.real.logrado)}</dd></div>}
-                {elegido.futuro !== null && <div><dt><i className="clave-proyeccion" /> {t.proyeccion}</dt><dd>{nivel(elegido.futuro)}</dd></div>}
+                {elegido.futuro !== null && <div><dt><i className="clave-proyeccion" /> {rotulo}</dt><dd>{nivel(elegido.futuro)}</dd></div>}
                 {elegido.plan !== null && <div><dt><i className="clave-plan" /> {d.curva ? t.plan : t.planParejo}</dt><dd>{nivel(elegido.plan)}</dd></div>}
               </dl>
             )}

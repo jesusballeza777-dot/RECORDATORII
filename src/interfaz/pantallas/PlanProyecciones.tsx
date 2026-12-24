@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import type { ProyeccionDeObjetivo, Proyecciones as DatosDeProyecciones, ResultadoObjetivo } from '../../compartido/tipos';
+import type { EscenarioGuardado, Momento, ProyeccionDeObjetivo, Proyecciones as DatosDeProyecciones, ResultadoEscenario, ResultadoObjetivo } from '../../compartido/tipos';
 import { aPuntosBase } from '../../dominio/condiciones';
 import { conUnDecimal } from '../../dominio/credito';
+import { baseDeEscenario, supuestosAlDia, supuestosCambiados, type SupuestosDeEscenario } from '../../dominio/escenario';
 import { cifraDeProyeccion, TODO_EN_PB } from '../../dominio/proyeccion';
 import { ordenar, seGuardoOSeGasto, useConsulta, useOperacionId } from '../api';
 import { Icono } from '../componentes/Iconos';
-import { textosDeFalla } from '../formato';
+import { cuando, textosDeFalla } from '../formato';
 import { GraficaDeProyeccion } from '../plan/GraficaDeProyeccion';
+import { PanelDeEscenario } from '../plan/PanelDeEscenario';
 import { textoDeError, textos } from '../textos';
 
 const t = textos.plan, tp = t.proyecciones;
@@ -50,12 +52,12 @@ export function Proyecciones({ alAbrirObjetivo }: { alAbrirObjetivo: (id: string
       </div>
       <p className="franja franja-azul sin-margen proyecciones-supuesto" role="note" data-prueba="proyecciones-supuesto"><span><Icono nombre="ojo" tamano={16} /> <strong>{tp.supuestoTitulo}.</strong> {tp.supuesto}</span></p>
       {datos.objetivos.length === 0 && <p className="tenue" data-prueba="proyecciones-vacio">{tp.vacio}</p>}
-      {datos.objetivos.map((p) => <TarjetaDeProyeccion key={p.objetivoId} p={p} alAbrir={() => alAbrirObjetivo(p.objetivoId)} />)}
+      {datos.objetivos.map((p) => <TarjetaDeProyeccion key={p.objetivoId} p={p} m={datos} alAbrir={() => alAbrirObjetivo(p.objetivoId)} />)}
     </section>
   );
 }
 
-function TarjetaDeProyeccion({ p, alAbrir }: { p: ProyeccionDeObjetivo; alAbrir: () => void }) {
+function TarjetaDeProyeccion({ p, m, alAbrir }: { p: ProyeccionDeObjetivo; m: Momento; alAbrir: () => void }) {
   const [editando, setEditando] = useState(false);
   const [dicho, setDicho] = useState('');
   const { nivel, paso, numero, enPuntos } = cifrasDe(p), marca = marcaDe(p), l = p.lineal, tc = tp.curva;
@@ -149,7 +151,80 @@ function TarjetaDeProyeccion({ p, alAbrir }: { p: ProyeccionDeObjetivo; alAbrir:
         </div>
       )}
       {editando && <FormaDeCurva p={p} conAnio={conAnio} alGuardar={(texto) => { setEditando(false); setDicho(texto); }} alCancelar={() => setEditando(false)} />}
+      <Escenarios p={p} m={m} alDecir={setDicho} />
     </article>
+  );
+}
+
+/**
+ * Los escenarios de un objetivo (H06.2): la lista de los guardados y el panel para probar uno.
+ * Abrir, mover numeros y cerrar no escribe nada; guardar escribe solo el escenario.
+ */
+function Escenarios({ p, m, alDecir }: { p: ProyeccionDeObjetivo; m: Momento; alDecir: (texto: string) => void }) {
+  const te = tp.escenarios;
+  // null: cerrado. 'nuevo' o el id de un escenario guardado: el panel esta abierto.
+  const [abierto, setAbierto] = useState<{ id: string | null; inicial?: SupuestosDeEscenario } | null>(null);
+  const [verArchivados, setVerArchivados] = useState(false);
+  const [fallas, setFallas] = useState<string[]>([]);
+  const [operacionId, renovar] = useOperacionId();
+  const base = baseDeEscenario(p), cifra = (x: number): string => `${cifraDeProyeccion(x, p.unidad)}${p.unidad === 'porcentaje' ? '%' : ''}`;
+  const guardado = abierto?.id ? p.escenarios.find((e) => e.id === abierto.id) ?? null : null;
+
+  async function archivar(e: EscenarioGuardado, si: boolean): Promise<void> {
+    const r = await ordenar<ResultadoEscenario>('archivarEscenario', operacionId, { escenarioId: e.id, version: e.version, archivar: si });
+    if (seGuardoOSeGasto(r)) renovar();
+    if (!r.ok) { setFallas(textosDeFalla(r.codigo, r.detalle)); return; }
+    setFallas([]);
+    alDecir(si ? te.archivado(e.nombre) : te.restaurado(e.nombre));
+  }
+  const renglon = (e: EscenarioGuardado) => {
+    const cambiados = supuestosCambiados(e.supuestos, e.baseUsada), llega = e.resultado.alcanza;
+    return (
+      <li key={e.id} className="escenario" data-prueba="escenario" data-nombre={e.nombre} data-archivado={e.archivadoEn !== null}>
+        <div className="escenario-dato">
+          <strong data-prueba="escenario-titulo">{e.nombre}</strong>
+          {llega !== null && <span className={`marca marca-${llega ? 'verde' : 'ambar'}`} data-prueba="escenario-llega">{llega ? te.llega : te.noLlega}</span>}
+          <span className="tenue" data-prueba="escenario-resumen">
+            {e.resultado.proyectadoComoValor !== null && <>{te.resumen(cifra(e.resultado.proyectadoComoValor))} · </>}
+            {cambiados.length === 0 ? te.noCambia : te.cambia(cambiados.map((c) => te.cambiados[c]).join(', '))} · {te.guardadoEl(cuando(e.corte, m))}
+          </span>
+          {e.baseCambio && e.archivadoEn === null && <span className="escenario-cambio" data-prueba="escenario-base-cambio"><Icono nombre="reloj" tamano={14} /> {te.baseCambio}</span>}
+        </div>
+        <div className="proyeccion-acciones">
+          {e.archivadoEn === null ? (
+            <>
+              <button type="button" className="boton" data-prueba="escenario-abrir" onClick={() => { setAbierto({ id: e.id }); setFallas([]); alDecir(''); }}>{te.ver}</button>
+              {e.baseCambio && <button type="button" className="boton" data-prueba="escenario-recalcular" onClick={() => { setAbierto({ id: e.id, inicial: supuestosAlDia(e.supuestos, e.baseUsada, base) }); setFallas([]); alDecir(''); }}>{te.recalcular}</button>}
+              <button type="button" className="boton" data-prueba="escenario-archivar" onClick={() => void archivar(e, true)}>{te.archivar}</button>
+            </>
+          ) : <button type="button" className="boton" data-prueba="escenario-restaurar" onClick={() => void archivar(e, false)}>{te.restaurar}</button>}
+        </div>
+      </li>
+    );
+  };
+
+  return (
+    <section className="escenarios" data-prueba="escenarios">
+      <div className="escenarios-cabeza">
+        <h3 className="sin-margen">{te.titulo}</h3>
+        {abierto === null && <button type="button" className="boton" data-prueba="escenario-probar" onClick={() => { setAbierto({ id: null }); setFallas([]); alDecir(''); }}><Icono nombre="rayo" tamano={15} /> {te.probar}</button>}
+      </div>
+      {abierto === null && p.escenarios.length === 0 && <p className="tenue sin-margen" data-prueba="escenarios-vacio">{te.ninguno}</p>}
+      {fallas.length > 0 && <div className="franja franja-roja" role="alert" data-prueba="escenarios-fallas">{fallas.map((x) => <span key={x}>{x}</span>)}</div>}
+      {abierto !== null && (
+        <PanelDeEscenario key={abierto.id ?? 'nuevo'} p={p} guardado={guardado} inicial={abierto.inicial}
+          alGuardar={(texto) => { setAbierto(null); alDecir(texto); }} alCerrar={() => setAbierto(null)} />
+      )}
+      {abierto === null && p.escenarios.length > 0 && <ul className="escenarios-lista">{p.escenarios.map(renglon)}</ul>}
+      {abierto === null && p.escenariosArchivados.length > 0 && (
+        <>
+          <button type="button" className="boton-enlace" data-prueba="escenarios-archivados" onClick={() => setVerArchivados(!verArchivados)}>
+            {verArchivados ? te.ocultarArchivados : te.verArchivados(p.escenariosArchivados.length)}
+          </button>
+          {verArchivados && <ul className="escenarios-lista escenarios-archivados">{p.escenariosArchivados.map(renglon)}</ul>}
+        </>
+      )}
+    </section>
   );
 }
 

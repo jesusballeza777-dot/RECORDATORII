@@ -1015,3 +1015,21 @@ Tiempo: 10 minutos. Usa datos ficticios.
 | 8 | Pulsa el nombre del objetivo | Se abre el objetivo. Su valor de hoy y su meta siguen iguales. En su historial: «Escribiste la curva planeada de…» | |
 | 9 | Si tienes compras anotadas en «Crédito», mira la tarjeta del objetivo de crédito | Cifras en pesos y la frase «A este ritmo el año cerraría en … % a crédito. La meta es … %.» | |
 | 10 | Archiva «Visitas de prueba» al terminar | Ya no aparece en «Proyecciones» | |
+
+## H06.2 Escenarios: cambiar supuestos sin tocar datos
+
+Tiempo: 10 minutos. Usa datos ficticios. Necesitas el objetivo «Visitas de prueba» de la sección anterior, con un valor anotado (si lo archivaste, regrésalo o crea otro igual).
+
+| Paso | Haz esto | Debes ver | ¿Pasó? |
+|---|---|---|---|
+| 1 | Abre Plan, pestaña «Proyecciones». Apunta en un papel las cuatro cifras de la tarjeta (Ritmo, Proyectado, Faltan, Necesario) | — | |
+| 2 | Pulsa «Probar un escenario» | Un recuadro punteado con la franja «Escenario. Aquí puedes mover los números: tus datos reales no cambian.» Los campos traen tus datos reales y dice «Sin cambios contra los datos reales» | |
+| 3 | Escribe un número en «Ritmo desde hoy (por mes)» | El campo se marca en azul. La tabla enseña Real y Escenario lado a lado, con la diferencia. Revisa con calculadora: Proyectado = lo que llevas + ritmo × meses que quedan | |
+| 4 | Cambia la meta y «Voy en» por otros números | La tabla cambia al momento. Arriba, las cuatro cifras de la tarjeta real **siguen siendo las de tu papel** | |
+| 5 | Escribe 99 en «Meses transcurridos» | Un aviso rojo: «Los meses transcurridos no pueden pasar de los meses en total.» y la tabla desaparece | |
+| 6 | Pulsa «Volver a los datos reales» y después «Cerrar sin guardar» | El recuadro se cierra. No queda ningún escenario en la lista. Las cifras son las de tu papel | |
+| 7 | Abre otro, pon un ritmo, pulsa «Guardar escenario» sin nombre | «Ponle un nombre al escenario.» | |
+| 8 | Ponle nombre y guarda | «Escenario «…» guardado. Tus datos reales siguen iguales.» Aparece en la lista con «llega» o «no llega» | |
+| 9 | Abre el objetivo (pulsa su nombre) | Su valor de hoy, su meta y sus valores anotados son los mismos de antes. En la Bitácora: «Guardaste el escenario…» y «No cambió ningún dato real.» | |
+| 10 | Anota un valor nuevo en el objetivo y vuelve a «Proyecciones» | El escenario conserva su cifra y dice «Tus datos reales cambiaron desde que lo guardaste…». «Recalcular con los datos de hoy» lo abre con tu ritmo y el avance nuevo | |
+| 11 | Pulsa «Archivar» en el escenario; después «Ver archivados» y «Regresar» | Sale de la lista y vuelve. Nunca se borra | |

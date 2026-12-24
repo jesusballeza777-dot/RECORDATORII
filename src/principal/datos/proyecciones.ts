@@ -1,7 +1,9 @@
 import type { BaseDeProyeccion, ProyeccionDeObjetivo, Proyecciones } from '../../compartido/tipos';
 import { hoyLocal, mesDeUnDia, mesesDeUnMesAOtro } from '../../dominio/fechas';
 import { comoValor, curvaDeHitos, curvaGuardada, desdeLaPartida, MAXIMO_DE_MESES_DE_CURVA, mesesDelPeriodo, proyeccionLineal, proyeccionPorCurva } from '../../dominio/proyeccion';
+import { baseDeEscenario } from '../../dominio/escenario';
 import type { Lector } from './consultas';
+import { escenariosDe } from './escenarios';
 import { consultarCredito } from './credito';
 import { avanceDeHitos, hayPlan, hitosVivos, lecturasDe, type FilaObjetivo } from './plan';
 
@@ -76,6 +78,7 @@ export function proyectar(l: Lector, f: FilaObjetivo, ahora: string, hoy: string
   const b = baseDeProyeccion(l, f, ahora, hoy);
   const lineal = b.sinDatos === null ? proyeccionLineal(b) : null;
   const porCurva = b.sinDatos === null && b.curva !== null ? proyeccionPorCurva(b, b.curva.pesos) : null;
+  const escenarios = escenariosDe(l.db, f.id, baseDeEscenario(b));
   return {
     ...b, objetivoId: f.id, version: f.version, nombre: f.nombre, indicador: f.indicador, fuente: f.fuente, corte: f.corte, lineal, porCurva,
     proyectadoComoValor: lineal === null || lineal.proyectado === null ? null : comoValor(b.partida, b.sentido, lineal.proyectado),
@@ -83,6 +86,7 @@ export function proyectar(l: Lector, f: FilaObjetivo, ahora: string, hoy: string
     alcanza: lineal === null ? null : b.credito !== null ? (b.credito.cierrePb === null ? null : b.credito.cierrePb >= b.credito.objetivoPb) : lineal.alcanza,
     // Una curva se escribe mes por mes: sin meses, o con mas de diez años, no se ofrece.
     admiteCurva: f.fuente !== 'hitos' && b.totales >= 1 && b.totales <= MAXIMO_DE_MESES_DE_CURVA,
+    escenarios: escenarios.vivos, escenariosArchivados: escenarios.archivados,
   };
 }
 

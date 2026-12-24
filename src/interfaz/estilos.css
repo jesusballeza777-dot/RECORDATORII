@@ -1037,6 +1037,29 @@ button.nota-texto:disabled { color: inherit; }
 .curva-campo { display: grid; gap: 2px; font-size: 13px; color: var(--tenue); }
 .curva-campo .entrada { text-align: right; font-variant-numeric: tabular-nums; }
 .curva-suma { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Escenarios (H06.2): un «¿que pasaria si…?» que no toca los datos reales. */
+.escenarios { display: grid; gap: 10px; border-top: 1px solid var(--linea); padding-top: 12px; }
+.escenarios-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.escenarios-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.escenario { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; }
+.escenarios-archivados .escenario { opacity: 0.75; }
+.escenario-dato { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.escenario-dato .tenue { font-size: 13px; }
+.escenario-cambio { flex-basis: 100%; font-size: 13px; color: var(--ambar); display: inline-flex; align-items: center; gap: 4px; }
+.escenario-panel { display: grid; gap: 12px; padding: 14px; border: 2px dashed var(--borde-campo); background: var(--fondo); border-radius: 12px; }
+.escenario-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.escenario-campo { display: grid; gap: 3px; font-size: 13px; color: var(--tenue); }
+.escenario-campo .entrada { font-variant-numeric: tabular-nums; }
+.escenario-campo-cambiado > span { font-weight: 700; color: var(--tinta); }
+.escenario-campo-cambiado .entrada { border-color: var(--azul); box-shadow: 0 0 0 1px var(--azul); }
+.escenario-veredicto { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.escenario-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.escenario-tabla th, .escenario-tabla td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--linea); }
+.escenario-tabla th:first-child { text-align: left; }
+.escenario-tabla thead th { font-size: 12px; font-weight: 600; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.04em; }
+.escenario-tabla tbody th { font-weight: 500; }
+.escenario-tabla td:last-child { color: var(--tenue); }
+.escenario-nombre { display: grid; gap: 3px; font-size: 13px; color: var(--tenue); max-width: 520px; }
 .grafica-globo dl { margin: 4px 0 0; display: grid; gap: 3px; }
 .grafica-globo dl div { display: flex; justify-content: space-between; gap: 14px; }
 .grafica-globo dt { color: var(--tenue); }

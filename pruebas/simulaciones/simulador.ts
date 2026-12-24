@@ -107,6 +107,7 @@ export interface Resumen {
   mediciones: number; correcciones: number; metasFijadas: number;
   objetivosCreados: number; objetivosCambiados: number; objetivosArchivados: number; objetivosRegresados: number; lecturasAnotadas: number; lecturasCorregidas: number;
   curvasFijadas: number; curvasQuitadas: number; proyeccionesRevisadas: number; proyeccionesConCurva: number;
+  escenariosGuardados: number; escenariosCambiados: number; escenariosArchivados: number; escenariosRevisados: number;
   hitosGuardados: number; hitosAceptados: number; hitosReabiertos: number;
   proyectosCreados: number; proyectosCambiados: number; situacionesDeProyecto: number; vinculosPuestos: number; vinculosQuitados: number;
   decisionesRegistradas: number; decisionesCambiadas: number; decisionesEvaluadas: number;
@@ -127,6 +128,8 @@ export function simular(semilla: number, pasos: number): Resumen {
   const rT = azarCon(semilla * 104729 + 7);
   // La curva planeada (H06.1) también lleva su propio azar: así las historias de antes siguen siendo las mismas.
   const rC = azarCon(semilla * 15485863 + 11);
+  // Y los escenarios (H06.2), el suyo.
+  const rE = azarCon(semilla * 32452843 + 13);
   const carpeta = mkdtempSync(join(tmpdir(), 'axiom-simulacion-'));
   const ruta = join(carpeta, 'axiom.db');
   let reloj = DateTime.fromISO('2027-01-04T08:00', { zone: ZONA });
@@ -185,6 +188,10 @@ export function simular(semilla: number, pasos: number): Resumen {
   const lecturasVistas = new Map<string, string>();             // objetivo#numero → lo anotado, que no cambia
   let objetivosCreados = 0, objetivosCambiados = 0, objetivosArchivados = 0, objetivosRegresados = 0, lecturasAnotadas = 0, lecturasCorregidas = 0;
   let curvasFijadas = 0, curvasQuitadas = 0, proyeccionesRevisadas = 0, proyeccionesConCurva = 0;
+  let escenariosGuardados = 0, escenariosCambiados = 0, escenariosArchivados = 0, escenariosRevisados = 0;
+  const escenariosVistos = new Map<string, { version: number; contenido: string }>();   // escenario → lo guardado, que solo cambia con otra versión
+  /** Todo menos los escenarios, el historial y el registro de órdenes: lo que un escenario jamás puede tocar. */
+  const huellaReal = (): string => huellaDe(tablas().filter((t) => !['escenario', 'evento', 'operacion'].includes(t)));
   let hitosVistos = 0, hitosGuardados = 0, hitosAceptados = 0, hitosReabiertos = 0;
   let proyectosVistos = 0, vinculosVistos = 0, proyectosCreados = 0, proyectosCambiados = 0, situacionesDeProyecto = 0, vinculosPuestos = 0, vinculosQuitados = 0;
   let decisionesVistas = 0, evaluadasVistas = 0, decisionesRegistradas = 0, decisionesCambiadas = 0, decisionesEvaluadas = 0;
@@ -531,6 +538,43 @@ export function simular(semilla: number, pasos: number): Resumen {
       const proy = leerPantalla<Proyecciones>('proyecciones', () => datos.consultas.proyecciones(undefined));
       if (!proy.disponible || proy.objetivos.length !== pl.objetivos.length || proy.objetivos.some((x) => !pl.objetivos.some((o) => o.id === x.objetivoId))) falla(paso, `hay ${pl.objetivos.length} objetivos vivos y ${proy.objetivos.length} proyecciones`);
       const casi = (a: number, b: number, holgura: number): boolean => Math.abs(a - b) <= holgura + Math.abs(b) * 1e-9;
+      // Escenarios (H06.2): ninguno desaparece; lo guardado solo cambia con otra versión; lo que enseña la pantalla es lo que hay;
+      // cada uno avisa «tus datos cambiaron» justo cuando su foto ya no es la de hoy; y sus cifras salen de sus supuestos con otra cuenta.
+      const enBaseE = db.prepare('SELECT id, objetivo_id, version, nombre, supuestos, resultado, base_usada, corte, archivado_en FROM escenario').all() as
+        { id: string; objetivo_id: string; version: number; nombre: string; supuestos: string; resultado: string; base_usada: string; corte: string; archivado_en: string | null }[];
+      if (enBaseE.length < escenariosVistos.size) falla(paso, 'desapareció un escenario');
+      for (const e of enBaseE) {
+        const contenido = JSON.stringify([e.nombre, e.supuestos, e.resultado, e.base_usada, e.corte, e.archivado_en]), visto = escenariosVistos.get(e.id);
+        if (visto && (e.version < visto.version || (e.version === visto.version && contenido !== visto.contenido))) falla(paso, `el escenario «${e.nombre}» cambió sin cambiar de versión`);
+        escenariosVistos.set(e.id, { version: e.version, contenido });
+        const s = JSON.parse(e.supuestos) as { meta: number | null; actual: number; transcurridos: number; totales: number; ritmoFuturo: number | null };
+        const b = JSON.parse(e.base_usada) as { partida: number; meta: number | null };
+        const rr = JSON.parse(e.resultado) as { logrado: number; meta: number | null; alcanza: boolean | null; lineal: { ritmo: number | null; proyectado: number | null; faltan: number | null; necesario: number | null; restantes: number } };
+        const sentido = (s.meta ?? b.meta ?? b.partida) < b.partida ? -1 : 1, logrado = sentido * (s.actual - b.partida), restantes = s.totales - s.transcurridos;
+        const debe = restantes === 0 ? logrado : s.ritmoFuturo !== null ? logrado + s.ritmoFuturo * restantes : s.transcurridos === 0 ? null : (logrado / s.transcurridos) * s.totales;
+        const deQuien = `el escenario «${e.nombre}»`;
+        if (rr.logrado !== logrado || rr.lineal.restantes !== restantes || (rr.meta === null) !== (s.meta === null) || (rr.meta !== null && rr.meta !== Math.abs(s.meta! - b.partida))) falla(paso, `${deQuien} no parte de sus supuestos`);
+        if ((rr.lineal.proyectado === null) !== (debe === null) || (debe !== null && !casi(rr.lineal.proyectado!, debe, 0.006))) falla(paso, `${deQuien} proyecta ${String(rr.lineal.proyectado)} y debe ser ${String(debe)}`);
+        if ((rr.lineal.faltan === null) !== (s.meta === null) || (rr.lineal.faltan !== null && !casi(rr.lineal.faltan, Math.max(0, rr.meta! - logrado), 0.006))) falla(paso, `${deQuien} dice que faltan ${String(rr.lineal.faltan)}`);
+        if (rr.lineal.necesario !== null && !casi(rr.lineal.necesario * restantes, rr.lineal.faltan!, 0.005 * restantes + 0.006)) falla(paso, `${deQuien} pide ${String(rr.lineal.necesario)} por mes`);
+        if ((rr.alcanza === null) !== (s.meta === null || debe === null) || (rr.alcanza !== null && Math.abs(debe! - rr.meta!) > 0.01 && rr.alcanza !== (debe! >= rr.meta!))) falla(paso, `${deQuien} dice que ${rr.alcanza ? 'llega' : 'no llega'} con ${String(debe)} de ${String(rr.meta)}`);
+        if ([rr.lineal.ritmo, rr.lineal.proyectado, rr.lineal.faltan, rr.lineal.necesario].some((n) => n !== null && !Number.isFinite(n))) falla(paso, `${deQuien} dividió entre cero`);
+        escenariosRevisados += 1;
+      }
+      for (const x of proy.objetivos) {
+        const suyos = enBaseE.filter((e) => e.objetivo_id === x.objetivoId);
+        if (x.escenarios.length !== suyos.filter((e) => e.archivado_en === null).length || x.escenariosArchivados.length !== suyos.filter((e) => e.archivado_en !== null).length) falla(paso, `la proyección de «${x.nombre}» no enseña sus escenarios`);
+        if (new Set(x.escenarios.map((e) => nombreNormalizado(e.nombre))).size !== x.escenarios.length || x.escenarios.length > 20) falla(paso, `«${x.nombre}» tiene escenarios vivos repetidos o de más`);
+        // La foto de hoy, sacada aquí de lo que dice la proyección.
+        const hoyReal = { unidad: x.unidad, partida: x.partida, meta: x.meta === null ? null : x.partida + x.sentido * x.meta, actual: x.sinDatos !== null ? null : x.partida + x.sentido * x.logrado,
+          transcurridos: x.transcurridos, totales: x.totales, curva: x.curva?.pesos ?? null };
+        for (const e of [...x.escenarios, ...x.escenariosArchivados]) {
+          const enBase = suyos.find((y) => y.id === e.id);
+          if (!enBase || JSON.stringify(e.supuestos) !== enBase.supuestos || JSON.stringify(e.resultado) !== enBase.resultado || e.version !== enBase.version) falla(paso, `el escenario «${e.nombre}» no se enseña como se guardó`);
+          const igual = (['unidad', 'partida', 'meta', 'actual', 'transcurridos', 'totales'] as const).every((k) => e.baseUsada[k] === hoyReal[k]) && JSON.stringify(e.baseUsada.curva) === JSON.stringify(hoyReal.curva);
+          if (e.baseCambio === igual) falla(paso, `el escenario «${e.nombre}» ${e.baseCambio ? 'avisa' : 'no avisa'} que los datos cambiaron y ${igual ? 'no' : 'sí'} cambiaron`);
+        }
+      }
       for (const x of proy.objetivos) {
         const o = pl.objetivos.find((y) => y.id === x.objetivoId)!, deQuien = `la proyección de «${x.nombre}»`;
         proyeccionesRevisadas += 1;
@@ -2177,11 +2221,68 @@ export function simular(semilla: number, pasos: number): Resumen {
     revisar(paso);
   }
 
+  /**
+   * Escenarios (H06.2): guardar (casi siempre bien; a veces sin nombre, con meses imposibles, una meta igual a la partida, un ritmo
+   * negativo, sobre un objetivo archivado o con otra versión), cambiar, archivar y regresar. Pase lo que pase, ningún dato real cambia.
+   */
+  function jugarEscenario(paso: number): void {
+    if (!rE.si(0.14)) return;
+    const objetivos = db.prepare('SELECT id, archivado_en FROM objetivo ORDER BY rowid').all() as { id: string; archivado_en: string | null }[];
+    if (objetivos.length === 0) return;
+    const real = huellaReal();
+    const todos = db.prepare('SELECT id, objetivo_id, version, nombre, archivado_en FROM escenario ORDER BY rowid').all() as { id: string; objetivo_id: string; version: number; nombre: string; archivado_en: string | null }[];
+    if (todos.length === 0 || rE.si(0.68)) {
+      const o = rE.uno(objetivos), suyos = todos.filter((e) => e.objetivo_id === o.id);
+      const p = (datos.consultas.proyecciones(undefined) as Proyecciones).objetivos.find((x) => x.objetivoId === o.id);
+      const previo = suyos.length > 0 && rE.si(0.4) ? rE.uno(suyos) : null, viejo = previo !== null && rE.si(0.1);
+      const partida = p?.partida ?? 0;
+      const totales = rE.si(0.92) ? rE.entero(1, 36) : rE.uno([0, 601, 2.5]);
+      const transcurridos = rE.si(0.92) ? rE.entero(0, Math.max(0, Math.floor(totales))) : rE.uno([-1, Math.floor(totales) + 1]);
+      const meta = rE.si(0.1) ? null : rE.si(0.94) ? partida + rE.entero(1, 5000) * (rE.si(0.2) ? -1 : 1) : partida;
+      const supuestos = { meta, actual: partida + rE.entero(-200, 4000), transcurridos, totales, ritmoFuturo: rE.si(0.5) ? null : rE.si(0.93) ? rE.entero(0, 80_000) / 100 : -1 };
+      const nombre = rE.si(0.93) ? `Escenario ${rE.entero(1, 14)}` : rE.uno(['', '   ']);
+      const x = ordenar(paso, 'guardarEscenario', { objetivoId: o.id, nombre, supuestos, ...(previo ? { escenarioId: previo.id, version: viejo ? previo.version + 1 : previo.version } : {}) }, rE.uuid());
+      const malos = !Number.isInteger(totales) || totales < 1 || totales > 600 || !Number.isInteger(transcurridos) || transcurridos < 0 || transcurridos > totales || meta === partida || (supuestos.ritmoFuturo ?? 0) < 0;
+      if (x.ok) {
+        const res = x.resultado as { escenarioId: string; version: number; cambio: boolean };
+        if (o.archivado_en !== null || viejo || malos || nombre.trim() === '' || (previo !== null && previo.archivado_en !== null)) falla(paso, 'se guardó un escenario que no debía guardarse');
+        if (!p) return void falla(paso, 'se guardó un escenario de un objetivo sin proyección');
+        const fila = db.prepare('SELECT nombre, supuestos, base_usada, version, archivado_en FROM escenario WHERE id = ?').get(res.escenarioId) as { nombre: string; supuestos: string; base_usada: string; version: number; archivado_en: string | null };
+        if (fila.supuestos !== JSON.stringify(supuestos) || fila.nombre !== nombre || fila.version !== res.version || fila.archivado_en !== null) falla(paso, 'el escenario guardado no es el que se escribió');
+        if (previo === null ? res.version !== 1 || !res.cambio : res.version !== previo.version + (res.cambio ? 1 : 0)) falla(paso, 'guardar un escenario dijo que cambió cuando no, o al revés');
+        // La foto es la de los datos reales de este instante.
+        const b = JSON.parse(fila.base_usada) as { partida: number; meta: number | null; actual: number | null; transcurridos: number; totales: number };
+        if (b.partida !== p.partida || b.meta !== (p.meta === null ? null : p.partida + p.sentido * p.meta) || b.actual !== (p.sinDatos !== null ? null : p.partida + p.sentido * p.logrado) || b.transcurridos !== p.transcurridos || b.totales !== p.totales) {
+          falla(paso, `la foto del escenario «${nombre}» no es la de los datos reales`);
+        }
+        if (res.cambio) { if (previo === null) escenariosGuardados += 1; else escenariosCambiados += 1; }
+      } else {
+        const debe = o.archivado_en !== null ? 'OBJETIVO_ARCHIVADO' : viejo ? 'CONFLICTO_VERSION' : previo !== null && previo.archivado_en !== null ? 'ESCENARIO_ARCHIVADO' : null;
+        if (debe !== null && x.codigo !== debe) falla(paso, `guardar un escenario respondió ${x.codigo ?? ''} y debía ser ${debe}`);
+        const admitidos = ['MESES_TOTALES_INVALIDOS', 'MESES_TRANSCURRIDOS_INVALIDOS', 'META_IGUAL_A_PARTIDA', 'SUPUESTO_INVALIDO', 'FALTA_NOMBRE_DE_ESCENARIO', 'ESCENARIO_REPETIDO', 'DEMASIADOS_ESCENARIOS'];
+        if (debe === null && !admitidos.includes(x.codigo ?? '')) falla(paso, `guardar un escenario respondió ${x.codigo ?? ''}`);
+        if (debe === null && !malos && nombre.trim() !== '' && !['ESCENARIO_REPETIDO', 'DEMASIADOS_ESCENARIOS'].includes(x.codigo ?? '')) falla(paso, `un escenario bien escrito fue rechazado con ${x.codigo ?? ''}`);
+      }
+    } else {
+      const e = rE.uno(todos), archivar = rE.si(0.7), viejo = rE.si(0.08);
+      const x = ordenar(paso, 'archivarEscenario', { escenarioId: e.id, version: viejo ? e.version + 1 : e.version, archivar }, rE.uuid());
+      if (x.ok) {
+        const res = x.resultado as { version: number; cambio: boolean };
+        if (viejo || res.cambio !== (archivar !== (e.archivado_en !== null)) || res.version !== e.version + (res.cambio ? 1 : 0)) falla(paso, 'archivar o regresar un escenario dijo que cambió cuando no, o al revés');
+        if (res.cambio) escenariosArchivados += 1;
+      } else if (!(viejo ? ['CONFLICTO_VERSION'] : ['OBJETIVO_ARCHIVADO', 'ESCENARIO_REPETIDO', 'DEMASIADOS_ESCENARIOS']).includes(x.codigo ?? '') || (archivar && !viejo)) {
+        falla(paso, `archivar un escenario respondió ${x.codigo ?? ''}`);
+      }
+    }
+    if (huellaReal() !== real) falla(paso, 'una orden de escenarios cambió un dato real');
+  }
+
   try {
     abrir();
     comprobar(0, true);
     for (let paso = 1; paso <= pasos; paso++) {
       accion(paso);
+      jugarEscenario(paso);
       if (r.si(0.35)) tiempo(paso);
       comprobar(paso, paso % 10 === 0 || paso === pasos);
     }
@@ -2201,6 +2302,7 @@ export function simular(semilla: number, pasos: number): Resumen {
       mediciones, correcciones, metasFijadas,
       objetivosCreados, objetivosCambiados, objetivosArchivados, objetivosRegresados, lecturasAnotadas, lecturasCorregidas,
       curvasFijadas, curvasQuitadas, proyeccionesRevisadas, proyeccionesConCurva,
+      escenariosGuardados, escenariosCambiados, escenariosArchivados, escenariosRevisados,
       hitosGuardados, hitosAceptados, hitosReabiertos,
       proyectosCreados, proyectosCambiados, situacionesDeProyecto, vinculosPuestos, vinculosQuitados,
       decisionesRegistradas, decisionesCambiadas, decisionesEvaluadas, resumenesArmados, resumenesEditados, resumenesSinCambio,

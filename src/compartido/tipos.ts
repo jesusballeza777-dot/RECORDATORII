@@ -3,6 +3,7 @@
 import type { MomentoDeDecision, Valoracion } from '../dominio/decisiones';
 import type { ContenidoDeResumen } from '../dominio/resumen';
 import type { ProyeccionLineal, ProyeccionPorCurva } from '../dominio/proyeccion';
+import type { BaseDeEscenario, ResultadoDeEscenario, SupuestosDeEscenario } from '../dominio/escenario';
 import type { FichaFiltrable, VistaGuardada } from '../dominio/filtros';
 
 export const CONSULTAS = ['diagnostico', 'ficha', 'buscar', 'borrador', 'bandeja', 'fichas',
@@ -42,7 +43,7 @@ export const OPERACIONES_DE_DATOS = ['capturar', 'editarFicha', 'moverEstado', '
   'registrarDecision', 'editarDecision', 'evaluarDecision', 'generarResumen', 'editarResumen',
   'iniciarTiempo', 'detenerTiempo', 'anotarTiempo', 'corregirTiempo', 'anularTiempo', 'valorarFicha',
   // F06 · Proyecciones e informes completos
-  'fijarCurva'] as const;
+  'fijarCurva', 'guardarEscenario', 'archivarEscenario'] as const;
 export type OperacionDeDatos = (typeof OPERACIONES_DE_DATOS)[number];
 
 export const OPERACIONES = [...ORDENES_DE_ESCRITORIO, ...OPERACIONES_DE_DATOS] as const;
@@ -770,7 +771,21 @@ export interface ProyeccionDeObjetivo extends BaseDeProyeccion {
   alcanza: boolean | null;
   /** Se le puede escribir una curva (los de hitos la toman de sus hitos). */
   admiteCurva: boolean;
+  /** Sus escenarios guardados (H06.2), del mas nuevo al mas viejo; aparte, los archivados. */
+  escenarios: EscenarioGuardado[]; escenariosArchivados: EscenarioGuardado[];
 }
+
+// --- F06 · Escenarios (H06.2): cambiar supuestos sin tocar datos. ---
+export interface EscenarioGuardado {
+  id: string; version: number; objetivoId: string; nombre: string;
+  supuestos: SupuestosDeEscenario; resultado: ResultadoDeEscenario;
+  /** La foto de los datos reales con los que se calculo, y cuando se tomo. */
+  baseUsada: BaseDeEscenario; corte: string;
+  /** Los datos reales de hoy ya no son los de la foto: las cifras guardadas son de entonces. */
+  baseCambio: boolean;
+  archivadoEn: string | null; creadoEn: string;
+}
+export interface ResultadoEscenario { escenarioId: string; version: number; cambio: boolean }
 export interface Proyecciones extends Momento {
   disponible: boolean;
   objetivos: ProyeccionDeObjetivo[];

@@ -2,6 +2,7 @@ import type { DetalleFicha, EstadoFicha, EventoHistorial, Momento, Origen, Unida
 import { pesosDe } from '../../dominio/condiciones';
 import { atajoLegible } from '../../dominio/configuracion';
 import { conUnDecimal } from '../../dominio/credito';
+import { cifraDeProyeccion } from '../../dominio/proyeccion';
 import { folioDeDecision, recortar } from '../../dominio/decisiones';
 import { UNIDADES_DE_OBJETIVO, valorDeObjetivoLegible, type UnidadDeObjetivo } from '../../dominio/plan';
 import { lecturasDe } from '../../dominio/solicitudes';
@@ -275,6 +276,21 @@ function renglonesDeObjetivo(antes: Mapa, despues: Mapa): string[] {
   if (despues.accion !== 'editado') return [];
   return Object.keys(campos).filter((c) => c in antes).map((c) => `${campos[c]}: ${valorDePlan(c, antes[c], unidad)} → ${valorDePlan(c, despues[c], unidad)}`);
 }
+const tes = textos.plan.proyecciones.escenarios;
+/** Un escenario (H06.2): que supuestos cambio contra los datos reales y a donde llega. Nunca toca un dato real, y se dice. */
+function renglonesDeEscenario(antes: Mapa, despues: Mapa): string[] {
+  if (despues.accion === 'archivado' || despues.accion === 'restaurado') return [];
+  const unidad = unidadDe(despues), s = mapa(despues.supuestos), cambiados = Array.isArray(despues.cambiados) ? despues.cambiados.map(String) : [];
+  const valor = (x: unknown): string => (typeof x !== 'number' || !unidad ? tpl.evento.vacio : `${cifraDeProyeccion(x, unidad)}${unidad === 'porcentaje' ? '%' : ''}`);
+  const campos = tes.campos as Record<string, string>;
+  const dicho = (c: string): string => (c === 'transcurridos' || c === 'totales' ? String(s[c] ?? '') : c === 'ritmoFuturo' && s[c] === null ? tes.ritmoVacio : valor(s[c]));
+  return [
+    ...cambiados.filter((c) => c in campos).map((c) => tes.evento.supuesto(campos[c]!.toLowerCase(), dicho(c))),
+    ...(typeof despues.proyectado === 'number' ? [tes.evento.proyectado(valor(despues.proyectado), despues.alcanza === true ? tes.llega : despues.alcanza === false ? tes.noLlega : tes.veredicto.sin_datos.toLowerCase())] : []),
+    ...(typeof antes.proyectado === 'number' && antes.proyectado !== despues.proyectado ? [tes.evento.antes(valor(antes.proyectado))] : []),
+    tes.evento.noTocaDatos,
+  ];
+}
 function renglonesDeLectura(antes: Mapa, despues: Mapa): string[] {
   const unidad = unidadDe(despues);
   const v = (x: unknown): string => (typeof x === 'number' && unidad ? valorDeObjetivoLegible(x, unidad) : String(x ?? ''));
@@ -413,6 +429,7 @@ export function renglonesDeEvento(e: EventoHistorial, m: Momento): string[] {
   if (e.tipo === 'vista') return renglonesDeVista(antes, despues);
   if (e.tipo === 'piloto') return renglonesDePiloto(antes, despues);
   if (e.tipo === 'objetivo') return renglonesDeObjetivo(antes, despues);
+  if (e.tipo === 'escenario') return renglonesDeEscenario(antes, despues);
   if (e.tipo === 'lectura_objetivo') return renglonesDeLectura(antes, despues);
   if (e.tipo === 'hitos') return renglonesDeHitos(despues);
   if (e.tipo === 'hito') return renglonesDeHito(antes, despues);
@@ -527,6 +544,11 @@ export function tituloDeEvento(e: EventoHistorial): string {
   if (e.tipo === 'rutina') return (textos.rutinas.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.rutina;
   if (e.tipo === 'bloque') return (textos.agenda.evento as unknown as Record<string, string>)[String(mapa(e.despues).accion)] ?? t.tipos.bloque;
   if (e.tipo === 'nota') return tituloDeNota(e.antes, mapa(e.despues));
+  if (e.tipo === 'escenario') {
+    const d = mapa(e.despues), accion = (tes.evento as unknown as Record<string, unknown>)[String(d.accion)];
+    return typeof accion === 'function' && ['creado', 'cambiado', 'recalculado', 'archivado', 'restaurado'].includes(String(d.accion))
+      ? (accion as (n: string, o: string) => string)(String(d.nombre ?? ''), String(d.objetivo ?? '')) : t.tipos.escenario;
+  }
   if (e.tipo === 'objetivo') {
     const d = mapa(e.despues), accion = (tpl.evento as unknown as Record<string, unknown>)[String(d.accion)];
     return typeof accion === 'function' ? (accion as (n: string) => string)(String(d.nombre ?? '')) : t.tipos.objetivo;

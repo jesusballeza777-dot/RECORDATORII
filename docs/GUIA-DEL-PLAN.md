@@ -24,7 +24,7 @@ De la meta a la evidencia son **cuatro clics**: Plan › objetivo › proyecto �
 | **Objetivos** | Las metas del año, con su avance | El de crédito toma el número de «Crédito»; el de hitos sube cuando aceptas un paso |
 | **Proyectos** | Trabajos con principio y fin, con sus fichas en lista o en tablero | Cuenta cada ficha una sola vez, aunque sirva a varias cosas |
 | **Decisiones** | Qué elegiste, por qué y cuándo revisar si funcionó | Crea una ficha que te avisa el día de evaluar |
-| **Proyecciones** | A dónde llegas si sigues igual y cuánto te hace falta por mes | Hace la cuenta con tus datos y la rotula como supuesto |
+| **Proyecciones** | A dónde llegas si sigues igual, cuánto te hace falta por mes y «¿qué pasaría si…?» | Hace la cuenta con tus datos y la rotula como supuesto; un escenario nunca cambia tus datos |
 | **Resumen semanal** | Logros, desvíos, bloqueos y decisiones que se necesitan | Lo arma con tus fichas; tú lo corriges sin cambiar tus datos |
 
 ### 1. Objetivos
@@ -71,6 +71,27 @@ Si tus meses no pesan igual, pulsa **«Escribir la curva»** y reparte el 100 % 
 ![Escribir la curva: un porcentaje por mes](imagenes/h06-1-escribir-curva.png)
 
 La curva no cambia tus datos ni tu meta. Si después cambias la fecha de corte del objetivo, AXIOM te pide escribirla de nuevo.
+
+#### Escenarios: «¿qué pasaría si…?»
+
+![Un escenario: lo real contra lo supuesto](imagenes/h06-2-escenario.png)
+
+Debajo de cada proyección está **«Probar un escenario»**. Se abre un recuadro punteado donde puedes mover cinco números:
+
+| Puedes suponer | Ejemplo |
+|---|---|
+| La meta | «¿Y si la meta fuera 100?» |
+| Dónde vas | «¿Y si ya llevara 40?» |
+| Meses transcurridos y meses en total | «¿Y si me dieran hasta marzo?» |
+| El ritmo desde hoy | «¿Y si hago 11 por mes?» |
+
+La tabla compara, cifra por cifra, **lo real** contra **el escenario**. El campo que cambiaste queda marcado en azul.
+
+**Un escenario nunca cambia tus datos.** Puedes abrirlo, mover todo y cerrarlo: tu objetivo, tus valores anotados y tu meta quedan exactamente igual. Si le pones nombre y lo guardas, queda en una lista aparte:
+
+![Los escenarios guardados de un objetivo](imagenes/h06-2-escenarios-guardados.png)
+
+Un escenario guardado conserva las cifras del día en que lo guardaste. Si después anotas más avance, AXIOM te avisa «Tus datos reales cambiaron desde que lo guardaste» y te ofrece **«Recalcular con los datos de hoy»**: conserva lo que supusiste a propósito y toma lo demás de hoy. Los escenarios no se borran: se archivan, y se pueden regresar.
 
 ### 5. Resumen semanal
 
