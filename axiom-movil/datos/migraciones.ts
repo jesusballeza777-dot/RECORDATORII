@@ -1,0 +1,176 @@
+// Migraciones numeradas de la base personal. Una migración publicada no se edita: se agrega la siguiente.
+// 1 = el esquema de cuatro tablas del piloto 0.1.0. 2 = fichas corregibles, lecturas con modo, cola de avisos y ajustes.
+import { ErrorDeAxiom, type Base } from "./base.ts";
+
+export const VERSION_DEL_ESQUEMA = 2;
+
+const ESQUEMA_DEL_PILOTO = `
+ CREATE TABLE IF NOT EXISTS meta(id TEXT PRIMARY KEY,nombre TEXT NOT NULL,unidad TEXT NOT NULL,fin INTEGER NOT NULL CHECK(fin>0),corte TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS lectura(id INTEGER PRIMARY KEY,meta TEXT NOT NULL REFERENCES meta,valor INTEGER NOT NULL CHECK(valor>=0),instante TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS ficha(id TEXT PRIMARY KEY,titulo TEXT NOT NULL,dia TEXT NOT NULL,aviso TEXT,hecha INTEGER NOT NULL DEFAULT 0,cancelada INTEGER NOT NULL DEFAULT 0,meta TEXT REFERENCES meta,canal TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS historial(id INTEGER PRIMARY KEY,orden TEXT UNIQUE NOT NULL,datos TEXT NOT NULL,instante TEXT NOT NULL);
+ CREATE INDEX IF NOT EXISTS dia_ficha ON ficha(dia);
+ CREATE INDEX IF NOT EXISTS lectura_meta ON lectura(meta,id);`;
+
+const COLUMNAS_DEL_PILOTO: Record<string, string[]> = {
+  meta: ["id", "nombre", "unidad", "fin", "corte"],
+  lectura: ["id", "meta", "valor", "instante"],
+  ficha: ["id", "titulo", "dia", "aviso", "hecha", "cancelada", "meta", "canal"],
+  historial: ["id", "orden", "datos", "instante"],
+};
+
+const AMPLIACION = `
+ ALTER TABLE ficha ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+ ALTER TABLE ficha ADD COLUMN origen TEXT NOT NULL DEFAULT 'desconocido';
+ ALTER TABLE ficha ADD COLUMN zona TEXT;
+ ALTER TABLE ficha ADD COLUMN paso TEXT;
+ ALTER TABLE ficha ADD COLUMN nota TEXT;
+ ALTER TABLE ficha ADD COLUMN creada TEXT;
+ ALTER TABLE ficha ADD COLUMN cerrada TEXT;
+ ALTER TABLE ficha ADD COLUMN cancelada_en TEXT;
+ ALTER TABLE ficha ADD COLUMN motivo TEXT;
+ ALTER TABLE ficha ADD COLUMN aviso_n INTEGER NOT NULL DEFAULT 0;
+ ALTER TABLE meta ADD COLUMN base INTEGER NOT NULL DEFAULT 0;
+ ALTER TABLE meta ADD COLUMN creada TEXT;
+ ALTER TABLE lectura ADD COLUMN modo TEXT NOT NULL DEFAULT 'total';
+ ALTER TABLE lectura ADD COLUMN cantidad INTEGER;
+ ALTER TABLE lectura ADD COLUMN orden TEXT;
+ ALTER TABLE lectura ADD COLUMN corrige INTEGER REFERENCES lectura(id);
+ ALTER TABLE lectura ADD COLUMN origen TEXT;
+ CREATE UNIQUE INDEX lectura_orden ON lectura(orden) WHERE orden IS NOT NULL;
+ ALTER TABLE historial ADD COLUMN tipo TEXT;
+ ALTER TABLE historial ADD COLUMN ficha TEXT;
+ ALTER TABLE historial ADD COLUMN meta TEXT;
+ ALTER TABLE historial ADD COLUMN antes TEXT;
+ ALTER TABLE historial ADD COLUMN despues TEXT;
+ ALTER TABLE historial ADD COLUMN motivo TEXT;
+ ALTER TABLE historial ADD COLUMN origen TEXT;
+ CREATE INDEX historial_ficha ON historial(ficha,id);
+ CREATE INDEX historial_meta ON historial(meta,id);
+ CREATE TABLE aviso(
+   id TEXT PRIMARY KEY,
+   ficha TEXT NOT NULL REFERENCES ficha(id),
+   n INTEGER NOT NULL,
+   instante TEXT NOT NULL,
+   vigente INTEGER NOT NULL DEFAULT 1,
+   estado TEXT NOT NULL DEFAULT 'pendiente' CHECK(estado IN ('pendiente','programado','fallo','retirado','vencido')),
+   intentos INTEGER NOT NULL DEFAULT 0,
+   error TEXT,
+   creado TEXT NOT NULL,
+   actualizado TEXT NOT NULL,
+   UNIQUE(ficha,n));
+ CREATE UNIQUE INDEX aviso_vigente ON aviso(ficha) WHERE vigente=1;
+ CREATE TABLE ajuste(clave TEXT PRIMARY KEY,valor TEXT NOT NULL);
+ CREATE TRIGGER ficha_un_solo_cierre BEFORE UPDATE ON ficha WHEN NEW.hecha=1 AND NEW.cancelada=1
+   BEGIN SELECT RAISE(ABORT,'Una ficha no puede estar hecha y cancelada a la vez'); END;`;
+
+const cuenta = (b: Base, tabla: string): number => b.getAllSync<{ n: number }>(`SELECT COUNT(*) n FROM ${tabla}`)[0]!.n;
+
+/** El último total de cada meta, como lo veía el piloto. Sirve para comprobar que la migración no movió ningún avance. */
+const totales = (b: Base): string =>
+  JSON.stringify(
+    b.getAllSync<{ meta: string; valor: number }>(
+      "SELECT meta, valor FROM lectura WHERE id IN (SELECT MAX(id) FROM lectura GROUP BY meta) ORDER BY meta",
+    ),
+  );
+
+function ampliar(b: Base, ahora: string): void {
+  const habia = { fichas: cuenta(b, "ficha"), metas: cuenta(b, "meta"), lecturas: cuenta(b, "lectura"), movimientos: cuenta(b, "historial") };
+  const antes = totales(b);
+  const claves = JSON.stringify(b.getAllSync<{ id: string }>("SELECT id FROM ficha ORDER BY id"));
+  b.execSync(AMPLIACION);
+
+  // El piloto nunca dejó una ficha hecha y cancelada a la vez. Si apareciera, manda la cancelación (está fuera de las listas).
+  b.runSync("UPDATE ficha SET hecha=0 WHERE hecha=1 AND cancelada=1");
+
+  // Lo que el piloto sí guardó se recupera de su historial. Lo que no guardó se queda en blanco: no se inventan fechas.
+  type Viejo = { id: number; orden: string; datos: string; instante: string };
+  for (const m of b.getAllSync<Viejo>("SELECT id, orden, datos, instante FROM historial ORDER BY id")) {
+    let d: { tipo?: unknown; id?: unknown } = {};
+    try {
+      d = JSON.parse(m.datos) as typeof d;
+    } catch {
+      /* un renglón ilegible se conserva tal cual */
+    }
+    const tipo = typeof d.tipo === "string" ? d.tipo : null;
+    const destino = typeof d.id === "string" ? d.id : null;
+    const ficha = tipo === "alta" ? m.orden : tipo === "cerrar" || tipo === "abrir" || tipo === "deshacer" || tipo === "canal" ? destino : null;
+    const meta = tipo === "meta" ? m.orden : tipo === "lectura" ? destino : null;
+    b.runSync("UPDATE historial SET tipo=?, ficha=?, meta=?, origen='piloto' WHERE id=?", tipo, ficha, meta, m.id);
+    if (tipo === "alta") b.runSync("UPDATE ficha SET creada=? WHERE id=? AND creada IS NULL", m.instante, m.orden);
+    if (tipo === "meta") b.runSync("UPDATE meta SET creada=? WHERE id=? AND creada IS NULL", m.instante, m.orden);
+    if (tipo === "cerrar" && destino) b.runSync("UPDATE ficha SET cerrada=? WHERE id=? AND hecha=1", m.instante, destino);
+    if (tipo === "deshacer" && destino)
+      b.runSync("UPDATE ficha SET cancelada_en=?, motivo='Captura deshecha' WHERE id=? AND cancelada=1", m.instante, destino);
+  }
+  b.runSync("UPDATE lectura SET cantidad=valor WHERE cantidad IS NULL");
+
+  // Los avisos que el piloto pidió conservan su clave (era el id de la ficha): así el teléfono no avisa dos veces.
+  type ConAviso = { id: string; aviso: string; canal: string };
+  for (const f of b.getAllSync<ConAviso>("SELECT id, aviso, canal FROM ficha WHERE aviso IS NOT NULL AND hecha=0 AND cancelada=0")) {
+    const estado = f.canal === "programado" ? "programado" : f.canal === "falló" ? "fallo" : "pendiente";
+    b.runSync("INSERT INTO aviso(id,ficha,n,instante,vigente,estado,creado,actualizado) VALUES(?,?,1,?,1,?,?,?)", f.id, f.id, f.aviso, estado, ahora, ahora);
+    b.runSync("UPDATE ficha SET aviso_n=1 WHERE id=?", f.id);
+  }
+
+  const hay = { fichas: cuenta(b, "ficha"), metas: cuenta(b, "meta"), lecturas: cuenta(b, "lectura"), movimientos: cuenta(b, "historial") };
+  const mismasClaves = claves === JSON.stringify(b.getAllSync<{ id: string }>("SELECT id FROM ficha ORDER BY id"));
+  if (JSON.stringify(habia) !== JSON.stringify(hay) || antes !== totales(b) || !mismasClaves)
+    throw new ErrorDeAxiom("esquema", "La actualización no conservó todos los datos. No se cambió nada.");
+  if (b.getAllSync("PRAGMA foreign_key_check").length) throw new ErrorDeAxiom("esquema", "La actualización dejó vínculos rotos. No se cambió nada.");
+
+  // Solo queda anotada cuando había algo que conservar: una base nueva no tiene nada que contar.
+  if (habia.fichas + habia.metas + habia.lecturas + habia.movimientos > 0)
+    b.runSync(
+      "INSERT INTO historial(orden,datos,instante,tipo,origen) VALUES(?,?,?,'migracion','sistema')",
+      "migracion:2",
+      JSON.stringify({ tipo: "migracion", de: 1, a: 2, ...habia }),
+      ahora,
+    );
+}
+
+const MIGRACIONES: Record<number, (b: Base, ahora: string) => void> = {
+  1: (b) => b.execSync(ESQUEMA_DEL_PILOTO),
+  2: ampliar,
+};
+
+export const versionDe = (b: Base): number => b.getAllSync<{ user_version: number }>("PRAGMA user_version")[0]?.user_version ?? 0;
+
+const tablasDe = (b: Base): string[] =>
+  b.getAllSync<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name);
+
+/** El piloto no numeró su esquema. Se reconoce por sus cuatro tablas y sus columnas exactas antes de darlo por conocido. */
+function esElPiloto(b: Base): boolean {
+  const tablas = tablasDe(b);
+  if (tablas.join() !== Object.keys(COLUMNAS_DEL_PILOTO).sort().join()) return false;
+  return tablas.every(
+    (t) => b.getAllSync<{ name: string }>(`PRAGMA table_info(${t})`).map((c) => c.name).join() === COLUMNAS_DEL_PILOTO[t]!.join(),
+  );
+}
+
+export interface ResultadoDePreparar {
+  /** Versión con la que se encontró la base. 0 = recién creada. */
+  de: number;
+  a: number;
+}
+
+/**
+ * Deja la base en la versión vigente sin perder datos. Cada migración es una transacción: o se aplica completa o no cambia nada,
+ * así que una actualización interrumpida se puede repetir. Nunca crea una base vacía encima de una que no reconoce.
+ */
+export function preparar(b: Base, ahora: string = new Date().toISOString().slice(0, 19) + "Z"): ResultadoDePreparar {
+  b.execSync("PRAGMA foreign_keys=ON;");
+  let de = versionDe(b);
+  if (de > VERSION_DEL_ESQUEMA)
+    throw new ErrorDeAxiom("esquema", "Estos datos son de una versión más nueva de AXIOM. Instala la versión más reciente.");
+  if (de === 0 && tablasDe(b).length > 0) {
+    if (!esElPiloto(b)) throw new ErrorDeAxiom("esquema", "No reconozco estos datos. No se cambió nada.");
+    de = 1;
+  }
+  for (let n = de + 1; n <= VERSION_DEL_ESQUEMA; n++)
+    b.withTransactionSync(() => {
+      MIGRACIONES[n]!(b, ahora);
+      b.execSync(`PRAGMA user_version=${n};`);
+    });
+  return { de, a: VERSION_DEL_ESQUEMA };
+}

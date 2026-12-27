@@ -1,0 +1,145 @@
+// La sesión de dictado: una identidad estable desde que se toca el micrófono y una propuesta que todavía no es un efecto.
+// Reglas puras. El borrador vive aquí; la operación confirmada vive en datos/ordenes.ts.
+import { hoyLocal } from "../dominio/fechas.ts";
+import { entender, esDirecta, leerOrden, mismoTitulo, type Borrador, type OpcionDeHora } from "./entender.ts";
+import { leerMedicion, type MetaMedible } from "./medicion.ts";
+
+export type OrigenDeCaptura = "voz" | "teclado";
+
+/** Por qué no hubo dictado. La pantalla lo explica y deja el teclado listo. */
+export type FalloDeVoz = "sin_permiso" | "sin_servicio" | "sin_idioma" | "sin_voz" | "interrumpida" | "otro";
+
+export interface Sesion {
+  /** Identidad de la captura. También es la clave de la tarea que nazca de ella: repetirla no crea otra. */
+  id: string;
+  origen: OrigenDeCaptura;
+  /** Instante, zona y día local del momento en que empezó. «Hoy» significa este día. */
+  inicio: string;
+  zona: string;
+  dia: string;
+  estado: "escuchando" | "lista" | "cancelada";
+  /** Lo que se va oyendo. Solo alimenta la vista previa. */
+  parcial: string;
+  /** El resultado final. El primero gana: un segundo final de la misma sesión se ignora. */
+  final: string | null;
+  fallo: FalloDeVoz | null;
+}
+
+export const abrirSesion = (id: string, origen: OrigenDeCaptura, ahora: string, zona: string): Sesion => ({
+  id,
+  origen,
+  inicio: ahora,
+  zona,
+  dia: hoyLocal(ahora, zona),
+  estado: origen === "voz" ? "escuchando" : "lista",
+  parcial: "",
+  final: null,
+  fallo: null,
+});
+
+export type EventoDeVoz =
+  | { sesion: string; tipo: "parcial"; texto: string }
+  | { sesion: string; tipo: "final"; texto: string }
+  | { sesion: string; tipo: "fallo"; fallo: FalloDeVoz }
+  | { sesion: string; tipo: "fin" };
+
+/**
+ * Aplica un evento del micrófono. Lo que llega de otra sesión, o de una que ya se canceló o terminó, se ignora:
+ * un resultado tardío nunca puede escribir sobre la captura actual.
+ */
+export function recibir(s: Sesion | null, e: EventoDeVoz): Sesion | null {
+  if (!s || e.sesion !== s.id || s.estado !== "escuchando") return s;
+  switch (e.tipo) {
+    case "parcial":
+      return { ...s, parcial: e.texto };
+    case "final":
+      return e.texto.trim() ? { ...s, final: e.texto.trim(), parcial: e.texto.trim(), estado: "lista" } : s;
+    case "fallo":
+      return { ...s, fallo: e.fallo, estado: "lista" };
+    case "fin":
+      return { ...s, estado: "lista", fallo: s.parcial.trim() ? null : "sin_voz" };
+  }
+}
+
+export const cancelarSesion = (s: Sesion): Sesion => ({ ...s, estado: "cancelada" });
+
+/** El texto que no se debe perder aunque falle el micrófono. */
+export const textoRecuperable = (s: Sesion): string => (s.final ?? s.parcial).trim();
+
+/** Clave de la tarea n de una sesión. La primera usa la identidad de la sesión. */
+export const claveDeTarea = (s: Pick<Sesion, "id">, n = 0): string => (n === 0 ? s.id : `${s.id}.${n + 1}`);
+
+export interface FichaVisible {
+  id: string;
+  titulo: string;
+  dia: string;
+  hecha: number;
+}
+
+export interface Contexto {
+  /** Instante y zona en que terminó la captura. Si el día cambió respecto al inicio, se pregunta. */
+  ahora: string;
+  zona: string;
+  fichas: readonly FichaVisible[];
+  metas: readonly MetaMedible[];
+  /** Ajuste «Revisar siempre antes de guardar». */
+  revisarSiempre: boolean;
+}
+
+export interface OpcionDeDia {
+  dia: string;
+  aviso: string | null;
+}
+
+export type Propuesta =
+  /** Orden directa, completa y reversible: se guarda sin revisar. */
+  | { tipo: "guardar"; titulo: string; dia: string; aviso: null }
+  | { tipo: "revisar"; titulo: string; dia: string; aviso: string | null; coincide: FichaVisible | null }
+  | { tipo: "elegir_hora"; titulo: string; dia: string; opciones: OpcionDeHora[] }
+  | { tipo: "falta_hora"; titulo: string; dia: string }
+  | { tipo: "elegir_dia"; titulo: string; opciones: [OpcionDeDia, OpcionDeDia] }
+  | { tipo: "varias"; partes: Borrador[]; unida: Borrador | null }
+  | { tipo: "medicion"; modo: "total" | "incremento"; cantidad: number; unidad: string; candidatas: string[] }
+  | { tipo: "sin_meta"; unidad: string }
+  | { tipo: "consulta"; cual: "hoy" | "metas" }
+  | { tipo: "duda"; mensaje: string };
+
+/** La tarea vigente con el mismo título ese día, si la hay. Una repetición técnica no llega aquí: comparte la clave. */
+export const coincidencia = (fichas: readonly FichaVisible[], titulo: string, dia: string, excepto?: string): FichaVisible | null =>
+  fichas.find((f) => f.id !== excepto && f.dia === dia && mismoTitulo(f.titulo, titulo)) ?? null;
+
+/**
+ * Convierte el texto de una sesión en una propuesta. No guarda nada.
+ * `completo` solo es cierto para el resultado final del micrófono: un parcial o un texto escrito nunca se guarda solo.
+ */
+export function proponer(s: Sesion, texto: string, c: Contexto, completo = s.origen === "voz" && s.final !== null && texto.trim() === s.final): Propuesta {
+  const medida = leerMedicion(texto, c.metas);
+  if (medida) {
+    if (medida.tipo === "no_entera") return { tipo: "duda", mensaje: "Por ahora las metas se miden con números enteros. Dilo sin decimales." };
+    return medida;
+  }
+  const e = entender(texto, s.inicio, s.zona);
+  switch (e.tipo) {
+    case "hoy":
+    case "metas":
+      return { tipo: "consulta", cual: e.tipo };
+    case "duda":
+      return { tipo: "duda", mensaje: e.mensaje };
+    case "varias":
+      return { tipo: "varias", partes: e.partes, unida: e.unida };
+    case "elegir_hora":
+      return { tipo: "elegir_hora", titulo: e.titulo, dia: e.dia, opciones: e.opciones };
+    case "falta_hora":
+      return { tipo: "falta_hora", titulo: e.titulo, dia: e.dia };
+    case "alta": {
+      // ¿Cambió el día o la zona mientras se dictaba? Se enseñan las dos fechas; el título no se pierde.
+      const alFinal = leerOrden(texto, c.ahora, c.zona);
+      if (alFinal.tipo === "alta" && alFinal.dia !== e.dia)
+        return { tipo: "elegir_dia", titulo: e.titulo, opciones: [{ dia: e.dia, aviso: e.aviso }, { dia: alFinal.dia, aviso: alFinal.aviso }] };
+      const coincide = coincidencia(c.fichas, e.titulo, e.dia, s.id);
+      if (completo && !c.revisarSiempre && !coincide && esDirecta(texto, e, s.dia) && hoyLocal(c.ahora, c.zona) === s.dia)
+        return { tipo: "guardar", titulo: e.titulo, dia: e.dia, aviso: null };
+      return { tipo: "revisar", titulo: e.titulo, dia: e.dia, aviso: e.aviso, coincide };
+    }
+  }
+}
