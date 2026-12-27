@@ -108,7 +108,7 @@ Nuevos:
 | Base sin cifrar y sin respaldo | Conocido; fase posterior. |
 | La gramática no entiende días de la semana ni fechas habladas («el viernes», «el 5 de abril») | Van a revisión con un mensaje; no se guardan mal. Mejora pendiente. |
 | Texto muy grande del sistema y lector de pantalla | Solo se revisó una pantalla chica (320 px) en la vista previa. |
-| `referencias/AXIOM_Movil.pdf` trae el nombre del dueño en la portada y el repositorio es público | Avisado al dueño; decidir si se queda. |
+| El prompt maestro menciona el nombre de pila del dueño y el repositorio es público | Avisado al dueño (ya aparecía en `ESTADO.md`); decidir si se queda. |
 
 ## 8. Primer paso de la siguiente sesión
 
@@ -131,5 +131,5 @@ Antes de cerrar cualquier cambio: `npm run revisar`, `npm run previa && npm run 
 6. ¿Qué frases usas tú de verdad para dictar? Dame cinco ejemplos y las agrego a las pruebas.
 7. ¿Qué sigue en importancia para ti: «el viernes» y fechas habladas, hábitos diarios, o la revisión semanal?
 8. ¿Quieres los campos «límite», «próxima revisión» y «promesa de otra persona» en el teléfono, como en el escritorio, o lo mantenemos simple?
-9. ¿El PDF del manual, que trae tu nombre en la portada, puede quedarse en el repositorio público?
+9. ¿El manual en PDF y el prompt maestro (que menciona tu nombre de pila) pueden quedarse en el repositorio público?
 10. ¿La app del teléfono y la de Windows deben seguir totalmente separadas, o más adelante quieres que compartan los pendientes personales?
