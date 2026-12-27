@@ -1,5 +1,7 @@
 # Instrucción para continuar con Claude Code o Codex
 
+> **Nota del 27-dic-2026.** Este archivo es la instrucción original que acompañó al piloto 0.1.0 y se conserva tal cual. Los puntos 1 a 6 ya se trabajaron en la versión 0.2.0 (salvo compilar en Android y separar revisión, promesa y límite). El punto 7 y la matriz para el dispositivo siguen **pendientes**: nadie ha probado en un teléfono real. El estado vigente y el siguiente paso están en [ESTADO_MOVIL.md](ESTADO_MOVIL.md).
+
 Trabaja exclusivamente en AXIOM Personal, una aplicación móvil para Android y posteriormente iOS. Lee README.md, motor.ts, App.tsx, dominio y pruebas. Conserva la aplicación de Windows y sus migraciones intactas. El piloto usa datos ficticios. No conectes cuentas, no publiques binarios ni subas datos de la empresa.
 
 ## Objetivo de la siguiente entrega

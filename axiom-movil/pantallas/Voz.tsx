@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 import { AudioLines, Mic } from "lucide-react-native";
-import { hoyLocal, horaLocal } from "../dominio/fechas";
+import { hoyLocal, horaLocal, textoDeDiaCompleto } from "../dominio/fechas";
 import { abrirSesion, cancelarSesion, claveDeTarea, proponer, recibir, textoRecuperable, type FalloDeVoz, type Propuesta, type Sesion } from "../nucleo/captura";
 import type { Borrador } from "../nucleo/entender";
 import { cuentaDeMedicion, TEXTO_DE_FALTA } from "../nucleo/medicion";
@@ -10,7 +10,7 @@ import { instanteDeAviso } from "../nucleo/entrada";
 import { resumenDelDia, respuestaDeHoy } from "../nucleo/dia";
 import { avanceDe, textoDeValor } from "../nucleo/avance";
 import { mayuscula, textoDeDiaCorto } from "../nucleo/textos";
-import { useDictado } from "../nativo/voz";
+import { avisoDeVoz, useDictado } from "../nativo/voz";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
 import { Boton, Campo, Chip, Nota } from "../interfaz/piezas";
 import { SelectorDeHora } from "../interfaz/selectores";
@@ -189,6 +189,7 @@ export function Voz() {
           </Text>
         )}
         {!escuchando && <Text style={[s.txt, { textAlign: "center" }]}>La voz se entiende en tu teléfono. No se graba ni se envía.</Text>}
+        {!!avisoDeVoz && <Nota tono="info" t={avisoDeVoz} />}
       </View>
 
       {aviso && <Nota tono={aviso.tono} t={aviso.t} />}
@@ -266,7 +267,7 @@ export function Voz() {
           <Text style={s.h}>{p.titulo}</Text>
           <Text style={s.txt}>¿Para qué día lo guardo?</Text>
           {p.opciones.map((o) => (
-            <Boton key={o.dia} tono="claro" t={mayuscula(textoDeDiaCorto(o.dia, a.hoy)) + " · " + o.dia} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
+            <Boton key={o.dia} tono="claro" prueba={"dia-" + o.dia} t={mayuscula(textoDeDiaCorto(o.dia, a.hoy)) + " · " + textoDeDiaCompleto(o.dia)} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
           ))}
         </View>
       )}

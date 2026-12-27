@@ -1,0 +1,182 @@
+AXIOM Personal 0.2.0 · comprobaciones reales del 2026-12-27 (UTC) en Linux con Node v24.24.0. Datos ficticios.
+
+== npm run tipos
+salida=0
+
+== npm test
+✔ M90 eventos 18:00–19:00 y 18:30–19:30: 90 minutos ocupados y el hueco empieza a las 19:30 o después
+✔ M91 los eventos libres o cancelados no quitan tiempo, y se dice cuántos fueron
+✔ M91 un evento de todo el día marcado como ocupado ocupa toda la ventana
+✔ M92 un evento que empezó ayer o termina mañana solo cuenta lo que cae en la ventana
+✔ M93 si no cabe el tiempo pedido, no se inventa un hueco; y nunca se propone antes de la hora actual
+✔ M94 unir tramos que se tocan o se enciman
+✔ M40 guardar y programar son dos pasos: primero «por programar», después «Aviso programado»
+✔ M41 notificaciones denegadas: la tarea queda guardada y el aviso dice la verdad; se puede reintentar
+✔ M42 cierre forzado entre guardar y programar: la tarea reaparece y el aviso se concilia sin duplicarse
+✔ M43 posponer: la versión vieja deja de valer y solo suena la nueva
+✔ M44 cerrar y conciliar dos veces: cero avisos; reabrir con el aviso aún futuro lo vuelve a pedir una sola vez
+✔ M45 reabrir cuando el aviso ya pasó no inventa otro ni programa en el pasado
+✔ M46 cancelar, deshacer y mover con «quitar» retiran el aviso del teléfono
+✔ M47 tocar un aviso viejo abre su ficha y no cambia nada
+✔ M48 un aviso que ya sonó queda como «ya sonó» y la tarea sigue pendiente
+✔ M49 si no se alcanzó a programar antes de su hora, no se programa en el pasado y se dice
+✔ M50 una clave que el teléfono tiene y AXIOM no conoce se retira
+✔ M51 cambiar «ocultar contenido» o el título vuelve a pedir el aviso con otra clave, sin duplicarlo
+✔ M52 un resultado tardío del teléfono no revive un aviso que ya se reemplazó
+✔ M95 la hora escrita a mano se entiende en sus formas comunes y lo demás se rechaza
+✔ M96 el día escrito a mano debe ser una fecha real
+✔ M97 un aviso escrito a mano nunca queda en el pasado ni con una hora inválida
+✔ M98 una cantidad escrita a mano es un entero no negativo
+✔ M99 el renglón de una tarea dice día, aviso y meta; el historial se lee en palabras
+✔ M20 editar cambia solo lo que cambió, sube la versión y deja un renglón con antes y después
+✔ M21 guardar sin cambios no deja un renglón vacío en el historial
+✔ M22 conflicto: si otra pantalla cambió el mismo campo no se pisa; se compara campo por campo
+✔ M23 una orden con la versión vieja se rechaza y devuelve cómo quedó la ficha
+✔ M24 mover de día: el aviso solo se mueve si se pide de forma explícita
+✔ M25 completar deja la tarea en el plan del día; cancelar la saca y exige motivo
+✔ M26 reabrir pide el siguiente paso y un día; el cierre anterior queda en el historial
+✔ M27 el historial no se edita ni se borra con las órdenes: solo crece
+✔ M28 si falla a la mitad no queda nada a medias (ficha, aviso e historial van juntos)
+✔ M29 buscar «mama» encuentra «Llamar a mamá», también si está hecha o cancelada
+✔ M30 barra diaria: 1 de 3, agregar una cuarta da 1 de 4; completar una de ayer no cambia el denominador
+✔ M31 un pendiente de ayer conserva su fecha: nunca se mueve solo a hoy
+✔ M32 el aviso nunca se guarda en el pasado ni con un formato raro
+✔ M33 una ficha no puede quedar hecha y cancelada a la vez
+✔ M60 sin lectura dice «Sin datos»; un cero explícito es 0 %; 120 de 240 es 50 %
+✔ M61 lectura 120/240 y cerrar la tarea vinculada: 50 % antes y después
+✔ M62 sumar 10 con dos reintentos da 130; otra sesión deliberada de 10 da 140
+✔ M63 corregir el total a 110/240: 45 % truncado, el logro de 50 % se apaga y el historial se conserva
+✔ M64 corregir una lectura no la borra y recalcula lo que venía después
+✔ M65 anular una lectura la deja sin efecto pero visible
+✔ M66 pasar del objetivo conserva el valor real; 99.9 % nunca se muestra como logrado
+✔ M67 punto de partida distinto de cero: el avance va de la base al objetivo
+✔ M68 cantidades inválidas se rechazan y no dejan lectura
+✔ M69 «Crear siguiente paso» conserva el vínculo con la meta y no la acredita
+✔ M70 las unidades se comparan sin acentos ni plurales
+✔ M80 actualizar desde el piloto conserva identificadores, asociaciones, lecturas e historial
+✔ M81 la actualización recupera del historial lo que el piloto sí guardó y no inventa lo demás
+✔ M82 el aviso que el piloto ya programó conserva su clave: el teléfono no avisa dos veces
+✔ M83 una falla a media actualización no cambia nada y se puede repetir
+✔ M84 una base que no se reconoce no se toca, y una más nueva tampoco
+✔ M85 una base nueva queda en la versión vigente, vacía y sin renglones inventados
+✔ M86 después de actualizar, las órdenes nuevas funcionan sobre los registros viejos
+✔ Agrega a mis pendientes de hoy llamar a mamá
+✔ Agrega a mis pendientes de hoy caminar 30 minutos
+✔ Agrega a mis pendientes de hoy leer 10 páginas
+✔ Anota para mañana comprar café
+✔ Recuérdame mañana a las seis de la mañana correr
+✔ Recuérdame hoy a las 7 pm llamar a José
+✔ Recuérdame en 20 minutos llamar
+✔ Recuérdame a las 19:30 leer
+✔ Agrega comprar tornillos de 5 octavos
+✔ Llamar a mamá hoy
+✔ Hoy a las 23:59 sigue siendo hoy
+✔ Cruzar medianoche
+✔ Aclarar Recuérdame llamar
+✔ Aclarar mañana a las 6 correr
+✔ Aclarar mañana a las seis correr
+✔ Aclarar hoy a las 07:00 correr
+✔ Aclarar hoy a las 25:00 leer
+✔ Aclarar anota hoy estudiar y mañana correr
+✔ Aclarar borra todo
+✔ Aclarar el viernes llama a Ana
+✔ Aclarar cada martes salir
+✔ Aclarar agrega a mis pendientes de hoy
+✔ Aclarar 
+✔ Consulta de Hoy
+✔ Consulta de metas
+✔ Agenda con traslapes
+✔ Reintento idéntico y conflicto
+✔ Reversión si falla el historial
+✔ Meta inválida
+✔ Cerrar no aumenta el avance, corrección conserva lecturas
+✔ Alta directa por voz con reversión e historial
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá y comprar café
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá a las 7 p. m.
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá mejor mañana
+✔ Solo vista previa o aclaración · llamar a mamá
+✔ Hora abreviada
+✔ M01 dictado a las 08:00: una tarea en el día correcto, sin alarma
+✔ M01 dictado a las 17:00: una tarea en el día correcto, sin alarma
+✔ M01 dictado a las 23:59: una tarea en el día correcto, sin alarma
+✔ M02 dictado que empieza 23:59 y termina 00:01: pregunta la fecha sin perder el título
+✔ M03 parcial + dos finales + reintento después de guardar: una ficha y un solo efecto de alta
+✔ M03 un parcial nunca se guarda solo
+✔ M04 mismo título en otra sesión: avisa y deja crear una segunda; deshacer afecta solo la segunda
+✔ M05 «Recuérdame en 20 minutos leer» a las 23:50: vista previa para 00:10 del día siguiente
+✔ M06 «Mañana a las seis correr»: botones 06:00 y 18:00, sin inventar la hora
+✔ M06 «Hoy a las seis correr» a las 08:00 solo ofrece la hora que sigue siendo posible
+✔ M07 «Revisar siempre antes de guardar»: cero altas antes de confirmar
+✔ M08 varias instrucciones: se revisan por separado y no se guarda una tarea mezclada
+✔ M08 guardar las partes de una sesión: cada una con su clave, sin duplicar al reintentar
+✔ M09 el título conserva decimales, acentos y nombres
+✔ M09 una frase con decimales sí puede guardarse directo; con hora o segunda instrucción, no
+✔ M10 si falla el micrófono el texto no se pierde y el teclado nunca guarda solo
+✔ M11 los resultados tardíos de una sesión cancelada o anterior se ignoran
+✔ M12 «¿Qué tengo hoy?» responde con datos actuales y separa lo atrasado
+✔ M13 deshacer es una operación compensatoria con historial; la tarea se puede recuperar
+✔ M13 deshacer una captura con aviso también retira su aviso
+✔ M14 «Llevo 120 páginas» es un total y «Leí 10 páginas más» un incremento; nunca una tarea
+✔ M15 si la zona cambió durante el dictado y el día ya es otro, se enseñan las dos fechas
+✔ M16 «Recuérdame llamar» pide la hora y conserva lo entendido
+✔ M17 «Hoy llamar a mamá» a las 23:59 queda el día 4 y sin aviso
+✔ M18 lo que no se entiende no se guarda y explica qué falta
+ℹ tests 117
+ℹ pass 117
+ℹ fail 0
+
+== npm run bundle (Android)
+salida=0
+_expo/static/js/android/index-dd8310f162787081b37eeb8de3986752.hbc (4.4MB)
+Exported: dist
+
+== npx expo export --platform ios --output-dir dist-ios
+salida=0
+_expo/static/js/ios/index-e44698589715b0b10e0af6e9e4f288d5.hbc (4.4MB)
+Exported: dist-ios
+
+== npm run previa (vista previa en navegador, solo desarrollo)
+salida=0
+_expo/static/js/web/index-73a16f8a6e0aff7bfb69d7f73e4564c6.js (3.6MB)
+Exported: dist-web
+
+== npm run pantallas (Chromium, micrófono/avisos/calendario simulados)
+✔ P01 dictar «Agrega a mis pendientes de hoy llamar a mamá» → «Guardado en Hoy · Llamar a mamá» con Deshacer
+✔ P02 Deshacer quita la tarea de Hoy, queda en Cancelados con su motivo y se puede recuperar
+✔ P03 parciales + dos finales + un resultado tardío de la sesión anterior: una sola tarea
+✔ P04 el mismo dictado en otra sesión avisa «Ya tienes…» y solo crea la segunda si se pide
+✔ P05 «Mañana a las seis correr» ofrece 06:00 y 18:00; el aviso queda «programado» solo cuando el teléfono lo confirma
+✔ P06 tocar el título abre la ficha; el círculo es lo único que completa
+✔ P07 en la ficha: editar, poner aviso, cambiar de día, cancelar con motivo; todo queda en el historial
+✔ P08 micrófono sin permiso: lo dice, el teclado sigue sirviendo y nada se guarda sin revisar
+✔ P09 «Revisar siempre antes de guardar»: el dictado directo ya no se guarda solo
+✔ P10 varias tareas en una frase: se revisan por separado
+✔ P11 metas: 120 de 240 es 50 %; «Leí 10 páginas más» suma una sola vez; corregir a 110 da 45 % y apaga el logro de 50 %
+✔ P12 notificaciones denegadas: la tarea se guarda y el aviso dice la verdad
+✔ P13 cierre forzado entre guardar y programar: la tarea reaparece y queda exactamente un aviso
+✔ P14 agenda: sin permiso no dice «tiempo libre»; con permiso une los eventos que se enciman
+✔ P15 actualizar desde la base del piloto: los datos siguen ahí
+✔ P16 Hoy con datos de ejemplo: lo de días anteriores conserva su fecha y se reprograma solo si se pide
+✔ P18 «¿Qué tengo hoy?» y «¿Cómo voy con mis metas?» responden con los datos del momento, separando lo atrasado
+✔ P19 si el día cambia mientras se dicta (23:59 → 00:01), muestra las dos fechas y no guarda sola
+✔ P17 pantalla chica con letra grande: sigue siendo usable (revisión visual en las fotos)
+recorridos 19 · pasan 19 · fallan 0
+
+== npx expo prebuild --platform android --no-install
+salida=0 · permisos en android/app/src/main/AndroidManifest.xml:
+  "android.permission.INTERNET"
+  "android.permission.READ_CALENDAR"
+  "android.permission.READ_CONTACTS" tools:node="remove"
+  "android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"
+  "android.permission.RECORD_AUDIO"
+  "android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove"
+  "android.permission.VIBRATE"
+  "android.permission.WRITE_CALENDAR" tools:node="remove"
+  "android.permission.WRITE_CONTACTS" tools:node="remove"
+  "android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"
+
+== cd android && ./gradlew assembleDebug  (NO compiló)
+* What went wrong:
+Could not determine the dependencies of task ':gradle-plugin:settings-plugin:compileKotlin'.
+> Cannot find a Java installation on your machine (Linux 6.18.44-fc-v5796 amd64) matching: {languageVersion=17, vendor=any vendor, implementation=vendor-specific, nativeImageCapable=false}. Some toolchain resolvers had internal failures: foojay (Unable to tunnel through proxy. Proxy returns "HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)").
+BUILD FAILED · En esta máquina no hay JDK 17 ni SDK de Android y la red no permite bajarlos (api.foojay.io y dl.google.com bloqueados).

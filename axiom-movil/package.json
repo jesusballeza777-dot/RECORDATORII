@@ -12,7 +12,8 @@
     "bundle": "expo export --platform android --output-dir dist",
     "previa": "expo export --platform web --output-dir dist-web",
     "pantallas": "node pruebas/pantallas/recorrido.cjs",
-    "revisar": "npm run tipos && npm test && npm run bundle"
+    "revisar": "npm run tipos && npm test && npm run bundle",
+    "demo": "npm run previa && node herramientas/demo.cjs"
   },
   "dependencies": {
     "expo": "55.0.32",

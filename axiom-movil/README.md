@@ -1,49 +1,88 @@
-# AXIOM Personal · piloto móvil 0.1.0
+# AXIOM Personal · móvil 0.2.0
 
-Proyecto React Native + Expo para probar el registro de tareas personales y su relación con objetivos. Android es la plataforma prioritaria. El ZIP contiene código fuente y un archivo de dependencias fijadas. No es un instalador. No necesita conectarse al AXIOM de escritorio.
+Aplicación para el teléfono (Android primero, compatible con iOS) hecha con React Native, Expo, TypeScript estricto y SQLite. Sirve para registrar pendientes personales por voz o teclado, ver qué sigue hoy y medir el avance de tus metas. Funciona sin cuenta y sin internet. **Solo datos ficticios en esta etapa.**
 
-## Preparación
+La prueba central: tocar el micrófono, decir **«Agrega a mis pendientes de hoy llamar a mamá»** y ver **«Guardado en Hoy · Llamar a mamá»** con **Deshacer**.
 
-Usa Node 24 y npm. Para Android se necesita un entorno Expo con Android Studio, el SDK y JDK compatibles, un dispositivo conectado y autorizado para depuración o un emulador. El reconocimiento local debe probarse en hardware compatible con español de México. Para iOS hace falta macOS con Xcode, configuración de firma para dispositivo y las herramientas de desarrollo de Expo. Usa una compilación de desarrollo porque el reconocedor de voz incorpora código nativo que no viene en Expo Go.
+> Dónde vamos, qué se probó de verdad y qué falta: **[ESTADO_MOVIL.md](ESTADO_MOVIL.md)**. Léelo antes de continuar el trabajo.
 
-Desde la carpeta que contiene package.json ejecuta
+## Probarla en cinco minutos, sin teléfono
+
+No es la app del teléfono: es una vista previa en el navegador con micrófono, avisos y calendario **simulados**. Sirve para ver y tocar las pantallas.
 
 ```sh
 npm ci
-npm run tipos
-npm test
-npm run android
+npm run demo
 ```
 
-El último comando prepara el proyecto nativo si falta, lo compila localmente e intenta instalarlo en el dispositivo de desarrollo. Para iOS usa `npm run ios` en macOS. En sesiones posteriores, si ya instalaste esa misma compilación de desarrollo, usa `npm start`. Tras cambiar complementos nativos o permisos, vuelve a generar el proyecto y compila de nuevo. Conserva aparte cualquier cambio manual que hayas hecho en los directorios nativos.
+Abre con doble clic el archivo `dist-web/axiom-demo.html`. Trae pendientes y metas de ejemplo. Cada vez que tocas el micrófono «escucha» una frase de ejemplo distinta.
 
-Para comprobar solo el empaquetado del código de la aplicación puedes usar `npm run bundle` y `npx expo export --platform ios --output-dir dist-ios`. Ninguno genera un instalador nativo. No se publican versiones ni se incluyen cuentas de publicación, tokens o llaves. Los identificadores de paquete son provisionales. Revisa titularidad y firma antes de distribuir.
+1. Toca **Voz** y luego el micrófono: aparece «Guardado en Hoy · Llamar a mamá». Toca **Deshacer**.
+2. Toca otra vez el micrófono: «Mañana a las seis correr» te pregunta **06:00 o 18:00**. No adivina.
+3. Otra vez: «Leí 10 páginas más» te muestra **120 → 130 páginas** antes de sumar.
+4. En **Hoy**, toca el título de un pendiente: se abre su ficha con historial. El círculo es lo único que lo completa.
+5. En **Hoy**, mira «De días anteriores»: nada se pasa solo a hoy; tú decides.
 
-## Primer recorrido
+## Instalarla en un teléfono Android (pendiente de comprobar)
 
-1. En Metas crea Lectura, unidad páginas, objetivo 240 y una fecha futura. Registra 120 como total. En Logros se deben activar 25 % y 50 %.
-2. En Voz toca el micrófono. Di “Agrega a mis pendientes de hoy llamar a mamá”. Si llega la transcripción final esperada, abre Hoy con una tarea y sin alarma. Prueba Deshacer último dictado. La reversión deja historial y solo se ofrece para el último dictado directo de la sesión.
-3. Prueba “Agrega a mis pendientes de hoy leer 10 páginas” por teclado. Toca Interpretar, vincula Lectura y guarda. Completa la tarea en Hoy. La meta sigue en 120. En Metas registra 130 como nuevo total acumulado.
-4. Dicta “Recuérdame en 5 minutos revisar mi agenda”. Revisa y guarda. Concede permisos si quieres probar la entrega. El estado programado solo indica que el sistema aceptó la solicitud.
-5. Di “¿Qué tengo hoy?” o “¿Cómo voy con mis metas?”. La respuesta se presenta en pantalla.
-6. En Agenda pulsa Consultar calendario, selecciona uno de prueba y revisa los tramos. Al ir a segundo plano se ocultan esos horarios. Consulta otra vez para actualizarlos.
+Todavía no existe un APK: en la máquina donde se programó no hay SDK de Android (ver ESTADO_MOVIL.md). En una computadora con Android Studio, JDK 17 y un teléfono con depuración USB:
 
-## Mapa de código
+```sh
+npm ci
+npm run revisar      # tipos + 117 pruebas + paquete de Android
+npm run android      # genera el proyecto nativo, compila e instala en el teléfono
+```
 
-- `App.tsx` contiene las vistas y las llamadas de voz, calendario y notificaciones. `index.ts` registra la raíz.
-- `motor.ts` transforma transcripciones en propuestas, filtra las altas directas, valida y registra operaciones en SQLite. El identificador de orden evita aplicar dos veces un reintento idéntico.
-- `dominio/` contiene nueve archivos extraídos del proyecto de escritorio, incluyendo dependencias transitivas. Se ajustaron las extensiones de importación para las pruebas directas de Node. Compartir el código en un paquete común antes de evolucionar ambas ramas.
-- `pruebas/piloto.test.mjs` usa el ejecutor de Node, transcripciones ficticias y SQLite en memoria. No importa los módulos nativos.
-- `evidencia/` incluye resultados y una prueba adicional para el proyecto de escritorio. Para reproducir solo ese diagnóstico copia el contenido de validar-movil.test.ts.txt en pruebas/operaciones/validar-movil.test.ts de una copia desechable del AXIOM original con las dependencias instaladas y ejecuta `npx vitest run pruebas/operaciones/validar-movil.test.ts`. No es parte de la aplicación móvil.
+Se necesita una compilación de desarrollo (no Expo Go) porque el reconocimiento de voz trae código nativo. El dictado exige Android 13 o posterior con el paquete de voz en español instalado para funcionar sin conexión; si no, la app lo dice y se usa el teclado.
 
-## Límites del piloto
+## Comandos
 
-- Únicamente datos ficticios. SQLite separado sin cifrado adicional, sin respaldo gestionado ni migración del escritorio. Desinstalar o borrar almacenamiento puede perder los datos. La aplicación no realiza peticiones a modelos, servicios de sincronización ni cuentas de correo. El entorno de desarrollo y el SO pueden utilizar red.
-- El modo de voz exige reconocimiento local disponible con es-MX. En Android el código lo limita a Android 13 o posterior por la implementación de la biblioteca. Si falla, escribir. No se implementó lectura en voz alta, escucha permanente ni un asistente de lenguaje abierto. La aplicación no persiste grabaciones de audio.
-- El intérprete entiende un conjunto acotado de órdenes, con hoy como día predeterminado, mañana, pasado mañana y plazos en minutos u horas. Puede malinterpretar nombres, frases complejas o puntuación. Solo una tarea por turno. Una orden de pago o mensajería nunca ejecuta una acción externa.
-- En Android se bloquea WRITE_CALENDAR y se solicita READ_CALENDAR. En iOS la consulta requiere acceso de lectura completo de EventKit. Se listan los calendarios disponibles para elegir uno. Solo se presentan sus intervalos ocupados del día. Las estimaciones omiten traslados y otros calendarios. No hay sincronización directa de Google o Microsoft ni escritura en calendarios.
-- Las notificaciones locales pueden retrasarse. Los toques con la app activa abren Hoy. No hay reconciliación completa de avisos, apertura garantizada de la ficha al arrancar en frío ni permisos de alarma exacta. No usar para obligaciones críticas.
-- Las metas admiten totales enteros desde cero, con unidad libre. Los cambios se registran como nuevas lecturas. Los trofeos reflejan el valor vigente. La barra diaria solo considera tareas con la fecha planeada de hoy. No se implementó el ciclo completo de ocho estados, edición general, hábitos, reprogramación, revisión semanal ni conectores externos.
-- Se comprobó el empaquetado de JavaScript. Sigue pendiente compilar el binario nativo, instalar y realizar pruebas de permisos, audio, rendimiento, notificaciones y accesibilidad en equipos reales.
+| Comando | Qué hace |
+|---|---|
+| `npm run tipos` | Revisa los tipos de TypeScript. |
+| `npm test` | 117 pruebas de reglas y datos (Node, SQLite en memoria). |
+| `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
+| `npm run revisar` | Los tres anteriores, en ese orden. |
+| `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
+| `npm run pantallas` | 19 recorridos automáticos sobre la vista previa; deja capturas en `evidencia/pantallas/`. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run demo` | Vista previa en un solo archivo: `dist-web/axiom-demo.html`. |
+| `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
 
-Consulta también [compilaciones de desarrollo de Expo](https://docs.expo.dev/develop/) y [módulo de voz](https://github.com/jamsch/expo-speech-recognition).
+## Cómo está hecha
+
+```
+dominio/     9 archivos tomados del AXIOM de escritorio (fechas, cálculos). No se tocan.
+nucleo/      Reglas puras: no conocen reloj, pantalla ni base. Reciben la hora como dato.
+             entender (frases) · captura (sesión de dictado) · medicion · avisos · dia · avance · libre · textos · entrada
+datos/       SQLite. migraciones (numeradas) · ordenes (la única puerta para escribir) · consultas · capturar · conciliar
+nativo/      Adaptadores del teléfono: base, voz, avisos, calendario, reloj. Los *.web.ts son dobles para la vista previa.
+interfaz/    Tema, piezas, selectores y la tienda (estado de la app).
+pantallas/   Hoy · Agenda · Voz · Metas · Logros · DetalleDeFicha · NuevaTarea · Ajustes
+App.tsx      El marco: abre la base, encabezado, cinco pestañas y el mensaje con «Deshacer».
+motor.ts     Fachada que conserva las 36 pruebas del piloto 0.1.0.
+pruebas/     *.test.mjs (reglas y datos) y pantallas/recorrido.cjs (recorridos de pantalla).
+```
+
+Reglas que no se rompen:
+
+- **Un solo registro por compromiso.** Hoy, Agenda, Metas y Logros leen la misma ficha.
+- **Toda escritura pasa por `ejecutar()`** (`datos/ordenes.ts`): una transacción, con identificador de orden, versión e historial. Repetir la misma orden no hace nada; el historial no se edita ni se borra.
+- **Primero se guarda, después se toca el teléfono.** El aviso queda en una cola; `conciliar` lo programa y solo entonces dice «Aviso programado».
+- **Nada se mueve solo.** Un pendiente de ayer conserva su fecha y aparece en «De días anteriores».
+- **Ver un aviso no es atenderlo. Completar una tarea no suma a la meta.**
+- **Nunca se inventa una hora.** «A las seis» pregunta 06:00 o 18:00.
+- Fechas solo con `dominio/fechas.ts`; instantes en UTC; días como AAAA-MM-DD.
+
+## Privacidad y límites de esta entrega
+
+- Sin cuenta, sin nube, sin telemetría, sin envío de mensajes ni pagos. La app no hace peticiones a ningún servicio.
+- La voz se reconoce **en el teléfono** (`requiresOnDeviceRecognition`). No se graba ni se envía audio. Si el teléfono no puede, se usa el teclado.
+- Calendario: **solo lectura** (`WRITE_CALENDAR` bloqueado). Se leen horarios del calendario que elijas; los títulos no se guardan ni se muestran. No se reserva nada.
+- Avisos: por defecto el aviso no muestra el título de la tarea («Tienes un recordatorio»). Se cambia en Ajustes.
+- La base es un archivo SQLite sin cifrado en el teléfono, sin respaldo en la nube. Desinstalar la app borra los datos.
+- No importa nada del AXIOM de escritorio (ni `axiom.db`, ni proveedores, ni facturas).
+- Los avisos pueden llegar con algunos minutos de retraso: no se pidió el permiso de alarma exacta. No usar para obligaciones críticas.
+
+## Dependencias de desarrollo agregadas en 0.2.0
+
+Solo para la vista previa en navegador; **no entran en la app del teléfono**: `react-dom`, `react-native-web`, `@expo/metro-runtime` (versiones que pide Expo 55) y `sql.js` (SQLite compilado a JavaScript). En `app.json` se agregó la plataforma `web` por la misma razón.

@@ -390,6 +390,36 @@ caso("P16 Hoy con datos de ejemplo: lo de días anteriores conserva su fecha y s
   await dice(pg, "DE DÍAS ANTERIORES · 2");
 });
 
+caso("P18 «¿Qué tengo hoy?» y «¿Cómo voy con mis metas?» responden con los datos del momento, separando lo atrasado", async (abrir) => {
+  const pg = await abrir("datos=demo");
+  await dicta(pg, "¿Qué tengo hoy?");
+  await dice(pg, "Quedan 2 de 3 para hoy y 2 anteriores.");
+  igual(await pg.getByTestId("mensaje-texto").innerText(), "Quedan 2 de 3 para hoy y 2 anteriores.", "la respuesta");
+  await dicta(pg, "¿Cómo voy con mis metas?");
+  await dice(pg, "Tienes 2 metas y 0 logradas.");
+  await dice(pg, "80 % · Faltan 20 km");
+  igual(await cuantas(pg, "¿Qué tengo hoy?"), 0, "una pregunta no crea tareas");
+});
+
+caso("P19 si el día cambia mientras se dicta (23:59 → 00:01), muestra las dos fechas y no guarda sola", async (abrir) => {
+  const pg = await abrir("", "2027-01-05T05:59:00Z"); // lunes 23:59 en Monterrey
+  await toca(pg, "pestana-Voz");
+  await toca(pg, "microfono");
+  await dice(pg, "Escuchando");
+  await pg.evaluate(() => (window.axiom.previa.ahora = "2027-01-05T06:01:00Z")); // martes 00:01
+  await pg.evaluate((f) => window.axiom.decir(f), FRASE);
+  await dice(pg, "CAMBIÓ EL DÍA MIENTRAS DICTABAS");
+  await dice(pg, "lunes 4 de enero");
+  await dice(pg, "martes 5 de enero");
+  await foto(pg, "23-cambio-de-dia");
+  await toca(pg, "dia-2027-01-04");
+  await dice(pg, "REVISA ANTES DE GUARDAR");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Llamar a mamá");
+  await toca(pg, "pestana-Hoy");
+  await dice(pg, "DE DÍAS ANTERIORES · 1"); // se guardó en el lunes, que ya es ayer
+});
+
 caso(
   "P17 pantalla chica con letra grande: sigue siendo usable (revisión visual en las fotos)",
   async (abrir) => {

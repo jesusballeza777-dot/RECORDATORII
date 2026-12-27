@@ -2,7 +2,7 @@
 import { conciliar, enFila, textoDeAviso, type Telefono } from "../datos/conciliar";
 import { fichaDeAviso, fichaPorId } from "../datos/consultas";
 import type { Base } from "../datos/base";
-import { previa } from "./previa.web";
+import { almacen, previa } from "./previa.web";
 import { ahora } from "./reloj.web";
 
 export type PermisoDeAvisos = "concedido" | "denegado" | "sin_preguntar";
@@ -14,8 +14,8 @@ interface Programado {
   cuerpo: string;
 }
 const CLAVE = "axiom-telefono";
-const leer = (): Record<string, Programado> => JSON.parse(localStorage.getItem(CLAVE) ?? "{}") as Record<string, Programado>;
-const guardar = (t: Record<string, Programado>): void => localStorage.setItem(CLAVE, JSON.stringify(t));
+const leer = (): Record<string, Programado> => JSON.parse(almacen.leer(CLAVE) ?? "{}") as Record<string, Programado>;
+const guardar = (t: Record<string, Programado>): void => almacen.guardar(CLAVE, JSON.stringify(t));
 
 export const permisoDeAvisos = async (): Promise<PermisoDeAvisos> => (previa.avisos ? "concedido" : "denegado");
 

@@ -4,6 +4,9 @@ import { Platform } from "react-native";
 import { ExpoSpeechRecognitionModule as Voz, useSpeechRecognitionEvent } from "expo-speech-recognition";
 import type { EventoDeVoz, FalloDeVoz } from "../nucleo/captura";
 
+/** En el teléfono el micrófono es real: no hay nada que advertir. */
+export const avisoDeVoz: string | null = null;
+
 export interface Dictado {
   /** Empieza a escuchar para esa sesión. Devuelve el motivo si no se pudo empezar. */
   iniciar(sesion: string): Promise<FalloDeVoz | null>;

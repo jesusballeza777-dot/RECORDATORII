@@ -3,7 +3,35 @@
 // o desde `window.axiom`. Todo con datos ficticios.
 import type { EventoDeVoz, FalloDeVoz } from "../nucleo/captura";
 
-const q = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
+// La demostración de un solo archivo (npm run demo) fija sus opciones en window.__AXIOM_DEMO__.
+const fijo = (globalThis as { __AXIOM_DEMO__?: string }).__AXIOM_DEMO__;
+const q = new URLSearchParams((typeof location === "undefined" ? "" : location.search.slice(1)) || fijo || "");
+
+/** Almacén de la página. Si el navegador no deja usarlo (vista incrustada), se queda en memoria hasta cerrar. */
+const memoria = new Map<string, string>();
+export const almacen = {
+  leer(clave: string): string | null {
+    try {
+      return localStorage.getItem(clave);
+    } catch {
+      return memoria.get(clave) ?? null;
+    }
+  },
+  guardar(clave: string, valor: string): void {
+    try {
+      localStorage.setItem(clave, valor);
+    } catch {
+      memoria.set(clave, valor);
+    }
+  },
+  quitar(clave: string): void {
+    try {
+      localStorage.removeItem(clave);
+    } catch {
+      memoria.delete(clave);
+    }
+  },
+};
 const FALLOS: readonly string[] = ["sin_permiso", "sin_servicio", "sin_idioma", "sin_voz", "interrumpida", "otro"];
 
 export const previa = {
@@ -20,6 +48,10 @@ export const previa = {
   calendario: q.get("calendario") ?? "concedido",
   /** ?datos=demo siembra ejemplos; ?datos=piloto arranca con una base del piloto 0.1.0 para ver la actualización. */
   datos: q.get("datos") ?? "vacio",
+  /** ?demo=1: el micrófono simulado «dice» solo frases de ejemplo, para probar la app a mano sin teléfono. */
+  demo: q.has("demo"),
+  /** ?reiniciar borra lo guardado en la página antes de abrir. */
+  reiniciar: q.has("reiniciar"),
   /** ?aviso=<clave> simula abrir la app tocando ese aviso. */
   avisoInicial: q.get("aviso"),
   sesion: null as string | null,
@@ -44,5 +76,5 @@ function decir(frase: string, o: { parciales?: string[]; finales?: number; sesio
   parcial: (texto: string) => (previa.sesion && previa.alDictar ? (previa.alDictar({ sesion: previa.sesion, tipo: "parcial", texto }), true) : false),
   fallar: (fallo: FalloDeVoz) => (previa.sesion && previa.alDictar ? (previa.alDictar({ sesion: previa.sesion, tipo: "fallo", fallo }), true) : false),
   tocarAviso: (clave: string) => previa.alTocar?.(clave),
-  telefono: () => JSON.parse(localStorage.getItem("axiom-telefono") ?? "{}") as unknown,
+  telefono: () => JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as unknown,
 };

@@ -5,7 +5,7 @@ import { preparar } from "../datos/migraciones";
 import { ejecutar } from "../datos/ordenes";
 import type { Base, Param } from "../datos/base";
 import { hoyLocal, localAUTC, sumarDias, sumarMinutos } from "../dominio/fechas";
-import { previa } from "./previa.web";
+import { almacen, previa } from "./previa.web";
 import { ahora, zonaDelTelefono } from "./reloj.web";
 
 const CLAVE = "axiom-base";
@@ -65,16 +65,16 @@ function sembrarDemo(b: Base, hoy: string, zona: string, instante: string): void
 
 export async function abrirBase(): Promise<Base> {
   const SQL = await initSqlJs();
-  if (new URLSearchParams(location.search).has("reiniciar")) {
-    localStorage.removeItem(CLAVE);
-    localStorage.removeItem("axiom-telefono");
+  if (previa.reiniciar) {
+    almacen.quitar(CLAVE);
+    almacen.quitar("axiom-telefono");
   }
-  const guardada = localStorage.getItem(CLAVE);
+  const guardada = almacen.leer(CLAVE);
   const db = guardada ? new SQL.Database(aBytes(guardada)) : new SQL.Database();
   let abiertas = 0;
   const guardar = () => {
     if (abiertas) return;
-    localStorage.setItem(CLAVE, aTexto(db.export()));
+    almacen.guardar(CLAVE, aTexto(db.export()));
     db.exec("PRAGMA foreign_keys=ON;"); // exportar reabre la base y pierde este ajuste
   };
   const b: Base = {
