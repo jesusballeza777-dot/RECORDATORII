@@ -1,7 +1,7 @@
 // Ajustes, búsqueda y pendientes cancelados.
 import React, { useEffect, useMemo, useState } from "react";
 import { Switch, Text, View } from "react-native";
-import { buscar, canceladas } from "../datos/consultas";
+import { buscar, canceladas, MAXIMO_DE_BUSQUEDA, MAXIMO_DE_CANCELADAS } from "../datos/consultas";
 import { versionDe } from "../datos/migraciones";
 import { permisoDeAvisos, type PermisoDeAvisos } from "../nativo/avisos";
 import { estadoDeFicha, textoDeDiaCorto } from "../nucleo/textos";
@@ -79,6 +79,7 @@ export function Buscar() {
       <Encabezado titulo="Buscar" atras={a.cerrar} />
       <Campo nombre="Buscar en mis pendientes" testID="buscar-texto" placeholder="Escribe una palabra, por ejemplo mama" autoFocus autoCapitalize="none" value={texto} onChangeText={ponerTexto} />
       <Text style={s.txt}>Busca sin acentos ni mayúsculas, también en hechas y canceladas.</Text>
+      {hallados.length >= MAXIMO_DE_BUSQUEDA && <Nota t={`Hay más resultados. Se muestran los ${MAXIMO_DE_BUSQUEDA} más recientes; escribe más letras para afinar.`} />}
       {!!texto.trim() && <Lista fichas={hallados} vacio="Sin resultados." />}
     </>
   );
@@ -91,6 +92,7 @@ export function Canceladas() {
     <>
       <Encabezado titulo="Cancelados" atras={a.cerrar} />
       <Text style={s.txt}>No se borran. Abre uno para ver su motivo o recuperarlo.</Text>
+      {lista.length >= MAXIMO_DE_CANCELADAS && <Nota t={`Se muestran los ${MAXIMO_DE_CANCELADAS} más recientes. Los demás siguen guardados: encuéntralos con Buscar.`} />}
       <Lista fichas={lista} vacio="No has cancelado ningún pendiente." />
     </>
   );

@@ -1,6 +1,7 @@
 // La única puerta de escritura de negocio. Cada orden lleva un identificador: repetirla no repite su efecto.
 // Todo ocurre en una transacción: el cambio, la intención de aviso y el renglón de historial se guardan juntos o no se guarda nada.
-import { diaValido, horaLocal, localAUTC, zonaValida } from "../dominio/fechas.ts";
+import { aMilisegundos, diaValido, horaLocal, instanteDe, localAUTC, zonaValida } from "../dominio/fechas.ts";
+import { LIMITES, revisarForma } from "./forma.ts";
 import { cuentaDeMedicion, serieDe, TEXTO_DE_FALTA, valorVigente, MAXIMO_DE_MEDICION } from "../nucleo/medicion.ts";
 import { TITULO_MAXIMO } from "../nucleo/entender.ts";
 import { ErrorDeAxiom, type Base, type Ficha, type Lectura, type Meta, type Param } from "./base.ts";
@@ -60,10 +61,18 @@ function exigirVersion(f: Ficha, version: number | undefined): void {
     falla("cambio", "Esta tarea cambió mientras la veías. Revisa cómo quedó y vuelve a intentarlo.", { actual: f });
 }
 
+/** Texto de una sola línea: sin saltos, sin espacios dobles y sin caracteres de control (que no se ven pero estorban al buscar). */
 const limpio = (t: string | null | undefined): string | null => {
-  const v = (t ?? "").replace(/\s+/g, " ").trim();
+  const v = (t ?? "").replace(/[\u0000-\u001f\u007f\s]+/g, " ").trim();
   return v ? v : null;
 };
+
+/** Un texto opcional con tope de largo. El tope es el mismo que tiene su campo en la pantalla. */
+function corto(t: string | null | undefined, maximo: number, nombre: string): string | null {
+  const v = limpio(t);
+  if (v && v.length > maximo) return falla("invalida", `${nombre} es demasiado largo (máximo ${maximo} letras).`);
+  return v;
+}
 
 function tituloValido(t: string): string {
   const v = limpio(t);
@@ -80,7 +89,12 @@ function diaDe(d: string): string {
   }
 }
 
-const instanteValido = (i: string): boolean => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(i);
+/** Un instante en UTC, sin milisegundos, de una fecha que existe («30 de febrero» no pasa). */
+function instanteValido(i: string): boolean {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(i)) return false;
+  const ms = aMilisegundos(i);
+  return Number.isFinite(ms) && instanteDe(new Date(ms)) === i;
+}
 
 // --- Cola de avisos: la intención se guarda con el cambio; el teléfono se toca después de confirmar ---
 
@@ -118,6 +132,7 @@ interface Renglon {
  * - Si algo falla, no queda ningún cambio a medias.
  */
 export function ejecutar(b: Base, orden: string, o: Orden, ahora: string): Resultado {
+  revisarForma(orden, o);
   const datos = JSON.stringify(o);
   let resultado: Resultado = { repetida: false, sinCambios: false, ficha: null, meta: null };
   b.withTransactionSync(() => {
@@ -158,6 +173,7 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       if (o.aviso !== null && (!instanteValido(o.aviso) || o.aviso <= ahora)) falla("invalida", "La hora del aviso ya pasó. Elige otra.");
       if (o.meta !== null) metaDe(b, o.meta);
       if (o.zona !== undefined && !zonaValida(o.zona)) falla("invalida", "No reconozco la zona horaria.");
+      const paso = corto(o.paso, LIMITES.paso, "El siguiente paso");
       if (b.getAllSync("SELECT 1 FROM ficha WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
       b.runSync(
         "INSERT INTO ficha(id,titulo,dia,aviso,meta,canal,origen,zona,paso,creada) VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -169,7 +185,7 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
         o.aviso ? "pendiente" : "sin aviso",
         o.origen ?? "desconocido",
         o.zona ?? null,
-        limpio(o.paso),
+        paso,
         ahora,
       );
       if (o.aviso) {
@@ -213,8 +229,8 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
     }
 
     case "meta": {
-      const nombre = limpio(o.nombre);
-      const unidad = limpio(o.unidad);
+      const nombre = corto(o.nombre, LIMITES.nombre, "El nombre");
+      const unidad = corto(o.unidad, LIMITES.unidad, "La unidad");
       const base = o.base ?? 0;
       if (!nombre || !unidad) return falla("invalida", "Faltan datos o el objetivo no es válido");
       if (!Number.isSafeInteger(o.fin) || o.fin < 1 || o.fin > MAXIMO_DE_MEDICION) falla("invalida", "Faltan datos o el objetivo no es válido");
@@ -257,7 +273,14 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       for (const campo of ["titulo", "nota", "paso", "meta"] as const) {
         if (!(campo in o.cambios)) continue;
         const crudo = o.cambios[campo];
-        const valor = campo === "titulo" ? tituloValido(String(crudo ?? "")) : campo === "meta" ? (crudo ?? null) : limpio(crudo);
+        const valor =
+          campo === "titulo"
+            ? tituloValido(String(crudo ?? ""))
+            : campo === "meta"
+              ? (crudo ?? null)
+              : campo === "nota"
+                ? corto(crudo, LIMITES.nota, "La nota")
+                : corto(crudo, LIMITES.paso, "El siguiente paso");
         if (valor === actual[campo]) continue;
         // Otra pantalla cambió este mismo campo: no se pisa; se enseña campo por campo.
         if (campo in o.visto && (o.visto[campo] ?? null) !== actual[campo]) {
@@ -323,7 +346,7 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       const f = fichaDe(b, o.id);
       exigirVersion(f, o.version);
       if (f.cancelada) falla("cambio", "Esta tarea ya estaba cancelada.", { actual: f });
-      const motivo = limpio(o.motivo);
+      const motivo = corto(o.motivo, LIMITES.motivo, "El motivo");
       if (!motivo) return falla("invalida", "Escribe por qué la cancelas. Sirve para acordarte después.");
       retirarAviso(b, f.id, ahora);
       actualizar(b, f.id, { cancelada: 1, hecha: 0, cerrada: null, cancelada_en: ahora, motivo, canal: "sin aviso" });
@@ -345,7 +368,7 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       const f = fichaDe(b, o.id);
       exigirVersion(f, o.version);
       if (f.cancelada || !f.hecha) falla("cambio", "Solo se reabre una tarea que está hecha.", { actual: f });
-      const paso = limpio(o.paso);
+      const paso = corto(o.paso, LIMITES.paso, "El siguiente paso");
       if (!paso) return falla("invalida", "Escribe cuál es el siguiente paso.");
       const dia = diaDe(o.dia);
       actualizar(b, f.id, { hecha: 0, cerrada: null, paso, dia, aviso: null, canal: "sin aviso" });

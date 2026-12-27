@@ -13,7 +13,9 @@
     "previa": "expo export --platform web --output-dir dist-web",
     "pantallas": "node pruebas/pantallas/recorrido.cjs",
     "revisar": "npm run tipos && npm test && npm run bundle",
-    "demo": "npm run previa && node herramientas/demo.cjs"
+    "demo": "npm run previa && node herramientas/demo.cjs",
+    "simular": "node --experimental-strip-types --no-warnings --test --test-concurrency=1 pruebas/simulaciones/*.sim.mjs",
+    "mono": "node --no-warnings pruebas/simulaciones/mono.mjs"
   },
   "dependencies": {
     "expo": "55.0.32",

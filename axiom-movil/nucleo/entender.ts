@@ -51,16 +51,35 @@ export const MENSAJES = {
   titulo: "Escribe la acción y una sola fecha clara.",
 } as const;
 
-/** Quita signos sin romper lo que importa: «1.5 litros» conserva su punto y «19:30» sus dos puntos. */
+const ABREVIATURAS = new Set(["dr", "dra", "sr", "sra", "srta", "lic", "ing", "arq", "mtro", "mtra", "prof", "profa", "profr", "av", "col", "tel", "ext", "depto", "dpto", "num", "esq", "cd", "c"]);
+
+/**
+ * Igual que textoPlano, pero letra por letra: conserva el largo exacto. Así lo que se encuentra en el texto sin acentos
+ * se puede cortar del texto original en el mismo lugar, con cualquier alfabeto.
+ */
+function planoAlineado(s: string): string {
+  let r = "";
+  for (const c of s) {
+    const p = textoPlano(c);
+    r += p.length === c.length ? p : c;
+  }
+  return r;
+}
+
+/** Quita signos sin romper lo que importa: «1.5 litros» conserva su punto, «19:30» sus dos puntos y «Dra.» su abreviatura. */
 export function limpiar(frase: string): string {
   return frase
     .normalize("NFC")
     .replace(/([ap])\.\s*m\./gi, "$1m")
     .replace(/\b(a las? \d{1,2})\.(\d\d)\b/gi, "$1:$2")
     .replace(/[¿?¡!;]+/g, " ")
-    .replace(/[.,]+/g, (m: string, i: number, s: string) =>
-      m.length === 1 && /\d/.test(s[i - 1] ?? "") && /\d/.test(s[i + 1] ?? "") ? m : " ",
-    )
+    .replace(/[.,]+/g, (m: string, i: number, s: string) => {
+      if (m.length !== 1) return " ";
+      if (/\d/.test(s[i - 1] ?? "") && /\d/.test(s[i + 1] ?? "")) return m;
+      // «Dra. Núñez», «Av. Juárez»: el punto de una abreviatura es parte del nombre.
+      const palabra = m === "." ? (s.slice(0, i).match(/(?:^|[\s(])([^\s.,()]{1,5})$/)?.[1] ?? "") : "";
+      return palabra && /\S/.test(s[i + 1] ?? "") === false && i + 1 < s.length && ABREVIATURAS.has(textoPlano(palabra)) ? m : " ";
+    })
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -70,21 +89,25 @@ const dosDigitos = (n: number): string => String(n).padStart(2, "0");
 /** Una sola instrucción. Para frases con varias tareas usa `entender`. */
 export function leerOrden(frase: string, ahora: string, zona: string): Entendido {
   const original = limpiar(frase);
-  const t = textoPlano(original);
+  const t = planoAlineado(original);
   if (!t) return duda("vacia", MENSAJES.titulo);
   if (/^(que (tengo|me falta|pendientes tengo|hay)( para)? hoy|mis pendientes( de hoy)?|que sigue|que me falta)$/.test(t)) return { tipo: "hoy" };
   if (/^(como voy( con mis metas)?|como van mis metas|mis (metas|avances)|ver mis metas)$/.test(t)) return { tipo: "metas" };
-  if (/^(borra|elimina|cancela|mueve|cambia|envia|paga|manda|quita|no |mejor |cuanto|que |cuando|como )/.test(t))
+  // Órdenes que AXIOM no ejecuta («paga la luz», «borra todo»). El infinitivo es una tarea: «pagar la luz», «enviar fotos».
+  if (/^(?:(?:borra|elimina|cancela|mueve|cambia|envia|paga|manda|quita)(?:me|le|lo|la|los|las|selo|sela)?\b|no |mejor |cuanto|que |cuando |como )/.test(t))
     return duda("no_soportada", MENSAJES.noSoportada);
 
   const hoy = hoyLocal(ahora, zona);
   const recordatorio = /^recuerdame\b/.test(t);
-  const dias = Array.from(t.matchAll(/\b(pasado manana|manana|hoy)\b/g)).filter((x) => !t.slice(0, x.index).endsWith("de la "));
+  // Lo que va entre comillas es un nombre («Mañana será otro día»): ahí no se buscan días ni horas.
+  const citas = Array.from(t.matchAll(/«[^»]*»|"[^"]*"|“[^”]*”/g)).map((x) => [x.index, x.index + x[0].length] as const);
+  const fueraDeCitas = (x: RegExpMatchArray): boolean => !citas.some(([ini, fin]) => x.index! >= ini && x.index! < fin);
+  const dias = Array.from(t.matchAll(/\b(pasado manana|manana|hoy)\b/g)).filter((x) => !t.slice(0, x.index).endsWith("de la ") && fueraDeCitas(x));
   const horas = [
     ...t.matchAll(
       /\ba (?:las|la) (\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)(?::(\d\d))? *(am|pm|de la manana|de la tarde|de la noche)?\b/g,
     ),
-  ];
+  ].filter(fueraDeCitas);
   const relativo = t.match(/\ben (?:(\d{1,3}) (minutos?|horas?)|(una hora|media hora))\b/);
   if (dias.length > 1 || horas.length > 1 || ((dias.length || horas.length) && relativo) || FUERA_DE_ALCANCE.test(t) || MES_COMO_FECHA.test(t))
     return duda("fecha", MENSAJES.fecha);
@@ -134,16 +157,25 @@ export function leerOrden(frase: string, ahora: string, zona: string): Entendido
   const prefijo = t.match(
     /^(?:(?:agrega(?:r)?|anade|anota|pon|apunta|recuerdame|avisame)(?:me)?\b\s*)(?:(?:a |en )?(?:mis |los )?pendientes?\b(?: de| para)?\s*)?/,
   );
-  const partes = [prefijo, d, h, relativo].filter((x): x is RegExpMatchArray => !!x).sort((a, b) => b.index! - a.index!);
-  let titulo = original;
-  for (const m of partes) {
-    const antes = titulo.slice(0, m.index).replace(/\b(?:para|el dia de) $/i, "");
-    titulo = antes + " " + titulo.slice(m.index! + m[0].length);
+  // El título es la frase original menos el verbo, el día, la hora y el plazo (cada uno con su «para» o «el día de»).
+  // Se marcan los tramos sobre la frase sin tocar y se quitan de una vez: ningún corte mueve a otro.
+  const tramos = [prefijo, d, h, relativo]
+    .filter((x): x is RegExpMatchArray => !!x)
+    .map((m) => {
+      const previo = t.slice(0, m.index).match(/\b(?:para|el dia de) $/);
+      return [m.index! - (previo ? previo[0].length : 0), m.index! + m[0].length] as const;
+    })
+    .sort((a, b) => a[0] - b[0]);
+  let titulo = "";
+  let desde = 0;
+  for (const [inicio, fin] of tramos) {
+    if (inicio > desde) titulo += original.slice(desde, inicio) + " ";
+    desde = Math.max(desde, fin);
   }
-  titulo = titulo
+  titulo = (titulo + original.slice(desde))
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/^(?:que |de |para |: )/i, "")
+    .replace(/^(?:que (?:tengo que|hay que|debo) |que |de |para |: )/i, "")
     .trim();
   if (!titulo || titulo.length > TITULO_MAXIMO || /\b(?:a las|a la una|[ap] m|en \d+ (dias?|horas?|minutos?))\b/i.test(titulo))
     return duda(faltaHora && !titulo ? "hora" : "titulo", faltaHora && !titulo ? MENSAJES.aQueHora : MENSAJES.titulo);
@@ -160,7 +192,7 @@ const SEPARADOR =
 /** Corta una frase donde parece empezar otra tarea. Solo propone: quien decide si eran dos es la persona. */
 export function partir(frase: string): string[] {
   const original = frase.normalize("NFC").replace(/\s+/g, " ").trim();
-  const t = textoPlano(original);
+  const t = planoAlineado(original);
   const trozos: string[] = [];
   let desde = 0;
   for (const m of t.matchAll(SEPARADOR)) {

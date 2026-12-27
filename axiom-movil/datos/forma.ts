@@ -1,0 +1,52 @@
+// La forma de una orden, revisada antes de tocar la base. Las pantallas ya mandan órdenes bien formadas (TypeScript las
+// obliga); esto es el segundo candado: si algún día llega algo torcido —un respaldo viejo, un reintento guardado, un
+// error de programación—, la puerta de escritura lo rechaza con un mensaje claro en vez de tronar o guardar algo ilegible.
+import { ErrorDeAxiom } from "./base.ts";
+
+/** Los mismos topes que tienen los campos de las pantallas. */
+export const LIMITES = { clave: 200, paso: 220, nota: 2000, motivo: 220, nombre: 64, unidad: 24 } as const;
+
+export const ORIGENES = ["voz", "teclado", "aviso", "sistema"] as const;
+const TIPOS = ["alta", "cerrar", "abrir", "deshacer", "canal", "meta", "lectura", "editar", "mover", "aviso", "cancelar", "recuperar", "reabrir", "medir", "corregir"];
+
+const MAL_FORMADA = "No pude guardar eso: faltan datos o no tienen la forma esperada.";
+
+type Campos = Record<string, unknown>;
+const esTexto = (v: unknown): v is string => typeof v === "string";
+const esNumero = (v: unknown): v is number => typeof v === "number";
+const esObjeto = (v: unknown): v is Campos => typeof v === "object" && v !== null && !Array.isArray(v);
+const opcional = (v: unknown, prueba: (x: unknown) => boolean): boolean => v === undefined || prueba(v);
+const textoONulo = (v: unknown): boolean => v === null || esTexto(v);
+const uno = (lista: readonly string[]) => (v: unknown): boolean => esTexto(v) && lista.includes(v);
+const version = (v: unknown): boolean => opcional(v, (x) => Number.isSafeInteger(x));
+
+const REGLAS: Record<string, (o: Campos) => boolean> = {
+  alta: (o) =>
+    esTexto(o.titulo) && esTexto(o.dia) && textoONulo(o.aviso) && textoONulo(o.meta) && opcional(o.origen, uno(ORIGENES)) && opcional(o.zona, esTexto) && opcional(o.paso, textoONulo),
+  cerrar: (o) => esTexto(o.id),
+  abrir: (o) => esTexto(o.id),
+  deshacer: (o) => esTexto(o.id),
+  canal: (o) => esTexto(o.id) && uno(["programado", "falló", "pendiente"])(o.valor),
+  meta: (o) => esTexto(o.nombre) && esTexto(o.unidad) && esNumero(o.fin) && esTexto(o.corte) && opcional(o.base, esNumero),
+  lectura: (o) => esTexto(o.id) && esNumero(o.valor),
+  editar: (o) => {
+    if (!esTexto(o.id) || !esObjeto(o.visto) || !esObjeto(o.cambios)) return false;
+    for (const lado of [o.visto, o.cambios])
+      for (const campo of ["titulo", "nota", "paso", "meta"]) if (campo in lado && !opcional(lado[campo], textoONulo)) return false;
+    return !("titulo" in o.cambios) || esTexto(o.cambios.titulo);
+  },
+  mover: (o) => esTexto(o.id) && version(o.version) && esTexto(o.dia) && uno(["conservar", "mover", "quitar"])(o.aviso) && opcional(o.zona, esTexto),
+  aviso: (o) => esTexto(o.id) && version(o.version) && textoONulo(o.instante),
+  cancelar: (o) => esTexto(o.id) && version(o.version) && esTexto(o.motivo),
+  recuperar: (o) => esTexto(o.id) && version(o.version),
+  reabrir: (o) => esTexto(o.id) && version(o.version) && esTexto(o.paso) && esTexto(o.dia),
+  medir: (o) => esTexto(o.meta) && uno(["total", "incremento"])(o.modo) && esNumero(o.cantidad) && opcional(o.origen, uno(ORIGENES)),
+  corregir: (o) => Number.isSafeInteger(o.lectura) && uno(["total", "incremento", "anulada"])(o.modo) && (o.modo === "anulada" ? opcional(o.cantidad, esNumero) : esNumero(o.cantidad)),
+};
+
+/** Lanza `invalida` si la clave o la orden no tienen la forma de una orden de AXIOM. No consulta la base. */
+export function revisarForma(clave: unknown, o: unknown): void {
+  const claveBuena = esTexto(clave) && clave.length > 0 && clave.length <= LIMITES.clave && clave === clave.trim() && !/[\u0000-\u001f\u007f]/.test(clave);
+  const regla = esObjeto(o) && esTexto(o.tipo) && TIPOS.includes(o.tipo) ? REGLAS[o.tipo] : undefined;
+  if (!claveBuena || !regla || !regla(o as Campos)) throw new ErrorDeAxiom("invalida", MAL_FORMADA);
+}

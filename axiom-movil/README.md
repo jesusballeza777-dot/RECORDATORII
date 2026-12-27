@@ -29,7 +29,7 @@ Todavía no existe un APK: en la máquina donde se programó no hay SDK de Andro
 
 ```sh
 npm ci
-npm run revisar      # tipos + 117 pruebas + paquete de Android
+npm run revisar      # tipos + 129 pruebas + paquete de Android
 npm run android      # genera el proyecto nativo, compila e instala en el teléfono
 ```
 
@@ -40,7 +40,9 @@ Se necesita una compilación de desarrollo (no Expo Go) porque el reconocimiento
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 117 pruebas de reglas y datos (Node, SQLite en memoria). |
+| `npm test` | 129 pruebas de reglas y datos (Node, SQLite en memoria). |
+| `npm run simular` | 19 simulaciones con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto y carga. Tarda unos 3 minutos. |
+| `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |

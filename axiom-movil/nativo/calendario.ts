@@ -2,8 +2,8 @@
 import { PermissionsAndroid, Platform } from "react-native";
 import { EntityTypes } from "expo-calendar";
 import * as Cal from "expo-calendar/next";
-import { inicioDelDia, instanteDe, sumarDias } from "../dominio/fechas";
-import type { EventoDeCalendario } from "../nucleo/libre";
+import { instanteDe } from "../dominio/fechas";
+import { rangoParaConsultar, type EventoDeCalendario } from "../nucleo/libre";
 
 export interface CalendarioVisible {
   id: string;
@@ -28,11 +28,13 @@ export async function calendariosVisibles(): Promise<CalendarioVisible[]> {
   return (await Cal.getCalendars(EntityTypes.EVENT)).map((c) => ({ id: c.id, nombre: c.title }));
 }
 
-/** Los eventos de ese calendario que tocan ese día local. Se leen al momento y no se guardan. */
+/**
+ * Los eventos de ese calendario alrededor de ese día local (con margen; `agendaDelDia` descarta lo que no es del día).
+ * Se leen al momento y no se guardan.
+ */
 export async function eventosDelDia(calendario: string, dia: string, zona: string): Promise<EventoDeCalendario[]> {
-  const inicio = new Date(inicioDelDia(dia, zona));
-  const fin = new Date(inicioDelDia(sumarDias(dia, 1), zona));
-  const eventos = await Cal.listEvents([calendario], inicio, fin);
+  const [desde, hasta] = rangoParaConsultar(dia, zona);
+  const eventos = await Cal.listEvents([calendario], new Date(desde), new Date(hasta));
   return eventos.map((e) => ({
     titulo: "",
     inicio: instanteDe(new Date(e.startDate)),

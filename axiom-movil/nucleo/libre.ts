@@ -1,6 +1,6 @@
 // Tiempo ocupado y libre de un día a partir de eventos de calendario de solo lectura. Reglas puras.
-import { inicioDelDia, minutosEntre } from "../dominio/fechas.ts";
-import { aHora, minutosOcupados, recortar, type Tramo } from "../dominio/calculos.ts";
+import { hoyLocal, horaLocal, localAUTC, sumarDias, sumarMinutos } from "../dominio/fechas.ts";
+import { aHora, aMinutosDelDia, minutosOcupados, recortar, type Tramo } from "../dominio/calculos.ts";
 import { huecoLibre } from "../dominio/agenda.ts";
 
 export interface EventoDeCalendario {
@@ -32,10 +32,38 @@ export interface AgendaDelDia {
   hueco: Tramo | null;
 }
 
-/** Minutos del día local (0–1440) de un instante, recortado a ese día. */
+/**
+ * La hora que marca el reloj local en ese instante, en minutos (0–1440), recortada a ese día.
+ * Se usa la hora del reloj y no los minutos transcurridos desde medianoche: así, el día que cambia el horario
+ * (23 o 25 horas, o sin 00:00) un evento de las 18:00 sigue apareciendo a las 18:00.
+ */
 function minutosEnElDia(utc: string, dia: string, zona: string): number {
-  return Math.max(0, Math.min(1440, minutosEntre(inicioDelDia(dia, zona), utc)));
+  const suDia = hoyLocal(utc, zona);
+  if (suDia < dia) return 0;
+  if (suDia > dia) return 1440;
+  return aMinutosDelDia(horaLocal(utc, zona));
 }
+
+/**
+ * Los días (primero y último) que ocupa un evento «de todo el día».
+ * Android los guarda de medianoche a medianoche en UTC; iOS, en hora local. Si se leyera el de Android como hora local,
+ * en México un evento del día 5 aparecería también el día 4 (empieza a las 18:00 del 4). Por eso, cuando el inicio es
+ * exactamente medianoche UTC, el día se toma de la fecha UTC. El fin no cuenta: el evento termina al empezar ese día.
+ */
+export function diasDeTodoElDia(e: Pick<EventoDeCalendario, "inicio" | "fin">, zona: string): [string, string] {
+  const enUTC = e.inicio.endsWith("T00:00:00Z");
+  const diaDe = (utc: string): string => (enUTC ? utc.slice(0, 10) : hoyLocal(utc, zona));
+  const desde = diaDe(e.inicio);
+  const hasta = e.fin > e.inicio ? diaDe(sumarMinutos(e.fin, -1)) : desde;
+  return [desde, hasta < desde ? desde : hasta];
+}
+
+/**
+ * Entre qué instantes pedirle eventos al teléfono para cubrir un día local: de mediodía del día anterior a mediodía del
+ * siguiente. El mediodía existe siempre (la medianoche no: hay zonas donde el reloj salta a esa hora) y el margen alcanza
+ * a los eventos de todo el día guardados en UTC. Lo que sobra lo descarta `agendaDelDia`.
+ */
+export const rangoParaConsultar = (dia: string, zona: string): [string, string] => [localAUTC(`${sumarDias(dia, -1)}T12:00`, zona), localAUTC(`${sumarDias(dia, 1)}T12:00`, zona)];
 
 export function unir(tramos: readonly Tramo[]): Tramo[] {
   const orden = [...tramos].sort((a, b) => a.inicio - b.inicio);
@@ -60,7 +88,11 @@ export function agendaDelDia(eventos: readonly EventoDeCalendario[], dia: string
       ignorados++;
       continue;
     }
-    // Un evento de todo el día marcado como ocupado (un viaje, por ejemplo) ocupa el día completo.
+    if (e.todoElDia) {
+      // Un evento de todo el día marcado como ocupado (un viaje, por ejemplo) ocupa el día completo… si es de este día.
+      const [desde, hasta] = diasDeTodoElDia(e, zona);
+      if (dia < desde || dia > hasta) continue;
+    }
     const t = recortar(e.todoElDia ? { inicio: 0, fin: 1440 } : { inicio: minutosEnElDia(e.inicio, dia, zona), fin: minutosEnElDia(e.fin, dia, zona) }, ventana);
     if (t) ocupados.push({ ...t, titulo: e.titulo });
   }

@@ -23,7 +23,12 @@ export function leer(b: Base): Todo {
 
 export const fichaPorId = (b: Base, id: string): Ficha | null => b.getAllSync<Ficha>("SELECT * FROM ficha WHERE id=?", id)[0] ?? null;
 
-export const canceladas = (b: Base): Ficha[] => b.getAllSync<Ficha>("SELECT * FROM ficha WHERE cancelada=1 ORDER BY cancelada_en DESC, rowid DESC LIMIT 200");
+/** Cuántos renglones enseñan las listas largas. Si hay más, la pantalla lo dice: nunca se esconden en silencio. */
+export const MAXIMO_DE_BUSQUEDA = 100;
+export const MAXIMO_DE_CANCELADAS = 200;
+
+export const canceladas = (b: Base): Ficha[] =>
+  b.getAllSync<Ficha>(`SELECT * FROM ficha WHERE cancelada=1 ORDER BY cancelada_en DESC, rowid DESC LIMIT ${MAXIMO_DE_CANCELADAS}`);
 
 export const historialDeFicha = (b: Base, id: string): Movimiento[] => b.getAllSync<Movimiento>("SELECT * FROM historial WHERE ficha=? ORDER BY id DESC", id);
 
@@ -36,7 +41,7 @@ export function buscar(b: Base, texto: string): Ficha[] {
   return b
     .getAllSync<Ficha>("SELECT * FROM ficha ORDER BY dia DESC, rowid DESC")
     .filter((f) => textoPlano(`${f.titulo} ${f.paso ?? ""} ${f.nota ?? ""}`).includes(q))
-    .slice(0, 100);
+    .slice(0, MAXIMO_DE_BUSQUEDA);
 }
 
 // --- Cola de avisos ---

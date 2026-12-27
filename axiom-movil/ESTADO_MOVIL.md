@@ -39,7 +39,9 @@ Detalle completo en `evidencia/resultados-0.2.0.txt`. Capturas en `evidencia/pan
 | Comprobación | Resultado |
 |---|---|
 | `npm run tipos` | **Pasa**, sin errores |
-| `npm test` | **117 de 117 pasan** (8 archivos; incluye las 36 del piloto sin cambios) |
+| `npm test` | **129 de 129 pasan** (9 archivos; incluye las 36 del piloto sin cambios y las 12 de `hallazgos.test.mjs`) |
+| `npm run simular` | **19 de 19 simulaciones pasan** (ver sección 4 bis) |
+| `npm run mono` | **12 de 12 recorridos al azar pasan** (4,800 pasos sobre la vista previa) |
 | `npm run bundle` (Android) | **Pasa** · paquete de 4.4 MB |
 | `npx expo export --platform ios` | **Pasa** · paquete de 4.4 MB |
 | `npm run previa` | **Pasa** |
@@ -60,6 +62,49 @@ Qué cubren las pruebas (identificador en el nombre):
 - `entrada.test.mjs` M95–M99: hora, día y cantidad escritos a mano; textos de renglón e historial.
 - `piloto.test.mjs`: las 36 del piloto.
 - `pantallas/recorrido.cjs` P01–P19: lo mismo, pero tocando las pantallas.
+- `hallazgos.test.mjs` M100–M111: cada fallo que encontraron las simulaciones, como prueba fija.
+- `simulaciones/*.sim.mjs` S01–S41 y `simulaciones/mono.mjs` S50: ver sección 4 bis.
+
+## 4 bis. Simulaciones (27-dic-2026)
+
+Además de las pruebas fijas, la app se sometió a simulaciones: historias al azar (repetibles por semilla), con un revisor independiente que no usa las reglas de la app para comprobarlas. Salidas reales en `evidencia/simulaciones/resultados-simulaciones.txt`. Se corren con `npm run simular` (unos 3 minutos) y `npm run previa && npm run mono`.
+
+| Simulación | Qué hace | Resultado real |
+|---|---|---|
+| **S01 vida diaria** (`vida.sim.mjs`) | 40 historias de 45 días: altas, cierres, cancelaciones, avisos, mudanzas de día, metas, dictados completos, reintentos, la misma clave con otros datos, cortes a media conciliación, viajes de zona, reinicios del teléfono y permisos que van y vienen. Tras cada paso revisa ~40 reglas (un solo registro por tarea, historial que solo crece, avisos = cola, avance = recálculo desde cero…). | **Pasa.** 11,159 órdenes, 1,781 dictados, 3,322 conciliaciones, 0 desacuerdos. Una corrida larga (300 historias × 60 días: 112,168 órdenes, 949,088 avisos revisados) también pasó. |
+| **S02 órdenes mal formadas** (`basura.sim.mjs`) | 36,000 órdenes con campos que faltan, tipos equivocados, fechas imposibles, textos enormes e intentos de inyección contra `ejecutar`. | **Pasa** tras corregir. Antes: 1,814 errores técnicos distintos y 78 formas de guardar algo inválido (ver hallazgos 7 y 8). |
+| **S10–S12 frases** (`frases.sim.mjs`) | 79,520 frases armadas (verbo × día × hora × título × orden de palabras × hora del día) y 40,000 revoltijos al azar en 5 zonas. | **Pasa** tras corregir. Antes: 13,334 sorpresas (hallazgos 1 a 4). Nunca se inventó un aviso ni un guardado directo indebido. |
+| **S20–S26 tiempo** (`tiempo.sim.mjs`) | 12 zonas × 500 días: cambios de horario, horas que no existen o se repiten, medianoche exacta, fin de año, 29 de febrero, agenda en días de 23 y 25 horas. El reloj de referencia es `Intl`, no el dominio. | **Pasa** tras corregir (hallazgos 5 y 6). 53,983 instantes, 6,000 medianoches, 10,740 frases con hora. |
+| **S30–S32 actualización** (`migracion.sim.mjs`) | 400 bases del piloto generadas al azar (con rarezas), 100 cortes a media actualización, 5 bases ajenas. | **Pasa** tras corregir (hallazgo 9). 8,056 tareas, 3,292 lecturas y 19,477 movimientos conservados letra por letra; ningún aviso se volvió a pedir. |
+| **S40–S41 carga** (`carga.sim.mjs`) | Cinco años de uso de golpe (20,000 tareas, 40,656 movimientos) y 700 avisos a la vez en teléfonos con cupo (64 silencioso, 500 con error, 20). | **Pasa** tras corregir (hallazgos 10 y 11). En esta máquina: leer todo 94 ms, buscar 70 ms, guardar 0.5 ms. Los 627 avisos sonaron una vez cada uno. |
+| **S50 mono** (`mono.mjs`) | 12 recorridos de 400 pasos sobre las pantallas reales (vista previa): toques, doble toque, texto raro, dictados, cerrar y reabrir en otra hora, zona o sin permisos. Después saca la base del navegador y la revisa por fuera. | **Pasa.** 4,800 pasos, 2,850 toques, 574 dictados, 351 reaperturas, 230 revisiones a fondo. Límite: el mono crea pocos datos (máximo 12 tareas por recorrido). |
+| **Prueba de las pruebas** | 14 errores metidos a propósito en el código (y retirados después) para ver si las simulaciones los notan. | **14 de 14 atrapados.** |
+
+### Fallos que encontraron las simulaciones (todos corregidos y con prueba fija en `pruebas/hallazgos.test.mjs`, M100–M111)
+
+1. **Títulos mordidos.** «Agrega a mis pendientes **para hoy** llamar a mamá» guardaba «Mar a mamá». Causa: al quitar «para hoy» se recorrían mal los cortes. Ahora el título se arma por tramos sobre la frase original. Era el fallo más grave: afectaba a una variante de la frase central.
+2. **Abreviaturas sin punto.** «Dra. Núñez» quedaba «Dra Núñez». Se conserva el punto de las abreviaturas comunes (Dr., Dra., Sr., Lic., Ing., Av.…).
+3. **Nombres entre comillas.** «Ver «Mañana será otro día»» se iba a mañana con el título roto. Lo que va entre comillas ya no se lee como fecha ni hora.
+4. **Tareas sin verbo de orden.** «Pagar la luz a las 7 pm», «Enviar fotos a Sofía» o «Pagar $1,500 de renta» respondían «Reformula». La lista de órdenes que AXIOM no ejecuta («paga», «envía», «borra») atrapaba también los infinitivos. Ahora «pagar…» es una tarea y «paga…» sigue sin ejecutarse. Además «Recuérdame que tengo que llamar a mamá» guarda «Llamar a mamá».
+5. **Agenda desfasada el día del cambio de horario.** En zonas con horario de verano, ese día los eventos aparecían una hora corridos; donde el reloj salta a medianoche (Santiago, La Habana, El Cairo) la agenda tronaba. Ahora se usa la hora del reloj local, no los minutos desde medianoche.
+6. **Eventos de todo el día en Android.** Android los guarda de medianoche a medianoche en UTC; en México un cumpleaños del día 5 habría ocupado también el día 4. Corregido (`diasDeTodoElDia`) y la consulta al calendario ahora pide con margen (`rangoParaConsultar`). *No se ha visto en un teléfono real.*
+7. **La puerta de escritura confiaba en los tipos.** Una orden torcida daba un error técnico en inglés o, peor, guardaba un modo de medición o un canal que ninguna pantalla sabe leer. Nuevo `datos/forma.ts`: se revisa la forma de cada orden antes de tocar la base y se rechaza con un mensaje claro. Las pantallas nunca mandaban esas órdenes; es un segundo candado.
+8. **Topes y caracteres invisibles.** Nota, siguiente paso, motivo, nombre y unidad no tenían tope en la base (sí en la pantalla); un «30 de febrero» pasaba como hora de aviso; los caracteres de control se guardaban. Corregido.
+9. **Actualización desde el piloto.** Un renglón de historial que dijera `null` impedía actualizar (la base quedaba intacta, pero la app no abría). Ahora se conserva y se sigue.
+10. **Más avisos de los que el teléfono guarda.** Un iPhone conserva 64 avisos por app y tira el resto sin avisar: con más de 64 la app habría dicho «programado» de avisos que no existían. Ahora al teléfono van los 60 más próximos (`TOPE_DE_AVISOS`); los demás dicen «se programará al acercarse la fecha» y entran solos cuando hay lugar. Al final de cada vuelta se le pregunta al teléfono qué tiene y lo que no confirmó queda como «sin programar».
+11. **Listas recortadas en silencio.** Buscar enseña 100 resultados y Cancelados 200; si había más, no se decía. Ahora la pantalla lo avisa.
+
+### Lo que las simulaciones no pueden decir
+
+Micrófono real (ruido, acentos, cortes), notificaciones reales (retrasos, ahorro de batería), calendario real, lector de pantalla y el APK. Todo eso sigue **sin ejecutar** y solo se resuelve con un teléfono. Las simulaciones prueban las reglas, los datos y las pantallas en navegador.
+
+### Observaciones que no son fallos (decisiones para el dueño)
+
+- Una meta recién creada rechaza «Sumar» hasta que se registra un total («Primero registra cuánto llevas en total»). Es a propósito: sin datos no es lo mismo que cero. Si estorba, se puede hacer que el punto de partida cuente como primer total.
+- Cancelar una tarea ya completada la deja como no completada; al recuperarla vuelve como pendiente.
+- La app lee todas las tareas no canceladas cada vez que algo cambia. Con 20,000 tareas tardó 94 ms aquí; en un teléfono puede ser varias veces más. No urge, pero conviene leer solo lo reciente antes de que alguien junte años de historia.
+- La gramática sigue sin entender «el viernes», «a mediodía» ni «5 de mayo» (ni como nombre de calle): pregunta en vez de adivinar.
+
 
 ## 5. Decisiones tomadas (y por qué)
 
@@ -76,6 +121,10 @@ Qué cubren las pruebas (identificador en el nombre):
 11. **Textos visibles dentro de cada pantalla** (no hay `textos.ts` central en el móvil). Pendiente si se quiere traducir o unificar.
 12. **Vista previa en navegador** solo como herramienta de desarrollo y demostración; agrega 4 dependencias de desarrollo y la plataforma `web` en `app.json`. No sustituye la prueba en teléfono.
 13. **Aplazado a propósito** (existe en el manual, no en esta entrega): límite original, próxima revisión y promesa de otra persona como campos propios; hábitos, áreas de vida, revisión semanal, cifrado, respaldo, widgets, asistente y conectores.
+14. **Tope de 60 avisos en el teléfono** (`TOPE_DE_AVISOS`): por debajo de los 64 que conserva un iPhone. Los demás esperan en la cola de AXIOM y entran por orden de hora. Costo: si alguien tiene más de 60 avisos futuros y no abre la app mientras suenan los primeros 60, los siguientes no se programan hasta que la abra.
+15. **Segundo candado en la puerta de escritura** (`datos/forma.ts`): forma, catálogos y topes se revisan antes de aplicar cualquier orden. Los topes son los mismos de las pantallas (título 220, paso 220, nota 2000, motivo 220, nombre de meta 64, unidad 24).
+16. **La agenda usa la hora del reloj local**, no minutos desde medianoche; los eventos de todo el día guardados en UTC se asignan a su fecha UTC.
+17. **Las simulaciones son parte del proyecto**: azar con semilla (la misma semilla repite la misma historia), revisor independiente (`pruebas/simulaciones/apoyo-sim.mjs`) y cada hallazgo convertido en prueba fija.
 
 ## 6. Archivos
 
@@ -87,7 +136,8 @@ Modificados: `package.json` y `package-lock.json` (versión 0.2.0, comandos nuev
 
 Nuevos:
 
-- `datos/` base, migraciones, ordenes, consultas, capturar, conciliar
+- `datos/` base, migraciones, ordenes, consultas, capturar, conciliar, forma (segundo candado; agregado tras las simulaciones)
+- `pruebas/simulaciones/` apoyo-sim, vida, basura, frases, tiempo, migracion, carga (`*.sim.mjs`) y `mono.mjs`; `pruebas/hallazgos.test.mjs`; `evidencia/simulaciones/resultados-simulaciones.txt`
 - `nucleo/` entender, captura, medicion, avisos, dia, avance, libre, textos, entrada
 - `nativo/` base, voz, avisos, calendario, reloj, y sus dobles `*.web.ts` más `previa.web.ts`
 - `interfaz/` tema, piezas, selectores, tienda
@@ -108,6 +158,9 @@ Nuevos:
 | Base sin cifrar y sin respaldo | Conocido; fase posterior. |
 | La gramática no entiende días de la semana ni fechas habladas («el viernes», «el 5 de abril») | Van a revisión con un mensaje; no se guardan mal. Mejora pendiente. |
 | Texto muy grande del sistema y lector de pantalla | Solo se revisó una pantalla chica (320 px) en la vista previa. |
+| Más de 60 avisos futuros a la vez | Mitigado con el tope y la confirmación con el teléfono (decisión 14). El comportamiento real de iOS y Android con muchos avisos **no se ha visto en un teléfono**. |
+| Eventos de todo el día y cambio de horario en el calendario real | Corregido en reglas y simulado; falta verlo con un calendario real en Android e iPhone. |
+| Años de historia hacen más lenta cada lectura | Medido (94 ms con 20,000 tareas en esta máquina). Sin corregir; ver observaciones de la sección 4 bis. |
 | El prompt maestro menciona el nombre de pila del dueño y el repositorio es público | Avisado al dueño (ya aparecía en `ESTADO.md`); decidir si se queda. |
 
 ## 8. Primer paso de la siguiente sesión
@@ -119,7 +172,7 @@ Nuevos:
 3. Corregir lo que el teléfono muestre distinto de la vista previa (lo más probable: eventos del micrófono y permisos de avisos).
 4. Después, y solo después: días de la semana en la gramática, límite / revisión / promesa, y el resto de la sección 6 del prompt maestro.
 
-Antes de cerrar cualquier cambio: `npm run revisar`, `npm run previa && npm run pantallas`, punto de Git y este archivo actualizado.
+Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, punto de Git y este archivo actualizado.
 
 ## 9. Diez preguntas para el dueño
 

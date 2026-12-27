@@ -88,7 +88,9 @@ function ampliar(b: Base, ahora: string): void {
   for (const m of b.getAllSync<Viejo>("SELECT id, orden, datos, instante FROM historial ORDER BY id")) {
     let d: { tipo?: unknown; id?: unknown } = {};
     try {
-      d = JSON.parse(m.datos) as typeof d;
+      // Un renglón que no es un objeto («null», un número) se trata como ilegible: se conserva y no se interpreta.
+      const leido: unknown = JSON.parse(m.datos);
+      if (typeof leido === "object" && leido !== null) d = leido as typeof d;
     } catch {
       /* un renglón ilegible se conserva tal cual */
     }

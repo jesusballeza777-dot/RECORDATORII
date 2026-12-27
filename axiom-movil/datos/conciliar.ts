@@ -12,12 +12,16 @@ export interface Telefono {
   retirar(id: string): Promise<void>;
 }
 
+export const SIN_CONFIRMAR = "El teléfono no confirmó el aviso.";
+
 /**
  * Una vuelta. Es repetible: si el teléfono ya quedó como dice la cola, la siguiente vuelta no hace nada.
- * Nunca programa en el pasado y nunca deja como «programado» algo que el teléfono no confirmó.
+ * Nunca programa en el pasado y nunca deja como «programado» algo que el teléfono no confirmó: al terminar vuelve a
+ * preguntarle qué tiene, y lo que aceptó sin guardar (un teléfono lleno lo hace sin avisar) queda como «sin programar».
  */
 export async function conciliar(b: Base, t: Telefono, ahora: () => string): Promise<Plan> {
   const plan = planear(colaDeAvisos(b), await t.programados(), ahora());
+  let encargados = 0;
   for (const x of plan.acciones) {
     if (x.tipo === "anotar") anotarAviso(b, x.id, x.estado, x.error, ahora());
     else if (x.tipo === "retirar") {
@@ -31,10 +35,23 @@ export async function conciliar(b: Base, t: Telefono, ahora: () => string): Prom
         if (x.instante <= ahora()) throw new Error("La hora ya pasó");
         await t.programar({ id: x.id, instante: x.instante, ficha: fichaPorId(b, x.ficha), ocultar: leerAjustes(b).ocultarContenido });
         anotarAviso(b, x.id, "programado", null, ahora());
+        encargados++;
       } catch (e) {
         anotarAviso(b, x.id, "fallo", e instanceof Error && e.message ? e.message : "No se pudo programar", ahora());
       }
     }
+  }
+  if (encargados) {
+    // Encargar un aviso puede hacer que el teléfono suelte otro (los de esta vuelta o los de antes): se comprueban todos.
+    let quedaron: Set<string> | null = null;
+    try {
+      quedaron = new Set(await t.programados());
+    } catch {
+      /* si no se pudo preguntar, la siguiente vuelta lo comprueba */
+    }
+    if (quedaron)
+      for (const a of b.getAllSync<{ id: string }>("SELECT id FROM aviso WHERE vigente=1 AND estado='programado' AND instante>?", ahora()))
+        if (!quedaron.has(a.id)) anotarAviso(b, a.id, "fallo", SIN_CONFIRMAR, ahora());
   }
   return plan;
 }

@@ -1,0 +1,137 @@
+AXIOM Personal 0.2.0 · simulaciones · 27-dic-2026 · Linux · Node v24.24.0 · datos ficticios
+Salidas reales, sin editar (solo se quitaron las líneas de duración total).
+
+== npm run simular ==
+S02 · {"enviadas":36000,"rechazadas":34753,"aceptadas":1201,"sinCambios":46} · errores técnicos: 0 · guardó algo inválido: 0
+✔ S02 órdenes mal formadas: 60 rondas × 15 tipos × 40 mutaciones contra la puerta de escritura (12342.835577ms)
+S40 · {"fichas":20000,"historial":40656,"lecturas":3093,"avisos":6060} · crear todo: 7676 ms
+   en memoria al abrir: 18474 tareas · Hoy muestra 8 del día + 2467 de días anteriores + 0 próximas
+   leer todo (cada cambio)        123.6 ms
+   resumen de Hoy                  29.4 ms
+   avance de 30 metas               0.3 ms
+   buscar «mamá»                   79.6 ms
+   buscar algo que no existe       80.1 ms
+   canceladas                       4.2 ms
+   historial de una tarea           0.2 ms
+   lecturas de una meta             0.2 ms
+   avisos vigentes                  1.6 ms
+   guardar una tarea                0.4 ms
+   registrar avance                 0.4 ms
+S41 · iPhone (guarda 64 y tira el resto sin avisar) · debían sonar 627 · sonaron 627 · faltaron 0 · dobles 0 · de más 0 · máximo en el teléfono 61 · aperturas 732 · llamadas {"programar":682,"retirar":55}
+S41 · Android (500 y después da error) · debían sonar 627 · sonaron 627 · faltaron 0 · dobles 0 · de más 0 · máximo en el teléfono 61 · aperturas 732 · llamadas {"programar":682,"retirar":55}
+S41 · un teléfono con cupo menor al esperado (20) · debían sonar 627 · sonaron 627 · faltaron 0 · dobles 0 · de más 0 · máximo en el teléfono 20 · aperturas 732 · llamadas {"programar":26217,"retirar":12}
+✔ S40 cinco años de uso de golpe: 20000 tareas y sus movimientos (10303.159587ms)
+✔ S41 700 avisos a la vez en iPhone (guarda 64 y tira el resto sin avisar): ninguno se promete en falso y todos suenan una vez (1774.26554ms)
+✔ S41 700 avisos a la vez en Android (500 y después da error): ninguno se promete en falso y todos suenan una vez (1602.84215ms)
+✔ S41 700 avisos a la vez en un teléfono con cupo menor al esperado (20): ninguno se promete en falso y todos suenan una vez (5016.09733ms)
+S10 · 79520 frases · {"alta":37460,"duda":29130,"horaClaraQuePregunta":12540,"elegir_hora":11610,"directas":240,"falta_hora":1320} · 0 sorpresas en 0 clases
+S11 · {"alta":11648,"duda":26952,"varias":1182,"falta_hora":184,"elegir_hora":31,"metas":2,"hoy":1} · con aviso: 38
+S12 ·
+   Llamar a mamá  →  alta: Llamar a mamá
+   Agrega a mis pendientes de hoy Llamar a mamá  →  alta: Llamar a mamá
+   Comprar piñata y dulces  →  alta: Comprar piñata y dulces
+   Agrega a mis pendientes de hoy Comprar piñata y dulces  →  alta: Comprar piñata y dulces
+   Ver «Mañana será otro día»  →  alta: Ver «Mañana será otro día»
+   Agrega a mis pendientes de hoy Ver «Mañana será otro día»  →  alta: Ver «Mañana será otro día»
+   Revisar el reporte de las 7  →  alta: Revisar el reporte de las 7
+   Agrega a mis pendientes de hoy Revisar el reporte de las 7  →  alta: Revisar el reporte de las 7
+   Pagar $1,500.50 de renta  →  alta: Pagar $1,500.50 de renta
+   Agrega a mis pendientes de hoy Pagar $1,500.50 de renta  →  alta: Pagar $1,500.50 de renta
+   Cita con el Dr. O'Brien-Núñez  →  alta: Cita con el Dr. O'Brien-Núñez
+   Agrega a mis pendientes de hoy Cita con el Dr. O'Brien-Núñez  →  alta: Cita con el Dr. O'Brien-Núñez
+   Enviar fotos 📷 a Sofía  →  alta: Enviar fotos 📷 a Sofía
+   Agrega a mis pendientes de hoy Enviar fotos 📷 a Sofía  →  alta: Enviar fotos 📷 a Sofía
+   Comprar 2 kg de jitomate  →  alta: Comprar 2 kg de jitomate
+   Agrega a mis pendientes de hoy Comprar 2 kg de jitomate  →  alta: Comprar 2 kg de jitomate
+   Hoy no circula: llevar el coche  →  alta: No circula: llevar el coche
+   Agrega a mis pendientes de hoy Hoy no circula: llevar el coche  →  duda (Usa una sola tarea con hoy o mañana y, si quieres aviso, una hora como 18:30.)
+   Ir a la calle 5 de Mayo  →  duda (Usa una sola tarea con hoy o mañana y, si quieres aviso, una hora como 18:30.)
+   Agrega a mis pendientes de hoy Ir a la calle 5 de Mayo  →  duda (Usa una sola tarea con hoy o mañana y, si quieres aviso, una hora como 18:30.)
+✔ S10 matriz de frases: verbo × día × hora × título a cuatro horas del día (5060.461826ms)
+✔ S11 frases al azar: 40,000 revoltijos de palabras, números y símbolos no hacen tronar nada ni inventan avisos (3256.589951ms)
+✔ S12 títulos sueltos y texto difícil: se conservan letra por letra (1.599449ms)
+S30 · 400 bases · {"fichas":8056,"metas":824,"lecturas":3292,"movimientos":19477,"avisosConservados":163,"ordenes":8919,"rechazadas":7081,"hechaYCancelada":448}
+S31 · 100 cortes a media actualización
+✔ S30 actualizar 400 bases del piloto al azar: nada se pierde, nada cambia, nada suena dos veces (24395.472147ms)
+✔ S31 la actualización interrumpida en cualquier paso no deja nada a medias y se puede repetir (408.879093ms)
+✔ S32 bases que no son de AXIOM o son de una versión futura: se rechazan sin tocar un solo byte (1.531319ms)
+S20 · 53983 instantes · horas que no existen: 17 · horas repetidas: 10
+   p. ej. no existen: America/Tijuana 2027-03-14 02:30 → error · America/Tijuana 2028-03-12 02:30 → error · Europe/Madrid 2027-03-28 02:30 → error · Europe/Madrid 2028-03-26 02:30 → error
+   p. ej. repetidas: America/Tijuana 2027-11-07 01:30 → segunda · Europe/Madrid 2027-10-31 02:30 → segunda · America/Santiago 2027-04-03 23:59 → primera · America/Santiago 2028-04-01 23:59 → primera
+S21 · 6000 medianoches · días sin 00:00: America/Santiago 2027-09-05, America/Havana 2027-03-14, America/Havana 2028-03-12, Africa/Cairo 2027-04-30, Africa/Cairo 2028-04-28
+S22 · 10740 frases · {"alta":8205,"duda:hora":2535} · dudas sin motivo: 0
+S23 · 21 mudanzas a horas raras · {"movidas":6,"rechazadas":15}
+S24 · 6000 días de agenda
+S25 ·
+   2027-01-01: vie 1 ene · viernes 1 de enero de 2027
+   2027-12-27: lun 27 dic · lunes 27 de diciembre de 2027
+   2027-12-28: mar 28 dic · martes 28 de diciembre de 2027
+   2027-12-29: ayer · miércoles 29 de diciembre de 2027
+   2027-12-30: hoy · jueves 30 de diciembre de 2027
+   2027-12-31: mañana · viernes 31 de diciembre de 2027
+   2028-01-01: sáb 1 ene 2028 · sábado 1 de enero de 2028
+   2028-01-02: dom 2 ene 2028 · domingo 2 de enero de 2028
+   2028-02-29: mar 29 feb 2028 · martes 29 de febrero de 2028
+   2029-01-01: lun 1 ene 2029 · lunes 1 de enero de 2029
+S26 · 84 medianoches especiales
+✔ S20 el reloj del dominio coincide con el del sistema en 12 zonas × 500 días × 9 horas (23889.755464ms)
+✔ S21 el día cambia exactamente a la medianoche local, también donde el reloj salta a esa hora (6147.396743ms)
+✔ S22 dictar una hora en un día con cambio de horario: nunca queda a otra hora ni en el pasado (1255.447793ms)
+✔ S23 mover una tarea con aviso a un día donde esa hora no existe o se repite (67.584805ms)
+✔ S24 la agenda en días de 23 y 25 horas: ocupado + libre = ventana real, sin tronar (31869.540584ms)
+✔ S25 los textos de fecha no fallan en 800 días seguidos (fin de año, bisiesto) ni con fechas imposibles (54.061731ms)
+✔ S26 «hoy» al dictar a las 23:59:59 en cada zona, y «mañana» la víspera de año nuevo y del 29 de febrero (20.114158ms)
+S01 · {"ordenes":11159,"aceptadas":8243,"rechazadas":2561,"sinCambios":355,"reintentos":2079,"clavesReusadas":489,"dictados":1781,"guardadosSolos":239,"deshechos":79,"mediciones":63,"conciliaciones":3322,"cortes":375,"viajes":132,"reinicios":116,"pantallas":3322,"avisosRevisados":71894,"pasos":14289,"fichas":2697,"historial":8243,"porCodigo":{"no_existe":867,"invalida":867,"cambio":520,"sin_base":238,"conflicto":69},"propuestas":{"revisar":675,"elegir_hora":124,"guardar":239,"consulta":285,"varias":130,"sin_meta":189,"duda":57,"medicion":82},"inciertas":{}}
+✔ S01 vida diaria: 40 historias de 45 días con acciones al azar, reintentos, cortes y viajes (64375.777997ms)
+ℹ tests 19
+ℹ pass 19
+ℹ fail 0
+salida=0
+
+== npm run mono (MONOS=12 PASOS=400) ==
+✔ mono 1 · 400 pasos
+✔ mono 2 · 400 pasos
+✔ mono 3 · 400 pasos
+✔ mono 4 · 400 pasos
+✔ mono 5 · 400 pasos
+✔ mono 6 · 400 pasos · pantalla chica
+✔ mono 7 · 400 pasos
+✔ mono 8 · 400 pasos
+✔ mono 9 · 400 pasos
+✔ mono 10 · 400 pasos
+✔ mono 11 · 400 pasos
+✔ mono 12 · 400 pasos
+
+S50 · monos 12 · fallan 0 · {"pasos":4800,"toques":2850,"textos":250,"dictados":574,"reaperturas":351,"revisiones":230,"sinEfecto":153,"fichas":12,"historial":30}
+salida=0
+
+== corrida larga de vida diaria (SEMILLAS=300 DIAS=60), hecha antes de las correcciones ==
+S01 · {"ordenes":112168,"aceptadas":84581,"rechazadas":23884,"sinCambios":3703,"reintentos":21250,"clavesReusadas":5074,"dictados":17647,"guardadosSolos":2307,"deshechos":779,"mediciones":832,"conciliaciones":33059,"cortes":3887,"viajes":1262,"reinicios":1234,"pantallas":33059,"avisosRevisados":949088,"pasos":143705,"fichas":26313,"historial":84581,"porCodigo":{"no_existe":7042,"invalida":8620,"cambio":5105,"sin_base":2320,"conflicto":797},"propuestas":{"revisar":7132,"elegir_hora":1329,"guardar":2307,"consulta":2667,"varias":1025,"sin_meta":1618,"duda":514,"medicion":1050,"elegir_dia":5},"inciertas":{}}
+✔ S01 vida diaria: 300 historias de 60 días con acciones al azar, reintentos, cortes y viajes (390682.90018ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+
+== prueba de las pruebas: errores metidos a propósito (cada uno se restauró después) ==
+ATRAPADO · completar no retira el aviso · vida · AssertionError [ERR_ASSERTION]: v1-5: está hecha y conserva un aviso vigente
+ATRAPADO · reabrir conserva un aviso ya pasado · vida · AssertionError [ERR_ASSERTION]: v1-5: aviso es «2027-07-31T05:00:00Z» y debía ser «null»
+ATRAPADO · una orden rechazada deja cambios · vida · AssertionError [ERR_ASSERTION]: una orden rechazada dejó cambios a medias
+ATRAPADO · las correcciones de avance se ignoran · vida · AssertionError [ERR_ASSERTION]: meta m2-39: valor mostrado distinto del recalculado
+ATRAPADO · lo de ayer se pasa solo a hoy · vida · AssertionError [ERR_ASSERTION]: plan de hoy
+ATRAPADO · el mismo reintento guarda dos veces · vida · AssertionError [ERR_ASSERTION]: el reintento cambió algo
+ATRAPADO · «mañana» suma dos días · frases · S10 · 79520 frases · {"alta":37460,"duda":29130,"horaClaraQuePregunta":12540,"elegir_hora":11610,"directas":240,"falta_hora":1320} · 34560 sorpre
+ATRAPADO · «pm» no suma 12 horas · frases · S10 · 79520 frases · {"alta":31190,"duda":35400,"horaClaraQuePregunta":18810,"elegir_hora":11610,"directas":240,"falta_hora":1320} · 17070 sorpresas
+ATRAPADO · una hora ambigua se guarda sin preguntar · frases · S10 · 79520 frases · {"alta":49070,"duda":29130,"horaClaraQuePregunta":12540,"directas":240,"falta_hora":1320} · 7620 sorpresas en 
+ATRAPADO · la actualización pierde lecturas · migracion · AssertionError [ERR_ASSERTION]: base 1: avance de meta-1
+ATRAPADO · la agenda cuenta minutos desde medianoche real · tiempo · AssertionError [ERR_ASSERTION]: America/Tijuana 2027-03-14: ocupados 210 · bloques [{"inicio":420,"fin":540},{"inicio":1140,"fi
+ATRAPADO · se acepta un modo de medición inventado · basura · AssertionError [ERR_ASSERTION]: se guardó algo inválido
+ATRAPADO · la actualización cambia la clave de los avisos (sonarían dos veces) · migracion · base 4: avisos en el teléfono
+ATRAPADO · se programa en el teléfono más de lo que cabe · carga · al inicio: 64 avisos en el teléfono
+(Un error de prueba, «la actualización marca pendiente un aviso ya programado», no se atrapó porque no cambia nada visible: la app lo corrige sola en la primera vuelta sin tocar el teléfono. Se sustituyó por el de la clave.)
+
+== después de las correcciones ==
+npm run tipos: sin errores
+npm test: 129 de 129 pasan
+npm run bundle: Exported: dist
+npm run previa: Exported: dist-web
+npm run pantallas: recorridos 19 · pasan 19 · fallan 0
