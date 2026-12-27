@@ -1,0 +1,76 @@
+Comprobaciones realizadas en Linux con Node 24.24.0. Datos ficticios.
+
+
+Proyecto original · npm run revisar
+ Test Files  104 passed (104)
+      Tests  710 passed (710)
+   Duration  159.74s (tests 87%, import 8%, transform 5%)
+✓ built in 140ms
+✓ built in 17ms
+✓ built in 233ms
+
+Diagnóstico adicional · Vitest
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Duration  705ms (transform 47%, import 39%, tests 14%, worker 1%)
+
+Piloto · npm test
+✔ Agrega a mis pendientes de hoy llamar a mamá (2.251594ms)
+✔ Agrega a mis pendientes de hoy caminar 30 minutos (1.021439ms)
+✔ Agrega a mis pendientes de hoy leer 10 páginas (0.299299ms)
+✔ Anota para mañana comprar café (0.93378ms)
+✔ Recuérdame mañana a las seis de la mañana correr (3.275076ms)
+✔ Recuérdame hoy a las 7 pm llamar a José (0.61309ms)
+✔ Recuérdame en 20 minutos llamar (0.410743ms)
+✔ Recuérdame a las 19:30 leer (0.230038ms)
+✔ Agrega comprar tornillos de 5 octavos (0.575254ms)
+✔ Llamar a mamá hoy (0.297797ms)
+✔ Hoy a las 23:59 sigue siendo hoy (0.277728ms)
+✔ Cruzar medianoche (0.287752ms)
+✔ Aclarar Recuérdame llamar (0.165874ms)
+✔ Aclarar mañana a las 6 correr (0.139274ms)
+✔ Aclarar mañana a las seis correr (0.121468ms)
+✔ Aclarar hoy a las 07:00 correr (0.283095ms)
+✔ Aclarar hoy a las 25:00 leer (0.152845ms)
+✔ Aclarar anota hoy estudiar y mañana correr (0.085936ms)
+✔ Aclarar borra todo (0.032718ms)
+✔ Aclarar el viernes llama a Ana (0.071735ms)
+✔ Aclarar cada martes salir (0.143681ms)
+✔ Aclarar agrega a mis pendientes de hoy (0.135529ms)
+✔ Aclarar  (0.085395ms)
+✔ Consulta de Hoy (0.061641ms)
+✔ Consulta de metas (0.044034ms)
+✔ Agenda con traslapes (0.189738ms)
+✔ Reintento idéntico y conflicto (1.487132ms)
+✔ Reversión si falla el historial (0.715811ms)
+✔ Meta inválida (0.350544ms)
+✔ Cerrar no aumenta el avance, corrección conserva lecturas (0.927591ms)
+✔ Alta directa por voz con reversión e historial (2.185838ms)
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá y comprar café (0.232962ms)
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá a las 7 p. m. (0.255475ms)
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá mejor mañana (0.095951ms)
+✔ Solo vista previa o aclaración · llamar a mamá (0.424072ms)
+✔ Hora abreviada (0.238911ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 287.287488
+
+Generación de proyecto Android
+✔ Created native directory
+✔ Updated package.json | no changes
+✔ Finished prebuild
+
+Empaquetado Android
+Android Bundled 6287ms index.ts (2489 modules)
+Exported: dist
+
+Empaquetado iOS
+iOS Bundled 7194ms index.ts (2489 modules)
+Exported: dist-ios
+
+TypeScript del piloto sin errores. Sin compilación de binarios, instalación ni pruebas de hardware.
