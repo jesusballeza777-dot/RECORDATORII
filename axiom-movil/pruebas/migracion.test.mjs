@@ -63,14 +63,14 @@ test("M81 la actualización recupera del historial lo que el piloto sí guardó 
   assert.equal(cuenta(b, "historial", "tipo='migracion'"), 1);
 });
 
-test("M82 el aviso que el piloto ya programó conserva su clave: el teléfono no avisa dos veces", () => {
+test("M82 el aviso que el piloto ya programó conserva su clave: el teléfono no avisa dos veces", async () => {
   const b = adaptar(baseDelPiloto());
   const t = telefono();
-  t.programar("f-abierta", a("18:00"), "f-abierta"); // así lo dejó el piloto: la clave era el id de la ficha
+  await t.programar({ id: "f-abierta", instante: a("18:00"), ficha: null, ocultar: true }); // así lo dejó el piloto: la clave era el id de la ficha
   t.llamadas.programar = 0;
   preparar(b, AHORA);
   assert.equal(avisosVigentes(b)["f-abierta"].id, "f-abierta");
-  const plan = conciliar(b, t, AHORA);
+  const plan = await conciliar(b, t, AHORA);
   assert.equal(plan.situaciones["f-abierta"], "correcto");
   assert.equal(t.llamadas.programar, 0);
   assert.deepEqual(t.lista(), ["f-abierta"]);

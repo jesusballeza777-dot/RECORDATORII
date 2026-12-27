@@ -2,8 +2,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { preparar } from "../datos/migraciones.ts";
 import { ejecutar } from "../datos/ordenes.ts";
-import { leer, colaDeAvisos, anotarAviso, leerAjustes } from "../datos/consultas.ts";
-import { planear } from "../nucleo/avisos.ts";
+import { leer, leerAjustes } from "../datos/consultas.ts";
+import { conciliar as vuelta, textoDeAviso } from "../datos/conciliar.ts";
 import { abrirSesion, recibir, proponer } from "../nucleo/captura.ts";
 
 export const ZONA = "America/Monterrey";
@@ -69,45 +69,32 @@ export function dictar(b, id, frase, inicio, { fin = inicio, zona = ZONA, zonaFi
   return { s, propuesta };
 }
 
-/** Un teléfono de mentira: guarda lo programado y puede negar el permiso o fallar. */
+/** Un teléfono de mentira: guarda lo programado y puede negar el permiso. Cumple la interfaz `Telefono`. */
 export function telefono() {
   const t = {
-    programados: new Map(),
+    guardados: new Map(),
     permiso: true,
     llamadas: { programar: 0, retirar: 0 },
-    lista: () => [...t.programados.keys()],
-    programar(id, instante, ficha) {
+    lista: () => [...t.guardados.keys()],
+    programados: async () => t.lista(),
+    async programar({ id, instante, ficha, ocultar }) {
       t.llamadas.programar++;
       if (!t.permiso) throw new Error("Sin permiso de notificaciones");
-      t.programados.set(id, { instante, ficha });
+      t.guardados.set(id, { instante, ficha: ficha?.id ?? null, ...textoDeAviso(ficha, ocultar) });
     },
-    retirar(id) {
+    async retirar(id) {
       t.llamadas.retirar++;
-      t.programados.delete(id);
+      t.guardados.delete(id);
     },
     /** Simula el paso del tiempo: lo que ya sonó deja de estar programado. */
     avanzar(ahora) {
-      for (const [id, x] of t.programados) if (x.instante <= ahora) t.programados.delete(id);
+      for (const [id, x] of t.guardados) if (x.instante <= ahora) t.guardados.delete(id);
     },
   };
   return t;
 }
 
-/** Lo mismo que hace el adaptador nativo: planear, tocar el teléfono y anotar el resultado. Devuelve cuántas acciones hubo. */
-export function conciliar(b, t, ahora) {
-  const plan = planear(colaDeAvisos(b), t.lista(), ahora);
-  for (const x of plan.acciones) {
-    if (x.tipo === "programar") {
-      try {
-        t.programar(x.id, x.instante, x.ficha);
-        anotarAviso(b, x.id, "programado", null, ahora);
-      } catch (e) {
-        anotarAviso(b, x.id, "fallo", e.message, ahora);
-      }
-    } else if (x.tipo === "retirar") t.retirar(x.id);
-    else anotarAviso(b, x.id, x.estado, x.error, ahora);
-  }
-  return plan;
-}
+/** La misma vuelta que corre en el teléfono real (datos/conciliar.ts), con el reloj detenido en `ahora`. */
+export const conciliar = (b, t, ahora) => vuelta(b, t, () => ahora);
 
 export { ejecutar, leer, preparar };

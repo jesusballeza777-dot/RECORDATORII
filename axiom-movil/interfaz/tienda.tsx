@@ -1,0 +1,196 @@
+// El estado que comparten las pantallas: datos leídos de la base, reloj, navegación y el mensaje de confirmación.
+// Las pantallas nunca escriben por su cuenta: piden una orden aquí y aquí se llama a la única puerta de escritura.
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AppState, BackHandler } from "react-native";
+import { hoyLocal } from "../dominio/fechas";
+import { ErrorDeAxiom, esErrorDeAxiom, type Aviso, type Base } from "../datos/base";
+import { ejecutar, type Orden, type Resultado } from "../datos/ordenes";
+import { avisosVigentes, guardarAjuste, leer, leerAjustes, type Ajustes, type Todo } from "../datos/consultas";
+import { conciliarAvisos, alTocarAviso } from "../nativo/avisos";
+import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
+import type { Marco } from "../nucleo/textos";
+
+export const PESTANAS = ["Hoy", "Agenda", "Voz", "Metas", "Logros"] as const;
+export type Pestana = (typeof PESTANAS)[number];
+
+export type Vista =
+  | { tipo: "ficha"; id: string }
+  | { tipo: "meta"; id: string }
+  | { tipo: "nueva"; meta?: string | null; titulo?: string }
+  | { tipo: "ajustes" }
+  | { tipo: "buscar" }
+  | { tipo: "canceladas" };
+
+export interface Mensaje {
+  texto: string;
+  tono: "ok" | "alerta" | "error";
+  /** Acción de un toque junto al mensaje, por ejemplo «Deshacer». */
+  accion?: { t: string; fn: () => void };
+}
+
+export type Intento = { ok: true; r: Resultado } | { ok: false; error: ErrorDeAxiom };
+
+export interface Axiom extends Marco {
+  base: Base;
+  datos: Todo;
+  avisos: Record<string, Aviso>;
+  ajustes: Ajustes;
+  pestana: Pestana;
+  ir(p: Pestana): void;
+  vista: Vista | null;
+  abrir(v: Vista): void;
+  cerrar(): void;
+  mensaje: Mensaje | null;
+  decir(m: Mensaje | null): void;
+  refrescar(): void;
+  /** Aplica una orden y devuelve el resultado o el error, sin mostrar nada. */
+  intentar(o: Orden, clave?: string): Intento;
+  /** Aplica una orden; si falla, lo dice en pantalla y devuelve null. */
+  orden(o: Orden, clave?: string): Resultado | null;
+  ajustar<K extends keyof Ajustes>(clave: K, valor: Ajustes[K]): void;
+  conciliar(): void;
+}
+
+const Contexto = createContext<Axiom | null>(null);
+
+export function useAxiom(): Axiom {
+  const a = useContext(Contexto);
+  if (!a) throw new Error("Falta el proveedor de AXIOM");
+  return a;
+}
+
+/** Una clave que no cambia mientras el formulario siga abierto: reintentar no repite el efecto. */
+export function useClave(): [string, () => void] {
+  const [clave, poner] = useState(nuevaClave);
+  return [clave, useCallback(() => poner(nuevaClave()), [])];
+}
+
+const leerTodo = (base: Base) => ({ datos: leer(base), avisos: avisosVigentes(base), ajustes: leerAjustes(base) });
+
+export function Proveedor({ base, children }: { base: Base; children: ReactNode }) {
+  const [estado, ponerEstado] = useState(() => leerTodo(base));
+  const [reloj, ponerReloj] = useState(() => ({ ahora: leerReloj(), zona: zonaDelTelefono() }));
+  const [pestana, ponerPestana] = useState<Pestana>("Hoy");
+  const [vistas, ponerVistas] = useState<Vista[]>([]);
+  const [mensaje, ponerMensaje] = useState<Mensaje | null>(null);
+  const reloj0 = useRef(reloj);
+
+  const refrescar = useCallback(() => {
+    ponerEstado(leerTodo(base));
+    ponerReloj({ ahora: leerReloj(), zona: zonaDelTelefono() });
+  }, [base]);
+
+  const conciliar = useCallback(() => {
+    void conciliarAvisos(base).then(refrescar);
+  }, [base, refrescar]);
+
+  const decir = useCallback((m: Mensaje | null) => ponerMensaje(m), []);
+  const ir = useCallback((p: Pestana) => {
+    ponerVistas([]);
+    ponerPestana(p);
+  }, []);
+  const abrir = useCallback((v: Vista) => ponerVistas((pila) => [...pila, v]), []);
+  const cerrar = useCallback(() => ponerVistas((pila) => pila.slice(0, -1)), []);
+
+  const intentar = useCallback(
+    (o: Orden, clave?: string): Intento => {
+      try {
+        const r = ejecutar(base, clave ?? nuevaClave(), o, leerReloj());
+        refrescar();
+        conciliar();
+        return { ok: true, r };
+      } catch (e) {
+        refrescar();
+        return { ok: false, error: esErrorDeAxiom(e) ? e : new ErrorDeAxiom("invalida", "No se pudo guardar. Tus datos siguen como estaban.") };
+      }
+    },
+    [base, refrescar, conciliar],
+  );
+
+  const orden = useCallback(
+    (o: Orden, clave?: string): Resultado | null => {
+      const i = intentar(o, clave);
+      if (i.ok) return i.r;
+      ponerMensaje({ texto: i.error.message, tono: "error" });
+      return null;
+    },
+    [intentar],
+  );
+
+  const ajustar = useCallback(
+    <K extends keyof Ajustes>(clave: K, valor: Ajustes[K]) => {
+      try {
+        guardarAjuste(base, clave, valor, leerReloj());
+      } catch {
+        ponerMensaje({ texto: "No se pudo guardar el ajuste.", tono: "error" });
+      }
+      refrescar();
+      if (clave === "ocultarContenido") conciliar();
+    },
+    [base, refrescar, conciliar],
+  );
+
+  // Al abrir, al volver al frente y cuando cambia el día o la zona: datos frescos y avisos conciliados.
+  useEffect(() => {
+    conciliar();
+    const cadaTanto = setInterval(() => {
+      const nuevo = { ahora: leerReloj(), zona: zonaDelTelefono() };
+      const previo = reloj0.current;
+      reloj0.current = nuevo;
+      ponerReloj(nuevo);
+      if (nuevo.zona !== previo.zona || hoyLocal(nuevo.ahora, nuevo.zona) !== hoyLocal(previo.ahora, previo.zona) || nuevo.ahora < previo.ahora) conciliar();
+    }, 15000);
+    const sub = AppState.addEventListener("change", (v) => {
+      if (v === "active") conciliar();
+    });
+    const soltar = alTocarAviso(base, (id) => {
+      refrescar();
+      ponerVistas([{ tipo: "ficha", id }]);
+    });
+    return () => {
+      clearInterval(cadaTanto);
+      sub.remove();
+      soltar();
+    };
+  }, [base, conciliar, refrescar]);
+
+  // El botón de regresar de Android cierra la pantalla de encima antes de salir.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!vistas.length) return false;
+      cerrar();
+      return true;
+    });
+    return () => sub.remove();
+  }, [vistas.length, cerrar]);
+
+  // El mensaje de confirmación se retira solo; el de error se queda hasta que se cierra.
+  useEffect(() => {
+    if (!mensaje || mensaje.tono === "error") return;
+    const t = setTimeout(() => ponerMensaje((m) => (m === mensaje ? null : m)), 9000);
+    return () => clearTimeout(t);
+  }, [mensaje]);
+
+  const valor = useMemo<Axiom>(
+    () => ({
+      base,
+      ...estado,
+      ...reloj,
+      hoy: hoyLocal(reloj.ahora, reloj.zona),
+      pestana,
+      ir,
+      vista: vistas[vistas.length - 1] ?? null,
+      abrir,
+      cerrar,
+      mensaje,
+      decir,
+      refrescar,
+      intentar,
+      orden,
+      ajustar,
+      conciliar,
+    }),
+    [base, estado, reloj, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar],
+  );
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}

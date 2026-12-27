@@ -26,7 +26,7 @@ export interface AgendaDelDia {
   bloques: Tramo[];
   minutosOcupados: number;
   minutosLibres: number;
-  /** Eventos que no cuentan (libres, cancelados o de todo el día) para poder explicarlo. */
+  /** Eventos que no cuentan (libres o cancelados) para poder explicarlo. */
   ignorados: number;
   /** Primer hueco de la duración pedida a partir de `desde`. null = no cabe. */
   hueco: Tramo | null;
@@ -56,11 +56,12 @@ export function agendaDelDia(eventos: readonly EventoDeCalendario[], dia: string
   const ocupados: TramoConTitulo[] = [];
   let ignorados = 0;
   for (const e of eventos) {
-    if (e.cancelado || e.libre || e.todoElDia) {
+    if (e.cancelado || e.libre) {
       ignorados++;
       continue;
     }
-    const t = recortar({ inicio: minutosEnElDia(e.inicio, dia, zona), fin: minutosEnElDia(e.fin, dia, zona) }, ventana);
+    // Un evento de todo el día marcado como ocupado (un viaje, por ejemplo) ocupa el día completo.
+    const t = recortar(e.todoElDia ? { inicio: 0, fin: 1440 } : { inicio: minutosEnElDia(e.inicio, dia, zona), fin: minutosEnElDia(e.fin, dia, zona) }, ventana);
     if (t) ocupados.push({ ...t, titulo: e.titulo });
   }
   ocupados.sort((a, b) => a.inicio - b.inicio || a.fin - b.fin);

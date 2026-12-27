@@ -1,0 +1,85 @@
+// Cómo se dice cada cosa en pantalla. Reglas puras: mismo dato, mismo texto.
+import { diaRelativo, horaLocal, textoDeDia, textoDeInstante } from "../dominio/fechas.ts";
+import { avisoVisible, type AvisoVisible } from "./avisos.ts";
+import type { Aviso, Ficha, Movimiento } from "../datos/base.ts";
+
+export const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** «Hoy», «Mañana», «Ayer» o «Jue 7 ene». */
+export const textoDeDiaCorto = (dia: string, hoy: string): string => mayuscula(diaRelativo(dia, hoy));
+
+export interface Marco {
+  hoy: string;
+  zona: string;
+  ahora: string;
+}
+
+export const avisoDeFicha = (f: Pick<Ficha, "aviso">, cola: Aviso | null | undefined, m: Marco): AvisoVisible =>
+  avisoVisible(f.aviso, cola ?? null, f.aviso ? horaLocal(f.aviso, m.zona) : "", m.ahora);
+
+/** El renglón de abajo de cada pendiente: qué día, qué aviso y qué sigue. Solo lo que aplica. */
+export function detalleDeFicha(f: Pick<Ficha, "dia" | "aviso" | "hecha" | "paso">, cola: Aviso | null | undefined, m: Marco, meta?: string | null): string {
+  const partes = [textoDeDiaCorto(f.dia, m.hoy)];
+  if (f.hecha) partes.push("Hecha");
+  else partes.push(avisoDeFicha(f, cola, m).texto);
+  if (meta) partes.push(meta);
+  const linea = partes.join(" · ");
+  return f.paso && !f.hecha ? `${linea}\nSigue: ${f.paso}` : linea;
+}
+
+const comillas = (v: unknown): string => (v === null || v === undefined || v === "" ? "nada" : `«${String(v)}»`);
+
+const NOMBRE_DE_CAMPO: Record<string, string> = { titulo: "Título", nota: "Nota", paso: "Siguiente paso", meta: "Meta" };
+const ORIGEN: Record<string, string> = { voz: " por voz", teclado: " con el teclado", piloto: "" };
+
+/** Un renglón del historial dicho para una persona. `metas` traduce el identificador de la meta a su nombre. */
+export function textoDeMovimiento(mov: Movimiento, m: Marco, metas: Record<string, string> = {}): string {
+  const antes = mov.antes ? (JSON.parse(mov.antes) as Record<string, unknown>) : {};
+  const despues = mov.despues ? (JSON.parse(mov.despues) as Record<string, unknown>) : {};
+  const hora = (v: unknown): string => (typeof v === "string" ? textoDeInstante(v, m.zona, m.hoy) : "sin aviso");
+  const dia = (v: unknown): string => (typeof v === "string" ? textoDeDia(v, m.hoy) : "sin día");
+  switch (mov.tipo) {
+    case "alta":
+      return `Se creó${ORIGEN[mov.origen ?? ""] ?? ""}`;
+    case "cerrar":
+      return "Se completó";
+    case "abrir":
+      return "Se volvió a dejar pendiente";
+    case "deshacer":
+      return "Se deshizo la captura";
+    case "cancelar":
+      return `Se canceló: ${mov.motivo ?? "sin motivo"}`;
+    case "recuperar":
+      return "Se recuperó";
+    case "reabrir":
+      return `Se reabrió para ${dia(despues.dia)}. Sigue: ${String(despues.paso ?? "")}`;
+    case "mover": {
+      const partes = [`Pasó de ${dia(antes.dia)} a ${dia(despues.dia)}`];
+      if (antes.aviso !== despues.aviso) partes.push(despues.aviso ? `aviso: ${hora(despues.aviso)}` : "se quitó el aviso");
+      return partes.join(" · ");
+    }
+    case "aviso":
+      return despues.aviso ? (antes.aviso ? `Aviso: de ${hora(antes.aviso)} a ${hora(despues.aviso)}` : `Se puso aviso: ${hora(despues.aviso)}`) : "Se quitó el aviso";
+    case "editar":
+      return Object.keys(despues)
+        .filter((c) => c in NOMBRE_DE_CAMPO)
+        .map((c) => {
+          const v = (x: unknown): string => (c === "meta" && typeof x === "string" ? comillas(metas[x] ?? "otra meta") : comillas(x));
+          return `${NOMBRE_DE_CAMPO[c]}: ${v(antes[c])} → ${v(despues[c])}`;
+        })
+        .join("\n");
+    case "canal":
+      return "El teléfono confirmó el estado del aviso";
+    case "migracion":
+      return "Se actualizó la estructura de los datos";
+    default:
+      return "Cambio registrado";
+  }
+}
+
+/** «lun 4 ene, 08:00» para el historial. */
+export const cuando = (instante: string, m: Marco): string => mayuscula(textoDeInstante(instante, m.zona, m.hoy));
+
+export function estadoDeFicha(f: Pick<Ficha, "hecha" | "cancelada">): "Pendiente" | "Hecha" | "Cancelada" {
+  return f.cancelada ? "Cancelada" : f.hecha ? "Hecha" : "Pendiente";
+}

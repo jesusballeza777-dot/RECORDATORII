@@ -2,8 +2,12 @@
   "expo": {
     "name": "AXIOM Personal",
     "slug": "axiom-personal",
-    "version": "0.1.0",
-    "platforms": ["android", "ios"],
+    "version": "0.2.0",
+    "platforms": [
+      "android",
+      "ios",
+      "web"
+    ],
     "scheme": "axiompersonal",
     "android": {
       "package": "mx.axiom.personal.piloto",
@@ -17,7 +21,9 @@
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
-    "ios": { "bundleIdentifier": "mx.axiom.personal.piloto" },
+    "ios": {
+      "bundleIdentifier": "mx.axiom.personal.piloto"
+    },
     "plugins": [
       "expo-sqlite",
       "expo-notifications",
@@ -35,6 +41,10 @@
           "speechRecognitionPermission": "Convierte tu voz en un pendiente."
         }
       ]
-    ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    }
   }
 }

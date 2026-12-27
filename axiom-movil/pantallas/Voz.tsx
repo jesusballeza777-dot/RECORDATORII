@@ -1,0 +1,373 @@
+// Voz: dictar o escribir, ver qué se entendió y confirmar. Lo dictado es una propuesta hasta que queda guardado.
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, Switch, Text, View } from "react-native";
+import { AudioLines, Mic } from "lucide-react-native";
+import { hoyLocal, horaLocal } from "../dominio/fechas";
+import { abrirSesion, cancelarSesion, claveDeTarea, proponer, recibir, textoRecuperable, type FalloDeVoz, type Propuesta, type Sesion } from "../nucleo/captura";
+import type { Borrador } from "../nucleo/entender";
+import { cuentaDeMedicion, TEXTO_DE_FALTA } from "../nucleo/medicion";
+import { instanteDeAviso } from "../nucleo/entrada";
+import { resumenDelDia, respuestaDeHoy } from "../nucleo/dia";
+import { avanceDe, textoDeValor } from "../nucleo/avance";
+import { mayuscula, textoDeDiaCorto } from "../nucleo/textos";
+import { useDictado } from "../nativo/voz";
+import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
+import { Boton, Campo, Chip, Nota } from "../interfaz/piezas";
+import { SelectorDeHora } from "../interfaz/selectores";
+import { color, s } from "../interfaz/tema";
+import { useAxiom } from "../interfaz/tienda";
+
+const FALLO: Record<FalloDeVoz, string> = {
+  sin_permiso: "No hay permiso para usar el micrófono. Escribe aquí abajo: funciona igual.",
+  sin_servicio: "Este teléfono no ofrece dictado sin conexión. Escribe aquí abajo: funciona igual.",
+  sin_idioma: "Falta el español para dictar sin conexión. Puedes instalarlo en los ajustes del teléfono o escribir aquí abajo.",
+  sin_voz: "No se oyó nada. Toca el micrófono para intentar otra vez o escribe aquí abajo.",
+  interrumpida: "El dictado se interrumpió. Lo que se alcanzó a oír quedó aquí abajo para que lo completes.",
+  otro: "El dictado no funcionó esta vez. Lo que se alcanzó a oír quedó aquí abajo.",
+};
+
+const EJEMPLOS = ["Agrega a mis pendientes de hoy llamar a mamá", "Mañana a las seis correr", "Recuérdame en 20 minutos leer", "¿Qué tengo hoy?", "¿Cómo voy con mis metas?"];
+
+export function Voz() {
+  const a = useAxiom();
+  const [sesion, ponerSesion] = useState<Sesion | null>(null);
+  const [texto, ponerTexto] = useState(a.ajustes.borrador);
+  const [propuesta, ponerPropuesta] = useState<Propuesta | null>(null);
+  const [aviso, ponerAviso] = useState<{ t: string; tono: "info" | "alerta" | "error" } | null>(null);
+  const [titulo, ponerTitulo] = useState("");
+  const [meta, ponerMeta] = useState<string | null>(null);
+  const [hora, ponerHora] = useState("");
+  const [elegidas, ponerElegidas] = useState<boolean[]>([]);
+  const [metaMedida, ponerMetaMedida] = useState<string | null>(null);
+  const atendida = useRef<string | null>(null);
+  const datos = useRef(a);
+  datos.current = a;
+
+  const dictado = useDictado(useCallback((e) => ponerSesion((previa) => recibir(previa, e)), []));
+  const { abortar } = dictado;
+  useEffect(() => abortar, [abortar]); // al salir de la pantalla se corta el micrófono
+
+  const limpiar = useCallback(() => {
+    ponerPropuesta(null);
+    ponerAviso(null);
+    ponerMeta(null);
+    ponerHora("");
+    ponerMetaMedida(null);
+  }, []);
+
+  const mostrar = useCallback((p: Propuesta) => {
+    ponerPropuesta(p);
+    if ("titulo" in p) ponerTitulo(p.titulo);
+    if (p.tipo === "varias") ponerElegidas(p.partes.map(() => true));
+    if (p.tipo === "medicion") ponerMetaMedida(p.candidatas.length === 1 ? p.candidatas[0]! : null);
+  }, []);
+
+  /** Guarda una tarea de la sesión con su clave estable y solo entonces confirma en pantalla. */
+  const guardar = useCallback(
+    (s: Sesion, t: { titulo: string; dia: string; aviso: string | null; meta?: string | null }, n = 0): boolean => {
+      const x = datos.current;
+      const id = claveDeTarea(s, n);
+      const i = x.intentar({ tipo: "alta", titulo: t.titulo, dia: t.dia, aviso: t.aviso, meta: t.meta ?? null, origen: s.origen, zona: s.zona }, id);
+      if (!i.ok) {
+        ponerAviso({ t: i.error.message + " Lo que dijiste sigue aquí abajo.", tono: "error" });
+        return false;
+      }
+      return true;
+    },
+    [],
+  );
+
+  const terminar = useCallback(
+    (s: Sesion, t: { titulo: string; dia: string }, cuantas = 1) => {
+      const x = datos.current;
+      const donde = t.dia === x.hoy ? "Hoy" : textoDeDiaCorto(t.dia, x.hoy);
+      x.ajustar("borrador", "");
+      ponerTexto("");
+      ponerSesion(null);
+      limpiar();
+      x.ir(t.dia === x.hoy ? "Hoy" : "Agenda");
+      x.decir({
+        texto: cuantas > 1 ? `Guardadas ${cuantas} tareas` : `Guardado en ${donde} · ${t.titulo}`,
+        tono: "ok",
+        accion: cuantas > 1 ? undefined : { t: "Deshacer", fn: () => x.orden({ tipo: "deshacer", id: s.id }, "deshacer:" + s.id) },
+      });
+    },
+    [limpiar],
+  );
+
+  /** Convierte el texto en propuesta. Solo el resultado final del micrófono puede guardarse sin revisar. */
+  const resolver = useCallback(
+    (s: Sesion, frase: string) => {
+      const x = datos.current;
+      limpiar();
+      const ahora = leerReloj();
+      const p = proponer(s, frase, { ahora, zona: zonaDelTelefono(), fichas: x.datos.fichas, metas: x.datos.metas, revisarSiempre: x.ajustes.revisarSiempre });
+      if (p.tipo === "guardar") {
+        if (guardar(s, p)) terminar(s, p);
+        else mostrar({ tipo: "revisar", titulo: p.titulo, dia: p.dia, aviso: null, coincide: null });
+        return;
+      }
+      if (p.tipo === "consulta") {
+        const hoy = hoyLocal(ahora, zonaDelTelefono());
+        const logradas = x.datos.metas.filter((m) => avanceDe(m).lograda).length;
+        const respuesta =
+          p.cual === "hoy"
+            ? respuestaDeHoy(resumenDelDia(x.datos.fichas, hoy, ahora))
+            : x.datos.metas.length
+              ? `Tienes ${x.datos.metas.length} ${x.datos.metas.length === 1 ? "meta" : "metas"} y ${logradas} ${logradas === 1 ? "lograda" : "logradas"}.`
+              : "Todavía no tienes metas.";
+        ponerTexto("");
+        ponerSesion(null);
+        x.ir(p.cual === "hoy" ? "Hoy" : "Metas");
+        x.decir({ texto: respuesta, tono: "ok" });
+        return;
+      }
+      mostrar(p);
+    },
+    [guardar, terminar, mostrar, limpiar],
+  );
+
+  // Cuando el micrófono termina: el texto queda en el campo (nunca se pierde) y se resuelve una sola vez por sesión.
+  useEffect(() => {
+    if (!sesion || sesion.origen !== "voz" || sesion.estado !== "lista" || atendida.current === sesion.id) return;
+    atendida.current = sesion.id;
+    const oido = textoRecuperable(sesion);
+    if (oido) {
+      ponerTexto(oido);
+      a.ajustar("borrador", oido);
+    }
+    if (sesion.final) resolver(sesion, sesion.final);
+    else ponerAviso({ t: FALLO[sesion.fallo ?? "otro"], tono: "alerta" });
+  }, [sesion, resolver, a]);
+
+  async function tocarMicrofono() {
+    if (sesion?.estado === "escuchando") return dictado.detener();
+    limpiar();
+    const nueva = abrirSesion(nuevaClave(), "voz", leerReloj(), zonaDelTelefono());
+    ponerSesion(nueva);
+    const fallo = await dictado.iniciar(nueva.id);
+    if (fallo) ponerSesion((previa) => recibir(previa, { sesion: nueva.id, tipo: "fallo", fallo }));
+  }
+
+  function analizar(frase: string) {
+    if (sesion?.estado === "escuchando") {
+      dictado.abortar();
+      ponerSesion(cancelarSesion(sesion));
+    }
+    const s = abrirSesion(nuevaClave(), "teclado", leerReloj(), zonaDelTelefono());
+    ponerSesion(s);
+    ponerTexto(frase);
+    a.ajustar("borrador", frase);
+    resolver(s, frase);
+  }
+
+  const escuchando = sesion?.estado === "escuchando";
+  const p = propuesta;
+  const metaDe = (id: string | null) => a.datos.metas.find((m) => m.id === id) ?? null;
+  const dondeSeGuarda = (dia: string) => (dia === a.hoy ? "Guardar en Hoy" : `Guardar para ${textoDeDiaCorto(dia, a.hoy).toLowerCase()}`);
+  const resumen = (b: { dia: string; aviso: string | null }) => `${textoDeDiaCorto(b.dia, a.hoy)} · ${b.aviso ? "Aviso " + horaLocal(b.aviso, a.zona) : "Sin alarma"}`;
+  const aRevisar = (b: Pick<Borrador, "titulo" | "dia" | "aviso">) => mostrar({ tipo: "revisar", titulo: b.titulo, dia: b.dia, aviso: b.aviso, coincide: null });
+
+  return (
+    <>
+      <View style={{ alignItems: "center", gap: 10 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={escuchando ? "Terminar de dictar" : "Dictar un pendiente"}
+          testID="microfono"
+          onPress={() => void tocarMicrofono()}
+          style={({ pressed }) => ({ width: 128, height: 128, borderRadius: 64, alignItems: "center", justifyContent: "center", backgroundColor: escuchando ? color.tinta : color.menta, borderWidth: 4, borderColor: escuchando ? color.menta : color.verde, opacity: pressed ? 0.75 : 1 })}
+        >
+          {escuchando ? <AudioLines size={54} color={color.menta} /> : <Mic size={54} color={color.tinta} />}
+        </Pressable>
+        <Text style={[s.fuerte, { textAlign: "center" }]} accessibilityLiveRegion="polite">
+          {escuchando ? "Escuchando… toca para terminar" : "Toca y di tu pendiente"}
+        </Text>
+        {escuchando && !!sesion.parcial && (
+          <Text testID="parcial" style={[s.txt, { textAlign: "center", fontStyle: "italic" }]}>
+            {sesion.parcial}
+          </Text>
+        )}
+        {!escuchando && <Text style={[s.txt, { textAlign: "center" }]}>La voz se entiende en tu teléfono. No se graba ni se envía.</Text>}
+      </View>
+
+      {aviso && <Nota tono={aviso.tono} t={aviso.t} />}
+
+      {p?.tipo === "duda" && <Nota tono="alerta" t={p.mensaje} />}
+
+      {p?.tipo === "revisar" && sesion && (
+        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="vista-previa">
+          <Text style={s.marca}>REVISA ANTES DE GUARDAR</Text>
+          <Campo nombre="Título del pendiente" testID="previa-titulo" value={titulo} maxLength={220} multiline onChangeText={ponerTitulo} />
+          <Text style={s.fuerte}>{resumen(p)}</Text>
+          {p.coincide && (
+            <Nota tono="alerta" t={`Ya tienes «${p.coincide.titulo}» para ${textoDeDiaCorto(p.dia, a.hoy).toLowerCase()}${p.coincide.hecha ? " (ya la completaste)" : ""}.`}>
+              <Boton tono="linea" t="Abrir la que ya existe" fn={() => a.abrir({ tipo: "ficha", id: p.coincide!.id })} />
+            </Nota>
+          )}
+          {!!a.datos.metas.length && (
+            <>
+              <Text style={s.txt}>Vincular a una meta (opcional). No cambia su avance.</Text>
+              <View style={s.envuelve}>
+                {a.datos.metas.map((m) => (
+                  <Chip key={m.id} t={m.nombre} activo={meta === m.id} fn={() => ponerMeta(meta === m.id ? null : m.id)} />
+                ))}
+              </View>
+            </>
+          )}
+          <Boton
+            t={p.coincide ? "Crear otra igual" : dondeSeGuarda(p.dia)}
+            prueba="previa-guardar"
+            fn={() => {
+              const t = { titulo: titulo.replace(/\s+/g, " ").trim(), dia: p.dia, aviso: p.aviso, meta };
+              if (!t.titulo) return ponerAviso({ t: "Escribe qué vas a hacer.", tono: "error" });
+              if (guardar(sesion, t)) terminar(sesion, t);
+            }}
+          />
+          <Boton tono="linea" t="Descartar" fn={limpiar} />
+        </View>
+      )}
+
+      {p?.tipo === "elegir_hora" && (
+        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="elegir-hora">
+          <Text style={s.marca}>¿A QUÉ HORA?</Text>
+          <Text style={s.h}>{p.titulo}</Text>
+          <Text style={s.txt}>{textoDeDiaCorto(p.dia, a.hoy)} · No adivino si es de mañana o de tarde.</Text>
+          <View style={s.envuelve}>
+            {p.opciones.map((o) => (
+              <Boton key={o.hora} tono="claro" t={o.hora} prueba={"hora-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: o.aviso })} />
+            ))}
+            <Boton tono="linea" t="Sin alarma" fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: null })} />
+          </View>
+        </View>
+      )}
+
+      {p?.tipo === "falta_hora" && (
+        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]}>
+          <Text style={s.marca}>¿A QUÉ HORA TE AVISO?</Text>
+          <Text style={s.h}>{p.titulo}</Text>
+          <SelectorDeHora valor={hora} alCambiar={ponerHora} dia={p.dia} hoy={a.hoy} ahora={a.ahora} zona={a.zona} />
+          <Boton
+            t="Continuar"
+            fn={() => {
+              const leido = instanteDeAviso(p.dia, hora, a.zona, leerReloj());
+              if (!leido.ok) return ponerAviso({ t: leido.mensaje, tono: "error" });
+              ponerAviso(null);
+              aRevisar({ titulo: p.titulo, dia: p.dia, aviso: leido.aviso });
+            }}
+          />
+          <Boton tono="linea" t="Guardar sin alarma" fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: null })} />
+        </View>
+      )}
+
+      {p?.tipo === "elegir_dia" && (
+        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="elegir-dia">
+          <Text style={s.marca}>CAMBIÓ EL DÍA MIENTRAS DICTABAS</Text>
+          <Text style={s.h}>{p.titulo}</Text>
+          <Text style={s.txt}>¿Para qué día lo guardo?</Text>
+          {p.opciones.map((o) => (
+            <Boton key={o.dia} tono="claro" t={mayuscula(textoDeDiaCorto(o.dia, a.hoy)) + " · " + o.dia} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
+          ))}
+        </View>
+      )}
+
+      {p?.tipo === "varias" && sesion && (
+        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="varias">
+          <Text style={s.marca}>ENTENDÍ {p.partes.length} TAREAS</Text>
+          <Text style={s.txt}>Marca las que quieres guardar.</Text>
+          {p.partes.map((b, i) => (
+            <Pressable key={i} accessibilityRole="checkbox" accessibilityState={{ checked: !!elegidas[i] }} onPress={() => ponerElegidas(elegidas.map((v, j) => (j === i ? !v : v)))} style={[s.linea, { minHeight: 52, padding: 8, borderRadius: 12, backgroundColor: elegidas[i] ? color.mentaSuave : color.fondo }]}>
+              <Text style={{ fontSize: 20 }}>{elegidas[i] ? "☑" : "☐"}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={s.fuerte}>{b.titulo}</Text>
+                <Text style={s.txt}>{resumen(b)}</Text>
+              </View>
+            </Pressable>
+          ))}
+          <Boton
+            t={`Guardar ${elegidas.filter(Boolean).length} ${elegidas.filter(Boolean).length === 1 ? "tarea" : "tareas"}`}
+            prueba="varias-guardar"
+            apagado={!elegidas.some(Boolean)}
+            fn={() => {
+              const hechas = p.partes.filter((b, i) => elegidas[i] && guardar(sesion, b, i));
+              if (hechas.length) terminar(sesion, hechas[0]!, hechas.length);
+            }}
+          />
+          {p.unida && <Boton tono="linea" t="Es una sola tarea" fn={() => aRevisar(p.unida!)} />}
+          <Boton tono="linea" t="Descartar" fn={limpiar} />
+        </View>
+      )}
+
+      {p?.tipo === "medicion" && sesion && (
+        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="medicion">
+          <Text style={s.marca}>{p.modo === "total" ? "REGISTRAR TOTAL" : "SUMAR AVANCE"}</Text>
+          {p.candidatas.length > 1 && (
+            <>
+              <Text style={s.txt}>Tienes varias metas en {p.unidad}. ¿A cuál va?</Text>
+              <View style={s.envuelve}>
+                {p.candidatas.map((id) => (
+                  <Chip key={id} t={metaDe(id)?.nombre ?? ""} activo={metaMedida === id} fn={() => ponerMetaMedida(id)} />
+                ))}
+              </View>
+            </>
+          )}
+          {(() => {
+            const m = metaDe(metaMedida);
+            if (!m) return null;
+            const c = cuentaDeMedicion(p.modo, p.cantidad, m.valor);
+            if (typeof c === "string") return <Nota tono="alerta" t={`${m.nombre}: ${TEXTO_DE_FALTA[c]}`} />;
+            return (
+              <>
+                <Text style={s.h}>{m.nombre}</Text>
+                <Text style={s.fuerte}>
+                  {c.anterior === null ? "Sin datos" : `${c.anterior} ${m.unidad}`} → {c.nuevo} {m.unidad}
+                </Text>
+                <Text style={s.txt}>{p.modo === "incremento" ? `Se suman ${c.cantidad} a lo que llevas.` : "Se registra como tu total; no se suma a lo anterior."}</Text>
+                <Boton
+                  t={p.modo === "incremento" ? `Sumar ${c.cantidad}` : `Registrar ${c.nuevo}`}
+                  prueba="medicion-confirmar"
+                  fn={() => {
+                    const i = a.intentar({ tipo: "medir", meta: m.id, modo: p.modo, cantidad: p.cantidad, origen: sesion.origen }, "medir:" + sesion.id);
+                    if (!i.ok) return ponerAviso({ t: i.error.message, tono: "error" });
+                    a.ajustar("borrador", "");
+                    ponerTexto("");
+                    limpiar();
+                    a.ir("Metas");
+                    a.decir({ texto: `Registrado · ${textoDeValor({ ...m, valor: c.nuevo })}`, tono: "ok" });
+                  }}
+                />
+              </>
+            );
+          })()}
+          <Boton tono="linea" t="No era un avance: guardarlo como pendiente" fn={() => aRevisar({ titulo: mayuscula(texto.trim()), dia: a.hoy, aviso: null })} />
+        </View>
+      )}
+
+      {p?.tipo === "sin_meta" && (
+        <Nota tono="alerta" t={`Suena a un avance, pero no tienes una meta que se mida en ${p.unidad}.`}>
+          <Boton tono="linea" t="Crear esa meta" fn={() => a.ir("Metas")} />
+          <Boton tono="linea" t="Guardarlo como pendiente" fn={() => aRevisar({ titulo: mayuscula(texto.trim()), dia: a.hoy, aviso: null })} />
+        </Nota>
+      )}
+
+      <Text style={s.seccion}>O ESCRÍBELO</Text>
+      <Campo nombre="Escribe tu pendiente o una pregunta" testID="voz-texto" style={{ minHeight: 84, textAlignVertical: "top" }} multiline placeholder="Agrega a mis pendientes de hoy llamar a mamá" value={texto} onChangeText={(t) => { ponerTexto(t); if (propuesta) limpiar(); }} onBlur={() => a.ajustar("borrador", texto)} />
+      <Boton t="Revisar y guardar" prueba="voz-analizar" apagado={!texto.trim()} fn={() => analizar(texto)} />
+
+      <View style={[s.panel, s.linea, { justifyContent: "space-between" }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.fuerte}>Revisar siempre antes de guardar</Text>
+          <Text style={s.txt}>{a.ajustes.revisarSiempre ? "Nada se guarda sin que lo confirmes." : "«Agrega a mis pendientes de hoy…» se guarda al instante y puedes deshacerlo."}</Text>
+        </View>
+        <Switch accessibilityLabel="Revisar siempre antes de guardar" testID="revisar-siempre" value={a.ajustes.revisarSiempre} onValueChange={(v) => a.ajustar("revisarSiempre", v)} trackColor={{ true: color.verde, false: color.linea }} />
+      </View>
+
+      <Text style={s.seccion}>PRUEBA UNA FRASE</Text>
+      <View style={s.envuelve}>
+        {EJEMPLOS.map((t) => (
+          <Chip key={t} t={t} fn={() => analizar(t)} />
+        ))}
+      </View>
+    </>
+  );
+}

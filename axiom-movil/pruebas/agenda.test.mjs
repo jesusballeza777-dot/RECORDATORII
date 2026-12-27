@@ -18,9 +18,9 @@ test("M90 eventos 18:00–19:00 y 18:30–19:30: 90 minutos ocupados y el hueco 
   assert.equal(textoDeMinutos(r.minutosOcupados), "1 h 30 min");
 });
 
-test("M91 los eventos libres, cancelados o de todo el día no quitan tiempo, y se dice cuántos fueron", () => {
+test("M91 los eventos libres o cancelados no quitan tiempo, y se dice cuántos fueron", () => {
   const r = agendaDelDia(
-    [evento("Recordatorio", "18:00", "19:00", { libre: true }), evento("Cena cancelada", "19:00", "20:00", { cancelado: true }), evento("Cumpleaños", "00:00", "24:00", { todoElDia: true })],
+    [evento("Recordatorio", "18:00", "19:00", { libre: true }), evento("Cena cancelada", "19:00", "20:00", { cancelado: true }), evento("Cumpleaños", "00:00", "24:00", { todoElDia: true, libre: true })],
     DIA,
     ZONA,
     VENTANA,
@@ -29,6 +29,12 @@ test("M91 los eventos libres, cancelados o de todo el día no quitan tiempo, y s
   assert.equal(r.minutosOcupados, 0);
   assert.equal(r.ignorados, 3);
   assert.deepEqual(r.hueco, { inicio: 1080, fin: 1110 });
+});
+
+test("M91 un evento de todo el día marcado como ocupado ocupa toda la ventana", () => {
+  const r = agendaDelDia([evento("Viaje a Saltillo", "00:00", "24:00", { todoElDia: true })], DIA, ZONA, VENTANA, 30);
+  assert.equal(r.minutosLibres, 0);
+  assert.equal(r.hueco, null);
 });
 
 test("M92 un evento que empezó ayer o termina mañana solo cuenta lo que cae en la ventana", () => {
