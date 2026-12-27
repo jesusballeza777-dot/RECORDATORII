@@ -1,10 +1,12 @@
-# AXIOM Personal · móvil 0.2.0
+# AXIOM Personal · móvil 0.3.0
 
 Aplicación para el teléfono (Android primero, compatible con iOS) hecha con React Native, Expo, TypeScript estricto y SQLite. Sirve para registrar pendientes personales por voz o teclado, ver qué sigue hoy y medir el avance de tus metas. Funciona sin cuenta y sin internet. **Solo datos ficticios en esta etapa.**
 
 La prueba central: tocar el micrófono, decir **«Agrega a mis pendientes de hoy llamar a mamá»** y ver **«Guardado en Hoy · Llamar a mamá»** con **Deshacer**.
 
 > Dónde vamos, qué se probó de verdad y qué falta: **[ESTADO_MOVIL.md](ESTADO_MOVIL.md)**. Léelo antes de continuar el trabajo.
+>
+> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** (diseño «Órbita», versión 0.3.0).
 
 ## Probarla en cinco minutos, sin teléfono
 
@@ -40,7 +42,7 @@ Se necesita una compilación de desarrollo (no Expo Go) porque el reconocimiento
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 129 pruebas de reglas y datos (Node, SQLite en memoria). |
+| `npm test` | 136 pruebas de reglas y datos (Node, SQLite en memoria). |
 | `npm run simular` | 19 simulaciones con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto y carga. Tarda unos 3 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
@@ -55,12 +57,12 @@ Se necesita una compilación de desarrollo (no Expo Go) porque el reconocimiento
 ```
 dominio/     9 archivos tomados del AXIOM de escritorio (fechas, cálculos). No se tocan.
 nucleo/      Reglas puras: no conocen reloj, pantalla ni base. Reciben la hora como dato.
-             entender (frases) · captura (sesión de dictado) · medicion · avisos · dia · avance · libre · textos · entrada
+             entender (frases) · captura (sesión de dictado) · medicion · avisos · dia · avance · libre · textos · entrada · pulso
 datos/       SQLite. migraciones (numeradas) · ordenes (la única puerta para escribir) · consultas · capturar · conciliar
 nativo/      Adaptadores del teléfono: base, voz, avisos, calendario, reloj. Los *.web.ts son dobles para la vista previa.
-interfaz/    Tema, piezas, selectores y la tienda (estado de la app).
+interfaz/    Tema, piezas, vivo (fondo, orbe, anillo y movimiento), selectores y la tienda (estado de la app).
 pantallas/   Hoy · Agenda · Voz · Metas · Logros · DetalleDeFicha · NuevaTarea · Ajustes
-App.tsx      El marco: abre la base, encabezado, cinco pestañas y el mensaje con «Deshacer».
+App.tsx      El marco: abre la base, fondo vivo, encabezado, barra flotante con el orbe de voz y el mensaje con «Deshacer».
 motor.ts     Fachada que conserva las 36 pruebas del piloto 0.1.0.
 pruebas/     *.test.mjs (reglas y datos) y pantallas/recorrido.cjs (recorridos de pantalla).
 ```

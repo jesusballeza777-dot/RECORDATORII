@@ -1,18 +1,23 @@
 // Hoy: lo que sigue, el plan del día y lo que quedó de días anteriores (con su fecha, sin moverse solo).
 import React, { useMemo, useState } from "react";
-import { Text, View } from "react-native";
-import { Mic, Plus } from "lucide-react-native";
-import { sumarDias, textoDeDiaHablado } from "../dominio/fechas";
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ArrowUpRight, Mic, Plus } from "lucide-react-native";
+import { horaLocal, sumarDias, textoDeDiaHablado } from "../dominio/fechas";
+import { pulsoDelDia, type Latido } from "../nucleo/pulso";
 import { resumenDelDia, respuestaDeHoy, textoDelPlan } from "../nucleo/dia";
 import { avisoDeFicha, detalleDeFicha, mayuscula } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
-import { Barra, Boton, Chip, Fila } from "../interfaz/piezas";
-import { color, s } from "../interfaz/tema";
+import { Boton, Chip, Fila, Recorrido, Seccion } from "../interfaz/piezas";
+import { color, faseDe, s, SALUDO } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
+import { Anillo, Filo } from "../interfaz/vivo";
+
+const TONO_DE_LATIDO: Record<Latido["clase"], string> = { revisar: color.ambar, hora: color.cian, fecha: color.ambar, meta: color.lima, manana: color.violeta };
 
 export function Hoy() {
   const a = useAxiom();
   const [verHechas, ponerVerHechas] = useState(false);
+  const ventana = useWindowDimensions();
   const r = useMemo(() => resumenDelDia(a.datos.fichas, a.hoy, a.ahora), [a.datos.fichas, a.hoy, a.ahora]);
   const nombreDeMeta = (id: string | null): string | null => (id ? (a.datos.metas.find((m) => m.id === id)?.nombre ?? null) : null);
   const marco = { hoy: a.hoy, zona: a.zona, ahora: a.ahora };
@@ -50,20 +55,39 @@ export function Hoy() {
   };
 
   const sigue = r.siguiente;
+  const fallidos = new Set([...r.porHacer, ...r.anteriores, ...r.proximas].filter((f) => avisoDeFicha(f, a.avisos[f.id], marco).clase === "fallo").map((f) => f.id));
+  const pulso = pulsoDelDia({ resumen: r, metas: a.datos.metas, hoy: a.hoy, ahora: a.ahora, zona: a.zona, fallidos });
+  const resto = r.porHacer.filter((f) => f.id !== sigue?.id);
+  // En pantalla angosta o con letra grande, la frase del plan baja a todo lo ancho: nunca se parte a media palabra.
+  const estrecha = ventana.width / ventana.fontScale < 360;
+  const plan = (
+    <Text testID="plan-del-dia" style={{ color: color.tinta, fontSize: 28, lineHeight: 32, fontWeight: "800", letterSpacing: -0.6 }}>
+      {textoDelPlan(r)}
+    </Text>
+  );
+  const alTocar = (l: Latido) => (l.destino.tipo === "agenda" ? a.ir("Agenda") : a.abrir(l.destino));
   return (
     <>
       <View style={s.panelOscuro}>
-        <Text style={[s.marca, { color: color.menta }]}>{mayuscula(textoDeDiaHablado(a.hoy)).toUpperCase()}</Text>
-        <Text testID="plan-del-dia" style={{ color: "white", fontSize: 26, fontWeight: "800" }}>
-          {textoDelPlan(r)}
-        </Text>
-        <Barra oscura p={r.porcentaje} nombre={"Plan del día: " + textoDelPlan(r)} />
-        <Text testID="resumen-del-dia" style={[s.txt, { color: "#D6E2EC" }]}>
+        <Filo />
+        <View style={[s.linea, { gap: 14, alignItems: "flex-start" }]}>
+          <View style={{ flex: 1, gap: 8 }}>
+            <Text style={s.marca}>{mayuscula(textoDeDiaHablado(a.hoy)).toUpperCase()}</Text>
+            <Text style={[s.txt, { color: color.tintaSuave }]}>{SALUDO[faseDe(horaLocal(a.ahora, a.zona))]}</Text>
+            {!estrecha && plan}
+          </View>
+          <Anillo p={r.porcentaje} tamano={estrecha ? 88 : 112} grosor={estrecha ? 9 : 11} nombre={"Plan del día: " + textoDelPlan(r)}>
+            <Text style={[s.cifra, { fontSize: estrecha ? 26 : r.porcentaje === null ? 30 : 34 }]}>{r.porcentaje === null ? "—" : r.completadas}</Text>
+            <Text style={{ color: color.suave, fontSize: estrecha ? 10 : 12, fontWeight: "800", letterSpacing: 1 }}>{r.porcentaje === null ? "SIN PLAN" : `DE ${r.total}`}</Text>
+          </Anillo>
+        </View>
+        {estrecha && plan}
+        <Text testID="resumen-del-dia" style={[s.txt, { color: color.tintaSuave }]}>
           {respuestaDeHoy(r)}
         </Text>
         <View style={[s.linea, { gap: 8 }]}>
           <View style={{ flex: 1 }}>
-            <Boton tono="claro" t="Dictar" prueba="hoy-dictar" icono={<Mic size={20} color={color.tinta} />} fn={() => a.ir("Voz")} />
+            <Boton t="Dictar" prueba="hoy-dictar" icono={<Mic size={20} color={color.sobre} />} fn={() => a.ir("Voz")} />
           </View>
           <View style={{ flex: 1 }}>
             <Boton tono="linea" t="Escribir" prueba="hoy-escribir" icono={<Plus size={20} color={color.tinta} />} fn={() => a.abrir({ tipo: "nueva" })} />
@@ -71,21 +95,46 @@ export function Hoy() {
         </View>
       </View>
 
-      {!!r.porHacer.length && <Text style={s.seccion}>POR HACER HOY · {r.porHacer.length}</Text>}
+      {!!pulso.length && (
+        <>
+          <Seccion t="PULSO" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="pulso" style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 18, gap: 10 }}>
+            {pulso.map((l) => (
+              <Pressable key={l.clave} accessibilityRole="button" accessibilityLabel={`${l.rotulo}. ${l.texto}. ${l.detalle}`} testID={"latido-" + l.clase} onPress={() => alTocar(l)} style={({ pressed }) => [s.panel, { width: 214, gap: 6, padding: 14, borderTopRightRadius: 8, opacity: pressed ? 0.7 : 1 }]}>
+                <View style={[s.linea, { justifyContent: "space-between" }]}>
+                  <View style={[s.linea, { gap: 6 }]}>
+                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: TONO_DE_LATIDO[l.clase] }} />
+                    <Text style={[s.marca, { color: TONO_DE_LATIDO[l.clase] }]}>{l.rotulo}</Text>
+                  </View>
+                  <ArrowUpRight size={18} color={color.suave} />
+                </View>
+                <Text numberOfLines={2} style={s.fuerte}>
+                  {l.texto}
+                </Text>
+                <Text numberOfLines={2} style={s.txt}>
+                  {l.detalle}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      )}
+
+      {!!r.porHacer.length && <Seccion t={`POR HACER HOY · ${r.porHacer.length}`} />}
       {sigue && fila(sigue, undefined, "LO QUE SIGUE")}
-      {r.porHacer.filter((f) => f.id !== sigue?.id).map((f) => fila(f))}
+      {!!resto.length && <Recorrido>{resto.map((f) => fila(f))}</Recorrido>}
 
       {r.estado === "por_planear" && !r.anteriores.length && <Text style={s.txt}>Aún no planeas nada para hoy. Di «Agrega a mis pendientes de hoy llamar a mamá» o escribe tu primer pendiente.</Text>}
       {r.estado === "completo" && <Text style={[s.txt, { color: color.verde, fontWeight: "700" }]}>Terminaste todo lo que planeaste para hoy.</Text>}
 
       {!!r.anteriores.length && (
         <>
-          <Text style={s.seccion}>DE DÍAS ANTERIORES · {r.anteriores.length}</Text>
+          <Seccion t={`DE DÍAS ANTERIORES · ${r.anteriores.length}`} />
           <Text style={s.txt}>Conservan su fecha. Nada se pasa solo a hoy: tú decides qué hacer con cada uno.</Text>
           {r.anteriores.map((f) =>
             fila(
               f,
-              <View style={[s.envuelve, { paddingLeft: 50, paddingBottom: 6 }]}>
+              <View style={[s.envuelve, { paddingLeft: 52, paddingBottom: 6 }]}>
                 <Chip t="Pasar a hoy" nombre={`Pasar a hoy: ${f.titulo}`} fn={() => pasar(f, a.hoy, "hoy")} />
                 <Chip t="Mañana" nombre={`Pasar a mañana: ${f.titulo}`} fn={() => pasar(f, sumarDias(a.hoy, 1), "mañana")} />
                 <Chip t="Cancelar…" nombre={`Cancelar: ${f.titulo}`} fn={() => a.abrir({ tipo: "ficha", id: f.id })} />
@@ -97,10 +146,9 @@ export function Hoy() {
 
       {!!r.hechas.length && (
         <>
-          <View style={[s.linea, { justifyContent: "space-between" }]}>
-            <Text style={s.seccion}>COMPLETADAS HOY · {r.hechas.length}</Text>
+          <Seccion t={`COMPLETADAS HOY · ${r.hechas.length}`}>
             <Chip t={verHechas ? "Ocultar" : "Ver"} nombre={verHechas ? "Ocultar completadas" : "Ver completadas"} fn={() => ponerVerHechas(!verHechas)} />
-          </View>
+          </Seccion>
           {verHechas && r.hechas.map((f) => fila(f))}
         </>
       )}

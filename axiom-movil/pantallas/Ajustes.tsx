@@ -6,7 +6,7 @@ import { versionDe } from "../datos/migraciones";
 import { permisoDeAvisos, type PermisoDeAvisos } from "../nativo/avisos";
 import { estadoDeFicha, textoDeDiaCorto } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
-import { Boton, Campo, Encabezado, Fila, Nota } from "../interfaz/piezas";
+import { Boton, Campo, Encabezado, Fila, Nota, Seccion } from "../interfaz/piezas";
 import { color, s } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
@@ -38,9 +38,9 @@ export function Ajustes() {
   return (
     <>
       <Encabezado titulo="Ajustes" atras={a.cerrar} />
-      <Text style={s.seccion}>VOZ</Text>
+      <Seccion t="VOZ" />
       <Interruptor prueba="ajuste-revisar" titulo="Revisar siempre antes de guardar" detalle="Si lo enciendes, ningún dictado se guarda sin tu confirmación." valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
-      <Text style={s.seccion}>AVISOS</Text>
+      <Seccion t="AVISOS" />
       <Interruptor prueba="ajuste-ocultar" titulo="Ocultar el contenido de los avisos" detalle={a.ajustes.ocultarContenido ? "El aviso solo dice «Tienes un recordatorio». Nadie lee tu tarea en la pantalla bloqueada." : "El aviso muestra el título de la tarea, también con la pantalla bloqueada."} valor={a.ajustes.ocultarContenido} alCambiar={(v) => a.ajustar("ocultarContenido", v)} />
       {permiso && <Nota tono={permiso === "denegado" ? "alerta" : "info"} t={PERMISO[permiso]} />}
       {fallidos > 0 && (
@@ -48,7 +48,7 @@ export function Ajustes() {
           <Boton tono="linea" t="Reintentar ahora" fn={a.conciliar} />
         </Nota>
       )}
-      <Text style={s.seccion}>TUS DATOS</Text>
+      <Seccion t="TUS DATOS" />
       <Boton tono="linea" t="Buscar en todos mis pendientes" prueba="abrir-buscar" fn={() => a.abrir({ tipo: "buscar" })} />
       <Boton tono="linea" t="Ver pendientes cancelados" prueba="abrir-canceladas" fn={() => a.abrir({ tipo: "canceladas" })} />
       <Text style={s.txt}>

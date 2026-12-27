@@ -1,12 +1,12 @@
 # ESTADO_MOVIL · AXIOM Personal
 
-Última actualización: 27 de diciembre de 2026 · versión 0.2.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 27 de diciembre de 2026 · versión 0.3.0 · rama `claude/jolly-feynman-g9ohu7`
 
-Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md` y `AXIOM_Prompt_Maestro_Claude_Code.md`.
+Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md` y `AXIOM_Prompt_Maestro_Claude_Code.md`.
 
 ## 1. En una frase
 
-El piloto 0.1.0 se convirtió en una app con reglas probadas: dictar o escribir un pendiente, verlo en Hoy, deshacer, abrir su ficha, moverlo, cancelarlo, recuperarlo, ponerle aviso y medir metas, todo con historial. **Funciona en pruebas y en una vista previa de navegador. Todavía no se ha instalado en ningún teléfono.**
+El piloto 0.1.0 se convirtió en una app con reglas probadas: dictar o escribir un pendiente, verlo en Hoy, deshacer, abrir su ficha, moverlo, cancelarlo, recuperarlo, ponerle aviso y medir metas, todo con historial. En la 0.3.0 se rediseñó por completo lo visual (diseño «Órbita», sección 4 ter) sin tocar las reglas ni los datos. **Funciona en pruebas y en una vista previa de navegador. Todavía no se ha instalado en ningún teléfono.**
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -34,19 +34,19 @@ El piloto 0.1.0 se convirtió en una app con reglas probadas: dictar o escribir 
 
 ## 4. Resultados reales (27-dic-2026, Linux, Node 24.24.0)
 
-Detalle completo en `evidencia/resultados-0.2.0.txt`. Capturas en `evidencia/pantallas/`.
+Detalle completo en `evidencia/resultados-0.3.0.txt` (y el de la versión anterior en `resultados-0.2.0.txt`). Capturas en `evidencia/pantallas/`; empieza por `00-antes-y-ahora.png` y `00-resumen.png`.
 
 | Comprobación | Resultado |
 |---|---|
 | `npm run tipos` | **Pasa**, sin errores |
-| `npm test` | **129 de 129 pasan** (9 archivos; incluye las 36 del piloto sin cambios y las 12 de `hallazgos.test.mjs`) |
+| `npm test` | **136 de 136 pasan** (10 archivos; incluye las 36 del piloto sin cambios, las 12 de `hallazgos.test.mjs` y las 7 de `pulso.test.mjs`) |
 | `npm run simular` | **19 de 19 simulaciones pasan** (ver sección 4 bis) |
-| `npm run mono` | **12 de 12 recorridos al azar pasan** (4,800 pasos sobre la vista previa) |
+| `npm run mono` | **12 de 12 recorridos al azar pasan** con el diseño nuevo (4,800 pasos: 2,805 toques, 582 dictados, 344 reaperturas) |
 | `npm run bundle` (Android) | **Pasa** · paquete de 4.4 MB |
-| `npx expo export --platform ios` | **Pasa** · paquete de 4.4 MB |
+| `npx expo export --platform ios` | **Pasa** · paquete de 4.3 MB (repetido con el diseño nuevo) |
 | `npm run previa` | **Pasa** |
-| `npm run pantallas` | **19 de 19 recorridos pasan** en Chromium, con micrófono, avisos y calendario simulados |
-| `npx expo prebuild --platform android` | **Pasa**; permisos: INTERNET, READ_CALENDAR, RECORD_AUDIO, VIBRATE; bloqueados: WRITE_CALENDAR, contactos, almacenamiento, SYSTEM_ALERT_WINDOW |
+| `npm run pantallas` | **19 de 19 recorridos pasan** en Chromium con el diseño nuevo, con micrófono, avisos y calendario simulados. P17 ahora revisa el ancho de las cinco pestañas en 320 puntos |
+| `npx expo prebuild --platform android` | **Pasa** (repetido con el diseño nuevo; fondo `#070914` aplicado); permisos: INTERNET, READ_CALENDAR, RECORD_AUDIO, VIBRATE; bloqueados: WRITE_CALENDAR, contactos, almacenamiento, SYSTEM_ALERT_WINDOW |
 | `./gradlew assembleDebug` (APK) | **Falló**: no hay JDK 17 ni SDK de Android en esta máquina, y la red no deja bajarlos (`api.foojay.io`, `dl.google.com`) |
 | Micrófono, notificaciones y calendario reales | **No ejecutado** (no hay teléfono ni emulador) |
 | Lector de pantalla (TalkBack / VoiceOver) | **No ejecutado**; las etiquetas están puestas pero nadie las ha escuchado |
@@ -63,6 +63,7 @@ Qué cubren las pruebas (identificador en el nombre):
 - `piloto.test.mjs`: las 36 del piloto.
 - `pantallas/recorrido.cjs` P01–P19: lo mismo, pero tocando las pantallas.
 - `hallazgos.test.mjs` M100–M111: cada fallo que encontraron las simulaciones, como prueba fija.
+- `pulso.test.mjs` M120–M126: las tarjetas del Pulso no inventan, no prometen que el teléfono sonará, no mueven nada y nunca pasan de cuatro.
 - `simulaciones/*.sim.mjs` S01–S41 y `simulaciones/mono.mjs` S50: ver sección 4 bis.
 
 ## 4 bis. Simulaciones (27-dic-2026)
@@ -106,6 +107,32 @@ Micrófono real (ruido, acentos, cortes), notificaciones reales (retrasos, ahorr
 - La gramática sigue sin entender «el viernes», «a mediodía» ni «5 de mayo» (ni como nombre de calle): pregunta en vez de adivinar.
 
 
+## 4 ter. Rediseño visual «Órbita» (27-dic-2026, versión 0.3.0)
+
+El dueño pidió un diseño innovador, futurista y distinto al de una app típica, tomando lo mejor de las apps líderes y de los asistentes de IA. El detalle (qué se tomó de cada una, qué no y por qué, colores con su contraste, reglas de diseño y diez preguntas) está en **`DISENO.md`**.
+
+Qué cambió a la vista:
+
+| Parte | Antes | Ahora |
+|---|---|---|
+| Ambiente | Fondo claro, paneles blancos | Fondo oscuro con una aurora que se mueve y cambia con la hora (amanecer, día, tarde, noche) |
+| Navegación | Barra pegada abajo | Barra flotante con el orbe de voz al centro; el mensaje con «Deshacer» queda justo encima |
+| Hoy | Panel con barra de avance | Anillo del día con la cifra adentro, saludo, tarjetas de Pulso, «Lo que sigue» resaltado y recorrido que une los pendientes |
+| Voz | Botón redondo con micrófono | Orbe grande que respira, ondas al escuchar, tres pasos a la vista (Escucho → Entiendo → Tú confirmas); el orbe se encoge cuando hay algo que revisar |
+| Metas | Tarjeta con barra | Glifo propio de cada meta y anillo con el porcentaje |
+| Logros | Cuatro recuadros | Resumen en mosaico y los cuatro tramos como constelación unida por una línea |
+| Agenda | Solo texto | Cinta del día (ocupado, siguiente hueco, ahora) además del texto |
+
+Qué NO cambió: ninguna regla, ninguna orden, ninguna migración, ningún identificador de prueba ni texto que revisan los recorridos. No se agregó ninguna dependencia (se usa `react-native-svg`, que ya venía con los iconos).
+
+Lo único nuevo que no es apariencia:
+
+- `nucleo/pulso.ts`: reglas puras de las tarjetas del Pulso, con 7 pruebas.
+- Logros decía «TAREAS TERMINADAS · 30» aunque hubiera más (cortaba la lista en 30 y contaba el corte). Ahora cuenta todas y avisa que muestra las 30 más recientes.
+- La barra flotante se quita mientras el teclado está abierto.
+
+Cómo se comprobó: capturas reales en `evidencia/pantallas/` (390×844 y 320×568), los 19 recorridos, el mono y toda la batería de la sección 4. Un fallo real apareció y se corrigió en el camino: en pantalla de 320 puntos el encabezado, la barra y los pasos de voz se salían del ancho.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -125,6 +152,10 @@ Micrófono real (ruido, acentos, cortes), notificaciones reales (retrasos, ahorr
 15. **Segundo candado en la puerta de escritura** (`datos/forma.ts`): forma, catálogos y topes se revisan antes de aplicar cualquier orden. Los topes son los mismos de las pantallas (título 220, paso 220, nota 2000, motivo 220, nombre de meta 64, unidad 24).
 16. **La agenda usa la hora del reloj local**, no minutos desde medianoche; los eventos de todo el día guardados en UTC se asignan a su fecha UTC.
 17. **Las simulaciones son parte del proyecto**: azar con semilla (la misma semilla repite la misma historia), revisor independiente (`pruebas/simulaciones/apoyo-sim.mjs`) y cada hallazgo convertido en prueba fija.
+18. **Tema oscuro único** («Órbita»). No hay versión clara todavía; es pregunta para el dueño en `DISENO.md`.
+19. **Movimiento solo como adorno**: nada que se mueve recibe toques, los botones no cambian de lugar y con «reducir movimiento» todo queda quieto. Las animaciones usan la `Animated` de React Native; no se agregó biblioteca.
+20. **El Pulso solo resume**: no sugiere, no reprograma y dice la hora de la tarea, no que «sonará». Sus reglas están en `nucleo/` con pruebas, no en la pantalla.
+21. **Sin desenfoque real, sin vibración y sin gestos escondidos**: el desenfoque pide una dependencia; la vibración no se puede probar sin teléfono (el permiso ya viene con los avisos); los gestos se activan por accidente.
 
 ## 6. Archivos
 
@@ -140,7 +171,8 @@ Nuevos:
 - `pruebas/simulaciones/` apoyo-sim, vida, basura, frases, tiempo, migracion, carga (`*.sim.mjs`) y `mono.mjs`; `pruebas/hallazgos.test.mjs`; `evidencia/simulaciones/resultados-simulaciones.txt`
 - `nucleo/` entender, captura, medicion, avisos, dia, avance, libre, textos, entrada
 - `nativo/` base, voz, avisos, calendario, reloj, y sus dobles `*.web.ts` más `previa.web.ts`
-- `interfaz/` tema, piezas, selectores, tienda
+- `interfaz/` tema, piezas, selectores, tienda, vivo (0.3.0: fondo, orbe, anillo, glifo y movimiento)
+- `nucleo/pulso.ts`, `pruebas/pulso.test.mjs`, `DISENO.md` (0.3.0)
 - `pantallas/` Hoy, Agenda, Voz, Metas, Logros, DetalleDeFicha, NuevaTarea, Ajustes
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
@@ -157,7 +189,9 @@ Nuevos:
 | Permiso INTERNET presente en el manifiesto | Lo trae React Native (hace falta para desarrollo). La app no hace peticiones. Decidir si se quita en la versión final. |
 | Base sin cifrar y sin respaldo | Conocido; fase posterior. |
 | La gramática no entiende días de la semana ni fechas habladas («el viernes», «el 5 de abril») | Van a revisión con un mensaje; no se guardan mal. Mejora pendiente. |
-| Texto muy grande del sistema y lector de pantalla | Solo se revisó una pantalla chica (320 px) en la vista previa. |
+| Texto muy grande del sistema y lector de pantalla | Solo se revisó una pantalla chica (320 px) en la vista previa. Las piezas nuevas del diseño tienen etiquetas, pero nadie las ha escuchado con TalkBack. |
+| Animaciones del diseño nuevo en un teléfono real | Sin probar. En la vista previa van fluidas; en un Android de gama baja no se sabe. Si pesan, bajar o apagar la aurora es un cambio de una línea en `interfaz/vivo.tsx`. |
+| Fondo oscuro al abrir (`app.json`: `backgroundColor`, `splash`) | `npx expo prebuild` lo deja escrito en el proyecto Android (`#070914`). No se ha visto en un teléfono: podría notarse un destello al abrir. |
 | Más de 60 avisos futuros a la vez | Mitigado con el tope y la confirmación con el teléfono (decisión 14). El comportamiento real de iOS y Android con muchos avisos **no se ha visto en un teléfono**. |
 | Eventos de todo el día y cambio de horario en el calendario real | Corregido en reglas y simulado; falta verlo con un calendario real en Android e iPhone. |
 | Años de historia hacen más lenta cada lectura | Medido (94 ms con 20,000 tareas en esta máquina). Sin corregir; ver observaciones de la sección 4 bis. |
@@ -169,7 +203,8 @@ Nuevos:
    - En una computadora con Android Studio: `npm ci && npm run android` con el teléfono conectado.
    - Con autorización escrita del dueño, compilar en GitHub Actions (compilación remota) y bajar el APK de depuración.
 2. Con el APK instalado, recorrer la matriz de `SIGUIENTE_FASE.md` y anotar cada caso como aprobado, fallido o no ejecutado. Empezar por: frase central por voz, micrófono denegado, aviso a 2 minutos con la app cerrada, tocar el aviso, calendario de prueba.
-3. Corregir lo que el teléfono muestre distinto de la vista previa (lo más probable: eventos del micrófono y permisos de avisos).
+3. Corregir lo que el teléfono muestre distinto de la vista previa (lo más probable: eventos del micrófono, permisos de avisos y fluidez de las animaciones del diseño nuevo).
+3 bis. Recoger las respuestas del dueño a las diez preguntas de `DISENO.md` y ajustar el diseño.
 4. Después, y solo después: días de la semana en la gramática, límite / revisión / promesa, y el resto de la sección 6 del prompt maestro.
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, punto de Git y este archivo actualizado.

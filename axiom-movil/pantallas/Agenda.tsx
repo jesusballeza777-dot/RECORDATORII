@@ -8,8 +8,8 @@ import { resumenDelDia } from "../nucleo/dia";
 import { detalleDeFicha, textoDeDiaCorto } from "../nucleo/textos";
 import { calendariosVisibles, eventosDelDia, hayPermisoDeCalendario, pedirPermisoDeCalendario, type CalendarioVisible } from "../nativo/calendario";
 import type { Ficha } from "../datos/base";
-import { Boton, Chip, Fila, Nota } from "../interfaz/piezas";
-import { s } from "../interfaz/tema";
+import { Boton, Chip, Fila, Nota, Recorrido, Seccion } from "../interfaz/piezas";
+import { color, s } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
 const VENTANA = { inicio: 7 * 60, fin: 22 * 60 };
@@ -21,6 +21,44 @@ type Estado =
   | { tipo: "leyendo" }
   | { tipo: "listo"; nombre: string; dia: string; agenda: AgendaDelDia }
   | { tipo: "error"; mensaje: string };
+
+const porciento = (minuto: number): `${number}%` => `${Math.max(0, Math.min(100, ((minuto - VENTANA.inicio) * 100) / (VENTANA.fin - VENTANA.inicio)))}%`;
+const ancho = (t: { inicio: number; fin: number }): `${number}%` => `${Math.max(0, ((Math.min(t.fin, VENTANA.fin) - Math.max(t.inicio, VENTANA.inicio)) * 100) / (VENTANA.fin - VENTANA.inicio))}%`;
+
+/** El día como una cinta: lo ocupado, el siguiente hueco y la hora actual. Es un dibujo de lo mismo que dice el texto de abajo. */
+function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
+  const horas = [VENTANA.inicio, 12 * 60, 17 * 60, VENTANA.fin];
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ gap: 6, pointerEvents: "none" }}>
+      <View style={{ height: 30, borderRadius: 10, backgroundColor: color.riel, overflow: "hidden" }}>
+        {agenda.hueco && <View style={{ position: "absolute", top: 0, bottom: 0, left: porciento(agenda.hueco.inicio), width: ancho(agenda.hueco), backgroundColor: "rgba(111, 243, 208, 0.38)", borderLeftWidth: 2, borderRightWidth: 2, borderColor: color.verde }} />}
+        {agenda.bloques.map((b) => (
+          <View key={b.inicio} style={{ position: "absolute", top: 0, bottom: 0, left: porciento(b.inicio), width: ancho(b), backgroundColor: color.violeta, borderRadius: 6 }} />
+        ))}
+        {minuto >= VENTANA.inicio && minuto <= VENTANA.fin && <View style={{ position: "absolute", top: 0, bottom: 0, left: porciento(minuto), width: 3, marginLeft: -1.5, backgroundColor: color.tinta }} />}
+      </View>
+      <View style={[s.linea, { justifyContent: "space-between" }]}>
+        {horas.map((h) => (
+          <Text key={h} style={{ color: color.suave, fontSize: 12, fontWeight: "700" }}>
+            {aHora(h)}
+          </Text>
+        ))}
+      </View>
+      <View style={[s.envuelve, { gap: 14 }]}>
+        {[
+          { t: "Ocupado", c: color.violeta },
+          { t: "Siguiente hueco", c: color.verde },
+          { t: "Ahora", c: color.tinta },
+        ].map((x) => (
+          <View key={x.t} style={[s.linea, { gap: 6 }]}>
+            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: x.c }} />
+            <Text style={{ color: color.suave, fontSize: 12, fontWeight: "700" }}>{x.t}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 export function Agenda() {
   const a = useAxiom();
@@ -87,6 +125,7 @@ export function Agenda() {
         )}
         {estado.tipo === "listo" && (
           <>
+            <Cinta agenda={estado.agenda} minuto={aMinutosDelDia(horaLocal(ahora, zona))} />
             <Text testID="calendario-resumen" style={s.h}>
               {estado.agenda.minutosOcupados ? `${textoDeMinutos(estado.agenda.minutosOcupados)} ocupados` : "Tiempo libre"} · {textoDeMinutos(estado.agenda.minutosLibres)} libres
             </Text>
@@ -112,19 +151,17 @@ export function Agenda() {
 
       {!!r.anteriores.length && (
         <>
-          <Text style={s.seccion}>DE DÍAS ANTERIORES · {r.anteriores.length}</Text>
-          {r.anteriores.map(fila)}
+          <Seccion t={`DE DÍAS ANTERIORES · ${r.anteriores.length}`} />
+          <Recorrido>{r.anteriores.map(fila)}</Recorrido>
         </>
       )}
-      <Text style={s.seccion}>HOY · {r.porHacer.length}</Text>
-      {r.porHacer.map(fila)}
+      <Seccion t={`HOY · ${r.porHacer.length}`} />
+      {!!r.porHacer.length && <Recorrido>{r.porHacer.map(fila)}</Recorrido>}
       {!r.porHacer.length && <Text style={s.txt}>{r.total ? "Terminaste lo de hoy." : "Nada planeado para hoy."}</Text>}
       {[...porDia.entries()].map(([dia, fichas]) => (
         <React.Fragment key={dia}>
-          <Text style={s.seccion}>
-            {textoDeDiaCorto(dia, hoy).toUpperCase()} · {fichas.length}
-          </Text>
-          {fichas.map(fila)}
+          <Seccion t={`${textoDeDiaCorto(dia, hoy).toUpperCase()} · ${fichas.length}`} />
+          <Recorrido>{fichas.map(fila)}</Recorrido>
         </React.Fragment>
       ))}
       {!r.proximas.length && <Text style={s.txt}>Sin pendientes para los próximos días.</Text>}

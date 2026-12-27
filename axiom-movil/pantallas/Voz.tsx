@@ -1,7 +1,7 @@
 // Voz: dictar o escribir, ver qué se entendió y confirmar. Lo dictado es una propuesta hasta que queda guardado.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
-import { AudioLines, Mic } from "lucide-react-native";
+import { AudioLines, Check, Mic } from "lucide-react-native";
 import { hoyLocal, horaLocal, textoDeDiaCompleto } from "../dominio/fechas";
 import { abrirSesion, cancelarSesion, claveDeTarea, proponer, recibir, textoRecuperable, type FalloDeVoz, type Propuesta, type Sesion } from "../nucleo/captura";
 import type { Borrador } from "../nucleo/entender";
@@ -12,9 +12,10 @@ import { avanceDe, textoDeValor } from "../nucleo/avance";
 import { mayuscula, textoDeDiaCorto } from "../nucleo/textos";
 import { avisoDeVoz, useDictado } from "../nativo/voz";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
-import { Boton, Campo, Chip, Nota } from "../interfaz/piezas";
+import { Boton, Campo, Chip, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeHora } from "../interfaz/selectores";
 import { color, s } from "../interfaz/tema";
+import { Onda, Orbe } from "../interfaz/vivo";
 import { useAxiom } from "../interfaz/tienda";
 
 const FALLO: Record<FalloDeVoz, string> = {
@@ -27,6 +28,33 @@ const FALLO: Record<FalloDeVoz, string> = {
 };
 
 const EJEMPLOS = ["Agrega a mis pendientes de hoy llamar a mamá", "Mañana a las seis correr", "Recuérdame en 20 minutos leer", "¿Qué tengo hoy?", "¿Cómo voy con mis metas?"];
+
+const PASOS = ["Escucho", "Entiendo", "Tú confirmas"] as const;
+
+/** El plan a la vista: en qué va AXIOM con lo que dijiste. -1 = en espera. Nada se guarda sin pasar por aquí. */
+function Pasos({ paso }: { paso: number }) {
+  return (
+    <View accessible accessibilityLabel={paso < 0 ? "En espera" : `Paso ${paso + 1} de 3: ${PASOS[paso]}`} style={{ alignSelf: "stretch", paddingVertical: 4 }}>
+      {/* Las dos uniones van detrás de los círculos; cada paso ocupa un tercio, así cabe en cualquier pantalla. */}
+      <View style={{ pointerEvents: "none", position: "absolute", top: 14, left: "16.6%", width: "33.4%", height: 2, backgroundColor: paso >= 1 ? color.verde : color.linea }} />
+      <View style={{ pointerEvents: "none", position: "absolute", top: 14, left: "50%", width: "33.4%", height: 2, backgroundColor: paso >= 2 ? color.verde : color.linea }} />
+      <View style={{ flexDirection: "row" }}>
+        {PASOS.map((t, i) => {
+          const hecho = i < paso;
+          const actual = i === paso;
+          return (
+            <View key={t} style={{ flex: 1, alignItems: "center", gap: 4 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: hecho || actual ? color.verde : color.linea, backgroundColor: hecho ? color.verde : color.fondo }}>
+                {hecho ? <Check size={14} color={color.sobre} strokeWidth={3.5} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: actual ? color.verde : "transparent" }} />}
+              </View>
+              <Text style={{ fontSize: 13, fontWeight: "800", textAlign: "center", color: hecho || actual ? color.tinta : color.suave }}>{t}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 export function Voz() {
   const a = useAxiom();
@@ -163,6 +191,7 @@ export function Voz() {
 
   const escuchando = sesion?.estado === "escuchando";
   const p = propuesta;
+  const orbe = p && !escuchando ? 92 : 168;
   const metaDe = (id: string | null) => a.datos.metas.find((m) => m.id === id) ?? null;
   const dondeSeGuarda = (dia: string) => (dia === a.hoy ? "Guardar en Hoy" : `Guardar para ${textoDeDiaCorto(dia, a.hoy).toLowerCase()}`);
   const resumen = (b: { dia: string; aviso: string | null }) => `${textoDeDiaCorto(b.dia, a.hoy)} · ${b.aviso ? "Aviso " + horaLocal(b.aviso, a.zona) : "Sin alarma"}`;
@@ -170,25 +199,30 @@ export function Voz() {
 
   return (
     <>
-      <View style={{ alignItems: "center", gap: 10 }}>
+      {/* Con una propuesta en pantalla el orbe se encoge: lo que hay que revisar queda a la vista y cerca del pulgar. */}
+      <View style={{ alignItems: "center", gap: 12, paddingTop: p ? 4 : 26 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={escuchando ? "Terminar de dictar" : "Dictar un pendiente"}
           testID="microfono"
           onPress={() => void tocarMicrofono()}
-          style={({ pressed }) => ({ width: 128, height: 128, borderRadius: 64, alignItems: "center", justifyContent: "center", backgroundColor: escuchando ? color.tinta : color.menta, borderWidth: 4, borderColor: escuchando ? color.menta : color.verde, opacity: pressed ? 0.75 : 1 })}
+          style={({ pressed }) => ({ width: orbe + 8, height: orbe + 8, borderRadius: (orbe + 8) / 2, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
         >
-          {escuchando ? <AudioLines size={54} color={color.menta} /> : <Mic size={54} color={color.tinta} />}
+          <Orbe tamano={orbe} estado={escuchando ? "escuchando" : "activo"}>
+            {escuchando ? <AudioLines size={orbe / 3} color="#FFFFFF" /> : <Mic size={orbe / 3} color="#FFFFFF" strokeWidth={2.2} />}
+          </Orbe>
         </Pressable>
-        <Text style={[s.fuerte, { textAlign: "center" }]} accessibilityLiveRegion="polite">
+        {!p && <Onda activa={escuchando} />}
+        <Text style={[s.h, { textAlign: "center", fontSize: 21 }]} accessibilityLiveRegion="polite">
           {escuchando ? "Escuchando… toca para terminar" : "Toca y di tu pendiente"}
         </Text>
         {escuchando && !!sesion.parcial && (
-          <Text testID="parcial" style={[s.txt, { textAlign: "center", fontStyle: "italic" }]}>
+          <Text testID="parcial" style={[s.fuerte, { textAlign: "center", fontStyle: "italic", color: color.cian }]}>
             {sesion.parcial}
           </Text>
         )}
-        {!escuchando && <Text style={[s.txt, { textAlign: "center" }]}>La voz se entiende en tu teléfono. No se graba ni se envía.</Text>}
+        {!escuchando && !p && <Text style={[s.txt, { textAlign: "center" }]}>La voz se entiende en tu teléfono. No se graba ni se envía.</Text>}
+        <Pasos paso={escuchando ? 0 : p ? (p.tipo === "duda" || p.tipo === "sin_meta" ? 1 : 2) : -1} />
         {!!avisoDeVoz && <Nota tono="info" t={avisoDeVoz} />}
       </View>
 
@@ -197,7 +231,7 @@ export function Voz() {
       {p?.tipo === "duda" && <Nota tono="alerta" t={p.mensaje} />}
 
       {p?.tipo === "revisar" && sesion && (
-        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="vista-previa">
+        <View style={s.propuesta} testID="vista-previa">
           <Text style={s.marca}>REVISA ANTES DE GUARDAR</Text>
           <Campo nombre="Título del pendiente" testID="previa-titulo" value={titulo} maxLength={220} multiline onChangeText={ponerTitulo} />
           <Text style={s.fuerte}>{resumen(p)}</Text>
@@ -230,7 +264,7 @@ export function Voz() {
       )}
 
       {p?.tipo === "elegir_hora" && (
-        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="elegir-hora">
+        <View style={s.propuesta} testID="elegir-hora">
           <Text style={s.marca}>¿A QUÉ HORA?</Text>
           <Text style={s.h}>{p.titulo}</Text>
           <Text style={s.txt}>{textoDeDiaCorto(p.dia, a.hoy)} · No adivino si es de mañana o de tarde.</Text>
@@ -244,7 +278,7 @@ export function Voz() {
       )}
 
       {p?.tipo === "falta_hora" && (
-        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]}>
+        <View style={s.propuesta}>
           <Text style={s.marca}>¿A QUÉ HORA TE AVISO?</Text>
           <Text style={s.h}>{p.titulo}</Text>
           <SelectorDeHora valor={hora} alCambiar={ponerHora} dia={p.dia} hoy={a.hoy} ahora={a.ahora} zona={a.zona} />
@@ -262,7 +296,7 @@ export function Voz() {
       )}
 
       {p?.tipo === "elegir_dia" && (
-        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="elegir-dia">
+        <View style={s.propuesta} testID="elegir-dia">
           <Text style={s.marca}>CAMBIÓ EL DÍA MIENTRAS DICTABAS</Text>
           <Text style={s.h}>{p.titulo}</Text>
           <Text style={s.txt}>¿Para qué día lo guardo?</Text>
@@ -273,12 +307,12 @@ export function Voz() {
       )}
 
       {p?.tipo === "varias" && sesion && (
-        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="varias">
+        <View style={s.propuesta} testID="varias">
           <Text style={s.marca}>ENTENDÍ {p.partes.length} TAREAS</Text>
           <Text style={s.txt}>Marca las que quieres guardar.</Text>
           {p.partes.map((b, i) => (
             <Pressable key={i} accessibilityRole="checkbox" accessibilityState={{ checked: !!elegidas[i] }} onPress={() => ponerElegidas(elegidas.map((v, j) => (j === i ? !v : v)))} style={[s.linea, { minHeight: 52, padding: 8, borderRadius: 12, backgroundColor: elegidas[i] ? color.mentaSuave : color.fondo }]}>
-              <Text style={{ fontSize: 20 }}>{elegidas[i] ? "☑" : "☐"}</Text>
+              <Text style={{ fontSize: 22, color: elegidas[i] ? color.verde : color.suave }}>{elegidas[i] ? "☑" : "☐"}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={s.fuerte}>{b.titulo}</Text>
                 <Text style={s.txt}>{resumen(b)}</Text>
@@ -300,7 +334,7 @@ export function Voz() {
       )}
 
       {p?.tipo === "medicion" && sesion && (
-        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="medicion">
+        <View style={s.propuesta} testID="medicion">
           <Text style={s.marca}>{p.modo === "total" ? "REGISTRAR TOTAL" : "SUMAR AVANCE"}</Text>
           {p.candidatas.length > 1 && (
             <>
@@ -351,7 +385,7 @@ export function Voz() {
         </Nota>
       )}
 
-      <Text style={s.seccion}>O ESCRÍBELO</Text>
+      <Seccion t="O ESCRÍBELO" />
       <Campo nombre="Escribe tu pendiente o una pregunta" testID="voz-texto" style={{ minHeight: 84, textAlignVertical: "top" }} multiline placeholder="Agrega a mis pendientes de hoy llamar a mamá" value={texto} onChangeText={(t) => { ponerTexto(t); if (propuesta) limpiar(); }} onBlur={() => a.ajustar("borrador", texto)} />
       <Boton t="Revisar y guardar" prueba="voz-analizar" apagado={!texto.trim()} fn={() => analizar(texto)} />
 
@@ -363,7 +397,7 @@ export function Voz() {
         <Switch accessibilityLabel="Revisar siempre antes de guardar" testID="revisar-siempre" value={a.ajustes.revisarSiempre} onValueChange={(v) => a.ajustar("revisarSiempre", v)} trackColor={{ true: color.verde, false: color.linea }} />
       </View>
 
-      <Text style={s.seccion}>PRUEBA UNA FRASE</Text>
+      <Seccion t="PRUEBA UNA FRASE" />
       <View style={s.envuelve}>
         {EJEMPLOS.map((t) => (
           <Chip key={t} t={t} fn={() => analizar(t)} />

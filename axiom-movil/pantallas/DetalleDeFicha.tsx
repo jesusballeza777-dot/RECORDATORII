@@ -7,7 +7,7 @@ import type { Ficha } from "../datos/base";
 import type { CamposEditables } from "../datos/ordenes";
 import { instanteDeAviso } from "../nucleo/entrada";
 import { avisoDeFicha, cuando, estadoDeFicha, textoDeDiaCorto, textoDeMovimiento } from "../nucleo/textos";
-import { Boton, Campo, Chip, Encabezado, Nota } from "../interfaz/piezas";
+import { Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeDia, SelectorDeHora } from "../interfaz/selectores";
 import { color, s } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
@@ -272,7 +272,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
         ))}
 
       {/* Historial */}
-      <Text style={s.seccion}>HISTORIAL · {historial.length}</Text>
+      <Seccion t={`HISTORIAL · ${historial.length}`} />
       <View style={s.panel} testID="ficha-historial">
         {historial.map((h) => (
           <View key={h.id} style={{ gap: 2, paddingVertical: 4 }}>

@@ -52,7 +52,11 @@ const igual = (a, b, que) => {
 };
 const toca = (pg, id) => pg.getByTestId(id).first().click();
 const escribe = (pg, id, texto) => pg.getByTestId(id).first().fill(texto);
-const foto = (pg, nombre) => pg.screenshot({ path: path.join(FOTOS, nombre + ".png") });
+/** Espera a que termine la entrada de la pantalla (unos 320 ms) para que la foto no salga a medio aparecer. */
+const foto = async (pg, nombre) => {
+  await pg.waitForTimeout(500);
+  await pg.screenshot({ path: path.join(FOTOS, nombre + ".png") });
+};
 /** Toca el micrófono y simula lo que entregaría el reconocimiento de voz. */
 async function dicta(pg, frase, opciones = {}) {
   await toca(pg, "pestana-Voz");
@@ -428,8 +432,13 @@ caso(
     await foto(pg, "21-chica-hoy");
     await toca(pg, "pestana-Voz");
     await foto(pg, "22-chica-voz");
-    const ancho = await pg.evaluate(() => document.documentElement.scrollWidth);
-    if (ancho > 321) throw new Error("La pantalla se desborda a lo ancho: " + ancho);
+    // Ninguna pestaña se puede salir del ancho: ni el encabezado, ni la barra flotante, ni los pasos de la voz.
+    for (const p of ["Voz", "Hoy", "Agenda", "Metas", "Logros"]) {
+      await toca(pg, "pestana-" + p);
+      const ancho = await pg.evaluate(() => document.documentElement.scrollWidth);
+      if (ancho > 321) throw new Error(`La pantalla ${p} se desborda a lo ancho: ${ancho}`);
+    }
+    await foto(pg, "24-chica-logros");
   },
   { viewport: { width: 320, height: 568 } },
 );

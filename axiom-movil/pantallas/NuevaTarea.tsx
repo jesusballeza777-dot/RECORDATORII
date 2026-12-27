@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 import { instanteDeAviso } from "../nucleo/entrada";
 import { coincidencia } from "../nucleo/captura";
 import { textoDeDiaCorto } from "../nucleo/textos";
-import { Boton, Campo, Chip, Encabezado, Nota } from "../interfaz/piezas";
+import { Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeDia, SelectorDeHora } from "../interfaz/selectores";
 import { s } from "../interfaz/tema";
 import { useAxiom, useClave } from "../interfaz/tienda";
@@ -45,9 +45,9 @@ export function NuevaTarea({ meta: metaInicial = null, titulo: tituloInicial = "
     <>
       <Encabezado titulo="Nuevo pendiente" atras={a.cerrar} />
       <Campo nombre="Qué vas a hacer" testID="nueva-titulo" placeholder="Qué vas a hacer, por ejemplo llamar a mamá" value={titulo} maxLength={220} autoFocus multiline onChangeText={(t) => { ponerTitulo(t); ponerRepetida(false); }} />
-      <Text style={s.seccion}>¿PARA QUÉ DÍA?</Text>
+      <Seccion t="¿PARA QUÉ DÍA?" />
       <SelectorDeDia dia={dia} hoy={a.hoy} alCambiar={(d) => { ponerDia(d); ponerRepetida(false); }} />
-      <Text style={s.seccion}>AVISO · OPCIONAL</Text>
+      <Seccion t="AVISO · OPCIONAL" />
       <View style={s.envuelve}>
         <Chip t="Sin alarma" activo={!conAviso} fn={() => ponerConAviso(false)} />
         <Chip t="Avisarme a una hora" prueba="nueva-con-aviso" activo={conAviso} fn={() => ponerConAviso(true)} />
@@ -55,7 +55,7 @@ export function NuevaTarea({ meta: metaInicial = null, titulo: tituloInicial = "
       {conAviso && <SelectorDeHora valor={hora} alCambiar={ponerHora} dia={dia} hoy={a.hoy} ahora={a.ahora} zona={a.zona} />}
       {!!a.datos.metas.length && (
         <>
-          <Text style={s.seccion}>META · OPCIONAL</Text>
+          <Seccion t="META · OPCIONAL" />
           <Text style={s.txt}>Vincularlo solo lo relaciona. Completarlo no cambia el avance de la meta.</Text>
           <View style={s.envuelve}>
             {a.datos.metas.map((m) => (

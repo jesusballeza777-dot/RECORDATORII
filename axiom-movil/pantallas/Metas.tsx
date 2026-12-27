@@ -9,9 +9,10 @@ import { avanceDe, siguienteLogro, textoDeAvance, textoDeTramos, textoDeValor } 
 import { cuentaDeMedicion, serieDe, TEXTO_DE_FALTA, type PasoDeSerie } from "../nucleo/medicion";
 import { leerDia, leerEntero } from "../nucleo/entrada";
 import { cuando, detalleDeFicha } from "../nucleo/textos";
-import { Barra, Boton, Campo, Chip, Encabezado, Fila, Nota } from "../interfaz/piezas";
+import { Boton, Campo, Chip, Encabezado, Fila, Nota, Seccion } from "../interfaz/piezas";
 import { color, s } from "../interfaz/tema";
 import { useAxiom, useClave } from "../interfaz/tienda";
+import { Anillo, Filo, Glifo } from "../interfaz/vivo";
 
 /** Registrar avance: «Sumar» añade a lo que llevas; «Fijar total» lo reemplaza. La cuenta se ve antes de confirmar. */
 export function RegistrarAvance({ meta, modoInicial, alTerminar }: { meta: Meta; modoInicial: "total" | "incremento"; alTerminar: () => void }) {
@@ -23,7 +24,7 @@ export function RegistrarAvance({ meta, modoInicial, alTerminar }: { meta: Meta;
   const cantidad = leerEntero(texto);
   const cuenta = cantidad === null ? null : cuentaDeMedicion(modo, cantidad, meta.valor);
   return (
-    <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]} testID="registrar-avance">
+    <View style={s.propuesta} testID="registrar-avance">
       <Text style={s.marca}>REGISTRAR AVANCE</Text>
       <View style={s.envuelve}>
         <Chip t="Sumar a lo que llevo" prueba="modo-sumar" activo={modo === "incremento"} fn={() => ponerModo("incremento")} />
@@ -66,16 +67,25 @@ function Tarjeta({ m }: { m: Meta }) {
   return (
     <View style={s.panel} testID={"meta-" + m.nombre}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Abrir la meta ${m.nombre}. ${textoDeValor(m)}. ${textoDeAvance(m)}`} testID={"meta-abrir-" + m.nombre} onPress={() => a.abrir({ tipo: "meta", id: m.id })} style={{ gap: 8, minHeight: 48 }}>
-        <View style={[s.linea, { justifyContent: "space-between" }]}>
-          <Text style={s.marca}>
-            {estado} · {textoDeDia(m.corte, a.hoy).toUpperCase()}
-          </Text>
+        <View style={[s.linea, { gap: 12 }]}>
+          <Glifo semilla={m.nombre} tamano={46} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.marca, av.lograda ? { color: color.lima } : estado === "PASÓ SU FECHA" ? { color: color.ambar } : null]}>
+              {estado} · {textoDeDia(m.corte, a.hoy).toUpperCase()}
+            </Text>
+            <Text style={s.h}>{m.nombre}</Text>
+          </View>
           <ChevronRight size={20} color={color.suave} />
         </View>
-        <Text style={s.h}>{m.nombre}</Text>
-        <Text style={[s.fuerte, { fontSize: 20 }]}>{textoDeValor(m)}</Text>
-        <Barra p={av.porcentaje} nombre={`Avance de ${m.nombre}`} />
-        <Text style={s.txt}>{textoDeAvance(m)}</Text>
+        <View style={[s.linea, { gap: 14 }]}>
+          <Anillo p={av.porcentaje} tamano={72} grosor={8} nombre={`Avance de ${m.nombre}`}>
+            <Text style={[s.cifra, { fontSize: 18, letterSpacing: -0.5 }]}>{av.porcentaje === null ? "—" : `${av.porcentaje}%`}</Text>
+          </Anillo>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.fuerte, { fontSize: 20, lineHeight: 26 }]}>{textoDeValor(m)}</Text>
+            <Text style={s.txt}>{textoDeAvance(m)}</Text>
+          </View>
+        </View>
         {vinculados > 0 && <Text style={s.txt}>{vinculados === 1 ? "1 pendiente vinculado" : `${vinculados} pendientes vinculados`}</Text>}
       </Pressable>
       {registrando ? (
@@ -203,18 +213,25 @@ export function DetalleDeMeta({ id }: { id: string }) {
       <Encabezado titulo="Meta" atras={a.cerrar} />
       <Text style={[s.titulo, { fontSize: 26 }]}>{m.nombre}</Text>
       <View style={s.panelOscuro}>
-        <Text testID="meta-valor" style={{ color: "white", fontSize: 24, fontWeight: "800" }}>
-          {textoDeValor(m)}
-        </Text>
-        <Barra oscura p={av.porcentaje} nombre={`Avance de ${m.nombre}`} />
-        <Text testID="meta-avance" style={[s.txt, { color: "#D6E2EC" }]}>
-          {textoDeAvance(m)}
-        </Text>
+        <Filo />
+        <View style={[s.linea, { gap: 16 }]}>
+          <Anillo p={av.porcentaje} tamano={104} grosor={10} nombre={`Avance de ${m.nombre}`}>
+            <Text style={[s.cifra, { fontSize: 26 }]}>{av.porcentaje === null ? "—" : `${av.porcentaje}%`}</Text>
+          </Anillo>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text testID="meta-valor" style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontWeight: "800", letterSpacing: -0.4 }}>
+              {textoDeValor(m)}
+            </Text>
+            <Text testID="meta-avance" style={[s.txt, { color: color.tintaSuave }]}>
+              {textoDeAvance(m)}
+            </Text>
+          </View>
+        </View>
         <Text style={[s.txt, { color: color.menta }]}>
           {textoDeTramos(m)}
           {sigue ? "\n" + sigue : ""}
         </Text>
-        <Text style={[s.txt, { color: "#D6E2EC" }]}>
+        <Text style={[s.txt, { color: color.tintaSuave }]}>
           Fecha límite: {textoDeDia(m.corte, a.hoy)}
           {m.base ? ` · Empezaste en ${m.base}` : ""}
         </Text>
@@ -234,16 +251,16 @@ export function DetalleDeMeta({ id }: { id: string }) {
       )}
       {m.valor === null && <Text style={s.txt}>Aún no hay datos. Empieza con «Fijar total»: escribe cuánto llevas (puede ser 0).</Text>}
 
-      <Text style={s.seccion}>SIGUIENTE PASO</Text>
+      <Seccion t="SIGUIENTE PASO" />
       <Text style={s.txt}>Un pendiente vinculado te recuerda avanzar. Completarlo no mueve la meta.</Text>
       <Boton tono="linea" t="Crear siguiente paso" prueba="crear-paso" fn={() => a.abrir({ tipo: "nueva", meta: m.id })} />
       {vinculadas.map((f) => (
         <Fila key={f.id} titulo={f.titulo} detalle={detalleDeFicha(f, a.avisos[f.id], marco)} hecha={!!f.hecha} alMarcar={() => a.orden({ tipo: f.hecha ? "abrir" : "cerrar", id: f.id })} alAbrir={() => a.abrir({ tipo: "ficha", id: f.id })} />
       ))}
 
-      <Text style={s.seccion}>LECTURAS · {serie.length}</Text>
+      <Seccion t={`LECTURAS · ${serie.length}`} />
       {corrigiendo && (
-        <View style={[s.panel, { borderWidth: 2, borderColor: color.menta }]}>
+        <View style={s.propuesta}>
           <Text style={s.marca}>CORREGIR LECTURA</Text>
           <Text style={s.txt}>La lectura original no se borra: queda marcada como corregida.</Text>
           <Campo nombre="Cantidad correcta" testID="corregir-cantidad" placeholder={corrigiendo.modo === "total" ? "Total correcto" : "Cantidad correcta"} keyboardType="number-pad" value={texto} onChangeText={ponerTexto} />
