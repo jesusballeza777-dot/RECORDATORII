@@ -1,0 +1,415 @@
+AXIOM Personal 0.6.0 · resultados reales del 28 de diciembre de 2026 (Linux, Node 24)
+Hábitos con meta semanal, notas, voz para todo, avisos de hábito, reportes y patrones locales («AXIOM nota»).
+Datos ficticios; micrófono, avisos, calendario y archivos simulados. Nada se ejecutó en un teléfono.
+
+== npm run revisar (tipos + pruebas + paquete Android) · corrida final ==
+> axiom-movil@0.6.0 revisar
+> npm run tipos && npm test && npm run bundle
+> axiom-movil@0.6.0 tipos
+> tsc --noEmit
+> axiom-movil@0.6.0 test
+> node --experimental-strip-types --no-warnings --test pruebas/*.test.mjs
+✔ M90 eventos 18:00–19:00 y 18:30–19:30: 90 minutos ocupados y el hueco empieza a las 19:30 o después (22.64883ms)
+✔ M91 los eventos libres o cancelados no quitan tiempo, y se dice cuántos fueron (0.388847ms)
+✔ M91 un evento de todo el día marcado como ocupado ocupa toda la ventana (2.394084ms)
+✔ M92 un evento que empezó ayer o termina mañana solo cuenta lo que cae en la ventana (0.697478ms)
+✔ M93 si no cabe el tiempo pedido, no se inventa un hueco; y nunca se propone antes de la hora actual (0.565303ms)
+✔ M94 unir tramos que se tocan o se enciman (0.216999ms)
+✔ M40 guardar y programar son dos pasos: primero «por programar», después «Aviso programado» (28.627828ms)
+✔ M41 notificaciones denegadas: la tarea queda guardada y el aviso dice la verdad; se puede reintentar (5.502605ms)
+✔ M42 cierre forzado entre guardar y programar: la tarea reaparece y el aviso se concilia sin duplicarse (4.416683ms)
+✔ M43 posponer: la versión vieja deja de valer y solo suena la nueva (5.187203ms)
+✔ M44 cerrar y conciliar dos veces: cero avisos; reabrir con el aviso aún futuro lo vuelve a pedir una sola vez (4.922627ms)
+✔ M45 reabrir cuando el aviso ya pasó no inventa otro ni programa en el pasado (3.770694ms)
+✔ M46 cancelar, deshacer y mover con «quitar» retiran el aviso del teléfono (15.750056ms)
+✔ M47 tocar un aviso viejo abre su ficha y no cambia nada (5.169248ms)
+✔ M48 un aviso que ya sonó queda como «ya sonó» y la tarea sigue pendiente (5.145648ms)
+✔ M49 si no se alcanzó a programar antes de su hora, no se programa en el pasado y se dice (4.629613ms)
+✔ M50 una clave que el teléfono tiene y AXIOM no conoce se retira (3.45848ms)
+✔ M51 cambiar «ocultar contenido» o el título vuelve a pedir el aviso con otra clave, sin duplicarlo (5.339034ms)
+✔ M52 un resultado tardío del teléfono no revive un aviso que ya se reemplazó (7.699695ms)
+✔ M200 una nota se reconoce solo por la palabra «nota»; «anota pagar la renta» sigue siendo un pendiente (32.519612ms)
+✔ M201 un hábito nuevo: el nombre queda limpio y el ritmo y la hora salen de la frase; «4 o 5 veces» cumple con 4 (8.703469ms)
+✔ M202 «ya lo hice»: pasado en primera persona + el nombre de un hábito; se marca hoy, o ayer si se dice (3.392028ms)
+✔ M203 lo que NO es «ya lo hice»: planes, órdenes y cosas hechas que no son un hábito siguen siendo pendientes (2.694586ms)
+✔ M204 el libro: «estoy leyendo…» va al hábito de lectura; sin uno, lo dice; con dos, no adivina (0.432241ms)
+✔ M205 preguntas: hábitos, notas y reportes de la semana, el mes, el trimestre o el año, también «pasado» (1.260743ms)
+✔ M206 qué se guarda sin revisar: solo lo dictado completo, claro y reversible; el teclado y «revisar siempre» siempre preguntan (3.129664ms)
+✔ M207 el avance de una meta sigue teniendo prioridad: «leí 20 páginas» con una meta en páginas no toca el hábito (1.414323ms)
+✔ M95 la hora escrita a mano se entiende en sus formas comunes y lo demás se rechaza (1.547267ms)
+✔ M96 el día escrito a mano debe ser una fecha real (11.790537ms)
+✔ M97 un aviso escrito a mano nunca queda en el pasado ni con una hora inválida (2.292794ms)
+✔ M98 una cantidad escrita a mano es un entero no negativo (0.174822ms)
+✔ M99 el renglón de una tarea dice día, aviso y meta; el historial se lee en palabras (8.273702ms)
+✔ M20 editar cambia solo lo que cambió, sube la versión y deja un renglón con antes y después (34.548436ms)
+✔ M21 guardar sin cambios no deja un renglón vacío en el historial (3.586715ms)
+✔ M22 conflicto: si otra pantalla cambió el mismo campo no se pisa; se compara campo por campo (3.55636ms)
+✔ M23 una orden con la versión vieja se rechaza y devuelve cómo quedó la ficha (3.912544ms)
+✔ M24 mover de día: el aviso solo se mueve si se pide de forma explícita (7.598525ms)
+✔ M25 completar deja la tarea en el plan del día; cancelar la saca y exige motivo (4.451026ms)
+✔ M26 reabrir pide el siguiente paso y un día; el cierre anterior queda en el historial (3.2461ms)
+✔ M27 el historial no se edita ni se borra con las órdenes: solo crece (4.208961ms)
+✔ M28 si falla a la mitad no queda nada a medias (ficha, aviso e historial van juntos) (3.328867ms)
+✔ M29 buscar «mama» encuentra «Llamar a mamá», también si está hecha o cancelada (5.087293ms)
+✔ M30 barra diaria: 1 de 3, agregar una cuarta da 1 de 4; completar una de ayer no cambia el denominador (4.416655ms)
+✔ M31 un pendiente de ayer conserva su fecha: nunca se mueve solo a hoy (3.311822ms)
+✔ M32 el aviso nunca se guarda en el pasado ni con un formato raro (3.237932ms)
+✔ M33 una ficha no puede quedar hecha y cancelada a la vez (2.814669ms)
+✔ M140 «el viernes» es el viernes que viene, y se dice con su fecha (29.224226ms)
+✔ M141 un nombre no es una fecha: Domingo, Abril, «la junta del viernes» y lo que va entre comillas (2.775499ms)
+✔ M142 fechas habladas: «el 5 de abril», el año que toca y las fechas que no existen (11.18938ms)
+✔ M143 horas dichas con naturalidad: y media, cuarto para, mediodía, de la noche (2.549413ms)
+✔ M144 plazos: «en dos horas», «en tres días» y la pregunta de «en ocho días» (5.041379ms)
+✔ M145 no inventa: sin hora dicha no hay alarma, y lo que se repite o es vago se dice (1.511497ms)
+✔ M146 varios pendientes en un dictado: cada uno con su día, hasta diez (14.892014ms)
+✔ M147 la propuesta enseña las dos lecturas y nunca guarda sola una frase con día o fecha (5.028512ms)
+✔ M150 «no, mejor a las siete»: cambia la hora y conserva el título y el día (9.657928ms)
+✔ M151 «mejor el viernes»: cambia el día y la hora que ya había se queda igual (8.91504ms)
+✔ M152 una corrección que no se puede aplicar deja la propuesta como estaba y dice por qué (2.09624ms)
+✔ M153 descartar, quitar la alarma y guardar con la voz; un «sí» suelto no guarda (0.520025ms)
+✔ M154 «no, es llamar a Ana»: cambia el título y respeta el día y la hora (2.026767ms)
+✔ M155 varias tareas: quitar una, agregar otra y el tope de diez (4.125409ms)
+✔ M156 «¿de mañana o de tarde?» se puede contestar hablando (0.211441ms)
+✔ M157 al corregir el día vuelve a avisar si ese pendiente ya existe ahí (1.295709ms)
+✔ M158 mil correcciones al azar: nunca truena, nunca deja un aviso en el pasado y nunca cambia el título sin «no» o «mejor» (400.976801ms)
+✔ M180 la semana se mide contra su meta: «4 o 5 veces» cumple con 4, y lo demás se cuenta como extra (24.799982ms)
+✔ M181 un día sin marcar no rompe nada: se dice cuánto falta sin regaños, y la racha cuenta semanas, no días (4.988538ms)
+✔ M182 de lunes a viernes no se espera en fin de semana, y la semana en que nace un hábito pide solo lo que aún se podía (1.629716ms)
+✔ M183 crear un hábito, cambiarlo y archivarlo: todo queda en el historial y nada se borra (7.939623ms)
+✔ M184 marcar un día: una sola marca por día, se puede quitar y volver a poner, y nunca un día que no ha llegado (11.01613ms)
+✔ M185 notas: se guardan con sus renglones, se editan con control de versión, se archivan sin borrarse y se buscan sin acentos (5.107116ms)
+✔ M186 actualizar una base de la versión anterior agrega hábitos y notas sin tocar lo que ya había (6.096095ms)
+✔ M187 un respaldo hecho con la versión 0.5.0 (estructura 2) se restaura: lo viejo vuelve y lo nuevo llega vacío (9.203266ms)
+✔ M188 el respaldo de ahora lleva hábitos, marcas (también las anuladas) y notas, y vuelven idénticos (8.49228ms)
+✔ M189 los avisos de hábito son «inteligentes»: no suenan el día ya marcado, ni en fin de semana si es de lunes a viernes, ni con la semana cumplida (48.374382ms)
+✔ M190 la vuelta de avisos de hábito deja el teléfono como debe y no se mete con los avisos de los pendientes (31.369447ms)
+✔ M100 «para hoy» y «para mañana» después de «mis pendientes» no se comen letras del título (30.507179ms)
+✔ M101 las abreviaturas conservan su punto: «Dra. Núñez», «Av. Juárez» (2.037437ms)
+✔ M102 lo que va entre comillas es un nombre: ahí no se buscan días ni horas (1.741271ms)
+✔ M103 una tarea dicha sin verbo de orden también se entiende; una orden que AXIOM no ejecuta, no (4.681557ms)
+✔ M104 «Recuérdame que tengo que llamar a mamá» guarda «Llamar a mamá» (1.280969ms)
+✔ M105 el título se corta bien con cualquier alfabeto (1.250369ms)
+✔ M106 el día que cambia el horario, un evento de las 18:00 sigue a las 18:00 en la agenda (2.825006ms)
+✔ M107 un evento de todo el día guardado en UTC (Android) ocupa su día y no el anterior (0.519997ms)
+✔ M108 la puerta de escritura rechaza órdenes mal formadas con un mensaje claro y sin cambiar nada (5.855564ms)
+✔ M109 con más avisos de los que caben, al teléfono van los más próximos y los demás dicen que esperan (37.894511ms)
+✔ M110 si el teléfono acepta un aviso y no lo guarda, la app no dice «programado» (4.547581ms)
+✔ M111 un renglón «null» en el historial del piloto no impide actualizar (3.206122ms)
+✔ M60 sin lectura dice «Sin datos»; un cero explícito es 0 %; 120 de 240 es 50 % (29.614802ms)
+✔ M61 lectura 120/240 y cerrar la tarea vinculada: 50 % antes y después (5.450734ms)
+✔ M62 sumar 10 con dos reintentos da 130; otra sesión deliberada de 10 da 140 (8.873485ms)
+✔ M63 corregir el total a 110/240: 45 % truncado, el logro de 50 % se apaga y el historial se conserva (5.452805ms)
+✔ M64 corregir una lectura no la borra y recalcula lo que venía después (6.245126ms)
+✔ M65 anular una lectura la deja sin efecto pero visible (8.503063ms)
+✔ M66 pasar del objetivo conserva el valor real; 99.9 % nunca se muestra como logrado (4.425723ms)
+✔ M67 punto de partida distinto de cero: el avance va de la base al objetivo (4.407048ms)
+✔ M68 cantidades inválidas se rechazan y no dejan lectura (4.685962ms)
+✔ M69 «Crear siguiente paso» conserva el vínculo con la meta y no la acredita (5.580097ms)
+✔ M70 las unidades se comparan sin acentos ni plurales (0.466402ms)
+✔ M80 actualizar desde el piloto conserva identificadores, asociaciones, lecturas e historial (7.59667ms)
+✔ M81 la actualización recupera del historial lo que el piloto sí guardó y no inventa lo demás (4.426365ms)
+✔ M82 el aviso que el piloto ya programó conserva su clave: el teléfono no avisa dos veces (5.714559ms)
+✔ M83 una falla a media actualización no cambia nada y se puede repetir (6.989594ms)
+✔ M84 una base que no se reconoce no se toca, y una más nueva tampoco (1.022893ms)
+✔ M85 una base nueva queda en la versión vigente, vacía y sin renglones inventados (2.901377ms)
+✔ M86 después de actualizar, las órdenes nuevas funcionan sobre los registros viejos (18.91663ms)
+✔ Agrega a mis pendientes de hoy llamar a mamá (3.963256ms)
+✔ Agrega a mis pendientes de hoy caminar 30 minutos (0.667181ms)
+✔ Agrega a mis pendientes de hoy leer 10 páginas (0.50217ms)
+✔ Anota para mañana comprar café (0.510539ms)
+✔ Recuérdame mañana a las seis de la mañana correr (1.976798ms)
+✔ Recuérdame hoy a las 7 pm llamar a José (0.823738ms)
+✔ Recuérdame en 20 minutos llamar (0.658615ms)
+✔ Recuérdame a las 19:30 leer (0.617229ms)
+✔ Agrega comprar tornillos de 5 octavos (0.387275ms)
+✔ Llamar a mamá hoy (0.579671ms)
+✔ Hoy a las 23:59 sigue siendo hoy (0.457716ms)
+✔ Cruzar medianoche (0.479879ms)
+✔ Aclarar Recuérdame llamar (0.223822ms)
+✔ Aclarar mañana a las 6 correr (0.630876ms)
+✔ Aclarar mañana a las seis correr (0.411603ms)
+✔ Aclarar hoy a las 07:00 correr (1.348312ms)
+✔ Aclarar hoy a las 25:00 leer (0.309884ms)
+✔ Aclarar anota hoy estudiar y mañana correr (0.770489ms)
+✔ Aclarar borra todo (0.084326ms)
+✔ Aclarar el fin de semana llama a Ana (0.206883ms)
+✔ Aclarar cada martes salir (0.180735ms)
+✔ Aclarar agrega a mis pendientes de hoy (0.312936ms)
+✔ Aclarar  (0.056918ms)
+✔ El viernes ya se entiende (0.769687ms)
+✔ Consulta de Hoy (0.144379ms)
+✔ Consulta de metas (0.083237ms)
+✔ Agenda con traslapes (0.179151ms)
+✔ Reintento idéntico y conflicto (6.588634ms)
+✔ Reversión si falla el historial (3.625803ms)
+✔ Meta inválida (3.605725ms)
+✔ Cerrar no aumenta el avance, corrección conserva lecturas (5.997698ms)
+✔ Alta directa por voz con reversión e historial (5.950231ms)
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá y comprar café (1.341587ms)
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá a las 7 p. m. (0.573192ms)
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá mejor mañana (0.53635ms)
+✔ Solo vista previa o aclaración · llamar a mamá (0.269546ms)
+✔ Hora abreviada (0.571074ms)
+✔ M120 sin tareas ni metas no hay pulso: no se inventan tarjetas (17.872777ms)
+✔ M121 la siguiente tarea con hora dice su hora y cuánto falta, sin afirmar que el teléfono sonará (3.871113ms)
+✔ M122 una hora que ya pasó o una tarea completada no aparecen como «lo siguiente» (1.111675ms)
+✔ M123 un aviso que no quedó programado va primero y no se presenta como la siguiente hora (1.304703ms)
+✔ M124 metas: la de fecha más cercana con su avance en palabras; la que ya pasó su fecha se dice aparte; la lograda no aparece (4.83793ms)
+✔ M125 mañana: cuenta solo lo de mañana y nunca mueve nada (0.755615ms)
+✔ M126 nunca hay más tarjetas que el máximo y el orden es: revisar, hora, fecha, meta (1.532913ms)
+✔ M210 los tramos: la semana va de lunes a domingo, y mes, trimestre y año son los del calendario (26.248128ms)
+✔ M211 el reporte de la semana cuenta lo que pasó: hechos, por hacer, anotados, cancelados, cambios de día y notas (28.245794ms)
+✔ M212 hábitos y metas en el reporte: semanas cumplidas (solo las que ya se pueden juzgar) y cuánto subió cada meta (16.657749ms)
+✔ M213 «AXIOM nota» lo que se repite: propone el siguiente solo si el ritmo es claro, ya toca y no está anotado (6.318018ms)
+✔ M214 la hora de costumbre se ofrece solo cuando de verdad es costumbre, y nunca se pone sola (0.883312ms)
+✔ M215 «AXIOM nota» con datos reales de la base: aplazados, hábito que hoy toca, rachas y cuándo se completa más (25.073493ms)
+✔ M160 lo que se cierra con una contraseña se abre igual, letra por letra (831.983008ms)
+✔ M161 con otra contraseña, o con un solo cambio en el archivo, no abre (962.925837ms)
+✔ M162 el respaldo no depende de AXIOM: se abre con las herramientas estándar, y al revés (252.108368ms)
+✔ M163 cada respaldo usa sal y nonce nuevos; una contraseña corta no se acepta (318.092588ms)
+✔ M164 un archivo que no es un respaldo, o armado para hacer daño, se rechaza antes de pedir la contraseña (99.694348ms)
+✔ M165 el texto y el base64 propios dan lo mismo que los del sistema, con 2,000 cadenas al azar (29.286447ms)
+✔ M166 respaldar y restaurar en otro teléfono: todo vuelve igual, y queda anotado que se restauró (23.43976ms)
+✔ M167 restaurar es todo o nada: un respaldo que no cuadra no cambia ni un renglón (33.844194ms)
+✔ M168 lo que es de este teléfono no viaja: el borrador, el calendario elegido y la fecha del último respaldo (6.968685ms)
+✔ M169 después de restaurar, los avisos futuros se le encargan al teléfono nuevo y los pasados no (11.929681ms)
+✔ M170 de punta a punta: datos → archivo cifrado → otra base, y restaurar se puede deshacer con lo que había (273.355459ms)
+✔ M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 3 (1.068423ms)
+✔ M130 contraste: cada pareja de letra y fondo que usa la app se puede leer, en las tres paletas (3.722214ms)
+✔ M131 formato: todos los colores son #RRGGBB, sin transparencias escondidas (0.714396ms)
+✔ M132 calma: la paleta de AXIOM es clara, de un solo matiz y sin colores chillones (0.35281ms)
+✔ M133 identidad: el acento no se parece al naranja, al verde esmeralda ni al morado de otros asistentes (0.900592ms)
+✔ M134 estados: atención y error se distinguen del acento y entre sí por matiz, no solo por claridad (0.41018ms)
+✔ M135 fases: cada hora del día cae en una fase y cada fase tiene sus dos brumas (0.17581ms)
+✔ M01 dictado a las 08:00: una tarea en el día correcto, sin alarma (29.719592ms)
+✔ M01 dictado a las 17:00: una tarea en el día correcto, sin alarma (4.424397ms)
+✔ M01 dictado a las 23:59: una tarea en el día correcto, sin alarma (3.534882ms)
+✔ M02 dictado que empieza 23:59 y termina 00:01: pregunta la fecha sin perder el título (3.152441ms)
+✔ M03 parcial + dos finales + reintento después de guardar: una ficha y un solo efecto de alta (3.718564ms)
+✔ M03 un parcial nunca se guarda solo (2.761023ms)
+✔ M04 mismo título en otra sesión: avisa y deja crear una segunda; deshacer afecta solo la segunda (6.252972ms)
+✔ M05 «Recuérdame en 20 minutos leer» a las 23:50: vista previa para 00:10 del día siguiente (4.152637ms)
+✔ M06 «Mañana a las seis correr»: botones 06:00 y 18:00, sin inventar la hora (3.454246ms)
+✔ M06 «Hoy a las seis correr» a las 08:00 solo ofrece la hora que sigue siendo posible (1.338781ms)
+✔ M07 «Revisar siempre antes de guardar»: cero altas antes de confirmar (2.994534ms)
+✔ M08 varias instrucciones: se revisan por separado y no se guarda una tarea mezclada (3.721634ms)
+✔ M08 guardar las partes de una sesión: cada una con su clave, sin duplicar al reintentar (4.014791ms)
+✔ M09 el título conserva decimales, acentos y nombres (3.267034ms)
+✔ M09 una frase con decimales sí puede guardarse directo; con hora o segunda instrucción, no (1.503602ms)
+✔ M10 si falla el micrófono el texto no se pierde y el teclado nunca guarda solo (0.663577ms)
+✔ M11 los resultados tardíos de una sesión cancelada o anterior se ignoran (0.292457ms)
+✔ M12 «¿Qué tengo hoy?» responde con datos actuales y separa lo atrasado (3.931998ms)
+✔ M13 deshacer es una operación compensatoria con historial; la tarea se puede recuperar (3.691743ms)
+✔ M13 deshacer una captura con aviso también retira su aviso (4.329409ms)
+✔ M14 «Llevo 120 páginas» es un total y «Leí 10 páginas más» un incremento; nunca una tarea (4.824252ms)
+✔ M15 si la zona cambió durante el dictado y el día ya es otro, se enseñan las dos fechas (3.037664ms)
+✔ M16 «Recuérdame llamar» pide la hora y conserva lo entendido (2.77545ms)
+✔ M17 «Hoy llamar a mamá» a las 23:59 queda el día 4 y sin aviso (0.215223ms)
+✔ M18 lo que no se entiende no se guarda y explica qué falta (0.459684ms)
+ℹ tests 197
+ℹ suites 0
+ℹ pass 197
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4550.016658
+> axiom-movil@0.6.0 bundle
+> expo export --platform android --output-dir dist
+Android ./index.ts ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Android ./index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 99.9% (2556/2556)
+› android bundles (1):
+_expo/static/js/android/index-06a7b64ecafc009b9185a91a72e4c2f4.hbc (4.9MB)
+› Files (1):
+metadata.json (150B)
+Exported: dist
+revisar=0
+
+== npm run simular · corrida final ==
+> axiom-movil@0.6.0 simular
+> node --experimental-strip-types --no-warnings --test --test-concurrency=1 pruebas/simulaciones/*.sim.mjs
+S02 · {"enviadas":36000,"rechazadas":34753,"aceptadas":1201,"sinCambios":46} · errores técnicos: 0 · guardó algo inválido: 0
+✔ S02 órdenes mal formadas: 60 rondas × 15 tipos × 40 mutaciones contra la puerta de escritura (21137.3144ms)
+S40 · {"fichas":20000,"historial":40656,"lecturas":3093,"avisos":6060} · crear todo: 10874 ms
+   en memoria al abrir: 18474 tareas · Hoy muestra 8 del día + 2467 de días anteriores + 0 próximas
+   leer todo (cada cambio)        147.1 ms
+   resumen de Hoy                  28.1 ms
+   avance de 30 metas               0.3 ms
+   buscar «mamá»                   77.7 ms
+   buscar algo que no existe       83.5 ms
+   canceladas                       4.5 ms
+   historial de una tarea           0.2 ms
+   lecturas de una meta             0.2 ms
+   avisos vigentes                  1.7 ms
+   guardar una tarea                0.4 ms
+   registrar avance                 0.4 ms
+S41 · iPhone (guarda 64 y tira el resto sin avisar) · debían sonar 627 · sonaron 627 · faltaron 0 · dobles 0 · de más 0 · máximo en el teléfono 61 · aperturas 732 · llamadas {"programar":682,"retirar":55}
+S41 · Android (500 y después da error) · debían sonar 627 · sonaron 627 · faltaron 0 · dobles 0 · de más 0 · máximo en el teléfono 61 · aperturas 732 · llamadas {"programar":682,"retirar":55}
+S41 · un teléfono con cupo menor al esperado (20) · debían sonar 627 · sonaron 627 · faltaron 0 · dobles 0 · de más 0 · máximo en el teléfono 20 · aperturas 732 · llamadas {"programar":26217,"retirar":12}
+✔ S40 cinco años de uso de golpe: 20000 tareas y sus movimientos (13724.952064ms)
+✔ S41 700 avisos a la vez en iPhone (guarda 64 y tira el resto sin avisar): ninguno se promete en falso y todos suenan una vez (1915.189585ms)
+✔ S41 700 avisos a la vez en Android (500 y después da error): ninguno se promete en falso y todos suenan una vez (1792.314849ms)
+✔ S41 700 avisos a la vez en un teléfono con cupo menor al esperado (20): ninguno se promete en falso y todos suenan una vez (6536.316878ms)
+S10 · 79520 frases · {"alta":37460,"duda":29130,"horaClaraQuePregunta":12540,"elegir_hora":11610,"directas":240,"falta_hora":1320} · 0 sorpresas en 0 clases
+S11 · {"alta":15066,"duda":22919,"varias":1703,"falta_hora":246,"elegir_hora":63,"metas":2,"hoy":1} · con aviso: 75
+S12 ·
+   Llamar a mamá  →  alta: Llamar a mamá
+   Agrega a mis pendientes de hoy Llamar a mamá  →  alta: Llamar a mamá
+   Comprar piñata y dulces  →  alta: Comprar piñata y dulces
+   Agrega a mis pendientes de hoy Comprar piñata y dulces  →  alta: Comprar piñata y dulces
+   Ver «Mañana será otro día»  →  alta: Ver «Mañana será otro día»
+   Agrega a mis pendientes de hoy Ver «Mañana será otro día»  →  alta: Ver «Mañana será otro día»
+   Revisar el reporte de las 7  →  alta: Revisar el reporte de las 7
+   Agrega a mis pendientes de hoy Revisar el reporte de las 7  →  alta: Revisar el reporte de las 7
+   Pagar $1,500.50 de renta  →  alta: Pagar $1,500.50 de renta
+   Agrega a mis pendientes de hoy Pagar $1,500.50 de renta  →  alta: Pagar $1,500.50 de renta
+   Cita con el Dr. O'Brien-Núñez  →  alta: Cita con el Dr. O'Brien-Núñez
+   Agrega a mis pendientes de hoy Cita con el Dr. O'Brien-Núñez  →  alta: Cita con el Dr. O'Brien-Núñez
+   Enviar fotos 📷 a Sofía  →  alta: Enviar fotos 📷 a Sofía
+   Agrega a mis pendientes de hoy Enviar fotos 📷 a Sofía  →  alta: Enviar fotos 📷 a Sofía
+   Comprar 2 kg de jitomate  →  alta: Comprar 2 kg de jitomate
+   Agrega a mis pendientes de hoy Comprar 2 kg de jitomate  →  alta: Comprar 2 kg de jitomate
+   Hoy no circula: llevar el coche  →  alta: No circula: llevar el coche
+   Agrega a mis pendientes de hoy Hoy no circula: llevar el coche  →  alta: No circula: llevar el coche
+   Ir a la calle 5 de Mayo  →  alta: Ir a la calle 📅2027-05-05
+   Agrega a mis pendientes de hoy Ir a la calle 5 de Mayo  →  duda (Di un solo día claro: hoy, mañana, «el viernes» o «el 5 de abril». Si quieres aviso, una hora como 18:30.)
+✔ S10 matriz de frases: verbo × día × hora × título a cuatro horas del día (6139.708705ms)
+✔ S11 frases al azar: 40,000 revoltijos de palabras, números y símbolos no hacen tronar nada ni inventan avisos (6353.835014ms)
+✔ S12 títulos sueltos y texto difícil: se conservan letra por letra (3.163426ms)
+    8082 órdenes aplicadas, 683 rechazadas sin dejar rastro, 49693 avisos de hábito comprobados
+✔ S60 hábitos y notas: 24 historias de 120 días; las marcas, las semanas, los avisos y el respaldo siempre cuadran (20652.982974ms)
+✔ S61 reportes: los doce meses, los cuatro trimestres y el año suman lo mismo, y cada completado cae en un solo día (2060.070684ms)
+S30 · 400 bases · {"fichas":8056,"metas":824,"lecturas":3292,"movimientos":19477,"avisosConservados":163,"ordenes":8919,"rechazadas":7081,"hechaYCancelada":448}
+S31 · 100 cortes a media actualización (25 con el primer paso ya completo)
+✔ S30 actualizar 400 bases del piloto al azar: nada se pierde, nada cambia, nada suena dos veces (41233.146216ms)
+✔ S31 la actualización interrumpida en cualquier paso no deja nada a medias y se puede repetir (398.534038ms)
+✔ S32 bases que no son de AXIOM o son de una versión futura: se rechazan sin tocar un solo byte (1.705661ms)
+S20 · 53983 instantes · horas que no existen: 17 · horas repetidas: 10
+   p. ej. no existen: America/Tijuana 2027-03-14 02:30 → error · America/Tijuana 2028-03-12 02:30 → error · Europe/Madrid 2027-03-28 02:30 → error · Europe/Madrid 2028-03-26 02:30 → error
+   p. ej. repetidas: America/Tijuana 2027-11-07 01:30 → segunda · Europe/Madrid 2027-10-31 02:30 → segunda · America/Santiago 2027-04-03 23:59 → primera · America/Santiago 2028-04-01 23:59 → primera
+S21 · 6000 medianoches · días sin 00:00: America/Santiago 2027-09-05, America/Havana 2027-03-14, America/Havana 2028-03-12, Africa/Cairo 2027-04-30, Africa/Cairo 2028-04-28
+S22 · 10740 frases · {"alta":8205,"duda:hora":2535} · dudas sin motivo: 0
+S23 · 21 mudanzas a horas raras · {"movidas":6,"rechazadas":15}
+S24 · 6000 días de agenda
+S25 ·
+   2027-01-01: vie 1 ene · viernes 1 de enero de 2027
+   2027-12-27: lun 27 dic · lunes 27 de diciembre de 2027
+   2027-12-28: mar 28 dic · martes 28 de diciembre de 2027
+   2027-12-29: ayer · miércoles 29 de diciembre de 2027
+   2027-12-30: hoy · jueves 30 de diciembre de 2027
+   2027-12-31: mañana · viernes 31 de diciembre de 2027
+   2028-01-01: sáb 1 ene 2028 · sábado 1 de enero de 2028
+   2028-01-02: dom 2 ene 2028 · domingo 2 de enero de 2028
+   2028-02-29: mar 29 feb 2028 · martes 29 de febrero de 2028
+   2029-01-01: lun 1 ene 2029 · lunes 1 de enero de 2029
+S26 · 84 medianoches especiales
+✔ S20 el reloj del dominio coincide con el del sistema en 12 zonas × 500 días × 9 horas (30183.712792ms)
+✔ S21 el día cambia exactamente a la medianoche local, también donde el reloj salta a esa hora (6379.51936ms)
+✔ S22 dictar una hora en un día con cambio de horario: nunca queda a otra hora ni en el pasado (2025.118561ms)
+✔ S23 mover una tarea con aviso a un día donde esa hora no existe o se repite (112.306575ms)
+✔ S24 la agenda en días de 23 y 25 horas: ocupado + libre = ventana real, sin tronar (35632.793077ms)
+✔ S25 los textos de fecha no fallan en 800 días seguidos (fin de año, bisiesto) ni con fechas imposibles (63.314165ms)
+✔ S26 «hoy» al dictar a las 23:59:59 en cada zona, y «mañana» la víspera de año nuevo y del 29 de febrero (30.445519ms)
+S01 · {"ordenes":11194,"aceptadas":8281,"rechazadas":2568,"sinCambios":345,"reintentos":2108,"clavesReusadas":483,"dictados":1782,"guardadosSolos":237,"deshechos":78,"mediciones":57,"conciliaciones":3322,"cortes":372,"viajes":139,"reinicios":112,"pantallas":3322,"avisosRevisados":71821,"pasos":14333,"fichas":2721,"historial":8281,"porCodigo":{"no_existe":872,"invalida":850,"cambio":517,"sin_base":259,"conflicto":70}, …
+✔ S01 vida diaria: 40 historias de 45 días con acciones al azar, reintentos, cortes y viajes (89796.181824ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 287542.272568
+simular=0
+
+== npm run previa && npm run pantallas (corrida completa, después de corregir el recorrido P15) ==
+> axiom-movil@0.6.0 pantallas
+> node pruebas/pantallas/recorrido.cjs
+✔ P01 dictar «Agrega a mis pendientes de hoy llamar a mamá» → «Guardado en Hoy · Llamar a mamá» con Deshacer
+✔ P02 Deshacer quita la tarea de Hoy, queda en Cancelados con su motivo y se puede recuperar
+✔ P03 parciales + dos finales + un resultado tardío de la sesión anterior: una sola tarea
+✔ P04 el mismo dictado en otra sesión avisa «Ya tienes…» y solo crea la segunda si se pide
+✔ P05 «Mañana a las seis correr» ofrece 06:00 y 18:00; el aviso queda «programado» solo cuando el teléfono lo confirma
+✔ P06 tocar el título abre la ficha; el círculo es lo único que completa
+✔ P07 en la ficha: editar, poner aviso, cambiar de día, cancelar con motivo; todo queda en el historial
+✔ P08 micrófono sin permiso: lo dice, el teclado sigue sirviendo y nada se guarda sin revisar
+✔ P09 «Revisar siempre antes de guardar»: el dictado directo ya no se guarda solo
+✔ P10 varias tareas en una frase: se revisan por separado
+✔ P11 metas: 120 de 240 es 50 %; «Leí 10 páginas más» suma una sola vez; corregir a 110 da 45 % y apaga el logro de 50 %
+✔ P12 notificaciones denegadas: la tarea se guarda y el aviso dice la verdad
+✔ P13 cierre forzado entre guardar y programar: la tarea reaparece y queda exactamente un aviso
+✔ P14 agenda: sin permiso no dice «tiempo libre»; con permiso une los eventos que se enciman
+✔ P15 actualizar desde la base del piloto: los datos siguen ahí
+✔ P16 Hoy con datos de ejemplo: lo de días anteriores conserva su fecha y se reprograma solo si se pide
+✔ P18 «¿Qué tengo hoy?» y «¿Cómo voy con mis metas?» responden con los datos del momento, separando lo atrasado
+✔ P19 si el día cambia mientras se dicta (23:59 → 00:01), muestra las dos fechas y no guarda sola
+✔ P17 pantalla chica con letra grande: sigue siendo usable (revisión visual en las fotos)
+✔ P20 en siete tamaños de pantalla nada se sale, la barra queda a la mano y el contenido no se estira
+✔ P21 «El viernes a las 5 de la tarde ir al dentista» se corrige hablando: el día, la hora, y «guárdalo»
+✔ P22 varias tareas se ajustan hablando («quita la segunda», «también…») y «en ocho días» pregunta qué día
+✔ P23 respaldo: se crea el archivo cifrado, se empieza de cero en «otro teléfono» y al restaurar vuelve todo, avisos incluidos
+✔ P24 respaldo: sin carpeta no se da por guardado, un archivo ajeno se rechaza y reemplazar se puede deshacer sin prisa
+✔ P25 «Nuevo hábito ir al gym 4 o 5 veces por semana» abre su formulario con 4; «Ya fui al gym» lo marca y se puede deshacer
+✔ P26 el libro: «Estoy leyendo Pedro Páramo» queda en el hábito de lectura y «Leí 10 hojas» marca el día con ese libro
+✔ P27 «Meditar 30 minutos» con aviso a las 21:30: el teléfono lo recibe con su nombre y no suena el día que ya se marcó
+✔ P28 sin permiso de avisos, el hábito se guarda igual y dice con claridad que su aviso no está programado
+✔ P29 «Nota: el plomero cobra 500 pesos» se guarda como nota (no como pendiente), se edita, se archiva y se recupera
+✔ P30 «Leí el contrato y falta firmarlo» no se marca solo: pregunta, y «No, es un pendiente» lo guarda como pendiente
+✔ P31 con tres semanas de datos: hábitos del día, «AXIOM nota» propone lo que se repite y solo lo anota si se toca
+✔ P32 «Reporte de la semana» abre el reporte; mes, trimestre y el periodo anterior salen de lo guardado
+✔ P33 el respaldo lleva hábitos, marcas y notas: se restaura en un teléfono limpio y todo vuelve
+recorridos 33 · pasan 33 · fallan 0
+Nota: en la primera corrida completa de esta versión pasaron 32 de 33. Falló P15 porque el recorrido esperaba leer
+«Estructura de datos: versión 2» y ahora es la 3. Se corrigió el recorrido y se repitió todo: 33 de 33.
+Antes de eso, en la primera corrida de los nuevos (P25 a P33) fallaron P26 y P32 por errores del propio recorrido
+(faltaba volver a la pestaña Hoy; dos aperturas compartían datos). Corregidos y repetidos.
+
+== MONOS=12 PASOS=400 npm run mono ==
+> axiom-movil@0.6.0 mono
+> node --no-warnings pruebas/simulaciones/mono.mjs
+✔ mono 1 · 400 pasos
+✔ mono 2 · 400 pasos
+✔ mono 3 · 400 pasos
+✔ mono 4 · 400 pasos
+✔ mono 5 · 400 pasos
+✔ mono 6 · 400 pasos · pantalla chica
+✔ mono 7 · 400 pasos
+✔ mono 8 · 400 pasos
+✔ mono 9 · 400 pasos
+✔ mono 10 · 400 pasos
+✔ mono 11 · 400 pasos
+✔ mono 12 · 400 pasos
+S50 · monos 12 · fallan 0 · {"pasos":4800,"toques":2833,"textos":224,"dictados":548,"reaperturas":330,"revisiones":225,"sinEfecto":211,"fichas":14,"historial":29}
+mono=0
+
+== npx expo export --platform ios --output-dir dist-ios ==
+_expo/static/js/ios/index-a557a1f86d9dbe7a48bffbd0af6cdbae.hbc (4.9MB)
+Exported: dist-ios
+
+== npx expo prebuild --platform android --no-install ==
+✔ Created native directory
+✔ Finished prebuild
+Permisos en AndroidManifest.xml: INTERNET, READ_CALENDAR, RECORD_AUDIO, VIBRATE.
+Retirados con tools:node="remove": READ/WRITE_CONTACTS, READ/WRITE_EXTERNAL_STORAGE, SYSTEM_ALERT_WINDOW, WRITE_CALENDAR.
+versionName "0.6.0". Sin cambios de permisos respecto a la 0.5.0.
+
+== APK en GitHub Actions (flujo «APK de Android») ==
+Corrida 52368767297 · punto 2962a2b (0.5.0) · completed / success · artefacto AXIOM-Personal-apk
+Corrida 52375195461 · punto 9d86fbf (0.6.0 en curso) · completed / success · artefacto AXIOM-Personal-apk, 16,742,735 bytes
+El artefacto no se pudo descargar desde esta máquina (la red rechaza el almacén de artefactos de GitHub),
+así que el APK no se abrió ni se instaló aquí. Solo consta que compiló.
+
+== Otro flujo del repositorio (programa de Windows), para que conste ==
+Corrida 52375195635 · «Instalador de Windows» · punto 9d86fbf: «Generar instalador» y «Instalar, actualizar y
+desinstalar (T43)» pasaron; «Pruebas en Windows» falló: 709 de 710 pasaron y T236 (volumen, migración 012)
+se pasó de su límite de 30 s en la máquina de GitHub. Ese código no se tocó en esta versión; en la corrida
+anterior (52368767338) el mismo flujo pasó completo.
+
+== Demo de un solo archivo ==
+node herramientas/demo.cjs → dist-web/axiom-demo.html · 3.8 MB. Abierta con Chromium desde el archivo: carga Hoy con
+6 hábitos, «AXIOM nota» y la tarjeta de respaldo; marcar «Ir al gym» responde «Hecho hoy · Ir al gym · 1 de 4 esta semana»;
+0 errores de página.
+
+== No ejecutado ==
+Instalar el APK en un teléfono. Micrófono real, notificaciones reales (incluidos los avisos de hábito), calendario real,
+selector de carpetas y archivos de Android, TalkBack, comportamiento de MagicOS (Honor) con la app cerrada.

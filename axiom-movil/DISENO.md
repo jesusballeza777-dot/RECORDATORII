@@ -114,6 +114,17 @@ No cambió la paleta ni el orden. Se agregaron dos cosas, hechas con las piezas 
 - **Pantalla Respaldo** (Ajustes → «Respaldo en un archivo cifrado»): dos paneles, crear y restaurar. La advertencia de la contraseña va en ámbar y el botón que reemplaza datos en rojo suave; son los dos únicos acentos de la pantalla. El mensaje «Respaldo restaurado» con «Deshacer» no se retira solo. Fotos `30` a `34`.
 - **Foco de los campos**: el borde toma el color de la marca. En el navegador se quitó el anillo negro que ponía Chromium.
 
+## 7 ter. Piezas nuevas de la 0.6.0 (28 de diciembre de 2026)
+
+No cambió la paleta. Todo se armó con las piezas existentes:
+
+- **Tres accesos bajo el anillo de Hoy** (Hábitos, Notas, Reporte): pastillas del mismo alto, sin color propio, para no competir con el orbe de voz.
+- **La semana de un hábito**: siete círculos de lunes a domingo. Lleno = hecho; contorno = pendiente; atenuado = día que todavía no llega. El estado también va en palabras («3 de 4 esta semana»), nunca solo en color. No hay rojo ni marcas de «fallado».
+- **Fila de hábito**: el círculo de la izquierda marca hoy; el resto de la fila abre el detalle. Es la misma regla que en los pendientes (solo el círculo completa).
+- **Reporte**: tres cifras grandes (Hechos, Por hacer, Cumplido), frases cortas y una sola gráfica de barras por día de la semana, de un solo matiz (el de la marca), con el número encima de cada barra y sin ejes que distraigan. Las barras son magnitud, no categoría: por eso no llevan colores distintos.
+- **Tarjeta «AXIOM nota»**: borde fino, título en una línea y, debajo, la evidencia en letra menor. A lo más dos en Hoy. Sus dos botones son «Anotarlo» (cuando aplica) y «Ahora no».
+- **Tarjeta de respaldo en Hoy**: aparece a los 7 días, con ámbar suave; se cierra con una equis y vuelve en 7 días.
+
 ## 8. Lo que no se ha visto
 
 - **En un teléfono real, nada.** Todo se revisó en la vista previa de navegador.

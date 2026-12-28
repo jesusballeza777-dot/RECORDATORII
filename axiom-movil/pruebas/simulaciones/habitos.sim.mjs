@@ -24,7 +24,7 @@ const lunesDe = (dia) => diaMas(dia, 1 - diaDeSemana(dia));
 const instante = (dia, hhmm, zona) => instantesDe(dia, hhmm, zona)[0] ?? instantesDe(dia, "12:00", zona)[0];
 const todo = (b) => JSON.stringify(["habito", "marca", "apunte"].map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`))) + foto(b);
 
-test(`S40 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, las semanas, los avisos y el respaldo siempre cuadran`, async () => {
+test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, las semanas, los avisos y el respaldo siempre cuadran`, async () => {
   let ordenes = 0;
   let rechazos = 0;
   let avisosVistos = 0;
@@ -202,7 +202,7 @@ test(`S40 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
   assert.ok(ordenes > SEMILLAS * DIAS && rechazos > SEMILLAS && avisosVistos > 0);
 });
 
-test("S41 reportes: los doce meses, los cuatro trimestres y el año suman lo mismo, y cada completado cae en un solo día", () => {
+test("S61 reportes: los doce meses, los cuatro trimestres y el año suman lo mismo, y cada completado cae en un solo día", () => {
   const r = azar(4141);
   const zona = "America/Monterrey";
   const b = base(instante("2026-12-20", "08:00", zona));

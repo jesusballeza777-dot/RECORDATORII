@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · AXIOM Personal
 
-Última actualización: 28 de diciembre de 2026 · versión 0.5.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 28 de diciembre de 2026 · versión 0.6.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md` y `AXIOM_Prompt_Maestro_Claude_Code.md`.
 
@@ -21,6 +21,8 @@ En la **0.5.0** (sección 4 quinquies) la voz entiende días de la semana, fecha
 - Lo primero que se modificó: el recorrido dictado → guardado → confirmación → deshacer, con una sola puerta de escritura.
 - Lo que no se pudo verificar aquí: compilar el APK y probar micrófono, avisos y calendario reales.
 
+En la **0.6.0** (sección 4 sexies) llegaron los **hábitos** con meta semanal, las **notas**, los **reportes** de semana, mes, trimestre y año, y «**AXIOM nota**»: patrones que la app encuentra en lo que el dueño ya guardó, calculados **dentro del teléfono**, sin nube y sin decidir nada sola. Todo eso también se puede pedir por voz. Además **GitHub ya compila el APK** (autorizado por el dueño el 28-dic-2026). Nadie lo ha instalado todavía en un teléfono.
+
 ## 3. Qué puede hacer hoy
 
 | Zona | Qué hace |
@@ -36,25 +38,32 @@ En la **0.5.0** (sección 4 quinquies) la voz entiende días de la semana, fecha
 | **Ajustes** | Revisar siempre, ocultar contenido de avisos, estado del permiso, reintentar avisos, Buscar (sin acentos, incluye hechas y canceladas), Cancelados, Respaldo. |
 | **Respaldo · 0.5.0** | Crea un archivo `axiom-respaldo-AAAA-MM-DD-HHmm.axiom` cifrado con una contraseña (mínimo 8), lo vuelve a abrir para comprobarlo y lo guarda en la carpeta que se elija. Restaurar: elegir archivo → contraseña → comparar lo del respaldo con lo del teléfono → reemplazar (todo o nada) → «Deshacer» sin prisa. Los avisos futuros se vuelven a encargar al teléfono nuevo. Sin cuenta, sin nube, sin permiso de almacenamiento. |
 
+| **Hábitos · 0.6.0** | Un hábito tiene nombre, ritmo (todos los días, de lunes a viernes o N veces por semana), un detalle opcional (en los de lectura se llama «Libro que estás leyendo») y, si se quiere, **un solo aviso** a una hora. Se mide por **semana** (lunes a domingo): «3 de 4 esta semana», «Semana cumplida · 5 de 4». No hay rachas de días que se rompan: la racha cuenta semanas cumplidas. Marcar es un toque (o «ya fui al gym»), con «Deshacer»; se puede marcar un día olvidado y quitar una marca, nunca un día que todavía no llega. Archivar conserva todo. Cada hábito tiene su historial en palabras. En **Hoy** aparecen los que tocan hoy. |
+| **Avisos de hábito · 0.6.0** | El aviso lleva el nombre del hábito («Meditar 30 minutos»). **No suena el día que ya está marcado**, ni en fin de semana si el hábito es de lunes a viernes, ni cuando la semana ya está cumplida. Se encargan los de los próximos 14 días (máximo 20) y se renuevan cada vez que se abre la app. Si «ocultar contenido» está encendido dice «Tienes un hábito por hoy»; el formulario lo avisa y ofrece mostrar el texto. Tocar el aviso abre la lista de hábitos: **no marca nada solo**. |
+| **Notas · 0.6.0** | Texto libre con fecha, sin día de entrega ni aviso. Editar, archivar, recuperar, buscar y «Hacerla pendiente». Por voz, solo con la palabra «nota» («Nota: el plomero cobra 500 pesos»). |
+| **Reportes · 0.6.0** | Semana, mes, trimestre y año, con «Anterior» y «Siguiente». Hechos, por hacer y porcentaje cumplido (solo de lo que ya tocaba), anotados, cancelados, cambios de día, completados por día de la semana, semanas cumplidas de cada hábito, avance de metas y notas. Frases cortas y neutras; un tramo sin datos lo dice. |
+| **«AXIOM nota» · 0.6.0** | Patrones con su evidencia a la vista: algo que **vuelve cada cierto tiempo** (ofrece anotarlo), un pendiente con **3 o más cambios de día**, un hábito al que **hoy le toca** para alcanzar la semana, **semanas seguidas** cumplidas, el **día** y la **franja horaria** en que más se completa, un día **cargado**, y la **hora de costumbre** de una tarea (se ofrece como botón al crearla). Nunca cambia nada sola; «Ahora no» la calla 7 días. |
+| **Voz · 0.6.0** | Además de pendientes: «Nota: …», «Nuevo hábito ir al gym 4 o 5 veces por semana» (cumple con 4), «Ya fui al gym», «Ayer practiqué piano», «Leí 10 hojas», «Estoy leyendo Pedro Páramo», «¿Cómo voy con mis hábitos?», «Mis notas», «Reporte de la semana / del mes pasado / trimestral». Si la frase puede ser una marca o un pendiente, pregunta, con el botón **«No, es un pendiente»**. |
+
 ## 4. Resultados reales (28-dic-2026, Linux, Node 24.24.0)
 
-Detalle completo en `evidencia/resultados-0.5.0.txt` (y los de versiones anteriores en `resultados-0.4.0.txt`, `resultados-0.3.0.txt` y `resultados-0.2.0.txt`). Capturas en `evidencia/pantallas/`; empieza por `00-paleta.png`, `00-antes-y-ahora.png`, `00-resumen.png` y `00-tamanos.png`.
+Detalle completo en `evidencia/resultados-0.6.0.txt` (y los de versiones anteriores en `resultados-0.5.0.txt`, `resultados-0.4.0.txt`, `resultados-0.3.0.txt` y `resultados-0.2.0.txt`). Capturas en `evidencia/pantallas/`; las de esta versión son de la `35` a la `46`.
 
 | Comprobación | Resultado |
 |---|---|
 | `npm run tipos` | **Pasa**, sin errores |
-| `npm test` | **172 de 172 pasan** (13 archivos; a las 142 de la 0.4.0 se suman 17 de `gramatica.test.mjs`, 12 de `respaldo.test.mjs` y 1 en `piloto.test.mjs`; tres pruebas viejas que afirmaban «el viernes no se entiende» se actualizaron) |
-| `npm run simular` | **19 de 19 simulaciones pasan**; S01 ahora termina cada una de sus 40 historias con una «mudanza de teléfono» (respaldar → restaurar → comparar todo y los avisos) |
-| `npm run mono` | **12 de 12 recorridos al azar pasan (4,800 pasos: 2,800 toques, 572 dictados, 336 reaperturas); también la corrida corta por omisión, 6 de 6** |
-| `npm run bundle` (Android) | **Pasa · paquete de 4.7 MB (eran 4.4; la diferencia es el cifrado)** |
-| `npx expo export --platform ios` | **Pasa · paquete de 4.7 MB** |
+| `npm test` | **197 de 197 pasan** (16 archivos; a las 172 de la 0.5.0 se suman 11 de `habitos.test.mjs`, 8 de `dichos.test.mjs` y 6 de `reporte.test.mjs`; cinco pruebas viejas se actualizaron porque afirmaban «la estructura es la 2»: M81, M83, M166, M168 y M171) |
+| `npm run simular` | **21 de 21 simulaciones pasan** (las 19 de antes más S60 y S61). S30 y S31 se ajustaron: la actualización ahora tiene dos pasos (a la 2 y a la 3) y un corte puede dejar la base en la 2 completa, nunca a medias |
+| `npm run mono` | **12 de 12 recorridos al azar pasan (4,800 pasos: 2,833 toques, 548 dictados, 330 reaperturas), ya con las pantallas nuevas al alcance** |
+| `npm run bundle` (Android) | **Pasa · paquete de 4.9 MB (eran 4.7)** |
+| `npx expo export --platform ios` | **Pasa · paquete de 4.9 MB** |
 | `npm run previa` | **Pasa** |
-| `npm run pantallas` | **24 de 24 recorridos pasan** en Chromium, con micrófono, avisos, calendario y **archivos** simulados. Nuevos: P21 y P22 (corregir con voz), P23 y P24 (respaldo y restauración) |
-| `npx expo prebuild --platform android` | **Pasa; permisos idénticos a los de la 0.4.0: INTERNET, READ_CALENDAR, RECORD_AUDIO, VIBRATE; bloqueados: WRITE_CALENDAR, contactos, almacenamiento, SYSTEM_ALERT_WINDOW. `versionName` 0.5.0** |
-| `./gradlew assembleDebug` (APK) | **Falló**: no hay JDK 17 ni SDK de Android en esta máquina, y la red no deja bajarlos (`api.foojay.io`, `dl.google.com`) |
+| `npm run pantallas` | **33 de 33 recorridos pasan en Chromium, con micrófono, avisos, calendario y archivos simulados. Nuevos: P25 a P33. En la primera corrida completa falló P15, porque el propio recorrido esperaba leer «versión 2»; se corrigió el recorrido y la corrida completa se repitió: 33 de 33** |
+| `npx expo prebuild --platform android` | **Pasa; permisos idénticos a los de la 0.5.0: INTERNET, READ_CALENDAR, RECORD_AUDIO, VIBRATE; bloqueados: WRITE_CALENDAR, contactos, almacenamiento, SYSTEM_ALERT_WINDOW. `versionName` 0.6.0** |
+| APK en GitHub Actions («APK de Android») | **Compila.** La 0.5.0 (corrida 52368767297) y la 0.6.0 en curso (corrida 52375195461, punto `9d86fbf`) terminaron en verde y dejaron el archivo `AXIOM-Personal-apk` (unos 16.7 MB). **No se pudo bajar ni abrir desde esta máquina** (la red no deja llegar al almacén de GitHub), así que nadie lo ha instalado |
 | Micrófono, notificaciones y calendario reales | **No ejecutado** (no hay teléfono ni emulador) |
-| Selector de carpeta y de archivo del teléfono (respaldo) | **No ejecutado**. En la vista previa el archivo se descarga y se «elige» por código; el selector real de Android nunca se ha abierto |
-| Tiempo de cifrado en el teléfono | **No medido.** En esta máquina: 0.08 s normal y **3.4 s con el motor en modo lento** (`node --jitless`), que es la mejor aproximación disponible a un teléfono |
+| Avisos de hábito en un teléfono | **No ejecutado.** Simulados 49,693 veces contra un teléfono de mentira; en un Honor real nunca han sonado |
+| Selector de carpeta y de archivo del teléfono (respaldo) | **No ejecutado** |
 | Lector de pantalla (TalkBack / VoiceOver) | **No ejecutado**; las etiquetas están puestas pero nadie las ha escuchado |
 
 Qué cubren las pruebas (identificador en el nombre):
@@ -67,13 +76,16 @@ Qué cubren las pruebas (identificador en el nombre):
 - `agenda.test.mjs` M90–M94: unión de intervalos, libres y cancelados, día completo, hueco siguiente.
 - `entrada.test.mjs` M95–M99: hora, día y cantidad escritos a mano; textos de renglón e historial.
 - `piloto.test.mjs`: las 36 del piloto.
-- `pantallas/recorrido.cjs` P01–P24: lo mismo, pero tocando las pantallas; P20 mide siete tamaños de pantalla; P21–P22 corrigen con voz; P23–P24 respaldan y restauran.
+- `pantallas/recorrido.cjs` P01–P33: lo mismo, pero tocando las pantallas; P20 mide siete tamaños de pantalla; P21–P22 corrigen con voz; P23–P24 respaldan y restauran; P25–P33 son de la 0.6.0 (hábito por voz y marcar, el libro, avisos de «Meditar 30 minutos» que bajan al marcar y vuelven al deshacer, sin permiso de avisos, notas, «No, es un pendiente», tres semanas de datos con «AXIOM nota», reportes y respaldo con hábitos y notas).
 - `gramatica.test.mjs` M140–M158: días de la semana, nombres que no son días («llamar a Domingo»), fechas dichas, horas naturales, plazos, «en ocho días», nunca inventa, hasta diez partes; correcciones de hora, día y título, correcciones fallidas que no tocan la propuesta, quitar y agregar en varias, y 1,000 correcciones al azar.
 - `respaldo.test.mjs` M160–M171: el cofre abre letra por letra; otra contraseña o un byte cambiado no abre; **se abre con herramientas estándar ajenas a AXIOM** (`node:crypto`) y al revés; sal y nonce nuevos cada vez; archivos ajenos o armados para hacer daño se rechazan; restaurar es todo o nada; lo propio del teléfono no viaja; los avisos futuros se reprograman; versión de la app y de la estructura.
+- `habitos.test.mjs` M180–M190: meta de la semana según el ritmo, semana cumplida con 4 aunque se pueda 5, la semana en que se creó el hábito no pide lo que ya no cabía, marcar dos veces no duplica, no se marca el futuro, desmarcar deja historial, archivar conserva, avisos que se saltan lo marcado y los fines de semana, texto oculto, y un respaldo de la estructura 2 que se abre en la 3.
+- `dichos.test.mjs` M200–M207: notas solo con la palabra «nota», hábito nuevo con ritmo y hora, «ya lo hice» en pasado, lo que **no** es una marca («Ir al gym mañana», «Pagar el gym», «Llamé a mamá»), el libro, preguntas por reportes, qué se guarda sin revisar y que el avance de una meta sigue teniendo prioridad.
+- `reporte.test.mjs` M210–M215: los tramos del calendario (incluye febrero bisiesto y fin de año), cada cifra del reporte, semanas de hábito que ya se pueden juzgar, primer registro de una meta, lo que se repite, la hora de costumbre y los demás patrones con datos reales de la base; «notar» no cambia nada.
 - `hallazgos.test.mjs` M100–M111: cada fallo que encontraron las simulaciones, como prueba fija.
 - `pulso.test.mjs` M120–M126: las tarjetas del Pulso no inventan, no prometen que el teléfono sonará, no mueven nada y nunca pasan de cuatro.
 - `tema.test.mjs` M130–M135: cada pareja de letra y fondo se puede leer (contraste medido en las tres paletas), la paleta es clara y de un solo matiz, el acento no se parece al de otros asistentes, los estados se distinguen por matiz y cada hora del día tiene su bruma.
-- `simulaciones/*.sim.mjs` S01–S41 y `simulaciones/mono.mjs` S50: ver sección 4 bis.
+- `simulaciones/*.sim.mjs` S01–S41 y `simulaciones/mono.mjs` S50: ver sección 4 bis. `simulaciones/habitos.sim.mjs` S60–S61: ver sección 4 sexies.
 
 ## 4 bis. Simulaciones (27-dic-2026)
 
@@ -216,6 +228,70 @@ Reglas nuevas, todas en `nucleo/` y con prueba:
 4. En la PC abre **Este equipo → tu teléfono → Almacenamiento interno → Descargas** y copia el archivo `axiom-respaldo-….axiom` a una carpeta de la PC.
 5. Apunta la contraseña en papel o en tu gestor de contraseñas. Sin ella el archivo no se puede abrir.
 
+## 4 sexies. Hábitos, notas, reportes y «AXIOM nota» (28-dic-2026, versión 0.6.0)
+
+El dueño contestó las diez preguntas de la sección 9 anterior y pidió además: que **todo se pueda hacer por voz** (tareas y notas), **recordatorios inteligentes**, una **inteligencia dentro de la app** que organice, recuerde y entienda patrones, y **reportes** semanales, mensuales y trimestrales.
+
+### Lo que contestó y en qué quedó
+
+| Pregunta | Respuesta del dueño | Cómo quedó |
+|---|---|---|
+| APK | «Sí, adelante, autorizado» | GitHub compila el APK en cada cambio de `axiom-movil/`. Sin publicar en ninguna tienda |
+| Teléfono | Honor con la versión de Android más reciente | Se documentaron los pasos de MagicOS para que no cierre la app (abajo). Falta el modelo exacto |
+| Orden de construcción | «Investiga lo más adecuado» | Hábitos → voz para todo → avisos de hábito → notas → reportes → patrones |
+| Gym «4 o 5» | La semana cumple con 4 | Meta 4; el quinto se muestra como extra: «Semana cumplida · 5 de 4» |
+| Leer 30 minutos o 10 hojas | Se marca con cualquiera, y **el nombre del libro importa** | Una marca al día; «leí 10 hojas» guarda «10 hojas» como apunte de la marca. El hábito de lectura pide «Libro que estás leyendo» y lo muestra en la lista; cambiarlo queda en el historial |
+| Trabajo y comer saludable | Lunes a viernes | Ritmo «de lunes a viernes»: meta 5, no pide ni avisa en fin de semana |
+| Cierre del día | Un solo aviso que diga que hay que meditar 30 minutos | Es un hábito «Meditar 30 minutos» con aviso a las 21:30. No se construyó ningún otro aviso de cierre |
+| Duración de las tareas | «Solo mantener los pendientes, no quiero sofocarme» | **No se construyó.** La mejora 5 queda retirada |
+| Recordatorio de respaldo | 7 días | Tarjeta en Hoy y nota en Ajustes a los 7 días (antes 30); se puede cerrar y vuelve en 7 |
+| Paleta | Se queda | «Agave» sin cambios |
+
+### La «inteligencia» es local, y por qué
+
+El dueño dijo «si es necesario crea una inteligencia artificial dentro». Se resolvió con **reglas y estadística sobre sus propios datos, calculadas en el teléfono** (`nucleo/patrones.ts`, `nucleo/reporte.ts`). No es un modelo de lenguaje y no hay ningún servicio detrás. Razones: las reglas permanentes del proyecto prohíben conexiones externas y mandar audio o texto a servidores; un asistente en la nube necesita una llave, internet y autorización escrita (igual que la fase F07 del escritorio, que sigue sin empezar); y lo que el dueño pidió —recordar, organizar, ver patrones, reportar— se puede hacer con cuentas exactas que además se pueden **probar**. Cada hallazgo dice de dónde sale («Lo has anotado 3 veces; la última, el dom 3 ene») y ninguno actúa solo.
+
+Mínimos para que algo cuente como patrón (`MINIMOS` en `nucleo/patrones.ts`): 3 repeticiones con ritmo parejo, 3 cambios de día, 2 semanas seguidas, 12 completados en ocho semanas para hablar de «tu mejor día». Con menos datos, la app no dice nada.
+
+### Hábitos: lo que dice la investigación y cómo se usó
+
+- **Meta semanal en vez de perfección diaria.** Las apps que la gente abandona son las que castigan un día perdido. Aquí la unidad es la semana y el texto es neutro («Te faltan 2 y quedan 3 días»; nunca «fallaste»).
+- **Lo extra cuenta.** El quinto día de gym se ve y se celebra sin cambiar la meta.
+- **Una marca por día**, idempotente: marcar dos veces no duplica. Desmarcar no borra: anula y deja renglón en el historial.
+- **Nada se marca solo.** Ni el aviso, ni completar un pendiente con el mismo nombre.
+- **La semana en que nace el hábito** solo pide lo que todavía cabe (un hábito diario creado en jueves pide 4 esa semana).
+
+### Voz: cómo se decide qué es cada frase
+
+Orden en `nucleo/captura.ts`: avance de meta («leí 20 páginas» con una meta en páginas) → pregunta → nota → hábito nuevo → libro → «ya lo hice» → pendiente. Se guarda sin revisar **solo** si fue dictado completo, la frase no deja duda, el día no cambió y «revisar siempre» está apagado; un hábito nuevo siempre pasa por su formulario. Las frases en futuro o en infinitivo («ir al gym mañana», «pagar el gym») nunca son marcas.
+
+### Avisos de hábito
+
+- Son avisos de fecha fija, uno por día, con clave `habito:<id>:<día>:<hora>-<versión>`; no hay avisos repetitivos del sistema porque esos no se pueden saltar el día ya cumplido.
+- `conciliarHabitos` (en `datos/conciliar.ts`) calcula los que deben existir, retira los que sobran y pide los que faltan, y solo da por bueno lo que el teléfono confirma. Corre junto con la conciliación de siempre.
+- Límite conocido: **si la app no se abre en 14 días, los avisos se acaban**. Abrirla una vez los renueva.
+- Comparten el tope del teléfono con los avisos de pendientes (60) sin pelearse: los de hábito tienen su propio tope de 20.
+
+### Para que los avisos suenen en un Honor (MagicOS)
+
+MagicOS cierra las apps en segundo plano con mucha agresividad. Pasos para el dueño después de instalar: **Ajustes → Aplicaciones → Inicio de aplicaciones → AXIOM Personal → apagar «Gestionar automáticamente»** y dejar encendidos **Inicio automático, Inicio secundario y Ejecución en segundo plano**. Además **Ajustes → Batería → AXIOM Personal → sin restricciones**, y permitir notificaciones (con sonido y en pantalla bloqueada). Los nombres exactos pueden cambiar según la versión de MagicOS; nadie los ha comprobado con este teléfono.
+
+### Simulaciones nuevas
+
+- **S60**: 24 historias de 120 días en 4 zonas horarias, con hábitos que se crean, cambian, archivan y recuperan, marcas de hoy y de días olvidados, desmarcas, notas y órdenes que deben rechazarse. Se compara cada día contra un modelo llevado aparte (con `Intl`, no con las reglas de AXIOM). Última corrida: 8,082 órdenes aplicadas, 683 rechazadas sin dejar rastro, 49,693 avisos de hábito comprobados (hora local correcta, nunca en un día marcado, nunca en el pasado, nunca en fin de semana para los de lunes a viernes). Cada historia termina con una mudanza de teléfono por respaldo.
+- **S61**: 600 pendientes en un año; los doce meses, los cuatro trimestres, las 53 semanas y el año suman exactamente lo mismo, también con completados de madrugada.
+
+### Fallos encontrados mientras se construía (todos corregidos)
+
+| Fallo | Corrección |
+|---|---|
+| «Nuevo hábito ir al gym a las 7 de la mañana» perdía la hora si ya eran más de las 7 | La hora de un hábito se lee contra la medianoche local, no contra «ahora» |
+| «Nota mental revisar…» guardaba la palabra «Mental» | Se quita junto con «nota» |
+| «Nuevo hábito», dicho solo, se iba a pendientes | Ahora dice que falta el nombre |
+| El reporte presentaba el primer registro de una meta como avance («+80 km») | Dice «primer registro, 80 de 100 km» |
+| El reporte decía «entre las 8:00 y las 11:00» cuando todo había sido de 9 a 11 | La franja empieza en una hora con actividad |
+| Las cifras del reporte se partían en dos renglones en pantallas angostas | Etiquetas cortas y número que se ajusta |
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -249,6 +325,17 @@ Reglas nuevas, todas en `nucleo/` y con prueba:
 29. **El respaldo es la segunda vía de escritura que no pasa por `ejecutar()`**, igual que en el escritorio (regla del proyecto: «operaciones, programador o respaldos»). Vive en `datos/respaldo.ts`, valida todo antes de confirmar y deja su renglón en el historial.
 30. **Formato de respaldo con versión.** Hoy solo se acepta la estructura 2. Cuando exista la 3, `datos/respaldo.ts` debe aprender a subir un respaldo de la 2 antes de publicarse (la prueba M171 lo recuerda).
 
+31. **Estructura de datos 3, solo con adiciones** (0.6.0): tablas `habito`, `marca` y `apunte` y dos columnas en `historial`. Nada de la 2 cambia de forma. Un respaldo de la 2 se abre: las tablas nuevas llegan vacías.
+32. **El hábito se mide por semana y no castiga.** Sin rachas diarias, sin rojo, sin «fallaste». La racha cuenta semanas cumplidas y solo se muestra desde 2.
+33. **Una nota necesita la palabra «nota».** «Anota pagar la renta» sigue siendo un pendiente; así ninguna tarea se pierde en las notas por accidente.
+34. **«Ya lo hice» exige pasado y el nombre de un hábito.** Si la frase dice algo más, o caben dos hábitos, se pregunta; el botón «No, es un pendiente» vuelve a leer la frase como tarea.
+35. **Avisos de hábito por fecha, no repetitivos**, para poder saltarse el día ya cumplido. Costo aceptado: 14 días de alcance.
+36. **El aviso de hábito no marca.** Ver un aviso no es hacerlo (regla del prompt maestro).
+37. **Inteligencia local.** Patrones y reportes son funciones puras en `nucleo/`, con mínimos de evidencia y prueba; no hay modelo de lenguaje ni red. Un asistente en la nube queda como decisión futura del dueño.
+38. **Las sugerencias nunca actúan.** «AXIOM nota» ofrece un botón; anotar el pendiente repetido o usar la hora de costumbre lo decide el dueño.
+39. **Sin duración de tareas.** El dueño lo retiró («no quiero sofocarme en la rutina»).
+40. **Compilación remota autorizada, publicación no.** `.github/workflows/apk-android.yml` compila un APK de prueba firmado con la llave de depuración; si las pruebas fallan, no hay APK.
+
 ## 6. Archivos
 
 Sin cambios: `dominio/*`, `index.ts`, `tsconfig.json`, `pruebas/piloto.test.mjs`, `referencias/*`, `AXIOM_Prompt_Maestro_Claude_Code.md`, `evidencia/resultados.txt` (resultados del piloto 0.1.0).
@@ -268,6 +355,7 @@ Nuevos:
 - `interfaz/paletas.ts`, `pruebas/tema.test.mjs`, `evidencia/resultados-0.4.0.txt`, hojas `evidencia/pantallas/00-paleta.png` y `00-tamanos.png` (0.4.0; `DISENO.md` reescrito)
 - `pantallas/` Hoy, Agenda, Voz, Metas, Logros, DetalleDeFicha, NuevaTarea, Ajustes
 - 0.5.0: `nucleo/correccion.ts`, `nucleo/cofre.ts`, `datos/respaldo.ts`, `nativo/archivos.ts` y `archivos.web.ts`, `pantallas/Respaldo.tsx`, `pruebas/gramatica.test.mjs`, `pruebas/respaldo.test.mjs`, `evidencia/resultados-0.5.0.txt`; `nucleo/entender.ts` reescrito en su parte de fechas y horas; dependencias `@noble/hashes` 2.5.1 y `@noble/ciphers` 2.5.0 (JavaScript puro) y `expo-file-system` declarada (ya venía con Expo)
+- 0.6.0: `nucleo/habitos.ts`, `nucleo/dichos.ts`, `nucleo/reporte.ts`, `nucleo/patrones.ts`, `nucleo/recordatorios.ts`, `interfaz/acciones.ts`, `pantallas/Habitos.tsx`, `pantallas/Notas.tsx`, `pantallas/Reporte.tsx`, `pruebas/habitos.test.mjs`, `pruebas/dichos.test.mjs`, `pruebas/reporte.test.mjs`, `pruebas/simulaciones/habitos.sim.mjs`, `evidencia/resultados-0.6.0.txt`, `../.github/workflows/apk-android.yml`. Sin dependencias nuevas. Cambiaron `datos/` (migración 3, órdenes, consultas, conciliar, respaldo, forma), `nucleo/captura.ts`, `nucleo/textos.ts`, `nativo/avisos*.ts`, `nativo/base.web.ts` (datos de ejemplo `?datos=completo`), `interfaz/tienda.tsx`, `App.tsx` y las pantallas Hoy, Voz, Ajustes, Respaldo y NuevaTarea
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
 - `evidencia/resultados-0.2.0.txt`, `evidencia/pantallas/*.png`, este archivo
@@ -276,17 +364,22 @@ Nuevos:
 
 | Riesgo | Estado |
 |---|---|
-| El APK no se ha compilado nunca | Abierto. Un paquete de JavaScript no prueba que el APK compile. |
+| El APK compila en GitHub pero **nadie lo ha instalado** | Abierto y es lo primero. Que compile no prueba que abra, que oiga ni que avise. |
+| Honor / MagicOS cierra la app y los avisos no suenan | Sin probar. Los pasos están en la sección 4 sexies; falta la pantalla «Que tus avisos sí suenen» con prueba a 1 minuto (mejora 1). |
+| Avisos de hábito: alcance de 14 días | Si la app no se abre en dos semanas, dejan de sonar hasta abrirla. Aceptado; se puede subir el tope si el teléfono lo aguanta. |
+| «Ya lo hice» depende de cómo escriba el dictado los verbos («fui», «medité», «leí») | Probado con texto; **nadie ha visto qué escribe el dictado de un Honor** con acentos y pasados. Si falla, la frase se va a revisión como pendiente y el botón de marcar sigue a un toque. |
+| Los patrones pueden sonar raros con pocos datos | Hay mínimos de evidencia; aun así los textos solo se han leído con datos de ejemplo. Revisar con dos o tres semanas de uso real. |
+| Un hábito y un pendiente con el mismo nombre | No se enlazan a propósito. Completar «Ir al gym» (pendiente) no marca el hábito. |
 | Micrófono real: orden y contenido de los eventos de `expo-speech-recognition` | Sin probar. El adaptador `nativo/voz.ts` se escribió con cuidado (sesión viva solo tras «start», corte a los 4 s si el teléfono no contesta), pero no ha oído una voz. |
 | Android < 13 o sin paquete de voz en español | La app avisa y deja el teclado. Sin probar en equipo real. |
 | Notificaciones reales: retraso, modo ahorro, reinicio del teléfono | Sin probar. Tras reiniciar el teléfono, la app concilia al abrirse, no antes. |
 | Permiso INTERNET presente en el manifiesto | Lo trae React Native (hace falta para desarrollo). La app no hace peticiones. Decidir si se quita en la versión final. |
 | Base sin cifrar dentro del teléfono | Conocido. El respaldo sí va cifrado (0.5.0); la base del teléfono la protege el bloqueo del propio teléfono. |
-| El respaldo es manual | Si el dueño no lo hace, no existe. Ajustes lo recuerda a los 30 días. Respaldo automático: pendiente de decidir dónde escribiría. |
+| El respaldo es manual | Si el dueño no lo hace, no existe. Hoy y Ajustes lo recuerdan a los 7 días (0.6.0). Respaldo automático: pendiente de decidir dónde escribiría. |
 | Selector de carpetas y archivos de Android (`expo-file-system`) | **Sin probar en teléfono.** Es la parte del respaldo con más riesgo: nombres de archivo, permisos de la carpeta elegida y lectura de vuelta pueden portarse distinto en un Honor. Si falla, la app dice «No se pudo escribir ahí» y los datos siguen intactos. |
 | Tiempo de cifrado en el teléfono | Sin medir. Estimado 1 a 4 s; hay barra de avance. Si en el Honor pasa de 8 s, bajar N a 16,384 en `nucleo/cofre.ts` (los respaldos viejos siguen abriendo: el costo va escrito en cada archivo). |
 | Contraseña olvidada | Sin remedio, a propósito. La pantalla lo advierte antes de crear. |
-| La gramática no entiende repeticiones ni fechas vagas («cada lunes», «el fin de semana», «en abril», «pasado mañana en la tarde» sin hora) | Van a revisión con un mensaje que dice qué decir; no se guardan mal. Las repeticiones llegan con los hábitos (mejora 7). |
+| La gramática no entiende repeticiones ni fechas vagas («cada lunes», «el fin de semana», «en abril», «pasado mañana en la tarde» sin hora) | Van a revisión con un mensaje que dice qué decir; no se guardan mal. Lo que se repite se resuelve con un hábito («nuevo hábito … 3 veces por semana») o con la sugerencia de «AXIOM nota»; un pendiente que se repita solo **no existe**. |
 | El reconocedor de voz real escribe los números y las horas a su manera («5:00 p. m.», «17 h», «las cinco») | Se cubrieron las formas conocidas, pero **nadie ha visto qué escribe el dictado de un Honor**. Lo primero a revisar con el APK. |
 | Texto muy grande del sistema y lector de pantalla | Se midieron siete tamaños de pantalla en la vista previa (P20), pero la letra grande del sistema solo por cálculo. Las piezas nuevas del diseño tienen etiquetas, pero nadie las ha escuchado con TalkBack. |
 | Animaciones del diseño nuevo en un teléfono real | Sin probar. En la vista previa van fluidas; en un Android de gama baja no se sabe. Si pesan, apagar la bruma del fondo es un cambio de una línea en `interfaz/vivo.tsx`. |
@@ -300,42 +393,39 @@ Nuevos:
 
 ## 8. Primer paso de la siguiente sesión
 
-1. **Conseguir un APK y probarlo en un teléfono.** Dos caminos; el dueño elige:
-   - En una computadora con Android Studio: `npm ci && npm run android` con el teléfono conectado.
-   - Con autorización escrita del dueño, compilar en GitHub Actions (compilación remota) y bajar el APK de depuración.
-2. Con el APK instalado, recorrer la matriz de `SIGUIENTE_FASE.md` y anotar cada caso como aprobado, fallido o no ejecutado. Empezar por: frase central por voz, micrófono denegado, aviso a 2 minutos con la app cerrada, tocar el aviso, calendario de prueba.
-3. Corregir lo que el teléfono muestre distinto de la vista previa (lo más probable: eventos del micrófono, permisos de avisos y fluidez de las animaciones del diseño nuevo).
-3 bis. Recoger las respuestas del dueño a las diez preguntas de `DISENO.md` (la primera: cuál de las tres paletas se queda) y ajustar.
-4. Después: las mejoras de la sección 10 en el orden que diga el dueño. Las que no necesitan teléfono para construirse y probarse aquí: 4 (pendientes de días anteriores), 5 (duración), 7 (hábitos), 8 (metas con hora) y 9 (cierre del día). Las que sí lo necesitan: 1 (alarmas confiables en Honor) y 6 (widget).
+1. **Que el dueño instale el APK en su Honor** (pasos en `README.md`) y cuente qué pasó con: la frase central por voz, «Ya fui al gym», el aviso de «Meditar 30 minutos» con la app cerrada, y crear y restaurar un respaldo.
+2. Con lo que reporte, corregir primero lo que el teléfono haga distinto de la vista previa (lo más probable: cómo escribe el dictado, permisos y ahorro de batería de MagicOS).
+3. Después, por orden de utilidad: mejora **1** (pantalla «Que tus avisos sí suenen» con prueba a 1 minuto), **6** (widgets de dictar y de hoy), **4** (repaso de días anteriores), **8** (metas con hora) y el resumen de la mañana de la **9** si el dueño lo quiere.
+4. No empezar: duración de tareas (retirada), asistente en la nube, conexiones, publicación en tiendas.
 
-Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, punto de Git y este archivo actualizado.
+Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, punto de Git y este archivo actualizado. Cada cambio que se sube en `axiom-movil/` vuelve a compilar el APK en GitHub.
 
-## 9. Diez preguntas para el dueño (28-dic-2026)
+## 9. Diez preguntas para el dueño (28-dic-2026, tras la 0.6.0)
 
-1. ¿Autorizas que GitHub compile el APK de prueba (compilación remota)? Sigue siendo lo que más frena: sin APK no se prueban el micrófono, los avisos, el respaldo real ni el widget.
-2. De tu Honor: ¿qué modelo es y qué versión de Android o MagicOS tiene (Ajustes → Acerca del teléfono)? ¿Tiene los servicios de Google (Play Store)?
-3. ¿Con qué orden seguimos? Mi propuesta: hábitos (7) → cierre del día (9) → duración (5) → días anteriores (4) → metas con hora (8).
-4. Hábitos «4 o 5 días a la semana»: ¿la semana cumple con 4 y el quinto es extra, o quieres ver «4 de 5»?
-5. «Leer 30 minutos o 10 hojas»: ¿se marca como hecho con cualquiera de las dos, o quieres anotar cuántas hojas para que sume a una meta de lectura?
-6. «Ir al trabajo» y «comer saludable»: ¿son de lunes a viernes, o todos los días? ¿Comer saludable es un sí o no al final del día?
-7. Cierre del día a las 9:30 pm: ¿quieres un aviso a esa hora que diga «cierra tu día», o prefieres abrirlo tú?
-8. La duración de una tarea, ¿para qué la quieres primero: ver cuánto suma tu día, o que la agenda te diga si te alcanza el tiempo libre?
-9. El respaldo: ¿te basta hacerlo a mano cuando Ajustes te lo recuerde (cada 30 días), o prefieres otro plazo (7 o 15 días)?
-10. Paleta: ¿se queda «Agave» (la actual), o quieres ver «Salvia» u «Obsidiana» en la vista previa antes de decidir?
+1. ¿Pudiste instalar el APK? ¿Qué modelo exacto de Honor es y qué versión de MagicOS dice Ajustes → Acerca del teléfono?
+2. Al dictar «Agrega a mis pendientes de hoy llamar a mamá», ¿qué texto apareció en pantalla, letra por letra? ¿Y con «Ya fui al gym»?
+3. ¿Sonó el aviso de «Meditar 30 minutos» a las 9:30 pm con la app cerrada? ¿Y al día siguiente sin haberla abierto?
+4. ¿Quieres que ese aviso muestre el texto «Meditar 30 minutos» en la pantalla bloqueada, o prefieres que diga solo «Tienes un hábito por hoy»?
+5. Reportes: ¿quieres un aviso el domingo en la noche que diga «tu reporte de la semana está listo», o prefieres abrirlo tú cuando quieras?
+6. De lo que «AXIOM nota» te mostró, ¿qué te sirvió, qué sobra y qué te gustaría que notara?
+7. ¿Quieres un resumen a las 8:30 am («hoy tienes 6 pendientes y 3 hábitos»), o eso ya sería sofocarte?
+8. Cuando dices «leí 10 hojas», ¿quieres que además sume a una meta de páginas del libro, o que hábito y meta sigan separados?
+9. ¿Qué sigue primero: widgets en la pantalla de inicio (dictar y ver hoy), la pantalla para que los avisos sí suenen en Honor, o el repaso rápido de pendientes de días anteriores?
+10. La inteligencia de ahora vive en el teléfono. ¿Te interesa más adelante un asistente con IA en la nube (necesita internet, una llave de pago y mandar tu texto a un servicio), o prefieres que todo se quede en el teléfono?
 
 ## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
 
-Lista de diez mejoras entregada el 28-dic-2026 tras investigar las mejores apps del ramo. Hechas: **2** y **3** (versión 0.5.0). Las demás **no están construidas**; esto es su especificación de partida.
+Lista de diez mejoras entregada el 28-dic-2026 tras investigar las mejores apps del ramo. Hechas: **2** y **3** (versión 0.5.0) y **7** (versión 0.6.0); de la **9** solo el aviso de la noche, como hábito; la **5** se retiró. Las demás **no están construidas**; esto es su especificación de partida.
 
 | # | Mejora | Lo que dijo el dueño | Cómo queda especificado |
 |---|---|---|---|
 | 1 | Alarmas que sí suenan | Su teléfono es **Honor** | Honor (MagicOS) cierra apps en segundo plano con mucha agresividad. Pantalla «Que tus avisos sí suenen» con los pasos de Honor: inicio de apps en manual (inicio automático, inicio secundario y ejecución en segundo plano), sin optimización de batería, permiso de alarmas exactas, y una **prueba de aviso a 1 minuto con la app cerrada**. Necesita APK y el teléfono. |
-| 2 | Respaldo | **Sí, a una PC** | **Hecho en 0.5.0**: archivo cifrado que se copia por cable. |
+| 2 | Respaldo | **Sí, a una PC**; recordatorio cada **7 días** | **Hecho en 0.5.0**: archivo cifrado que se copia por cable. Recordatorio a los 7 días desde la 0.6.0. |
 | 3 | Voz que conversa | **«Que solo me escuche»** | **Hecho en 0.5.0**, sin voz de respuesta. |
 | 4 | Pendientes que se acumulan | **Unos 10 por día** | Con 10 al día, «De días anteriores» crece rápido. Repaso de un toque por pendiente (hoy / mañana / elegir día / ya no), nunca movimiento automático; tope visible («llevas 3 días con esto»). |
-| 5 | Duración | **Sí, opcional** | Campo opcional «duración» (minutos) por ficha; por voz «de 30 minutos», «de una hora». Hoy suma lo planeado y lo compara con el tiempo libre de la agenda. Requiere migración 3 (estructura de datos) y subir respaldos de la 2. |
+| 5 | Duración | Primero «sí, opcional»; después **«solo mantener los pendientes, no quiero sofocarme»** → **retirada, no se construye** | Campo opcional «duración» (minutos) por ficha; por voz «de 30 minutos», «de una hora». Hoy suma lo planeado y lo compara con el tiempo libre de la agenda. Requiere migración 3 (estructura de datos) y subir respaldos de la 2. |
 | 6 | Widget | **Dictar y ver lo de hoy: los dos «sumamente importantes»** | Dos widgets de Android: botón de dictado (abre directo escuchando) y lista de hoy con «lo que sigue». Necesita código nativo, APK y teléfono. |
-| 7 | Hábitos | Gym 4–5 días/semana · piano 3 veces/semana · leer 30 min o 10 hojas diario · ir al trabajo · comer saludable | Un hábito es un compromiso con **frecuencia** (diario, N veces por semana, o un rango 4–5) y, opcional, una medida (minutos u hojas). La semana se muestra como «3 de 4», sin rachas que castiguen. Cada cumplimiento es un registro con historial, igual que una ficha. Aquí entran las repeticiones de la gramática («cada lunes»). |
+| 7 | Hábitos | Gym 4–5 días/semana (cumple con 4) · piano 3 veces/semana · leer 30 min o 10 hojas diario (con el nombre del libro) · ir al trabajo y comer saludable de lunes a viernes → **Hecho en 0.6.0** (sección 4 sexies) | Un hábito es un compromiso con **frecuencia** (diario, N veces por semana, o un rango 4–5) y, opcional, una medida (minutos u hojas). La semana se muestra como «3 de 4», sin rachas que castiguen. Cada cumplimiento es un registro con historial, igual que una ficha. Aquí entran las repeticiones de la gramática («cada lunes»). |
 | 8 | Metas con hora | **Pueden tener una hora aproximada** | La meta admite una hora sugerida para su siguiente paso («leer a las 9 de la noche»): se propone, no se impone, y el aviso se pide aparte. |
-| 9 | Cierre e inicio del día | **Cierra 9:30–10 pm; empieza 8:30 am** | Resumen de la mañana a las 8:30 (qué hay hoy, qué viene de antes) y cierre a las 21:30 (qué se hizo, qué pasa a mañana **solo si él lo decide**). Horas ajustables. |
+| 9 | Cierre e inicio del día | **Cierra 9:30–10 pm; empieza 8:30 am**; después: «solo un aviso, que diga que hay que meditar 30 minutos» → **hecho como hábito con aviso a las 21:30**; el resumen de la mañana no se construyó | Resumen de la mañana a las 8:30 (qué hay hoy, qué viene de antes) y cierre a las 21:30 (qué se hizo, qué pasa a mañana **solo si él lo decide**). Horas ajustables. |
 | 10 | Vibración al completar | **No** | No se agrega. |
