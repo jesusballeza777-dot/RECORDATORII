@@ -1,0 +1,66 @@
+# Compila el APK de AXIOM Personal (carpeta axiom-movil) en una maquina de GitHub.
+# Motivo: donde se programa no hay JDK 17 ni SDK de Android (axiom-movil/ESTADO_MOVIL.md).
+# Autorizado por el dueno el 28-dic-2026. No publica nada: el APK queda como archivo
+# descargable de esta ejecucion durante 14 dias. No usa secretos ni servicios de pago.
+# El APK va firmado con la llave de pruebas de Android: sirve para instalar a mano, no para una tienda.
+name: APK de Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**', main]
+    paths:
+      - 'axiom-movil/**'
+      - '.github/workflows/apk-android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Compilar APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: axiom-movil
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: axiom-movil/package-lock.json
+      - name: Java 17 (ya viene en la maquina)
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          "$JAVA_HOME_17_X64/bin/java" -version
+      - run: npm ci
+      - name: Tipos y pruebas
+        run: npm run tipos && npm test
+      - name: Proyecto nativo
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+      - name: Permisos que quedaron en el manifiesto
+        run: grep -o 'android.permission.[A-Z_]*"[^/]*' android/app/src/main/AndroidManifest.xml | sort -u
+      - name: Compilar (variante release, con el codigo dentro; solo telefonos de 64 bits)
+        working-directory: axiom-movil/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
+      - name: Nombre del archivo
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mkdir -p salida
+          cp android/app/build/outputs/apk/release/app-release.apk "salida/AXIOM-Personal-$version.apk"
+          ls -la salida
+          sha256sum salida/*.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AXIOM-Personal-apk
+          path: axiom-movil/salida/*.apk
+          if-no-files-found: error
+          retention-days: 14
