@@ -5,7 +5,7 @@ import type { EventoDeVoz, FalloDeVoz } from "../nucleo/captura";
 import { previa } from "./previa.web";
 
 export interface Dictado {
-  iniciar(sesion: string): Promise<FalloDeVoz | null>;
+  iniciar(sesion: string, corrige?: string): Promise<FalloDeVoz | null>;
   detener(): void;
   abortar(): void;
 }
@@ -20,9 +20,17 @@ const FRASES = [
   "¿Cómo voy con mis metas?",
 ];
 let turno = 0;
+/** Lo que «dice» la demostración al tocar «Corregir con voz», según lo que haya en pantalla. */
+const CORRECCIONES: Record<string, string[]> = {
+  elegir_hora: ["de la tarde"],
+  falta_hora: ["a las 6 de la tarde"],
+  revisar: ["mejor el viernes", "no, a las siete y media de la tarde", "guárdalo"],
+  varias: ["quita la segunda", "también pagar la luz", "guárdalas"],
+};
+const turnoDe: Record<string, number> = {};
 
 export const avisoDeVoz: string | null = previa.demo
-  ? "Vista previa: aquí el micrófono es simulado. Al tocarlo «escucha» una frase de ejemplo distinta cada vez. En el teléfono escucha tu voz."
+  ? "Vista previa: aquí el micrófono es simulado. Al tocarlo «escucha» una frase de ejemplo distinta cada vez, y «Corregir con voz» «escucha» una corrección de ejemplo. En el teléfono escucha tu voz."
   : null;
 
 export function useDictado(alEvento: (e: EventoDeVoz) => void): Dictado {
@@ -40,12 +48,14 @@ export function useDictado(alEvento: (e: EventoDeVoz) => void): Dictado {
       parar();
     };
   }, []);
-  const iniciar = useCallback(async (id: string): Promise<FalloDeVoz | null> => {
+  const iniciar = useCallback(async (id: string, corrige?: string): Promise<FalloDeVoz | null> => {
     if (previa.voz) return previa.voz;
     parar();
     previa.sesion = id;
     if (previa.demo) {
-      const palabras = FRASES[turno++ % FRASES.length]!.split(" ");
+      const lista = corrige ? CORRECCIONES[corrige] : undefined;
+      const frase = lista && corrige ? lista[(turnoDe[corrige] = (turnoDe[corrige] ?? -1) + 1) % lista.length]! : FRASES[turno++ % FRASES.length]!;
+      const palabras = frase.split(" ");
       palabras.forEach((_, i) => {
         relojes.current.push(
           setTimeout(() => previa.sesion === id && avisar.current({ sesion: id, tipo: "parcial", texto: palabras.slice(0, i + 1).join(" ") }), 500 + i * 220),

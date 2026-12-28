@@ -229,7 +229,7 @@ export function Voz() {
     ponerEnCorreccion(true);
     const nueva = abrirSesion(nuevaClave(), "voz", leerReloj(), zonaDelTelefono());
     ponerSesion(nueva);
-    const fallo = await dictado.iniciar(nueva.id);
+    const fallo = await dictado.iniciar(nueva.id, propuesta.tipo);
     if (fallo) ponerSesion((previa) => recibir(previa, { sesion: nueva.id, tipo: "fallo", fallo }));
   }
 

@@ -8,8 +8,11 @@ import type { EventoDeVoz, FalloDeVoz } from "../nucleo/captura";
 export const avisoDeVoz: string | null = null;
 
 export interface Dictado {
-  /** Empieza a escuchar para esa sesión. Devuelve el motivo si no se pudo empezar. */
-  iniciar(sesion: string): Promise<FalloDeVoz | null>;
+  /**
+   * Empieza a escuchar para esa sesión. Devuelve el motivo si no se pudo empezar.
+   * `corrige` dice qué clase de propuesta se va a corregir; solo lo usa la demostración del navegador para elegir su frase de ejemplo.
+   */
+  iniciar(sesion: string, corrige?: string): Promise<FalloDeVoz | null>;
   /** Termina de escuchar y espera el resultado final. */
   detener(): void;
   /** Corta la sesión: lo que llegue después se ignora. */
