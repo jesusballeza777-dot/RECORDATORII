@@ -282,7 +282,8 @@ mono=0
 
 == MONOS=12 PASOS=400 npm run mono ==
 Nota: esta corrida larga y la de «npm run simular» se hicieron antes del último ajuste (la frase de ejemplo que «dice»
-la demostración al corregir con voz; no cambia reglas ni datos). Todo lo demás de este archivo se repitió después.
+la demostración al corregir con voz; no cambia reglas ni datos). Tampoco se repitió el prebuild de Android, que no depende
+de ese código. Sí se repitieron después: revisar (tipos, 172 pruebas, paquete Android), pantallas, mono corto y paquete iOS.
 ✔ mono 1 · 400 pasos
 ✔ mono 2 · 400 pasos
 ✔ mono 3 · 400 pasos
@@ -299,7 +300,7 @@ S50 · monos 12 · fallan 0 · {"pasos":4800,"toques":2800,"textos":258,"dictado
 mono=0
 
 == npx expo export --platform ios --output-dir dist-ios ==
-_expo/static/js/ios/index-dc1c822e39e5c4d026034a75640444a7.hbc (4.7MB)
+_expo/static/js/ios/index-84e25d6af6b9ea0118c883de27308b10.hbc (4.7MB)
 Exported: dist-ios
 ios=0
 
