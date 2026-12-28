@@ -18,6 +18,8 @@ import { SelectorDeHora } from "../interfaz/selectores";
 import { color, s } from "../interfaz/tema";
 import { Onda, Orbe } from "../interfaz/vivo";
 import { useAxiom } from "../interfaz/tienda";
+import { habitosVivos, marcarHabito } from "../interfaz/acciones";
+import { horaHabitual } from "../nucleo/patrones";
 
 const FALLO: Record<FalloDeVoz, string> = {
   sin_permiso: "No hay permiso para usar el micrófono. Escribe aquí abajo: funciona igual.",
@@ -28,7 +30,7 @@ const FALLO: Record<FalloDeVoz, string> = {
   otro: "El dictado no funcionó esta vez. Lo que se alcanzó a oír quedó aquí abajo.",
 };
 
-const EJEMPLOS = ["Agrega a mis pendientes de hoy llamar a mamá", "El viernes a las 5 de la tarde ir al dentista", "Mañana a las seis correr", "Anota pagar la renta el 5 de abril", "Recuérdame en 20 minutos leer", "¿Qué tengo hoy?", "¿Cómo voy con mis metas?"];
+const EJEMPLOS = ["Agrega a mis pendientes de hoy llamar a mamá", "Nota: el plomero cobra 500 pesos", "Nuevo hábito ir al gym 4 veces por semana", "Reporte de la semana", "El viernes a las 5 de la tarde ir al dentista", "Mañana a las seis correr", "Anota pagar la renta el 5 de abril", "Recuérdame en 20 minutos leer", "¿Qué tengo hoy?", "¿Cómo voy con mis metas?"];
 
 /** Qué se puede decir para corregir cada propuesta. Se enseña junto al botón: nadie tiene que adivinarlo. */
 const AYUDA_PARA_CORREGIR: Record<Corregible["tipo"], string> = {
@@ -80,6 +82,8 @@ export function Voz() {
   /** La propuesta que se está corrigiendo con la voz. Mientras exista, lo que se oiga es una corrección, no un pendiente nuevo. */
   const corrigiendo = useRef<Corregible | null>(null);
   const [enCorreccion, ponerEnCorreccion] = useState(false);
+  /** La persona dijo «no, es un pendiente»: esa frase se lee sin buscarle notas ni hábitos. */
+  const comoPendiente = useRef(false);
   const datos = useRef(a);
   datos.current = a;
   const elegido = useRef({ elegidas, meta });
@@ -119,6 +123,39 @@ export function Voz() {
     [],
   );
 
+  /** Guarda una nota de la sesión y lo confirma con «Deshacer» (que la archiva, no la borra). */
+  const guardarNota = useCallback((s: Sesion, nota: string): boolean => {
+    const x = datos.current;
+    const id = "nota:" + s.id;
+    const i = x.intentar({ tipo: "apunte", texto: nota, dia: x.hoy, origen: s.origen }, id);
+    if (!i.ok) {
+      ponerAviso({ t: i.error.message + " Lo que dijiste sigue aquí abajo.", tono: "error" });
+      return false;
+    }
+    limpiar();
+    x.decir({ texto: `Nota guardada · ${nota.length > 60 ? nota.slice(0, 57) + "…" : nota}`, tono: "ok", accion: { t: "Deshacer", fn: () => x.orden({ tipo: "apunte_archivar", id, archivado: true }) } });
+    return true;
+  }, [limpiar]);
+
+  /** Anota el libro (o el detalle) de un hábito. Deshacer vuelve a poner el anterior. */
+  const anotarDetalle = useCallback((habito: string, detalle: string): boolean => {
+    const x = datos.current;
+    const h = x.datos.habitos.find((y) => y.id === habito);
+    if (!h) return false;
+    const i = x.intentar({ tipo: "habito_editar", id: h.id, cambios: { detalle } });
+    if (!i.ok) {
+      ponerAviso({ t: i.error.message, tono: "error" });
+      return false;
+    }
+    limpiar();
+    x.decir({
+      texto: i.r.sinCambios ? `Ya lo tenías anotado · ${detalle}` : `Anotado en «${h.nombre}» · ${detalle}`,
+      tono: "ok",
+      accion: i.r.sinCambios ? undefined : { t: "Deshacer", fn: () => x.orden({ tipo: "habito_editar", id: h.id, cambios: { detalle: h.detalle } }) },
+    });
+    return true;
+  }, [limpiar]);
+
   const terminar = useCallback(
     (s: Sesion, t: { titulo: string; dia: string }, cuantas = 1) => {
       const x = datos.current;
@@ -143,13 +180,54 @@ export function Voz() {
       const x = datos.current;
       limpiar();
       const ahora = leerReloj();
-      const p = proponer(s, frase, { ahora, zona: zonaDelTelefono(), fichas: x.datos.fichas, metas: x.datos.metas, revisarSiempre: x.ajustes.revisarSiempre });
+      const p = proponer(s, frase, { ahora, zona: zonaDelTelefono(), fichas: x.datos.fichas, metas: x.datos.metas, revisarSiempre: x.ajustes.revisarSiempre, habitos: x.datos.habitos, soloPendiente: comoPendiente.current });
+      const soltar = () => {
+        x.ajustar("borrador", "");
+        ponerTexto("");
+        ponerSesion(null);
+      };
+      if (p.tipo === "apunte" && p.directa) {
+        if (guardarNota(s, p.texto)) soltar();
+        else mostrar({ ...p, directa: false });
+        return;
+      }
+      if (p.tipo === "marca" && p.directa) {
+        const h = x.datos.habitos.find((y) => y.id === p.habito);
+        if (h && marcarHabito(x, h, p.dia, s.origen, p.nota, "marca:" + s.id)) {
+          soltar();
+          x.ir("Hoy");
+        } else mostrar({ ...p, directa: false });
+        return;
+      }
+      if (p.tipo === "detalle" && p.directa) {
+        if (anotarDetalle(p.habito, p.detalle)) soltar();
+        else mostrar({ ...p, directa: false });
+        return;
+      }
+      if (p.tipo === "habito_nuevo") {
+        soltar();
+        x.abrir({ tipo: "habito_nuevo", inicial: { nombre: p.nombre, ritmo: p.ritmo, veces: p.veces, hora: p.hora, dosHoras: p.dosHoras, origen: s.origen } });
+        return;
+      }
+      if (p.tipo === "consulta" && p.cual !== "hoy" && p.cual !== "metas") {
+        soltar();
+        if (p.cual === "reporte") x.abrir({ tipo: "reporte", periodo: p.periodo, atras: p.atras });
+        else if (p.cual === "notas") x.abrir({ tipo: "notas" });
+        else {
+          const vivos = habitosVivos(x);
+          const cumplidos = vivos.filter((y) => y.e.cumplida).length;
+          const deHoy = vivos.filter((y) => y.e.tocaHoy && !y.e.hechoHoy).length;
+          x.abrir({ tipo: "habitos" });
+          x.decir({ texto: vivos.length ? `${cumplidos} de ${vivos.length} ${vivos.length === 1 ? "hábito" : "hábitos"} con la semana cumplida. ${deHoy ? `Hoy te ${deHoy === 1 ? "falta 1" : `faltan ${deHoy}`}.` : "Hoy no te falta ninguno."}` : "Todavía no tienes hábitos.", tono: "ok" });
+        }
+        return;
+      }
       if (p.tipo === "guardar") {
         if (guardar(s, p)) terminar(s, p);
         else mostrar({ tipo: "revisar", titulo: p.titulo, dia: p.dia, aviso: null, coincide: null });
         return;
       }
-      if (p.tipo === "consulta") {
+      if (p.tipo === "consulta" && (p.cual === "hoy" || p.cual === "metas")) {
         const hoy = hoyLocal(ahora, zonaDelTelefono());
         const logradas = x.datos.metas.filter((m) => avanceDe(m).lograda).length;
         const respuesta =
@@ -166,7 +244,7 @@ export function Voz() {
       }
       mostrar(p);
     },
-    [guardar, terminar, mostrar, limpiar],
+    [guardar, terminar, mostrar, limpiar, guardarNota, anotarDetalle],
   );
 
   /** Aplica lo que se dijo para corregir. Si no se entendió, la propuesta sigue en pantalla tal como estaba. */
@@ -236,6 +314,7 @@ export function Voz() {
   async function tocarMicrofono() {
     if (sesion?.estado === "escuchando") return dictado.detener();
     corrigiendo.current = null;
+    comoPendiente.current = false;
     ponerEnCorreccion(false);
     limpiar();
     const nueva = abrirSesion(nuevaClave(), "voz", leerReloj(), zonaDelTelefono());
@@ -244,7 +323,8 @@ export function Voz() {
     if (fallo) ponerSesion((previa) => recibir(previa, { sesion: nueva.id, tipo: "fallo", fallo }));
   }
 
-  function analizar(frase: string) {
+  function analizar(frase: string, soloPendiente = false) {
+    comoPendiente.current = soloPendiente;
     if (sesion?.estado === "escuchando") {
       dictado.abortar();
       ponerSesion(cancelarSesion(sesion));
@@ -299,6 +379,7 @@ export function Voz() {
           </Text>
         )}
         {!escuchando && !p && <Text style={[s.txt, { textAlign: "center" }]}>La voz se entiende en tu teléfono. No se graba ni se envía.</Text>}
+        {!escuchando && !p && <Text style={[s.txt, { textAlign: "center" }]}>También: «Nota: …», «Ya fui al gym», «Nuevo hábito…» o «Reporte de la semana».</Text>}
         <Pasos paso={escuchando ? 0 : p ? (p.tipo === "duda" || p.tipo === "sin_meta" ? 1 : 2) : -1} />
         {!!avisoDeVoz && <Nota tono="info" t={avisoDeVoz} />}
       </View>
@@ -312,6 +393,13 @@ export function Voz() {
           <Text style={s.marca}>REVISA ANTES DE GUARDAR</Text>
           <Campo nombre="Título del pendiente" testID="previa-titulo" value={titulo} maxLength={220} multiline onChangeText={ponerTitulo} />
           <Text style={s.fuerte}>{resumen(p)}</Text>
+          {(() => {
+            // Si a este mismo pendiente casi siempre le pones aviso a la misma hora, se ofrece; nunca se pone solo.
+            const usual = p.aviso ? null : horaHabitual(titulo, a.datos.fichas, a.zona);
+            const leido = usual ? instanteDeAviso(p.dia, usual.hora, a.zona, a.ahora) : null;
+            if (!usual || !leido?.ok) return null;
+            return <Chip t={`Ponerle aviso a las ${usual.hora}, como otras ${usual.veces} veces`} prueba="hora-habitual" fn={() => mostrar({ ...p, titulo, aviso: leido.aviso })} />;
+          })()}
           {p.coincide && (
             <Nota tono="alerta" t={`Ya tienes «${p.coincide.titulo}» para ${textoDeDiaCorto(p.dia, a.hoy).toLowerCase()}${p.coincide.hecha ? " (ya la completaste)" : ""}.`}>
               <Boton tono="linea" t="Abrir la que ya existe" fn={() => a.abrir({ tipo: "ficha", id: p.coincide!.id })} />
@@ -456,6 +544,60 @@ export function Voz() {
             );
           })()}
           <Boton tono="linea" t="No era un avance: guardarlo como pendiente" fn={() => aRevisar({ titulo: mayuscula(texto.trim()), dia: a.hoy, aviso: null })} />
+        </View>
+      )}
+
+      {p?.tipo === "apunte" && sesion && (
+        <View style={s.propuesta} testID="propuesta-nota">
+          <Text style={s.marca}>NOTA · REVISA ANTES DE GUARDAR</Text>
+          <Text style={s.h}>{p.texto}</Text>
+          <Text style={s.txt}>Una nota no es un pendiente: no tiene fecha ni se completa.</Text>
+          <Boton t="Guardar nota" prueba="nota-confirmar" fn={() => { if (guardarNota(sesion, p.texto)) { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); } }} />
+          <Boton tono="linea" t="Mejor como pendiente" fn={() => aRevisar({ titulo: p.texto.slice(0, 220), dia: a.hoy, aviso: null })} />
+          <Boton tono="linea" t="Descartar" fn={limpiar} />
+        </View>
+      )}
+
+      {(p?.tipo === "marca" || p?.tipo === "elegir_habito") && sesion && (
+        <View style={s.propuesta} testID="propuesta-marca">
+          <Text style={s.marca}>{p.tipo === "marca" ? "¿LO MARCO COMO HECHO?" : "¿CUÁL HÁBITO?"}</Text>
+          <Text style={s.txt}>
+            {p.dia === a.hoy ? "Hoy" : mayuscula(textoDeDiaCorto(p.dia, a.hoy))}
+            {p.nota ? ` · ${p.nota}` : ""}
+          </Text>
+          {(p.tipo === "marca" ? [p.habito] : p.candidatos).map((id) => {
+            const h = a.datos.habitos.find((y) => y.id === id);
+            if (!h) return null;
+            return (
+              <Boton
+                key={id}
+                tono={p.tipo === "marca" ? "principal" : "claro"}
+                t={p.tipo === "marca" ? `Marcar «${h.nombre}»` : h.nombre}
+                prueba={"marcar-" + h.nombre}
+                fn={() => {
+                  if (!marcarHabito(a, h, p.dia, sesion.origen, p.nota, "marca:" + sesion.id)) return;
+                  a.ajustar("borrador", "");
+                  ponerTexto("");
+                  ponerSesion(null);
+                  limpiar();
+                  a.ir("Hoy");
+                }}
+              />
+            );
+          })}
+          <Boton tono="linea" t="No, es un pendiente" prueba="marca-es-pendiente" fn={() => analizar(texto, true)} />
+          <Boton tono="linea" t="Descartar" fn={limpiar} />
+        </View>
+      )}
+
+      {p?.tipo === "detalle" && (
+        <View style={s.propuesta} testID="propuesta-detalle">
+          <Text style={s.marca}>¿LO ANOTO EN TU HÁBITO?</Text>
+          <Text style={s.h}>{p.detalle}</Text>
+          <Text style={s.txt}>Queda en «{a.datos.habitos.find((y) => y.id === p.habito)?.nombre ?? "tu hábito"}». Cada día que marques llevará este nombre.</Text>
+          <Boton t="Anotarlo" prueba="detalle-confirmar" fn={() => { if (anotarDetalle(p.habito, p.detalle)) { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); } }} />
+          <Boton tono="linea" t="No, es un pendiente" fn={() => analizar(texto, true)} />
+          <Boton tono="linea" t="Descartar" fn={limpiar} />
         </View>
       )}
 

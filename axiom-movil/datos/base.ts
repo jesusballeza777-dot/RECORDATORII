@@ -98,12 +98,57 @@ export interface Aviso {
   actualizado: string;
 }
 
+export type Ritmo = "diario" | "laborables" | "semanal";
+
+/** Algo que se repite: «ir al gym 4 veces por semana». No es una ficha: no se cierra, se marca cada día que se cumple. */
+export interface Habito {
+  id: string;
+  nombre: string;
+  ritmo: Ritmo;
+  /** Días por semana con los que la semana cuenta como cumplida. Diario = 7; de lunes a viernes = 5. */
+  veces: number;
+  /** Lo que se está haciendo ahora dentro del hábito: el libro que se lee, la pieza que se practica. */
+  detalle: string | null;
+  /** «HH:MM» en hora del teléfono: aviso a esa hora. null = sin aviso. */
+  hora: string | null;
+  creado: string;
+  archivado: number;
+  version: number;
+}
+
+/** Un día en que el hábito se cumplió. Una sola marca vigente por hábito y día. Anularla no la borra. */
+export interface Marca {
+  id: string;
+  habito: string;
+  dia: string;
+  /** El detalle del hábito ese día (el libro que se leía entonces). */
+  detalle: string | null;
+  /** Lo que se dijo al marcar: «10 hojas», «30 minutos». */
+  nota: string | null;
+  instante: string;
+  anulada: number;
+  origen: string | null;
+}
+
+/** Una nota suelta: algo que se quiere recordar y que no es un pendiente. */
+export interface Apunte {
+  id: string;
+  texto: string;
+  dia: string;
+  creado: string;
+  origen: string | null;
+  archivado: number;
+  version: number;
+}
+
 export interface Movimiento {
   id: number;
   orden: string;
   tipo: string | null;
   ficha: string | null;
   meta: string | null;
+  habito: string | null;
+  apunte: string | null;
   antes: string | null;
   despues: string | null;
   motivo: string | null;

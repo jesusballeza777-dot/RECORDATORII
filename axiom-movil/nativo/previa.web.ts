@@ -46,6 +46,7 @@ export const previa = {
   telefonoApagado: q.get("telefono") === "apagado",
   /** ?calendario=sin_permiso (aún no se concede) o ?calendario=negado (se niega al pedirlo). */
   calendario: q.get("calendario") ?? "concedido",
+  /** ?datos=completo siembra además tres semanas de hábitos, notas y pendientes hechos, para ver los reportes. */
   /** ?datos=demo siembra ejemplos; ?datos=piloto arranca con una base del piloto 0.1.0 para ver la actualización. */
   datos: q.get("datos") ?? "vacio",
   /** ?demo=1: el micrófono simulado «dice» solo frases de ejemplo, para probar la app a mano sin teléfono. */

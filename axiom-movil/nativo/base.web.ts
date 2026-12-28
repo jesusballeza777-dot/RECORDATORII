@@ -4,7 +4,7 @@ import initSqlJs from "sql.js/dist/sql-asm.js";
 import { preparar } from "../datos/migraciones";
 import { ejecutar } from "../datos/ordenes";
 import type { Base, Param } from "../datos/base";
-import { hoyLocal, localAUTC, sumarDias, sumarMinutos } from "../dominio/fechas";
+import { hoyLocal, localAUTC, lunesDe, sumarDias, sumarMinutos } from "../dominio/fechas";
 import { almacen, previa } from "./previa.web";
 import { ahora, zonaDelTelefono } from "./reloj.web";
 
@@ -61,6 +61,57 @@ function sembrarDemo(b: Base, hoy: string, zona: string, instante: string): void
   alta("d-m1", "Comprar café", sumarDias(hoy, 1));
   alta("d-m2", "Llevar el coche al taller", sumarDias(hoy, 3));
   ejecutar(b, "d-c1", { tipo: "cerrar", id: "d-h1" }, instante);
+}
+
+/**
+ * ?datos=completo: los ejemplos de siempre más tres semanas de vida inventada (hábitos con sus marcas, notas y pendientes
+ * ya completados), para ver con algo dentro las pantallas de Hábitos, Notas y Reporte. Todo ficticio.
+ */
+function sembrarCompleto(b: Base, hoy: string, zona: string, instante: string): void {
+  sembrarDemo(b, hoy, zona, instante);
+  const lunes = lunesDe(hoy);
+  const inicio = localAUTC(`${sumarDias(lunes, -21)}T08:00`, zona);
+  const habito = (id: string, nombre: string, ritmo: "diario" | "laborables" | "semanal", veces: number, extra: { detalle?: string; hora?: string } = {}) =>
+    ejecutar(b, id, { tipo: "habito", nombre, ritmo, veces, detalle: extra.detalle ?? null, hora: extra.hora ?? null, origen: "teclado" }, inicio);
+  habito("c-gym", "Ir al gym", "semanal", 4);
+  habito("c-piano", "Practicar piano", "semanal", 3);
+  habito("c-leer", "Leer 30 minutos o 10 hojas", "diario", 7, { detalle: "Pedro Páramo" });
+  habito("c-trabajo", "Ir al trabajo", "laborables", 5);
+  habito("c-comer", "Comer saludable", "laborables", 5);
+  habito("c-meditar", "Meditar 30 minutos", "diario", 7, { hora: "21:30" });
+  // Qué días de cada semana se cumplió (0 = lunes). Las tres semanas pasadas completas; la actual, hasta ayer.
+  const patron: Record<string, number[][]> = {
+    "c-gym": [[0, 2, 3, 5], [0, 1, 3, 4, 5], [1, 3, 4, 6], [0, 2]],
+    "c-piano": [[1, 3, 5], [1, 4], [0, 2, 5], [1]],
+    "c-leer": [[0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 6], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5]],
+    "c-trabajo": [[0, 1, 2, 3, 4], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4]],
+    "c-comer": [[0, 1, 2, 3, 4], [0, 1, 3, 4], [0, 1, 2, 3, 4], [0, 1, 2, 3]],
+    "c-meditar": [[0, 2, 3, 4, 6], [0, 1, 2, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2]],
+  };
+  for (const [id, semanas] of Object.entries(patron))
+    semanas.forEach((dias, s) => {
+      for (const d of dias) {
+        const dia = sumarDias(lunes, (s - 3) * 7 + d);
+        if (dia < hoy) ejecutar(b, `c-m-${id}-${dia}`, { tipo: "marcar", habito: id, dia, origen: d % 2 ? "voz" : "teclado" }, localAUTC(`${dia}T20:15`, zona));
+      }
+    });
+  // Pendientes ya completados en las semanas pasadas, a horas distintas, para que el reporte tenga qué contar.
+  const hechos: [string, number, string][] = [
+    ["Pagar el internet", -20, "09:10"], ["Llamar al dentista", -19, "10:40"], ["Comprar despensa", -18, "18:20"], ["Lavar el coche", -16, "11:05"],
+    ["Enviar el reporte", -14, "09:30"], ["Pagar la luz", -13, "10:15"], ["Renovar la credencial", -12, "12:00"], ["Comprar despensa", -11, "18:45"],
+    ["Ordenar el escritorio", -9, "09:50"], ["Llamar a mamá", -8, "19:10"], ["Enviar el reporte", -7, "09:20"], ["Pagar el agua", -6, "10:05"],
+    ["Comprar despensa", -4, "18:30"], ["Agendar la cita", -3, "09:40"], ["Devolver el libro", -2, "17:15"], ["Enviar el reporte", -1, "09:25"],
+  ];
+  hechos.forEach(([titulo, hace, hora], i) => {
+    const dia = sumarDias(hoy, hace);
+    const creado = localAUTC(`${sumarDias(dia, -1)}T08:00`, zona);
+    ejecutar(b, `c-f${i}`, { tipo: "alta", titulo, dia, aviso: null, meta: null, origen: i % 3 ? "voz" : "teclado", zona }, creado);
+    ejecutar(b, `c-c${i}`, { tipo: "cerrar", id: `c-f${i}` }, localAUTC(`${dia}T${hora}`, zona));
+  });
+  const nota = (id: string, texto: string, hace: number) => ejecutar(b, id, { tipo: "apunte", texto, dia: sumarDias(hoy, hace), origen: hace % 2 ? "voz" : "teclado" }, localAUTC(`${sumarDias(hoy, hace)}T13:00`, zona));
+  nota("c-n1", "El plomero cobra 500 pesos la visita", -5);
+  nota("c-n2", "Idea: regalarle a Ana un libro de cocina", -2);
+  nota("c-n3", "La clave del estacionamiento es la del recibo azul", -1);
 }
 
 export async function abrirBase(): Promise<Base> {
@@ -120,5 +171,6 @@ export async function abrirBase(): Promise<Base> {
   if (!guardada && previa.datos === "piloto") sembrarPiloto(b, hoy, sumarMinutos(instante, -60 * 20));
   preparar(b, instante);
   if (!guardada && previa.datos === "demo") sembrarDemo(b, hoy, zona, instante);
+  if (!guardada && previa.datos === "completo") sembrarCompleto(b, hoy, zona, instante);
   return b;
 }

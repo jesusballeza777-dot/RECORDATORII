@@ -98,7 +98,7 @@ test(`S30 actualizar ${BASES} bases del piloto al azar: nada se pierde, nada cam
     const sinNota = plano(db.prepare("SELECT id,orden,datos,instante FROM historial WHERE tipo IS NULL OR tipo<>'migracion' ORDER BY id").all());
     assert.deepEqual(sinNota, antes.movimientos, `${donde}: historial`);
     const vacia = antes.fichas.length + antes.metas.length + antes.lecturas.length + antes.movimientos.length === 0;
-    assert.equal(db.prepare("SELECT COUNT(*) n FROM historial WHERE tipo='migracion'").get().n, vacia ? 0 : 1, `${donde}: nota de migración`);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM historial WHERE tipo='migracion'").get().n, vacia ? 0 : 2, `${donde}: una nota por cada paso de la actualización (a la 2 y a la 3)`);
 
     // 2. Lo que se ve: cada meta muestra su último total; cada tarea, su mismo día y estado.
     const todo = leer(b);
@@ -183,6 +183,7 @@ test(`S30 actualizar ${BASES} bases del piloto al azar: nada se pierde, nada cam
 
 test("S31 la actualización interrumpida en cualquier paso no deja nada a medias y se puede repetir", () => {
   let cortes = 0;
+  let enLaDos = 0;
   for (let semilla = 1; semilla <= 25; semilla++) {
     const db = baseDelPiloto(azar(3100 + semilla));
     const antes = JSON.stringify(vieja(db));
@@ -204,15 +205,26 @@ test("S31 la actualización interrumpida en cualquier paso no deja nada a medias
       };
       assert.throws(() => preparar(b, AHORA), /se apagó/);
       b.runSync = real;
-      assert.equal(JSON.stringify(vieja(db)), antes, `base ${semilla}, corte ${corte}: quedó a medias`);
-      assert.equal(versionDe(b), 0, "sigue siendo el piloto");
-      assert.deepEqual(db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((x) => x.name), ["ficha", "historial", "lectura", "meta"]);
+      // La actualización va por pasos completos (de la 1 a la 2, de la 2 a la 3). Un corte deja la base en el último paso
+      // que terminó entero: o sigue siendo el piloto, intacto, o es una versión 2 completa. Nunca algo a medias.
+      const tablas = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((x) => x.name);
+      if (versionDe(b) === 0) {
+        assert.equal(JSON.stringify(vieja(db)), antes, `base ${semilla}, corte ${corte}: quedó a medias`);
+        assert.deepEqual(tablas, ["ficha", "historial", "lectura", "meta"]);
+      } else {
+        assert.equal(versionDe(b), 2, `base ${semilla}, corte ${corte}: quedó en una versión que no existe`);
+        assert.deepEqual(tablas, ["ajuste", "aviso", "ficha", "historial", "lectura", "meta"], "la 2 completa y nada de la 3");
+        assert.ok(!db.prepare("PRAGMA table_info(historial)").all().some((c) => c.name === "habito"), "ninguna columna de la 3");
+        enLaDos++;
+      }
       cortes++;
     }
-    assert.deepEqual(preparar(b, AHORA), { de: 1, a: VERSION_DEL_ESQUEMA });
+    const reanudada = preparar(b, AHORA);
+    assert.ok(reanudada.a === VERSION_DEL_ESQUEMA && (reanudada.de === 1 || reanudada.de === 2));
+    assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
     assert.equal(JSON.stringify(vieja(db)), final, `base ${semilla}: tras el corte el resultado es otro`);
   }
-  console.log(`S31 · ${cortes} cortes a media actualización`);
+  console.log(`S31 · ${cortes} cortes a media actualización (${enLaDos} con el primer paso ya completo)`);
 });
 
 test("S32 bases que no son de AXIOM o son de una versión futura: se rechazan sin tocar un solo byte", () => {

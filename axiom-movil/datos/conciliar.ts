@@ -1,14 +1,15 @@
 // La vuelta de conciliación: deja el teléfono igual que la cola guardada y anota lo que pasó.
 // El teléfono es una interfaz: en Android e iOS son las notificaciones; en las pruebas, un teléfono de mentira.
 import { planear, type Plan } from "../nucleo/avisos.ts";
-import type { Base, Ficha } from "./base.ts";
+import { esDeHabito, recordatoriosDe, textoDeRecordatorio } from "../nucleo/recordatorios.ts";
+import type { Base, Ficha, Habito } from "./base.ts";
 import { anotarAviso, colaDeAvisos, fichaPorId, leerAjustes } from "./consultas.ts";
 
 export interface Telefono {
   /** Claves de los avisos que el teléfono tiene programados ahora. */
   programados(): Promise<string[]>;
   /** Programa un aviso. Si no se puede (sin permiso, hora pasada…), lanza un error con el motivo. */
-  programar(aviso: { id: string; instante: string; ficha: Ficha | null; ocultar: boolean }): Promise<void>;
+  programar(aviso: { id: string; instante: string; ficha: Ficha | null; ocultar: boolean; habito?: Habito }): Promise<void>;
   retirar(id: string): Promise<void>;
 }
 
@@ -20,7 +21,8 @@ export const SIN_CONFIRMAR = "El teléfono no confirmó el aviso.";
  * preguntarle qué tiene, y lo que aceptó sin guardar (un teléfono lleno lo hace sin avisar) queda como «sin programar».
  */
 export async function conciliar(b: Base, t: Telefono, ahora: () => string): Promise<Plan> {
-  const plan = planear(colaDeAvisos(b), await t.programados(), ahora());
+  // Los avisos de hábitos viven en el mismo teléfono con otra clave y tienen su propia vuelta: aquí no se tocan.
+  const plan = planear(colaDeAvisos(b), (await t.programados()).filter((id) => !esDeHabito(id)), ahora());
   let encargados = 0;
   for (const x of plan.acciones) {
     if (x.tipo === "anotar") anotarAviso(b, x.id, x.estado, x.error, ahora());
@@ -55,6 +57,60 @@ export async function conciliar(b: Base, t: Telefono, ahora: () => string): Prom
   }
   return plan;
 }
+
+/** Cómo quedaron los avisos de hábitos después de una vuelta. */
+export interface EstadoDeRecordatorios {
+  /** Los que AXIOM quiere que suenen en los próximos días. */
+  pedidos: string[];
+  /** De esos, los que el teléfono dice tener. */
+  confirmados: string[];
+  /** Por qué no se pudieron encargar, si falló. */
+  error: string | null;
+}
+
+/**
+ * La vuelta de los hábitos: deja en el teléfono los recordatorios de los próximos días y retira los que sobran
+ * (hábito marcado, archivado, hora cambiada). No guarda nada: su estado es lo que el teléfono contesta al final.
+ */
+export async function conciliarHabitos(b: Base, t: Telefono, ahora: () => string, zona: string): Promise<EstadoDeRecordatorios> {
+  const habitos = b.getAllSync<Habito>("SELECT * FROM habito WHERE archivado=0 AND hora IS NOT NULL ORDER BY rowid");
+  const marcas = b.getAllSync<{ habito: string; dia: string }>("SELECT habito, dia FROM marca WHERE anulada=0");
+  const ocultar = leerAjustes(b).ocultarContenido;
+  const pedidos = recordatoriosDe(habitos, marcas, ahora(), zona, ocultar);
+  const queridos = new Set(pedidos.map((p) => p.id));
+  const hay = new Set((await t.programados()).filter(esDeHabito));
+  let error: string | null = null;
+  for (const id of hay)
+    if (!queridos.has(id)) {
+      try {
+        await t.retirar(id);
+      } catch {
+        /* la siguiente vuelta lo vuelve a intentar */
+      }
+    }
+  for (const p of pedidos) {
+    if (hay.has(p.id) || error) continue;
+    try {
+      if (p.instante <= ahora()) continue;
+      await t.programar({ id: p.id, instante: p.instante, ficha: null, ocultar, habito: habitos.find((h) => h.id === p.habito)! });
+    } catch (e) {
+      // Sin permiso no tiene caso insistir con los demás en esta vuelta.
+      error = e instanceof Error && e.message ? e.message : "No se pudo programar";
+    }
+  }
+  let quedaron: Set<string>;
+  try {
+    quedaron = new Set(await t.programados());
+  } catch {
+    return { pedidos: [...queridos], confirmados: [], error: error ?? SIN_CONFIRMAR };
+  }
+  const confirmados = pedidos.filter((p) => quedaron.has(p.id)).map((p) => p.id);
+  return { pedidos: [...queridos], confirmados, error: error ?? (confirmados.length < pedidos.length ? SIN_CONFIRMAR : null) };
+}
+
+/** El texto de cualquier aviso: el de un hábito lleva su nombre; el de una tarea, su título. */
+export const textoDe = (x: { ficha: Ficha | null; habito?: Habito; ocultar: boolean }): { titulo: string; cuerpo: string } =>
+  x.habito ? textoDeRecordatorio(x.habito, x.ocultar) : textoDeAviso(x.ficha, x.ocultar);
 
 /** El texto que lleva un aviso. Con «ocultar contenido» no dice de qué tarea se trata. */
 export function textoDeAviso(ficha: Ficha | null, ocultar: boolean): { titulo: string; cuerpo: string } {

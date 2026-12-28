@@ -1,10 +1,10 @@
 // La única puerta de escritura de negocio. Cada orden lleva un identificador: repetirla no repite su efecto.
 // Todo ocurre en una transacción: el cambio, la intención de aviso y el renglón de historial se guardan juntos o no se guarda nada.
-import { aMilisegundos, diaValido, horaLocal, instanteDe, localAUTC, zonaValida } from "../dominio/fechas.ts";
+import { aMilisegundos, diaValido, horaLocal, instanteDe, localAUTC, sumarDias, zonaValida } from "../dominio/fechas.ts";
 import { LIMITES, revisarForma } from "./forma.ts";
 import { cuentaDeMedicion, serieDe, TEXTO_DE_FALTA, valorVigente, MAXIMO_DE_MEDICION } from "../nucleo/medicion.ts";
 import { TITULO_MAXIMO } from "../nucleo/entender.ts";
-import { ErrorDeAxiom, type Base, type Ficha, type Lectura, type Meta, type Param } from "./base.ts";
+import { ErrorDeAxiom, type Apunte, type Base, type Ficha, type Habito, type Lectura, type Meta, type Param, type Ritmo } from "./base.ts";
 
 export type Origen = "voz" | "teclado" | "aviso" | "sistema";
 type Canal = "sin aviso" | "pendiente" | "programado" | "falló";
@@ -33,7 +33,27 @@ export type Orden =
   | { tipo: "reabrir"; id: string; version?: number; paso: string; dia: string }
   | { tipo: "medir"; meta: string; modo: "total" | "incremento"; cantidad: number; origen?: Origen }
   /** Corrige una lectura sin borrarla. `anulada` la deja sin efecto. */
-  | { tipo: "corregir"; lectura: number; modo: "total" | "incremento" | "anulada"; cantidad: number };
+  | { tipo: "corregir"; lectura: number; modo: "total" | "incremento" | "anulada"; cantidad: number }
+  /** Un hábito nuevo. Su clave es la de la orden. `veces` solo cuenta con ritmo semanal. */
+  | { tipo: "habito"; nombre: string; ritmo: Ritmo; veces: number; detalle?: string | null; hora?: string | null; origen?: Origen }
+  | { tipo: "habito_editar"; id: string; version?: number; cambios: CamposDeHabito }
+  | { tipo: "habito_archivar"; id: string; archivado: boolean }
+  /** «Hoy sí lo hice». Una sola marca vigente por hábito y día: repetirla no suma. */
+  | { tipo: "marcar"; habito: string; dia: string; nota?: string | null; origen?: Origen }
+  /** Quita la marca de ese día. La marca no se borra: queda anulada y en el historial. */
+  | { tipo: "desmarcar"; habito: string; dia: string }
+  /** Una nota suelta. Su clave es la de la orden. */
+  | { tipo: "apunte"; texto: string; dia: string; origen?: Origen }
+  | { tipo: "apunte_editar"; id: string; version?: number; texto: string }
+  | { tipo: "apunte_archivar"; id: string; archivado: boolean };
+
+export interface CamposDeHabito {
+  nombre?: string;
+  ritmo?: Ritmo;
+  veces?: number;
+  detalle?: string | null;
+  hora?: string | null;
+}
 
 export interface Resultado {
   /** true = esta orden ya se había aplicado; no se hizo nada otra vez. */
@@ -42,6 +62,8 @@ export interface Resultado {
   sinCambios: boolean;
   ficha: string | null;
   meta: string | null;
+  habito?: string | null;
+  apunte?: string | null;
 }
 
 const falla = (codigo: ConstructorParameters<typeof ErrorDeAxiom>[0], mensaje: string, detalle?: unknown): never => {
@@ -119,6 +141,8 @@ function actualizar(b: Base, id: string, campos: Record<string, Param>): void {
 interface Renglon {
   ficha?: string | null;
   meta?: string | null;
+  habito?: string | null;
+  apunte?: string | null;
   antes?: Record<string, unknown> | null;
   despues?: Record<string, unknown> | null;
   motivo?: string | null;
@@ -136,10 +160,13 @@ export function ejecutar(b: Base, orden: string, o: Orden, ahora: string): Resul
   const datos = JSON.stringify(o);
   let resultado: Resultado = { repetida: false, sinCambios: false, ficha: null, meta: null };
   b.withTransactionSync(() => {
-    const previa = b.getAllSync<{ datos: string; ficha: string | null; meta: string | null }>("SELECT datos, ficha, meta FROM historial WHERE orden=?", orden)[0];
+    const previa = b.getAllSync<{ datos: string; ficha: string | null; meta: string | null; habito: string | null; apunte: string | null }>(
+      "SELECT datos, ficha, meta, habito, apunte FROM historial WHERE orden=?",
+      orden,
+    )[0];
     if (previa) {
       if (previa.datos !== datos) falla("repetida", "Orden repetida con cambios");
-      resultado = { repetida: true, sinCambios: false, ficha: previa.ficha, meta: previa.meta };
+      resultado = { repetida: true, sinCambios: false, ficha: previa.ficha, meta: previa.meta, habito: previa.habito, apunte: previa.apunte };
       return;
     }
     const r = aplicar(b, orden, o, ahora);
@@ -148,19 +175,21 @@ export function ejecutar(b: Base, orden: string, o: Orden, ahora: string): Resul
       return;
     }
     b.runSync(
-      "INSERT INTO historial(orden,datos,instante,tipo,ficha,meta,antes,despues,motivo,origen) VALUES(?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO historial(orden,datos,instante,tipo,ficha,meta,habito,apunte,antes,despues,motivo,origen) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
       orden,
       datos,
       ahora,
       o.tipo,
       r.ficha ?? null,
       r.meta ?? null,
+      r.habito ?? null,
+      r.apunte ?? null,
       r.antes ? JSON.stringify(r.antes) : null,
       r.despues ? JSON.stringify(r.despues) : null,
       r.motivo ?? null,
       r.origen ?? null,
     );
-    resultado = { repetida: false, sinCambios: false, ficha: r.ficha ?? null, meta: r.meta ?? null };
+    resultado = { repetida: false, sinCambios: false, ficha: r.ficha ?? null, meta: r.meta ?? null, habito: r.habito ?? null, apunte: r.apunte ?? null };
   });
   return resultado;
 }
@@ -374,7 +403,113 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       actualizar(b, f.id, { hecha: 0, cerrada: null, paso, dia, aviso: null, canal: "sin aviso" });
       return { ficha: f.id, meta: f.meta, antes: { hecha: 1, cerrada: f.cerrada, dia: f.dia, paso: f.paso, aviso: f.aviso }, despues: { hecha: 0, dia, paso, aviso: null } };
     }
+
+    case "habito": {
+      const h = camposDeHabito(o, { ritmo: o.ritmo, veces: o.veces });
+      if (b.getAllSync("SELECT 1 FROM habito WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
+      b.runSync("INSERT INTO habito(id,nombre,ritmo,veces,detalle,hora,creado) VALUES(?,?,?,?,?,?,?)", orden, h.nombre!, h.ritmo, h.veces, h.detalle ?? null, h.hora ?? null, ahora);
+      return { habito: orden, despues: { nombre: h.nombre, ritmo: h.ritmo, veces: h.veces, detalle: h.detalle ?? null, hora: h.hora ?? null }, origen: o.origen ?? null };
+    }
+
+    case "habito_editar": {
+      const h = habitoDe(b, o.id);
+      if (o.version !== undefined && o.version !== h.version) falla("cambio", "Este hábito cambió mientras lo veías. Revisa cómo quedó y vuelve a intentarlo.", { actual: h });
+      const nuevo = camposDeHabito(o.cambios, { ritmo: o.cambios.ritmo ?? h.ritmo, veces: o.cambios.veces ?? h.veces });
+      const antes: Record<string, unknown> = {};
+      const despues: Record<string, Param> = {};
+      const actual: Record<string, Param> = { nombre: h.nombre, ritmo: h.ritmo, veces: h.veces, detalle: h.detalle, hora: h.hora };
+      for (const campo of ["nombre", "ritmo", "veces", "detalle", "hora"] as const) {
+        const pedido = campo === "ritmo" || campo === "veces" ? (o.cambios.ritmo !== undefined || o.cambios.veces !== undefined ? nuevo[campo] : undefined) : campo in o.cambios ? nuevo[campo] : undefined;
+        if (pedido === undefined || pedido === actual[campo]) continue;
+        antes[campo] = actual[campo];
+        despues[campo] = pedido;
+      }
+      const claves = Object.keys(despues);
+      if (!claves.length) return null;
+      b.runSync(`UPDATE habito SET ${claves.map((c) => `${c}=?`).join(",")}, version=version+1 WHERE id=?`, ...claves.map((c) => despues[c]!), h.id);
+      return { habito: h.id, antes, despues };
+    }
+
+    case "habito_archivar": {
+      const h = habitoDe(b, o.id);
+      if (!!h.archivado === o.archivado) return null;
+      b.runSync("UPDATE habito SET archivado=?, version=version+1 WHERE id=?", o.archivado ? 1 : 0, h.id);
+      return { habito: h.id, antes: { archivado: h.archivado }, despues: { archivado: o.archivado ? 1 : 0 } };
+    }
+
+    case "marcar": {
+      const h = habitoDe(b, o.habito);
+      if (h.archivado) falla("cambio", "Ese hábito está archivado. Recupéralo para seguir marcándolo.", { actual: h });
+      const dia = diaDe(o.dia);
+      // Se puede marcar hoy o un día pasado que se olvidó; nunca un día que todavía no llega (con un día de margen por las zonas horarias).
+      if (dia > sumarDias(ahora.slice(0, 10), 1)) falla("invalida", "Ese día todavía no llega.");
+      const nota = corto(o.nota, LIMITES.detalle, "La nota");
+      if (b.getAllSync("SELECT 1 FROM marca WHERE habito=? AND dia=? AND anulada=0", h.id, dia).length) return null;
+      if (b.getAllSync("SELECT 1 FROM marca WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
+      b.runSync("INSERT INTO marca(id,habito,dia,detalle,nota,instante,origen) VALUES(?,?,?,?,?,?,?)", orden, h.id, dia, h.detalle, nota, ahora, o.origen ?? null);
+      return { habito: h.id, despues: { dia, hecho: 1, nota, detalle: h.detalle }, origen: o.origen ?? null };
+    }
+
+    case "desmarcar": {
+      const h = habitoDe(b, o.habito);
+      const dia = diaDe(o.dia);
+      if (!b.runSync("UPDATE marca SET anulada=1 WHERE habito=? AND dia=? AND anulada=0", h.id, dia).changes) return null;
+      return { habito: h.id, antes: { dia, hecho: 1 }, despues: { dia, hecho: 0 } };
+    }
+
+    case "apunte": {
+      const texto = textoDeApunte(o.texto);
+      const dia = diaDe(o.dia);
+      if (b.getAllSync("SELECT 1 FROM apunte WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
+      b.runSync("INSERT INTO apunte(id,texto,dia,creado,origen) VALUES(?,?,?,?,?)", orden, texto, dia, ahora, o.origen ?? null);
+      return { apunte: orden, despues: { texto, dia }, origen: o.origen ?? null };
+    }
+
+    case "apunte_editar": {
+      const p = apunteDe(b, o.id);
+      if (o.version !== undefined && o.version !== p.version) falla("cambio", "Esta nota cambió mientras la veías. Revisa cómo quedó y vuelve a intentarlo.", { actual: p });
+      const texto = textoDeApunte(o.texto);
+      if (texto === p.texto) return null;
+      b.runSync("UPDATE apunte SET texto=?, version=version+1 WHERE id=?", texto, p.id);
+      return { apunte: p.id, antes: { texto: p.texto }, despues: { texto } };
+    }
+
+    case "apunte_archivar": {
+      const p = apunteDe(b, o.id);
+      if (!!p.archivado === o.archivado) return null;
+      b.runSync("UPDATE apunte SET archivado=?, version=version+1 WHERE id=?", o.archivado ? 1 : 0, p.id);
+      return { apunte: p.id, antes: { archivado: p.archivado }, despues: { archivado: o.archivado ? 1 : 0 } };
+    }
   }
+}
+
+const habitoDe = (b: Base, id: string): Habito => b.getAllSync<Habito>("SELECT * FROM habito WHERE id=?", id)[0] ?? falla("no_existe", "Ese hábito ya no existe.");
+const apunteDe = (b: Base, id: string): Apunte => b.getAllSync<Apunte>("SELECT * FROM apunte WHERE id=?", id)[0] ?? falla("no_existe", "Esa nota ya no existe.");
+
+/** Una nota conserva sus renglones: solo se le quitan los caracteres que no se ven y los espacios de las orillas. */
+function textoDeApunte(t: string): string {
+  const v = t.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!v) return falla("invalida", "Escribe la nota.");
+  if (v.length > LIMITES.apunte) return falla("invalida", `La nota es demasiado larga (máximo ${LIMITES.apunte} letras).`);
+  return v;
+}
+
+/** Valida los campos de un hábito que vengan en `c`. El ritmo manda sobre las veces: diario es 7 y de lunes a viernes es 5. */
+function camposDeHabito(c: CamposDeHabito, r: { ritmo: Ritmo; veces: number }): CamposDeHabito & { ritmo: Ritmo; veces: number } {
+  const salida: CamposDeHabito & { ritmo: Ritmo; veces: number } = { ritmo: r.ritmo, veces: r.ritmo === "diario" ? 7 : r.ritmo === "laborables" ? 5 : r.veces };
+  if (!Number.isInteger(salida.veces) || salida.veces < 1 || salida.veces > 7) return falla("invalida", "Elige entre 1 y 7 días por semana.");
+  if (c.nombre !== undefined) {
+    const nombre = limpio(c.nombre);
+    if (!nombre) return falla("invalida", "Escribe el nombre del hábito.");
+    if (nombre.length > LIMITES.nombre) return falla("invalida", `El nombre es demasiado largo (máximo ${LIMITES.nombre} letras).`);
+    salida.nombre = nombre;
+  }
+  if (c.detalle !== undefined) salida.detalle = corto(c.detalle, LIMITES.detalle, "El detalle");
+  if (c.hora !== undefined) {
+    if (c.hora !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(c.hora)) return falla("invalida", "Revisa la hora del aviso (por ejemplo 21:30).");
+    salida.hora = c.hora;
+  }
+  return salida;
 }
 
 function medir(b: Base, orden: string, metaId: string, modo: "total" | "incremento", cantidad: number, origen: Origen | null, ahora: string): Renglon {

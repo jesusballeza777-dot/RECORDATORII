@@ -1,9 +1,10 @@
 // Avisos de la vista previa: un teléfono de mentira guardado en la página. Usa la misma vuelta de conciliación que el real.
-import { conciliar, enFila, textoDeAviso, type Telefono } from "../datos/conciliar";
+import { conciliar, conciliarHabitos, enFila, textoDe, type EstadoDeRecordatorios, type Telefono } from "../datos/conciliar";
+import { habitoDeRecordatorio } from "../nucleo/recordatorios";
 import { fichaDeAviso, fichaPorId } from "../datos/consultas";
 import type { Base } from "../datos/base";
 import { almacen, previa } from "./previa.web";
-import { ahora } from "./reloj.web";
+import { ahora, zonaDelTelefono } from "./reloj.web";
 
 export type PermisoDeAvisos = "concedido" | "denegado" | "sin_preguntar";
 
@@ -27,9 +28,9 @@ const telefono: Telefono = {
     guardar(t);
     return Object.keys(t);
   },
-  async programar({ id, instante, ficha, ocultar }) {
+  async programar({ id, instante, ficha, ocultar, habito }) {
     if (!previa.avisos) throw new Error("Sin permiso de notificaciones");
-    guardar({ ...leer(), [id]: { instante, ficha: ficha?.id ?? null, ...textoDeAviso(ficha, ocultar) } });
+    guardar({ ...leer(), [id]: { instante, ficha: ficha?.id ?? null, ...textoDe({ ficha, habito, ocultar }) } });
   },
   async retirar(id) {
     const t = leer();
@@ -43,12 +44,24 @@ const filas = new WeakMap<Base, () => Promise<void>>();
 export function conciliarAvisos(b: Base): Promise<void> {
   if (previa.telefonoApagado) return Promise.resolve();
   let fila = filas.get(b);
-  if (!fila) filas.set(b, (fila = enFila(() => conciliar(b, telefono, ahora))));
+  if (!fila)
+    filas.set(
+      b,
+      (fila = enFila(async () => {
+        await conciliar(b, telefono, ahora);
+        recordatorios = await conciliarHabitos(b, telefono, ahora, zonaDelTelefono());
+      })),
+    );
   return fila();
 }
 
-export function alTocarAviso(b: Base, abrir: (ficha: string) => void): () => void {
+let recordatorios: EstadoDeRecordatorios | null = null;
+export const estadoDeRecordatorios = (): EstadoDeRecordatorios | null => recordatorios;
+
+export function alTocarAviso(b: Base, abrir: (ficha: string) => void, abrirHabito?: (habito: string) => void): () => void {
   const tocar = (clave: string) => {
+    const habito = habitoDeRecordatorio(clave);
+    if (habito) return abrirHabito?.(habito);
     const id = fichaDeAviso(b, clave);
     if (id && fichaPorId(b, id)) abrir(id);
   };

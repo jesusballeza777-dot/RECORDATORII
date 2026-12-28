@@ -23,6 +23,9 @@ function Interruptor({ titulo, detalle, valor, alCambiar, prueba }: { titulo: st
   );
 }
 
+/** Cada cuántos días se recuerda hacer un respaldo. Lo eligió la persona: una vez por semana. */
+export const DIAS_ENTRE_RESPALDOS = 7;
+
 const PERMISO: Record<PermisoDeAvisos, string> = {
   concedido: "Los avisos están permitidos en este teléfono.",
   sin_preguntar: "Aún no se pide permiso para avisos. Se pedirá cuando guardes tu primer aviso.",
@@ -38,20 +41,25 @@ export function Ajustes() {
   const fallidos = Object.values(a.avisos).filter((x) => x.estado === "fallo").length;
   // El recordatorio de respaldar vive solo aquí, y solo cuando ya hay algo que perder: no persigue a nadie por la app.
   const diasSinRespaldo = a.ajustes.ultimoRespaldo ? diasEntre(a.ajustes.ultimoRespaldo, a.ahora) : null;
-  const sinRespaldo = a.datos.fichas.length + a.datos.metas.length >= 5 && (diasSinRespaldo === null || diasSinRespaldo >= 30);
+  const sinRespaldo = a.datos.fichas.length + a.datos.metas.length + a.datos.habitos.length + a.datos.apuntes.length >= 5 && (diasSinRespaldo === null || diasSinRespaldo >= DIAS_ENTRE_RESPALDOS);
   return (
     <>
       <Encabezado titulo="Ajustes" atras={a.cerrar} />
       <Seccion t="VOZ" />
       <Interruptor prueba="ajuste-revisar" titulo="Revisar siempre antes de guardar" detalle="Si lo enciendes, ningún dictado se guarda sin tu confirmación." valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
       <Seccion t="AVISOS" />
-      <Interruptor prueba="ajuste-ocultar" titulo="Ocultar el contenido de los avisos" detalle={a.ajustes.ocultarContenido ? "El aviso solo dice «Tienes un recordatorio». Nadie lee tu tarea en la pantalla bloqueada." : "El aviso muestra el título de la tarea, también con la pantalla bloqueada."} valor={a.ajustes.ocultarContenido} alCambiar={(v) => a.ajustar("ocultarContenido", v)} />
+      <Interruptor prueba="ajuste-ocultar" titulo="Ocultar el contenido de los avisos" detalle={a.ajustes.ocultarContenido ? "El aviso solo dice «Tienes un recordatorio» o «Tienes un hábito por hoy». Nadie lee tu tarea en la pantalla bloqueada." : "El aviso muestra el título de la tarea, también con la pantalla bloqueada."} valor={a.ajustes.ocultarContenido} alCambiar={(v) => a.ajustar("ocultarContenido", v)} />
       {permiso && <Nota tono={permiso === "denegado" ? "alerta" : "info"} t={PERMISO[permiso]} />}
       {fallidos > 0 && (
         <Nota tono="error" t={fallidos === 1 ? "Hay 1 aviso sin programar." : `Hay ${fallidos} avisos sin programar.`}>
           <Boton tono="linea" t="Reintentar ahora" fn={a.conciliar} />
         </Nota>
       )}
+      <Seccion t="HÁBITOS, NOTAS Y REPORTES" />
+      <Boton tono="linea" t="Mis hábitos" prueba="abrir-habitos" fn={() => a.abrir({ tipo: "habitos" })} />
+      <Boton tono="linea" t="Mis notas" prueba="abrir-notas" fn={() => a.abrir({ tipo: "notas" })} />
+      <Boton tono="linea" t="Reporte de la semana, el mes o el trimestre" prueba="abrir-reporte" fn={() => a.abrir({ tipo: "reporte" })} />
+      <Text style={s.txt}>Los reportes y las sugerencias de «AXIOM nota» se calculan en este teléfono con tus propios datos. No hay ningún servicio detrás y nada se decide solo.</Text>
       <Seccion t="TUS DATOS" />
       <Boton tono="linea" t="Buscar en todos mis pendientes" prueba="abrir-buscar" fn={() => a.abrir({ tipo: "buscar" })} />
       <Boton tono="linea" t="Ver pendientes cancelados" prueba="abrir-canceladas" fn={() => a.abrir({ tipo: "canceladas" })} />

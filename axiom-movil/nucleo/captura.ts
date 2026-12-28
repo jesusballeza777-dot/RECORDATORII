@@ -1,5 +1,7 @@
 // La sesión de dictado: una identidad estable desde que se toca el micrófono y una propuesta que todavía no es un efecto.
 // Reglas puras. El borrador vive aquí; la operación confirmada vive en datos/ordenes.ts.
+import { leerDicho, type HabitoNombrado, type Periodo } from "./dichos.ts";
+import type { Ritmo } from "./habitos.ts";
 import { hoyLocal } from "../dominio/fechas.ts";
 import { entender, esDirecta, leerOrden, mismoTitulo, type Borrador, type OpcionDeHora } from "./entender.ts";
 import { leerMedicion, type MetaMedible } from "./medicion.ts";
@@ -84,6 +86,10 @@ export interface Contexto {
   metas: readonly MetaMedible[];
   /** Ajuste «Revisar siempre antes de guardar». */
   revisarSiempre: boolean;
+  /** Hábitos vigentes, para entender «ya fui al gym». Sin ellos no se propone ninguna marca. */
+  habitos?: readonly HabitoNombrado[];
+  /** La persona ya dijo «no, es un pendiente»: no se le buscan notas, hábitos ni preguntas. */
+  soloPendiente?: boolean;
 }
 
 export interface OpcionDeDia {
@@ -102,7 +108,17 @@ export type Propuesta =
   | { tipo: "varias"; partes: Borrador[]; unida: Borrador | null }
   | { tipo: "medicion"; modo: "total" | "incremento"; cantidad: number; unidad: string; candidatas: string[] }
   | { tipo: "sin_meta"; unidad: string }
-  | { tipo: "consulta"; cual: "hoy" | "metas" }
+  | { tipo: "consulta"; cual: "hoy" | "metas" | "habitos" | "notas" }
+  | { tipo: "consulta"; cual: "reporte"; periodo: Periodo; atras: number }
+  /** Una nota. `directa`: se dictó completa y se guarda sin revisar (se puede deshacer). */
+  | { tipo: "apunte"; texto: string; directa: boolean }
+  /** Un hábito nuevo siempre se revisa en su formulario antes de guardarse. */
+  | { tipo: "habito_nuevo"; nombre: string; ritmo: Ritmo; veces: number; hora: string | null; dosHoras: string[] | null }
+  /** «Ya lo hice». `directa`: toda la frase habla de ese hábito y se marca sin preguntar (se puede deshacer). */
+  | { tipo: "marca"; habito: string; dia: string; nota: string | null; directa: boolean }
+  | { tipo: "elegir_habito"; candidatos: string[]; dia: string; nota: string | null }
+  /** El libro (o el detalle) de un hábito. */
+  | { tipo: "detalle"; habito: string; detalle: string; directa: boolean }
   | { tipo: "duda"; mensaje: string };
 
 /** La tarea vigente con el mismo título ese día, si la hay. Una repetición técnica no llega aquí: comparte la clave. */
@@ -118,6 +134,24 @@ export function proponer(s: Sesion, texto: string, c: Contexto, completo = s.ori
   if (medida) {
     if (medida.tipo === "no_entera") return { tipo: "duda", mensaje: "Por ahora las metas se miden con números enteros. Dilo sin decimales." };
     return medida;
+  }
+  // Notas, hábitos y preguntas. Lo que no sea nada de eso sigue su camino de siempre: un pendiente.
+  const dicho = c.soloPendiente ? null : leerDicho(texto, { habitos: c.habitos ?? [], hoy: s.dia, ahora: s.inicio, zona: s.zona });
+  if (dicho) {
+    // Sin revisar solo se guarda lo dictado completo, el mismo día en que se empezó a hablar y si la persona no pidió revisar siempre.
+    const directa = completo && !c.revisarSiempre && hoyLocal(c.ahora, c.zona) === s.dia;
+    switch (dicho.tipo) {
+      case "apunte":
+        return { tipo: "apunte", texto: dicho.texto, directa };
+      case "habito_nuevo":
+        return { tipo: "habito_nuevo", nombre: dicho.nombre, ritmo: dicho.ritmo, veces: dicho.veces, hora: dicho.hora, dosHoras: dicho.dosHoras };
+      case "marca":
+        return { tipo: "marca", habito: dicho.habito, dia: dicho.dia, nota: dicho.nota, directa: directa && dicho.limpia };
+      case "detalle":
+        return { tipo: "detalle", habito: dicho.habito, detalle: dicho.detalle, directa };
+      default:
+        return dicho;
+    }
   }
   const e = entender(texto, s.inicio, s.zona);
   switch (e.tipo) {

@@ -372,7 +372,7 @@ caso("P15 actualizar desde la base del piloto: los datos siguen ahí", async (ab
   await dice(pg, "120 de 240 páginas");
   await dice(pg, "50 % · Faltan 120 páginas");
   await toca(pg, "ajustes");
-  await dice(pg, "Estructura de datos: versión 2");
+  await dice(pg, "Estructura de datos: versión 3");
   await toca(pg, "abrir-buscar");
   await escribe(pg, "buscar-texto", "mama");
   await dice(pg, "Pendiente · Hoy");
@@ -686,6 +686,267 @@ caso("P24 respaldo: sin carpeta no se da por guardado, un archivo ajeno se recha
   await toca(pg, "mensaje-accion");
   await dice(pg, "Volvió lo que tenías antes de restaurar.");
   await dice(pg, "Llamar a mamá");
+});
+
+// --- 0.6.0: hábitos, notas, reportes y «AXIOM nota» ----------------------------------------------------------------------
+
+/** Escribe una frase en la pestaña de Voz y la manda a analizar (el camino del teclado: nunca guarda sin revisar). */
+async function teclea(pg, frase) {
+  await toca(pg, "pestana-Voz");
+  await escribe(pg, "voz-texto", frase);
+  await toca(pg, "voz-analizar");
+}
+const avisosDeHabito = async (pg) => Object.entries(await telefono(pg)).filter(([id]) => id.startsWith("habito:"));
+
+caso("P25 «Nuevo hábito ir al gym 4 o 5 veces por semana» abre su formulario con 4; «Ya fui al gym» lo marca y se puede deshacer", async (abrir) => {
+  const pg = await abrir();
+  await dicta(pg, "Nuevo hábito ir al gym 4 o 5 veces por semana");
+  await dice(pg, "Esto fue lo que entendí. Revísalo y guárdalo.");
+  igual(await pg.getByTestId("habito-nombre").inputValue(), "Ir al gym", "el nombre, sin lo del ritmo");
+  await dice(pg, "¿Con cuántos días la semana cuenta como cumplida?");
+  await foto(pg, "35-habito-nuevo-por-voz");
+  await toca(pg, "habito-guardar");
+  await dice(pg, "Hábito creado · Ir al gym · 4 veces por semana");
+  await toca(pg, "pestana-Hoy");
+  await dice(pg, "HÁBITOS · 0 DE 1 HOY");
+  await dice(pg, "0 de 4 esta semana");
+  await dicta(pg, "Ya fui al gym");
+  await dice(pg, "Hecho hoy · Ir al gym · 1 de 4 esta semana");
+  await dice(pg, "HÁBITOS · 1 DE 1 HOY");
+  await foto(pg, "36-habito-marcado-por-voz");
+  // Decirlo dos veces no lo cuenta dos veces.
+  await dicta(pg, "Fui al gym");
+  await dice(pg, "Ya estaba marcado hoy · Ir al gym");
+  await dicta(pg, "Ya fui al gym");
+  await dice(pg, "Ya estaba marcado hoy");
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "habito-Ir al gym-marcar");
+  await dice(pg, "Se quitó la marca de hoy · Ir al gym");
+  await dice(pg, "0 de 4 esta semana");
+  await toca(pg, "mensaje-accion");
+  await dice(pg, "1 de 4 esta semana");
+  // Completar un pendiente no marca el hábito ni al revés: son cosas distintas.
+  await dice(pg, "Día por planear");
+});
+
+caso("P26 el libro: «Estoy leyendo Pedro Páramo» queda en el hábito de lectura y «Leí 10 hojas» marca el día con ese libro", async (abrir) => {
+  const pg = await abrir();
+  await toca(pg, "hoy-habitos");
+  await dice(pg, "Aún no tienes hábitos.");
+  await toca(pg, "habito-nuevo");
+  await escribe(pg, "habito-nombre", "Leer 30 minutos o 10 hojas");
+  await dice(pg, "LIBRO QUE ESTÁS LEYENDO");
+  await toca(pg, "habito-guardar");
+  await dice(pg, "Hábito creado · Leer 30 minutos o 10 hojas · todos los días");
+  await dicta(pg, "Estoy leyendo Pedro Páramo");
+  await dice(pg, "Anotado en «Leer 30 minutos o 10 hojas» · Pedro Páramo");
+  await dicta(pg, "Leí 10 hojas");
+  await dice(pg, "Hecho hoy · Leer 30 minutos o 10 hojas · 1 de 7 esta semana");
+  await toca(pg, "habito-Leer 30 minutos o 10 hojas-abrir");
+  await dice(pg, "Leyendo: Pedro Páramo");
+  await dice(pg, "10 hojas");
+  await dice(pg, "Detalle: nada → «Pedro Páramo»");
+  await foto(pg, "37-habito-detalle-con-libro");
+  // Cambiar de libro no cambia lo ya marcado: la marca de hoy conserva el libro que se leía.
+  await toca(pg, "regresar");
+  await dicta(pg, "Empecé a leer El llano en llamas");
+  await dice(pg, "Anotado en «Leer 30 minutos o 10 hojas» · El llano en llamas");
+  await toca(pg, "mensaje-accion");
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "hoy-habitos");
+  await dice(pg, "Pedro Páramo");
+  await noDice(pg, "El llano en llamas");
+});
+
+caso("P27 «Meditar 30 minutos» con aviso a las 21:30: el teléfono lo recibe con su nombre y no suena el día que ya se marcó", async (abrir) => {
+  const pg = await abrir();
+  await dicta(pg, "Nuevo hábito meditar 30 minutos todos los días a las 9:30 de la noche");
+  igual(await pg.getByTestId("habito-nombre").inputValue(), "Meditar 30 minutos", "el nombre");
+  igual(await pg.getByTestId("habito-hora").inputValue(), "21:30", "la hora");
+  await dice(pg, "Ahora tus avisos ocultan su contenido");
+  await toca(pg, "habito-mostrar-texto");
+  await dice(pg, "El aviso dirá «Meditar 30 minutos».");
+  await foto(pg, "38-habito-con-aviso");
+  await toca(pg, "habito-guardar");
+  await dice(pg, "Hábito creado · Meditar 30 minutos");
+  await pg.waitForFunction(() => Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:")).length === 14);
+  let avisos = await avisosDeHabito(pg);
+  igual(avisos.map(([, x]) => x.titulo).every((t) => t === "Meditar 30 minutos"), true, "cada aviso lleva el nombre del hábito");
+  igual(avisos.map(([, x]) => x.instante).sort()[0], "2027-01-05T03:30:00Z", "el primero suena hoy a las 21:30 de Monterrey");
+  // Se marca hoy: el aviso de hoy se retira y los demás siguen.
+  await dicta(pg, "Ya medité");
+  await dice(pg, "Hecho hoy · Meditar 30 minutos · 1 de 7 esta semana");
+  await pg.waitForFunction(() => Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:")).length === 13);
+  avisos = await avisosDeHabito(pg);
+  igual(avisos.map(([, x]) => x.instante).sort()[0], "2027-01-06T03:30:00Z", "hoy ya no suena; el siguiente es mañana");
+  // Se deshace la marca: el aviso de hoy vuelve.
+  await toca(pg, "mensaje-accion");
+  await pg.waitForFunction(() => Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:")).length === 14);
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "habito-Meditar 30 minutos-abrir");
+  await dice(pg, "Aviso a las 21:30. El teléfono confirmó los próximos 14");
+  // Archivar el hábito retira todos sus avisos.
+  await toca(pg, "habito-archivar");
+  await dice(pg, "Archivado · Meditar 30 minutos. Sus marcas se conservan.");
+  await pg.waitForFunction(() => Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:")).length === 0);
+});
+
+caso("P28 sin permiso de avisos, el hábito se guarda igual y dice con claridad que su aviso no está programado", async (abrir) => {
+  const pg = await abrir("avisos=denegado");
+  await dicta(pg, "Nuevo hábito meditar 30 minutos todos los días a las 9:30 de la noche");
+  await toca(pg, "habito-guardar");
+  await dice(pg, "Hábito creado · Meditar 30 minutos");
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "habito-Meditar 30 minutos-abrir");
+  await dice(pg, "Aviso a las 21:30: sin programar. Sin permiso de notificaciones");
+  igual((await avisosDeHabito(pg)).length, 0, "el teléfono no tiene nada");
+});
+
+caso("P29 «Nota: el plomero cobra 500 pesos» se guarda como nota (no como pendiente), se edita, se archiva y se recupera", async (abrir) => {
+  const pg = await abrir();
+  await dicta(pg, "Nota: el plomero cobra 500 pesos");
+  await dice(pg, "Nota guardada · El plomero cobra 500 pesos");
+  await toca(pg, "pestana-Hoy");
+  await dice(pg, "Día por planear");
+  igual(await cuantas(pg, "El plomero cobra 500 pesos"), 0, "una nota no es un pendiente");
+  await toca(pg, "hoy-notas");
+  await dice(pg, "MIS NOTAS · 1");
+  await dice(pg, "por voz");
+  await escribe(pg, "nota-texto", "Idea: regalarle a Ana un libro de cocina");
+  await toca(pg, "nota-guardar");
+  await dice(pg, "MIS NOTAS · 2");
+  await foto(pg, "39-notas");
+  await pg.getByTestId("nota-editar").last().click();
+  await escribe(pg, "nota-editar-texto", "El plomero cobra 600 pesos");
+  await toca(pg, "nota-editar-guardar");
+  await dice(pg, "El plomero cobra 600 pesos");
+  await pg.getByTestId("nota-archivar").last().click();
+  await dice(pg, "Nota archivada. No se borra.");
+  await dice(pg, "MIS NOTAS · 1");
+  await toca(pg, "mensaje-cerrar");
+  await toca(pg, "notas-archivadas");
+  await dice(pg, "El plomero cobra 600 pesos");
+  await pg.getByText("Recuperar", { exact: true }).first().click();
+  await dice(pg, "MIS NOTAS · 2");
+  // «Anota pagar la renta…» sigue siendo un pendiente: solo la palabra «nota» hace una nota.
+  await dicta(pg, "Anota pagar la renta el 5 de abril");
+  await dice(pg, "REVISA ANTES DE GUARDAR");
+  igual(await pg.getByTestId("previa-titulo").inputValue(), "Pagar la renta", "es un pendiente");
+  // Y escrita con el teclado, la nota se revisa antes de guardarse.
+  await teclea(pg, "Nota: la clave está en el recibo azul");
+  await dice(pg, "NOTA · REVISA ANTES DE GUARDAR");
+  await toca(pg, "nota-confirmar");
+  await dice(pg, "Nota guardada · La clave está en el recibo azul");
+});
+
+caso("P30 «Leí el contrato y falta firmarlo» no se marca solo: pregunta, y «No, es un pendiente» lo guarda como pendiente", async (abrir) => {
+  const pg = await abrir();
+  await toca(pg, "hoy-habitos");
+  await toca(pg, "habito-nuevo");
+  await escribe(pg, "habito-nombre", "Leer 30 minutos");
+  await toca(pg, "habito-guardar");
+  await dicta(pg, "Leí el contrato y falta firmarlo");
+  await dice(pg, "¿LO MARCO COMO HECHO?");
+  await foto(pg, "40-voz-marca-o-pendiente");
+  await toca(pg, "marca-es-pendiente");
+  await dice(pg, "REVISA ANTES DE GUARDAR");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Hoy · Leí el contrato y falta firmarlo");
+  await dice(pg, "HÁBITOS · 0 DE 1 HOY");
+  // Con «revisar siempre», ni una marca clara se guarda sola.
+  await toca(pg, "ajustes");
+  await toca(pg, "ajuste-revisar");
+  await toca(pg, "regresar");
+  await dicta(pg, "Leí 30 minutos");
+  await dice(pg, "¿LO MARCO COMO HECHO?");
+  await toca(pg, "marcar-Leer 30 minutos");
+  await dice(pg, "Hecho hoy · Leer 30 minutos · 1 de 7 esta semana");
+});
+
+caso("P31 con tres semanas de datos: hábitos del día, «AXIOM nota» propone lo que se repite y solo lo anota si se toca", async (abrir) => {
+  const pg = await abrir("datos=completo", "2027-01-07T14:00:00Z"); // jueves 08:00 en Monterrey
+  await dice(pg, "HÁBITOS · 0 DE 6 HOY");
+  await dice(pg, "3 de 5 esta semana");
+  await dice(pg, "AXIOM NOTA");
+  await dice(pg, "«Comprar despensa» suele volver cada semana");
+  await dice(pg, "Lo has anotado 3 veces");
+  igual(await cuantas(pg, "Comprar despensa"), 0, "no se anotó solo");
+  await pg.getByTestId("hoy-habitos").scrollIntoViewIfNeeded();
+  await foto(pg, "41-hoy-con-habitos");
+  await pg.getByTestId("hallazgo-anotar").scrollIntoViewIfNeeded();
+  await foto(pg, "42-axiom-nota");
+  await toca(pg, "hallazgo-anotar");
+  await dice(pg, "· Comprar despensa");
+  await noDice(pg, "suele volver cada semana");
+  await toca(pg, "mensaje-accion");
+  await dice(pg, "«Comprar despensa» suele volver cada semana");
+  // «Ahora no» la quita y no vuelve al recargar.
+  await toca(pg, "hallazgo-cerrar");
+  await noDice(pg, "suele volver cada semana");
+  await pg.reload();
+  await pg.waitForSelector('[data-testid="pestana-Hoy"]');
+  await dice(pg, "HÁBITOS · 0 DE 6 HOY");
+  await noDice(pg, "suele volver cada semana");
+  await toca(pg, "hoy-habitos");
+  await dice(pg, "de 6 con la semana cumplida");
+  await foto(pg, "43-habitos");
+  await dicta(pg, "¿Cómo voy con mis hábitos?");
+  await dice(pg, "Hoy te faltan 6.");
+});
+
+caso("P32 «Reporte de la semana» abre el reporte; mes, trimestre y el periodo anterior salen de lo guardado", async (abrir) => {
+  const pg = await abrir("datos=completo", "2027-01-07T14:00:00Z");
+  await dicta(pg, "Reporte de la semana");
+  await dice(pg, "Semana del 4 al 10 de enero de 2027");
+  await dice(pg, "EN CURSO");
+  await foto(pg, "44-reporte-semana");
+  await toca(pg, "reporte-anterior");
+  await dice(pg, "Semana del 28 de diciembre al 3 de enero de 2027");
+  await dice(pg, "CERRADO");
+  await dice(pg, "COMPLETADOS POR DÍA");
+  await pg.getByTestId("reporte-por-dia").scrollIntoViewIfNeeded();
+  await foto(pg, "45-reporte-semana-anterior");
+  await toca(pg, "reporte-mes");
+  await dice(pg, "Enero de 2027");
+  await toca(pg, "reporte-anterior");
+  await dice(pg, "Diciembre de 2026");
+  await toca(pg, "reporte-trimestre");
+  await dice(pg, "Enero a marzo de 2027");
+  await toca(pg, "reporte-anterior");
+  await dice(pg, "Octubre a diciembre de 2026");
+  await pg.getByTestId("reporte-titulo").scrollIntoViewIfNeeded();
+  await foto(pg, "46-reporte-trimestre");
+  await toca(pg, "regresar");
+  await dicta(pg, "Resumen del mes pasado");
+  await dice(pg, "Diciembre de 2026");
+  // Sin nada guardado, el reporte lo dice en vez de inventar.
+  const limpio = await abrir("reiniciar");
+  await toca(limpio, "hoy-reporte");
+  await dice(limpio, "Todavía no hay nada que contar en este tramo.");
+});
+
+caso("P33 el respaldo lleva hábitos, marcas y notas: se restaura en un teléfono limpio y todo vuelve", async (abrir, ir) => {
+  const pg = await abrir("datos=completo&reiniciar", "2027-01-07T14:00:00Z");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-respaldo");
+  await dice(pg, "6 hábitos y 3 notas");
+  await creaRespaldo(pg);
+  await dice(pg, "GUARDADO Y COMPROBADO");
+  const archivo = await pg.evaluate(() => window.axiom.archivos.guardado);
+  await ir(pg, "reiniciar");
+  await dice(pg, "Día por planear");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-respaldo");
+  await abreRespaldo(pg, archivo);
+  await dice(pg, "6 hábitos y 3 notas");
+  await toca(pg, "respaldo-restaurar");
+  await dice(pg, "Respaldo restaurado");
+  await toca(pg, "mensaje-cerrar");
+  await toca(pg, "pestana-Hoy");
+  await dice(pg, "HÁBITOS · 0 DE 6 HOY");
+  await toca(pg, "hoy-notas");
+  await dice(pg, "MIS NOTAS · 3");
+  await dice(pg, "El plomero cobra 500 pesos la visita");
 });
 
 servidor.listen(0, async () => {

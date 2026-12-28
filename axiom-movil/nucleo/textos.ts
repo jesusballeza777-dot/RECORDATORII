@@ -9,7 +9,7 @@ export const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.sl
 export const textoDeDiaCorto = (dia: string, hoy: string): string => mayuscula(diaRelativo(dia, hoy));
 
 /** La versión de AXIOM que se ve en pantalla y que queda escrita en cada respaldo. Una prueba la compara con package.json. */
-export const VERSION_DE_AXIOM = "0.5.0";
+export const VERSION_DE_AXIOM = "0.6.0";
 
 export interface Marco {
   hoy: string;
@@ -34,6 +34,7 @@ const comillas = (v: unknown): string => (v === null || v === undefined || v ===
 
 const NOMBRE_DE_CAMPO: Record<string, string> = { titulo: "Título", nota: "Nota", paso: "Siguiente paso", meta: "Meta" };
 const ORIGEN: Record<string, string> = { voz: " por voz", teclado: " con el teclado", piloto: "" };
+const NOMBRE_DE_CAMPO_DE_HABITO: Record<string, string> = { nombre: "Nombre", ritmo: "Ritmo", veces: "Días por semana", detalle: "Detalle", hora: "Aviso" };
 
 /** Un renglón del historial dicho para una persona. `metas` traduce el identificador de la meta a su nombre. */
 export function textoDeMovimiento(mov: Movimiento, m: Marco, metas: Record<string, string> = {}): string {
@@ -77,6 +78,24 @@ export function textoDeMovimiento(mov: Movimiento, m: Marco, metas: Record<strin
       return "Se actualizó la estructura de los datos";
     case "restauracion":
       return "Se restauró un respaldo";
+    case "habito":
+      return `Se creó el hábito${ORIGEN[mov.origen ?? ""] ?? ""}`;
+    case "habito_editar":
+      return Object.keys(despues)
+        .map((c) => `${NOMBRE_DE_CAMPO_DE_HABITO[c] ?? c}: ${comillas(antes[c])} → ${comillas(despues[c])}`)
+        .join("\n");
+    case "habito_archivar":
+      return despues.archivado ? "Se archivó" : "Se recuperó";
+    case "marcar":
+      return `Hecho el ${dia(despues.dia)}${ORIGEN[mov.origen ?? ""] ?? ""}${despues.nota ? ` · ${String(despues.nota)}` : ""}`;
+    case "desmarcar":
+      return `Se quitó la marca del ${dia(despues.dia)}`;
+    case "apunte":
+      return `Se guardó la nota${ORIGEN[mov.origen ?? ""] ?? ""}`;
+    case "apunte_editar":
+      return "Se cambió el texto de la nota";
+    case "apunte_archivar":
+      return despues.archivado ? "Se archivó la nota" : "Se recuperó la nota";
     default:
       return "Cambio registrado";
   }

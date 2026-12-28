@@ -4,10 +4,11 @@
 import { ErrorDeAxiom } from "./base.ts";
 
 /** Los mismos topes que tienen los campos de las pantallas. */
-export const LIMITES = { clave: 200, paso: 220, nota: 2000, motivo: 220, nombre: 64, unidad: 24 } as const;
+export const LIMITES = { clave: 200, paso: 220, nota: 2000, motivo: 220, nombre: 64, unidad: 24, detalle: 120, apunte: 2000 } as const;
 
 export const ORIGENES = ["voz", "teclado", "aviso", "sistema"] as const;
-const TIPOS = ["alta", "cerrar", "abrir", "deshacer", "canal", "meta", "lectura", "editar", "mover", "aviso", "cancelar", "recuperar", "reabrir", "medir", "corregir"];
+const TIPOS = ["alta", "cerrar", "abrir", "deshacer", "canal", "meta", "lectura", "editar", "mover", "aviso", "cancelar", "recuperar", "reabrir", "medir", "corregir", "habito", "habito_editar", "habito_archivar", "marcar", "desmarcar", "apunte", "apunte_editar", "apunte_archivar"];
+const RITMOS = ["diario", "laborables", "semanal"];
 
 const MAL_FORMADA = "No pude guardar eso: faltan datos o no tienen la forma esperada.";
 
@@ -41,6 +42,19 @@ const REGLAS: Record<string, (o: Campos) => boolean> = {
   recuperar: (o) => esTexto(o.id) && version(o.version),
   reabrir: (o) => esTexto(o.id) && version(o.version) && esTexto(o.paso) && esTexto(o.dia),
   medir: (o) => esTexto(o.meta) && uno(["total", "incremento"])(o.modo) && esNumero(o.cantidad) && opcional(o.origen, uno(ORIGENES)),
+  habito: (o) =>
+    esTexto(o.nombre) && uno(RITMOS)(o.ritmo) && Number.isSafeInteger(o.veces) && opcional(o.detalle, textoONulo) && opcional(o.hora, textoONulo) && opcional(o.origen, uno(ORIGENES)),
+  habito_editar: (o) => {
+    if (!esTexto(o.id) || !version(o.version) || !esObjeto(o.cambios)) return false;
+    const c = o.cambios;
+    return opcional(c.nombre, esTexto) && opcional(c.ritmo, uno(RITMOS)) && opcional(c.veces, (x) => Number.isSafeInteger(x)) && opcional(c.detalle, textoONulo) && opcional(c.hora, textoONulo);
+  },
+  habito_archivar: (o) => esTexto(o.id) && typeof o.archivado === "boolean",
+  marcar: (o) => esTexto(o.habito) && esTexto(o.dia) && opcional(o.nota, textoONulo) && opcional(o.origen, uno(ORIGENES)),
+  desmarcar: (o) => esTexto(o.habito) && esTexto(o.dia),
+  apunte: (o) => esTexto(o.texto) && esTexto(o.dia) && opcional(o.origen, uno(ORIGENES)),
+  apunte_editar: (o) => esTexto(o.id) && version(o.version) && esTexto(o.texto),
+  apunte_archivar: (o) => esTexto(o.id) && typeof o.archivado === "boolean",
   corregir: (o) => Number.isSafeInteger(o.lectura) && uno(["total", "incremento", "anulada"])(o.modo) && (o.modo === "anulada" ? opcional(o.cantidad, esNumero) : esNumero(o.cantidad)),
 };
 

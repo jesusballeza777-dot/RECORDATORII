@@ -1,0 +1,244 @@
+// Lo que se puede decir además de un pendiente: una nota, un hábito nuevo, «ya lo hice», el libro que se lee y
+// preguntas por hábitos, notas y reportes. Reglas puras: no guardan nada, solo dicen qué se entendió.
+// Regla de la casa: si no está claro, no se adivina; se devuelve null y la frase sigue su camino normal (un pendiente).
+import { sumarDias, horaLocal, hoyLocal, inicioDelDia } from "../dominio/fechas.ts";
+import { textoPlano } from "../dominio/texto.ts";
+import { leerCuando, planoAlineado } from "./entender.ts";
+import type { Ritmo } from "./habitos.ts";
+import type { Periodo } from "./reporte.ts";
+
+export type { Periodo };
+
+export interface HabitoNombrado {
+  id: string;
+  nombre: string;
+}
+
+export type Dicho =
+  | { tipo: "apunte"; texto: string }
+  /** `hora` null y `dosHoras` con dos opciones = dijo «a las 9» sin mañana ni noche: se pregunta en el formulario. */
+  | { tipo: "habito_nuevo"; nombre: string; ritmo: Ritmo; veces: number; hora: string | null; dosHoras: string[] | null; ritmoDicho: boolean }
+  /** `limpia` = toda la frase habla de ese hábito; si no, se confirma antes de marcar. */
+  | { tipo: "marca"; habito: string; dia: string; nota: string | null; limpia: boolean }
+  | { tipo: "elegir_habito"; candidatos: string[]; dia: string; nota: string | null }
+  | { tipo: "detalle"; habito: string; detalle: string }
+  | { tipo: "consulta"; cual: "habitos" | "notas" }
+  | { tipo: "consulta"; cual: "reporte"; periodo: Periodo; atras: number }
+  | { tipo: "duda"; mensaje: string };
+
+export interface ContextoDeDicho {
+  habitos: readonly HabitoNombrado[];
+  hoy: string;
+  ahora: string;
+  zona: string;
+}
+
+const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** El texto original que corresponde al tramo [desde, …) del texto plano alineado, sin signos en las orillas. */
+const original = (frase: string, desde: number): string =>
+  mayuscula(frase.slice(desde).replace(/^[\s:,.;\-–—¡¿]+/, "").replace(/[\s.;,]+$/, "").replace(/\s+/g, " "));
+
+// --- Notas ---------------------------------------------------------------------------------------------------------
+
+const NOTA = /^\s*(?:(?:toma|tomar|tomame|guarda|guardar|guardame|agrega|agregar|crea|crear|haz|hazme|escribe|escribir|anota|anotar|apunta|apuntar|pon|poner|nueva)\s+)?(?:(?:una|la|esta|otra|como)\s+)?nota(?:\s+nueva|\s+mental|\s+rapida)?(?=[\s:,.-])(?:\s+de\s+que|\s+que|\s+para\s+recordar\s+que)?[\s:,.-]*/;
+
+export function leerApunte(frase: string): Extract<Dicho, { tipo: "apunte" }> | null {
+  const m = NOTA.exec(planoAlineado(frase));
+  if (!m) return null;
+  const texto = original(frase, m[0].length);
+  return texto ? { tipo: "apunte", texto } : null;
+}
+
+// --- Parecido entre lo dicho y el nombre de un hábito ----------------------------------------------------------------
+
+const VACIAS = new Set(
+  "a al el la los las de del mi mis un una unos unas en con por para hoy ayer ya si y o u que lo le me se te es fue minuto minutos hora horas vez veces dia dias mas menos media medio como muy hasta desde sin sobre este esta esto ese esa eso tambien otra otro vez uno dos tres cuatro cinco seis siete ocho nueve diez quince veinte treinta cuarenta sesenta".split(" "),
+);
+
+/** Pasado en primera persona → infinitivo, para los verbos que cambian o son muy cortos. Lo demás se compara por su raíz. */
+const VERBOS: Record<string, string> = {
+  fui: "ir", hice: "hacer", lei: "leer", comi: "comer", corri: "correr", vi: "ver", dormi: "dormir", bebi: "beber", escribi: "escribir", sali: "salir",
+  anduve: "andar", estuve: "estar", toque: "tocar", practique: "practicar", jugue: "jugar", pague: "pagar", empece: "empezar", comence: "comenzar",
+  almorce: "almorzar", rece: "rezar", saque: "sacar", busque: "buscar", llegue: "llegar", entregue: "entregar", di: "dar", puse: "poner", tuve: "tener", vine: "venir",
+};
+const IRREGULARES = new Set(["fui", "hice", "vi", "di", "estuve", "anduve", "tuve", "puse", "vine"]);
+
+/** La raíz con la que se comparan dos palabras: «medité» y «meditar» → «medit»; «hojas» y «hoja» → «hoj». */
+function raiz(palabra: string): string {
+  const p = VERBOS[palabra] ?? palabra;
+  const sin = p.replace(/(?:ando|iendo|ar|er|ir|os|as|es|e|i|o|a|s)$/, "");
+  return sin.length >= 2 ? sin : p;
+}
+const mismaRaiz = (a: string, b: string): boolean => {
+  if (a === b) return true;
+  let comun = 0;
+  while (comun < a.length && comun < b.length && a[comun] === b[comun]) comun++;
+  return comun >= 4;
+};
+const palabrasDe = (plano: string): string[] => (plano.match(/[a-zñ]+/g) ?? []).filter((p) => !VACIAS.has(p));
+const raices = (plano: string): string[] => palabrasDe(plano).map(raiz);
+
+/** Los hábitos que más se parecen a lo dicho, y si la frase no dice nada más que eso. */
+function parecidos(plano: string, habitos: readonly HabitoNombrado[]): { ids: string[]; limpia: boolean } {
+  const dichas = raices(plano);
+  if (!dichas.length) return { ids: [], limpia: false };
+  let mejor = 0;
+  let ids: string[] = [];
+  let limpia = false;
+  for (const h of habitos) {
+    const suyas = raices(textoPlano(h.nombre));
+    const comunes = dichas.filter((d) => suyas.some((s) => mismaRaiz(d, s))).length;
+    if (!comunes || comunes < mejor) continue;
+    if (comunes > mejor) {
+      mejor = comunes;
+      ids = [];
+    }
+    ids.push(h.id);
+    limpia = comunes === dichas.length;
+  }
+  return { ids, limpia: ids.length === 1 && limpia };
+}
+
+// --- «Ya lo hice» ----------------------------------------------------------------------------------------------------
+
+const RELLENO_INICIAL = /^(?:(?:oye|bueno|listo|por fin|si|ya|hoy si|hoy|ayer)[\s,]+)+/;
+const MANDATO = /^(?:marca|marcar|marcame|registra|registrar|palomea|palomear|apunta|anota|cumpli(?:\s+con)?|complete|termine|ya\s+hice|hice)\s+(?:(?:el|la|mi|lo\s+de|que)\s+)?(?:habito\s+(?:de\s+)?)?/;
+const CIERRE = /\s+(?:hecho|hecha|listo|lista|cumplido|cumplida|terminado|terminada|completado|completada|ya|ya quedo|quedo)\s*$/;
+const CANTIDAD = /(\d+(?:[.,]\d+)?|media|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta|cuarenta|sesenta)\s+(minutos?|horas?|hojas?|paginas?|capitulos?|kilometros?|km|vueltas?|series?|repeticiones|vasos?|litros?|veces|canciones|piezas?|ejercicios?|lecciones|leccion)\b/;
+
+const FUTURO = /(?:^|\s)(?:(?<!(?:de|en|por)\s+la\s+)manana|pasado\s+manana|el\s+(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|(?:el|la)\s+(?:proximo|proxima|siguiente)|en\s+\d+\s+(?:dias|semanas|horas|minutos))(?:\s|$)/;
+
+/** «Fui al gym», «ya medité», «leí 10 hojas», «marca piano», «gym hecho», «ayer practiqué piano». */
+export function leerHecho(frase: string, c: ContextoDeDicho): Extract<Dicho, { tipo: "marca" | "elegir_habito" }> | null {
+  if (!c.habitos.length) return null;
+  const todo = planoAlineado(frase).replace(/[¿?¡!.,;:]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!todo || todo.length > 160) return null;
+  const ayer = /(?:^|\s)ayer(?:\s|$)/.test(todo);
+  let resto = todo.replace(RELLENO_INICIAL, "");
+  // La primera palabra, con sus acentos: «medité» es pasado; «medite» no lo es.
+  const primera = (frase.trim().replace(/^[¿¡\s]+/, "").toLowerCase().replace(/^(?:(?:oye|bueno|listo|por fin|sí|si|ya|hoy sí|hoy si|hoy|ayer)[\s,]+)+/, "").match(/^[a-záéíóúüñ]+/) ?? [""])[0];
+  const pasado = /[éí]$/.test(primera) || IRREGULARES.has(primera);
+  const mandato = MANDATO.exec(resto);
+  const cierre = CIERRE.exec(resto);
+  if (!pasado && !mandato && !cierre) return null;
+  // Si la frase habla de un día que viene, es un plan, no algo ya hecho.
+  if (FUTURO.test(todo)) return null;
+  if (mandato) resto = resto.slice(mandato[0].length);
+  if (cierre) resto = resto.slice(0, cierre.index);
+  const cantidad = CANTIDAD.exec(resto);
+  const nota = cantidad ? `${cantidad[1]} ${cantidad[2]}` : null;
+  const sinCantidad = cantidad ? resto.replace(cantidad[0], " ") : resto;
+  const { ids, limpia } = parecidos(sinCantidad, c.habitos);
+  if (!ids.length) return null;
+  const dia = ayer ? sumarDias(c.hoy, -1) : c.hoy;
+  if (ids.length > 1) return { tipo: "elegir_habito", candidatos: ids, dia, nota };
+  return { tipo: "marca", habito: ids[0]!, dia, nota, limpia };
+}
+
+// --- El libro que se está leyendo --------------------------------------------------------------------------------------
+
+const LIBRO = /^\s*(?:(?:ya|hoy|ahora)\s+)?(?:estoy\s+leyendo|empece\s+a\s+leer|comence\s+a\s+leer|ahora\s+leo|voy\s+a\s+leer|empiezo\s+a\s+leer|el\s+libro\s+(?:que\s+(?:estoy\s+leyendo|leo)\s+)?(?:es|se\s+llama)|mi\s+libro\s+(?:ahora\s+)?es|libro\s+nuevo|nuevo\s+libro)(?=[\s:,])[\s:,]*/;
+const DE_LECTURA = /\b(?:leer|lectura|libro|libros|leyendo)\b/;
+
+export function leerLibro(frase: string, habitos: readonly HabitoNombrado[]): Extract<Dicho, { tipo: "detalle" | "duda" }> | null {
+  const m = LIBRO.exec(planoAlineado(frase));
+  if (!m) return null;
+  const detalle = original(frase, m[0].length).replace(/^(?:el libro|la novela)\s+/i, "");
+  if (!detalle || detalle.length > 120) return null;
+  const lectura = habitos.filter((h) => DE_LECTURA.test(textoPlano(h.nombre)));
+  if (lectura.length === 1) return { tipo: "detalle", habito: lectura[0]!.id, detalle: mayuscula(detalle) };
+  if (!lectura.length) return { tipo: "duda", mensaje: "Para anotar el libro, primero crea tu hábito de lectura. Di «nuevo hábito leer todos los días»." };
+  return { tipo: "duda", mensaje: "Tienes más de un hábito de lectura. Abre el hábito y escribe ahí el libro." };
+}
+
+// --- Hábito nuevo ------------------------------------------------------------------------------------------------------
+
+const HABITO = /^\s*(?:(?:nuevo|crea|crear|creame|agrega|agregar|quiero|anota|registra|pon|ponme|empezar|empiezo)\s+)?(?:(?:un|el|mi|otro)\s+)?(?:nuevo\s+)?habito(?:\s+nuevo)?(?:\s+de)?(?=[\s:,]|$)[\s:,]*/;
+const NUMERO: Record<string, number> = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7 };
+const N = "(\\d|un|una|uno|dos|tres|cuatro|cinco|seis|siete)";
+const SEMANAL = new RegExp(`(?:^|\\s)${N}(?:\\s+(?:o|a|u)\\s+${N})?\\s+(?:veces|vez|dias|dia)\\s+(?:por|a\\s+la|a|cada|en\\s+la|de\\s+la)\\s+semana`);
+const DIARIO = /(?:^|\s)(?:todos\s+los\s+dias|diario|diariamente|a\s+diario|cada\s+dia|diaria)(?=\s|$)/;
+const LABORABLES = /(?:^|\s)(?:de\s+lunes\s+a\s+viernes|entre\s+semana|(?:los\s+)?dias\s+habiles|(?:los\s+)?dias\s+de\s+trabajo)(?=\s|$)/;
+
+/** «Nuevo hábito ir al gym 4 veces por semana», «hábito meditar 30 minutos todos los días a las 9:30 de la noche». */
+export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" | "zona">): Extract<Dicho, { tipo: "habito_nuevo" | "duda" }> | null {
+  const plano = planoAlineado(frase);
+  const m = HABITO.exec(plano);
+  if (!m) return null;
+  // Se trabaja sobre el texto plano del resto, tachando con espacios lo que habla del ritmo y de la hora: lo que queda es el nombre.
+  let resto = plano.slice(m[0].length);
+  const inicio = m[0].length;
+  const tachar = (desde: number, largo: number): void => {
+    resto = resto.slice(0, desde) + " ".repeat(largo) + resto.slice(desde + largo);
+  };
+  let ritmo: Ritmo = "diario";
+  let veces = 7;
+  let ritmoDicho = false;
+  const semanal = SEMANAL.exec(resto);
+  const laborables = LABORABLES.exec(resto);
+  const diario = DIARIO.exec(resto);
+  if (semanal) {
+    const a = NUMERO[semanal[1]!] ?? Number(semanal[1]);
+    const b = semanal[2] ? (NUMERO[semanal[2]] ?? Number(semanal[2])) : a;
+    // «4 o 5 veces por semana»: la semana cumple con el menor; lo demás es extra.
+    veces = Math.min(a, b);
+    if (!(veces >= 1 && veces <= 7)) return { tipo: "duda", mensaje: "Un hábito va de 1 a 7 días por semana. Dilo de nuevo." };
+    ritmo = veces === 7 ? "diario" : "semanal";
+    ritmoDicho = true;
+    tachar(semanal.index, semanal[0].length);
+  } else if (laborables) {
+    ritmo = "laborables";
+    veces = 5;
+    ritmoDicho = true;
+    tachar(laborables.index, laborables[0].length);
+  } else if (diario) {
+    ritmoDicho = true;
+    tachar(diario.index, diario[0].length);
+  }
+  // La hora del aviso, si se dijo, con la misma gramática de los pendientes. Solo cuenta una hora de reloj precedida de «a la(s)».
+  let hora: string | null = null;
+  let dosHoras: string[] | null = null;
+  // Se lee como si fuera la medianoche de hoy: la hora de un hábito vale para todos los días, haya pasado ya hoy o no.
+  const leido = leerCuando(resto, inicioDelDia(hoyLocal(c.ahora, c.zona), c.zona), c.zona);
+  if (leido.ok && leido.horaDicha && !leido.diaDicho && leido.dias.length === 1) {
+    const d = leido.dias[0]!;
+    if (d.aviso) hora = horaLocal(d.aviso, c.zona);
+    else if (d.opciones?.length) dosHoras = d.opciones.map((o) => o.hora);
+    if (hora || dosHoras) for (const [desde, hasta] of leido.tramos) tachar(desde, hasta - desde);
+  }
+  // El nombre sale del texto original, en los mismos lugares que quedaron sin tachar.
+  const completo = frase.slice(inicio);
+  let nombre = "";
+  for (let i = 0; i < completo.length; i++) nombre += i < resto.length && resto[i] === " " ? " " : completo[i];
+  nombre = nombre.replace(/[\s,.;:]+/g, " ").replace(/\s+(?:y|a|de|con|por)\s*$/i, "").trim();
+  if (!nombre) return { tipo: "duda", mensaje: "¿Qué hábito? Di, por ejemplo, «nuevo hábito leer todos los días»." };
+  if (nombre.length > 64) return { tipo: "duda", mensaje: "El nombre del hábito es muy largo. Dilo más corto." };
+  return { tipo: "habito_nuevo", nombre: mayuscula(nombre), ritmo, veces, hora, dosHoras, ritmoDicho };
+}
+
+// --- Preguntas -----------------------------------------------------------------------------------------------------------
+
+const PERIODOS: [RegExp, Periodo][] = [
+  [/\b(?:semana|semanal)\b/, "semana"],
+  [/\b(?:mes|mensual)\b/, "mes"],
+  [/\b(?:trimestre|trimestral)\b/, "trimestre"],
+  [/\b(?:ano|anual)\b/, "anio"],
+];
+
+export function leerPregunta(frase: string): Extract<Dicho, { tipo: "consulta" }> | null {
+  const t = textoPlano(frase).replace(/[¿?¡!.,;:]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.length > 90) return null;
+  if (/^(?:(?:dame|quiero|ver|muestrame|ensename|abre|haz|hazme|genera)\s+)?(?:(?:el|un|mi)\s+)?(?:reporte|resumen|informe|balance)\b/.test(t) || /^como\s+(?:me\s+fue|voy|fui|estuvo)\s+(?:en\s+|con\s+)?(?:la|el|este|esta)\s+(?:semana|mes|trimestre|ano)/.test(t)) {
+    const periodo = PERIODOS.find(([r]) => r.test(t))?.[1] ?? "semana";
+    return { tipo: "consulta", cual: "reporte", periodo, atras: /\b(?:pasad[oa]|anterior)\b/.test(t) ? 1 : 0 };
+  }
+  if (/^(?:como\s+voy\s+(?:con|en)\s+(?:mis\s+)?habitos|(?:ver\s+|muestrame\s+|abre\s+)?mis\s+habitos|que\s+habitos\s+(?:tengo|me\s+faltan|faltan)(?:\s+hoy)?|habitos\s+de\s+hoy|como\s+van\s+mis\s+habitos)$/.test(t))
+    return { tipo: "consulta", cual: "habitos" };
+  if (/^(?:(?:ver|muestrame|ensename|abre|lee|leeme)\s+)?(?:mis|las)\s+notas$|^que\s+notas\s+tengo$/.test(t)) return { tipo: "consulta", cual: "notas" };
+  return null;
+}
+
+/** Todo junto, en el orden en que una frase se debe probar. null = no es nada de esto. */
+export function leerDicho(frase: string, c: ContextoDeDicho): Dicho | null {
+  return leerPregunta(frase) ?? leerApunte(frase) ?? leerHabitoNuevo(frase, c) ?? leerLibro(frase, c.habitos) ?? leerHecho(frase, c);
+}

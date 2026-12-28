@@ -18,6 +18,9 @@ const FRASES = [
   "¿Qué tengo hoy?",
   "Recuérdame en 20 minutos leer",
   "¿Cómo voy con mis metas?",
+  "Nota: el plomero cobra 500 pesos",
+  "Ya fui al gym",
+  "Reporte de la semana",
 ];
 let turno = 0;
 /** Lo que «dice» la demostración al tocar «Corregir con voz», según lo que haya en pantalla. */

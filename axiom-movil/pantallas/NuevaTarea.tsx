@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { instanteDeAviso } from "../nucleo/entrada";
 import { coincidencia } from "../nucleo/captura";
+import { horaHabitual } from "../nucleo/patrones";
 import { textoDeDiaCorto } from "../nucleo/textos";
 import { Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeDia, SelectorDeHora } from "../interfaz/selectores";
@@ -19,6 +20,9 @@ export function NuevaTarea({ meta: metaInicial = null, titulo: tituloInicial = "
   const [meta, ponerMeta] = useState<string | null>(metaInicial);
   const [error, ponerError] = useState("");
   const [repetida, ponerRepetida] = useState(false);
+
+  // Si a este mismo pendiente casi siempre le pones aviso a la misma hora, se ofrece con un toque; nunca se pone solo.
+  const usual = horaHabitual(titulo, a.datos.fichas, a.zona);
 
   function guardar(aunqueSeRepita = false) {
     ponerError("");
@@ -52,6 +56,7 @@ export function NuevaTarea({ meta: metaInicial = null, titulo: tituloInicial = "
         <Chip t="Sin alarma" activo={!conAviso} fn={() => ponerConAviso(false)} />
         <Chip t="Avisarme a una hora" prueba="nueva-con-aviso" activo={conAviso} fn={() => ponerConAviso(true)} />
       </View>
+      {!conAviso && !!usual && <Chip t={`A las ${usual.hora}, como otras ${usual.veces} veces`} prueba="nueva-hora-habitual" fn={() => { ponerConAviso(true); ponerHora(usual.hora); }} />}
       {conAviso && <SelectorDeHora valor={hora} alCambiar={ponerHora} dia={dia} hoy={a.hoy} ahora={a.ahora} zona={a.zona} />}
       {!!a.datos.metas.length && (
         <>

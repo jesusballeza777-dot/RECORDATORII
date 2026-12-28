@@ -54,7 +54,7 @@ export const diaMas = (dia, n) => {
 
 /** Una foto completa de la base. Si una orden falla, la foto de después debe ser idéntica a la de antes. */
 export function foto(b) {
-  return JSON.stringify(["ficha", "meta", "lectura", "historial", "aviso", "ajuste"].map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY 1`)));
+  return JSON.stringify(["ficha", "meta", "lectura", "historial", "aviso", "ajuste", "habito", "marca", "apunte"].map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY 1`)));
 }
 
 /** El valor de una meta, recalculado aquí de cero a partir de sus lecturas. */

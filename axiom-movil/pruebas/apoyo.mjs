@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { preparar } from "../datos/migraciones.ts";
 import { ejecutar } from "../datos/ordenes.ts";
 import { leer, leerAjustes } from "../datos/consultas.ts";
-import { conciliar as vuelta, textoDeAviso } from "../datos/conciliar.ts";
+import { conciliar as vuelta, conciliarHabitos as vueltaDeHabitos, textoDe } from "../datos/conciliar.ts";
 import { abrirSesion, recibir, proponer } from "../nucleo/captura.ts";
 
 export const ZONA = "America/Monterrey";
@@ -77,10 +77,10 @@ export function telefono() {
     llamadas: { programar: 0, retirar: 0 },
     lista: () => [...t.guardados.keys()],
     programados: async () => t.lista(),
-    async programar({ id, instante, ficha, ocultar }) {
+    async programar({ id, instante, ficha, ocultar, habito }) {
       t.llamadas.programar++;
       if (!t.permiso) throw new Error("Sin permiso de notificaciones");
-      t.guardados.set(id, { instante, ficha: ficha?.id ?? null, ...textoDeAviso(ficha, ocultar) });
+      t.guardados.set(id, { instante, ficha: ficha?.id ?? null, ...(habito ? { habito: habito.id } : {}), ...textoDe({ ficha, habito, ocultar }) });
     },
     async retirar(id) {
       t.llamadas.retirar++;
@@ -98,3 +98,6 @@ export function telefono() {
 export const conciliar = (b, t, ahora) => vuelta(b, t, () => ahora);
 
 export { ejecutar, leer, preparar };
+
+/** La vuelta de los avisos de hábitos, con el reloj detenido. */
+export const conciliarHabitos = (b, t, ahora, zona = ZONA) => vueltaDeHabitos(b, t, () => ahora, zona);

@@ -1,7 +1,7 @@
 // Hoy: lo que sigue, el plan del día y lo que quedó de días anteriores (con su fecha, sin moverse solo).
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import { ArrowUpRight, Mic, Plus } from "lucide-react-native";
+import { ArrowUpRight, BarChart3, Mic, NotebookPen, Plus, Repeat } from "lucide-react-native";
 import { horaLocal, sumarDias, textoDeDiaHablado } from "../dominio/fechas";
 import { pulsoDelDia, type Latido } from "../nucleo/pulso";
 import { resumenDelDia, respuestaDeHoy, textoDelPlan } from "../nucleo/dia";
@@ -11,6 +11,23 @@ import { Boton, Chip, Fila, Recorrido, Seccion } from "../interfaz/piezas";
 import { ANCHO_MAXIMO, color, faseDe, s, SALUDO } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 import { Anillo } from "../interfaz/vivo";
+import { HabitosDeHoy } from "./Habitos";
+import { TarjetaDeHallazgo, useHallazgos } from "./Reporte";
+import { DIAS_ENTRE_RESPALDOS } from "./Ajustes";
+import { diasEntre } from "../dominio/fechas";
+import { Nota } from "../interfaz/piezas";
+
+/** Un atajo a una de las tres pantallas que no viven en la barra de abajo. */
+function Atajo({ t, icono, prueba, fn }: { t: string; icono: React.ReactNode; prueba: string; fn: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t} testID={prueba} onPress={fn} style={({ pressed }) => [s.panel, { flex: 1, minHeight: 56, padding: 10, gap: 4, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 }]}>
+      {icono}
+      <Text numberOfLines={1} style={{ color: color.tinta, fontSize: 13, fontWeight: "700" }}>
+        {t}
+      </Text>
+    </Pressable>
+  );
+}
 
 /** Atención en ámbar, lo que tiene hora o medida en el acento y lo que viene después en gris. Siempre con su palabra. */
 const TONO_DE_LATIDO: Record<Latido["clase"], string> = { revisar: color.ambar, hora: color.acento, fecha: color.ambar, meta: color.acento, manana: color.suave };
@@ -69,6 +86,26 @@ export function Hoy() {
     </Text>
   );
   const alTocar = (l: Latido) => (l.destino.tipo === "agenda" ? a.ir("Agenda") : a.abrir(l.destino));
+  // «AXIOM nota»: en Hoy solo lo que pide una decisión, dos como mucho, y sin lo que la persona cerró en los últimos 7 días.
+  const descartes = useMemo(() => {
+    try {
+      return JSON.parse(a.ajustes.descartes) as Record<string, string>;
+    } catch {
+      return {};
+    }
+  }, [a.ajustes.descartes]);
+  const notados = useHallazgos(a)
+    .filter((x) => x.tipo === "repetido" || x.tipo === "habito_hoy" || x.tipo === "aplazado" || x.tipo === "carga")
+    .filter((x) => !descartes[x.clave] || descartes[x.clave]! <= sumarDias(a.hoy, -7))
+    .slice(0, 2);
+  // El respaldo se recuerda una vez por semana, y solo cuando ya hay algo que perder.
+  const diasSinRespaldo = a.ajustes.ultimoRespaldo ? diasEntre(a.ajustes.ultimoRespaldo, a.ahora) : null;
+  const guardado = a.datos.fichas.length + a.datos.metas.length + a.datos.habitos.length + a.datos.apuntes.length;
+  const tocaRespaldar = guardado >= 5 && (diasSinRespaldo === null || diasSinRespaldo >= DIAS_ENTRE_RESPALDOS) && (!descartes.respaldo || descartes.respaldo <= sumarDias(a.hoy, -7));
+  const cerrarHallazgo = (clave: string) => {
+    const vivos = Object.fromEntries(Object.entries(descartes).filter(([, dia]) => dia > sumarDias(a.hoy, -7)));
+    a.ajustar("descartes", JSON.stringify({ ...vivos, [clave]: a.hoy }));
+  };
   return (
     <>
       <View style={s.heroe}>
@@ -95,6 +132,12 @@ export function Hoy() {
             <Boton tono="linea" t="Escribir" prueba="hoy-escribir" icono={<Plus size={20} color={color.tinta} />} fn={() => a.abrir({ tipo: "nueva" })} />
           </View>
         </View>
+      </View>
+
+      <View style={[s.linea, { gap: 8 }]}>
+        <Atajo t="Hábitos" prueba="hoy-habitos" icono={<Repeat size={20} color={color.acento} />} fn={() => a.abrir({ tipo: "habitos" })} />
+        <Atajo t="Notas" prueba="hoy-notas" icono={<NotebookPen size={20} color={color.acento} />} fn={() => a.abrir({ tipo: "notas" })} />
+        <Atajo t="Reporte" prueba="hoy-reporte" icono={<BarChart3 size={20} color={color.acento} />} fn={() => a.abrir({ tipo: "reporte" })} />
       </View>
 
       {!!pulso.length && (
@@ -128,6 +171,21 @@ export function Hoy() {
 
       {r.estado === "por_planear" && !r.anteriores.length && <Text style={s.txt}>Aún no planeas nada para hoy. Di «Agrega a mis pendientes de hoy llamar a mamá» o escribe tu primer pendiente.</Text>}
       {r.estado === "completo" && <Text style={[s.txt, { color: color.acento, fontWeight: "700" }]}>Terminaste todo lo que planeaste para hoy.</Text>}
+
+      <HabitosDeHoy />
+
+      {notados.map((x) => (
+        <TarjetaDeHallazgo key={x.clave} x={x} alCerrar={() => cerrarHallazgo(x.clave)} />
+      ))}
+
+      {tocaRespaldar && (
+        <Nota tono="alerta" t={diasSinRespaldo === null ? "Aún no tienes ningún respaldo. Si el teléfono se pierde o se daña, se pierde todo." : `Tu último respaldo tiene ${diasSinRespaldo} días.`}>
+          <View style={s.envuelve}>
+            <Chip t="Hacer respaldo" prueba="hoy-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
+            <Chip t="Ahora no" prueba="hoy-respaldo-cerrar" nombre="Recordármelo en una semana" fn={() => cerrarHallazgo("respaldo")} />
+          </View>
+        </Nota>
+      )}
 
       {!!r.anteriores.length && (
         <>

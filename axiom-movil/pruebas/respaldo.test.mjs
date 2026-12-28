@@ -148,7 +148,7 @@ test("M165 el texto y el base64 propios dan lo mismo que los del sistema, con 2,
 test("M166 respaldar y restaurar en otro teléfono: todo vuelve igual, y queda anotado que se restauró", () => {
   const origen = conDatos();
   const contenido = exportar(origen, a("09:00"), ZONA, VERSION_DE_AXIOM);
-  assert.deepEqual(cuentaDe(contenido), { pendientes: 2, hechos: 1, cancelados: 1, metas: 1, avances: 2, movimientos: historial(origen).length });
+  assert.deepEqual(cuentaDe(contenido), { pendientes: 2, hechos: 1, cancelados: 1, metas: 1, avances: 2, movimientos: historial(origen).length, habitos: 0, notas: 0 });
   const nuevo = base(a("10:00", "2027-01-05"));
   assert.equal(estaVacia(cuentaDe(exportar(nuevo, a("10:00"), ZONA, VERSION_DE_AXIOM))), true);
   // Pasa por texto, como en el archivo.
@@ -207,7 +207,7 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
   guardarAjuste(nuevo, "calendario", "cal-del-nuevo", a("08:00"));
   guardarAjuste(nuevo, "borrador", "lo que escribía aquí", a("08:00"));
   restaurar(nuevo, contenido, a("10:00"));
-  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null });
+  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}" });
 });
 
 test("M169 después de restaurar, los avisos futuros se le encargan al teléfono nuevo y los pasados no", async () => {
@@ -255,10 +255,10 @@ test("M170 de punta a punta: datos → archivo cifrado → otra base, y restaura
   assert.deepEqual(destino.getAllSync("SELECT orden FROM historial WHERE tipo='restauracion' ORDER BY id").map((x) => x.orden), [`restauracion:${a("10:01")}`, `restauracion:${a("10:01")}#2`]);
 });
 
-test("M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos sigue siendo la 2", () => {
+test("M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 3", () => {
   const paquete = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const app = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
   assert.equal(VERSION_DE_AXIOM, paquete.version);
   assert.equal(VERSION_DE_AXIOM, app.expo.version);
-  assert.equal(VERSION_DEL_ESQUEMA, 2, "Si la estructura cambia, datos/respaldo.ts debe aprender a restaurar respaldos de la estructura anterior antes de publicar.");
+  assert.equal(VERSION_DEL_ESQUEMA, 3, "Si la estructura cambia, datos/respaldo.ts debe aprender a restaurar respaldos de la estructura anterior antes de publicar (ver M187).");
 });

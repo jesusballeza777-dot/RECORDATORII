@@ -7,7 +7,10 @@ import { ErrorDeAxiom, esErrorDeAxiom, type Aviso, type Base } from "../datos/ba
 import { ejecutar, type Orden, type Resultado } from "../datos/ordenes";
 import { avisosVigentes, guardarAjuste, leer, leerAjustes, type Ajustes, type Todo } from "../datos/consultas";
 import { exportar, restaurar as restaurarBase, type Contenido } from "../datos/respaldo";
-import { conciliarAvisos, alTocarAviso } from "../nativo/avisos";
+import { conciliarAvisos, alTocarAviso, estadoDeRecordatorios } from "../nativo/avisos";
+import type { EstadoDeRecordatorios } from "../datos/conciliar";
+import type { Ritmo } from "../nucleo/habitos";
+import type { Periodo } from "../nucleo/reporte";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
 import { VERSION_DE_AXIOM, type Marco } from "../nucleo/textos";
 
@@ -21,7 +24,22 @@ export type Vista =
   | { tipo: "ajustes" }
   | { tipo: "buscar" }
   | { tipo: "canceladas" }
-  | { tipo: "respaldo" };
+  | { tipo: "respaldo" }
+  | { tipo: "habitos" }
+  | { tipo: "habito"; id: string }
+  | { tipo: "habito_nuevo"; inicial?: HabitoInicial }
+  | { tipo: "notas" }
+  | { tipo: "reporte"; periodo?: Periodo; atras?: number };
+
+/** Lo que ya se sabe de un hábito nuevo cuando se dictó: el formulario se abre con eso puesto. */
+export interface HabitoInicial {
+  nombre: string;
+  ritmo: Ritmo;
+  veces: number;
+  hora: string | null;
+  dosHoras: string[] | null;
+  origen: "voz" | "teclado";
+}
 
 export interface Mensaje {
   texto: string;
@@ -39,6 +57,8 @@ export interface Axiom extends Marco {
   datos: Todo;
   avisos: Record<string, Aviso>;
   ajustes: Ajustes;
+  /** Cómo quedaron los avisos de hábitos la última vez que se le preguntó al teléfono. */
+  recordatorios: EstadoDeRecordatorios | null;
   pestana: Pestana;
   ir(p: Pestana): void;
   vista: Vista | null;
@@ -81,6 +101,7 @@ export function Proveedor({ base, children }: { base: Base; children: ReactNode 
   const [pestana, ponerPestana] = useState<Pestana>("Hoy");
   const [vistas, ponerVistas] = useState<Vista[]>([]);
   const [mensaje, ponerMensaje] = useState<Mensaje | null>(null);
+  const [recordatorios, ponerRecordatorios] = useState<EstadoDeRecordatorios | null>(null);
   const reloj0 = useRef(reloj);
 
   const refrescar = useCallback(() => {
@@ -89,7 +110,10 @@ export function Proveedor({ base, children }: { base: Base; children: ReactNode 
   }, [base]);
 
   const conciliar = useCallback(() => {
-    void conciliarAvisos(base).then(refrescar);
+    void conciliarAvisos(base).then(() => {
+      ponerRecordatorios(estadoDeRecordatorios());
+      refrescar();
+    });
   }, [base, refrescar]);
 
   const decir = useCallback((m: Mensaje | null) => ponerMensaje(m), []);
@@ -168,10 +192,18 @@ export function Proveedor({ base, children }: { base: Base; children: ReactNode 
     const sub = AppState.addEventListener("change", (v) => {
       if (v === "active") conciliar();
     });
-    const soltar = alTocarAviso(base, (id) => {
-      refrescar();
-      ponerVistas([{ tipo: "ficha", id }]);
-    });
+    const soltar = alTocarAviso(
+      base,
+      (id) => {
+        refrescar();
+        ponerVistas([{ tipo: "ficha", id }]);
+      },
+      // El aviso de un hábito abre la lista de hábitos. No marca nada: ver un aviso no es cumplirlo.
+      () => {
+        refrescar();
+        ponerVistas([{ tipo: "habitos" }]);
+      },
+    );
     return () => {
       clearInterval(cadaTanto);
       sub.remove();
@@ -200,6 +232,7 @@ export function Proveedor({ base, children }: { base: Base; children: ReactNode 
     () => ({
       base,
       ...estado,
+      recordatorios,
       ...reloj,
       hoy: hoyLocal(reloj.ahora, reloj.zona),
       pestana,
@@ -217,7 +250,7 @@ export function Proveedor({ base, children }: { base: Base; children: ReactNode 
       exportar: exportarTodo,
       restaurar,
     }),
-    [base, estado, reloj, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
+    [base, estado, recordatorios, reloj, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

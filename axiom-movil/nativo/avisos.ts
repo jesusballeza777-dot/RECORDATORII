@@ -1,10 +1,11 @@
 // Avisos en el teléfono. Primero se guarda la intención (datos/ordenes.ts); aquí solo se cumple lo que ya quedó guardado.
 import { Platform } from "react-native";
 import * as N from "expo-notifications";
-import { conciliar, enFila, textoDeAviso, type Telefono } from "../datos/conciliar";
+import { conciliar, conciliarHabitos, enFila, textoDe, type EstadoDeRecordatorios, type Telefono } from "../datos/conciliar";
+import { habitoDeRecordatorio } from "../nucleo/recordatorios";
 import { fichaDeAviso, fichaPorId } from "../datos/consultas";
 import type { Base } from "../datos/base";
-import { ahora } from "./reloj";
+import { ahora, zonaDelTelefono } from "./reloj";
 
 const CANAL = "avisos";
 
@@ -33,14 +34,14 @@ async function asegurarPermiso(): Promise<void> {
 
 const telefono: Telefono = {
   programados: async () => (await N.getAllScheduledNotificationsAsync()).map((n) => n.identifier),
-  async programar({ id, instante, ficha, ocultar }) {
+  async programar({ id, instante, ficha, ocultar, habito }) {
     await asegurarPermiso();
     const fecha = new Date(instante);
     if (fecha.getTime() <= Date.now()) throw new Error("La hora ya pasó");
-    const texto = textoDeAviso(ficha, ocultar);
+    const texto = textoDe({ ficha, habito, ocultar });
     await N.scheduleNotificationAsync({
       identifier: id,
-      content: { title: texto.titulo, body: texto.cuerpo, data: { aviso: id, ficha: ficha?.id ?? null } },
+      content: { title: texto.titulo, body: texto.cuerpo, data: { aviso: id, ficha: ficha?.id ?? null, habito: habito?.id ?? null } },
       trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: fecha, channelId: CANAL },
     });
   },
@@ -55,9 +56,20 @@ const filas = new WeakMap<Base, () => Promise<void>>();
  */
 export function conciliarAvisos(b: Base): Promise<void> {
   let fila = filas.get(b);
-  if (!fila) filas.set(b, (fila = enFila(() => conciliar(b, telefono, ahora))));
+  if (!fila)
+    filas.set(
+      b,
+      (fila = enFila(async () => {
+        await conciliar(b, telefono, ahora);
+        recordatorios = await conciliarHabitos(b, telefono, ahora, zonaDelTelefono());
+      })),
+    );
   return fila();
 }
+
+let recordatorios: EstadoDeRecordatorios | null = null;
+/** Cómo quedaron los avisos de hábitos en la última vuelta. null si todavía no hubo ninguna. */
+export const estadoDeRecordatorios = (): EstadoDeRecordatorios | null => recordatorios;
 
 /** De un aviso tocado a su ficha. Entiende también los avisos que dejó el piloto (traían `id`). */
 function fichaDe(b: Base, r: N.NotificationResponse | null): string | null {
@@ -72,16 +84,16 @@ function fichaDe(b: Base, r: N.NotificationResponse | null): string | null {
  * Tocar un aviso abre su ficha, también si la app estaba cerrada. No cambia nada: ver un aviso no es atenderlo.
  * Devuelve cómo dejar de escuchar.
  */
-export function alTocarAviso(b: Base, abrir: (ficha: string) => void): () => void {
-  const inicial = fichaDe(b, N.getLastNotificationResponse());
-  if (inicial) {
+export function alTocarAviso(b: Base, abrir: (ficha: string) => void, abrirHabito?: (habito: string) => void): () => void {
+  const atender = (r: N.NotificationResponse | null): void => {
+    if (!r) return;
+    const habito = habitoDeRecordatorio(r.notification.request.identifier);
+    const id = habito ? null : fichaDe(b, r);
     N.clearLastNotificationResponse();
-    abrir(inicial);
-  }
-  const sub = N.addNotificationResponseReceivedListener((r) => {
-    const id = fichaDe(b, r);
-    N.clearLastNotificationResponse();
-    if (id) abrir(id);
-  });
+    if (habito) abrirHabito?.(habito);
+    else if (id) abrir(id);
+  };
+  atender(N.getLastNotificationResponse());
+  const sub = N.addNotificationResponseReceivedListener(atender);
   return () => sub.remove();
 }

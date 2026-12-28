@@ -2,12 +2,18 @@
 import { valorVigente } from "../nucleo/medicion.ts";
 import { textoPlano } from "../dominio/texto.ts";
 import type { Accion } from "../nucleo/avisos.ts";
-import type { Aviso, Base, EstadoDeAviso, Ficha, Lectura, Meta, Movimiento } from "./base.ts";
+import type { Apunte, Aviso, Base, EstadoDeAviso, Ficha, Habito, Lectura, Marca, Meta, Movimiento } from "./base.ts";
 
 export interface Todo {
   /** Fichas que no están canceladas, en el orden del piloto. */
   fichas: Ficha[];
   metas: Meta[];
+  /** Hábitos vigentes (sin los archivados), en el orden en que se crearon. */
+  habitos: Habito[];
+  /** Marcas vigentes de todos los hábitos, también de los archivados: los reportes de meses pasados las necesitan. */
+  marcas: Marca[];
+  /** Notas vigentes, de la más nueva a la más vieja. */
+  apuntes: Apunte[];
 }
 
 export function leer(b: Base): Todo {
@@ -18,7 +24,35 @@ export function leer(b: Base): Todo {
       ...m,
       valor: valorVigente(lecturas.filter((l) => l.meta === m.id), m.base),
     })),
+    habitos: b.getAllSync<Habito>("SELECT * FROM habito WHERE archivado=0 ORDER BY rowid"),
+    marcas: b.getAllSync<Marca>("SELECT * FROM marca WHERE anulada=0 ORDER BY dia, rowid"),
+    apuntes: b.getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=0 ORDER BY creado DESC, rowid DESC"),
   };
+}
+
+export const habitosArchivados = (b: Base): Habito[] => b.getAllSync<Habito>("SELECT * FROM habito WHERE archivado=1 ORDER BY rowid");
+export const apuntesArchivados = (b: Base): Apunte[] => b.getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=1 ORDER BY creado DESC, rowid DESC LIMIT 200");
+export const historialDeHabito = (b: Base, id: string): Movimiento[] => b.getAllSync<Movimiento>("SELECT * FROM historial WHERE habito=? ORDER BY id DESC LIMIT 200", id);
+
+/** Cuántas veces se ha cambiado de día cada pendiente. */
+export function cambiosDeDia(b: Base): Record<string, number> {
+  const salida: Record<string, number> = {};
+  for (const r of b.getAllSync<{ ficha: string; n: number }>("SELECT ficha, COUNT(*) n FROM historial WHERE tipo='mover' AND ficha IS NOT NULL GROUP BY ficha")) salida[r.ficha] = r.n;
+  return salida;
+}
+
+/** Todos los movimientos de un tramo de tiempo, para los reportes. */
+export const movimientosEntre = (b: Base, desde: string, hasta: string): Movimiento[] =>
+  b.getAllSync<Movimiento>("SELECT * FROM historial WHERE instante>=? AND instante<? ORDER BY id", desde, hasta);
+
+/** Notas que contienen el texto, sin acentos ni mayúsculas. */
+export function buscarApuntes(b: Base, texto: string): Apunte[] {
+  const q = textoPlano(texto).trim().replace(/\s+/g, " ");
+  if (!q) return [];
+  return b
+    .getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=0 ORDER BY creado DESC, rowid DESC")
+    .filter((p) => textoPlano(p.texto).includes(q))
+    .slice(0, MAXIMO_DE_BUSQUEDA);
 }
 
 export const fichaPorId = (b: Base, id: string): Ficha | null => b.getAllSync<Ficha>("SELECT * FROM ficha WHERE id=?", id)[0] ?? null;
@@ -94,9 +128,11 @@ export interface Ajustes {
   borrador: string;
   /** Cuándo se creó el último archivo de respaldo en este teléfono. null = nunca. */
   ultimoRespaldo: string | null;
+  /** Sugerencias de «AXIOM nota» que la persona cerró, con el día en que lo hizo: {clave: "AAAA-MM-DD"} en JSON. */
+  descartes: string;
 }
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo" };
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes" };
 
 export function leerAjustes(b: Base): Ajustes {
   const v: Record<string, string> = {};
@@ -107,6 +143,7 @@ export function leerAjustes(b: Base): Ajustes {
     calendario: v[CLAVES.calendario] || null,
     borrador: v[CLAVES.borrador] ?? "",
     ultimoRespaldo: v[CLAVES.ultimoRespaldo] || null,
+    descartes: v[CLAVES.descartes] || "{}",
   };
 }
 

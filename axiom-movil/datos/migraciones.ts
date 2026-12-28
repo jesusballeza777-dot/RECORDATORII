@@ -1,8 +1,9 @@
 // Migraciones numeradas de la base personal. Una migración publicada no se edita: se agrega la siguiente.
 // 1 = el esquema de cuatro tablas del piloto 0.1.0. 2 = fichas corregibles, lecturas con modo, cola de avisos y ajustes.
+// 3 = hábitos con sus marcas diarias y apuntes (notas sueltas). Solo agrega: no toca ni una fila de lo que ya había.
 import { ErrorDeAxiom, type Base } from "./base.ts";
 
-export const VERSION_DEL_ESQUEMA = 2;
+export const VERSION_DEL_ESQUEMA = 3;
 
 const ESQUEMA_DEL_PILOTO = `
  CREATE TABLE IF NOT EXISTS meta(id TEXT PRIMARY KEY,nombre TEXT NOT NULL,unidad TEXT NOT NULL,fin INTEGER NOT NULL CHECK(fin>0),corte TEXT NOT NULL);
@@ -131,9 +132,57 @@ function ampliar(b: Base, ahora: string): void {
     );
 }
 
+const HABITOS_Y_APUNTES = `
+ CREATE TABLE habito(
+   id TEXT PRIMARY KEY,
+   nombre TEXT NOT NULL,
+   ritmo TEXT NOT NULL CHECK(ritmo IN ('diario','laborables','semanal')),
+   veces INTEGER NOT NULL CHECK(veces BETWEEN 1 AND 7),
+   detalle TEXT,
+   hora TEXT,
+   creado TEXT NOT NULL,
+   archivado INTEGER NOT NULL DEFAULT 0,
+   version INTEGER NOT NULL DEFAULT 1);
+ CREATE TABLE marca(
+   id TEXT PRIMARY KEY,
+   habito TEXT NOT NULL REFERENCES habito(id),
+   dia TEXT NOT NULL,
+   detalle TEXT,
+   nota TEXT,
+   instante TEXT NOT NULL,
+   anulada INTEGER NOT NULL DEFAULT 0,
+   origen TEXT);
+ CREATE UNIQUE INDEX marca_del_dia ON marca(habito,dia) WHERE anulada=0;
+ CREATE INDEX marca_habito ON marca(habito,dia);
+ CREATE TABLE apunte(
+   id TEXT PRIMARY KEY,
+   texto TEXT NOT NULL,
+   dia TEXT NOT NULL,
+   creado TEXT NOT NULL,
+   origen TEXT,
+   archivado INTEGER NOT NULL DEFAULT 0,
+   version INTEGER NOT NULL DEFAULT 1);
+ CREATE INDEX apunte_dia ON apunte(dia);
+ ALTER TABLE historial ADD COLUMN habito TEXT;
+ ALTER TABLE historial ADD COLUMN apunte TEXT;
+ CREATE INDEX historial_habito ON historial(habito,id);`;
+
+/** De la 2 a la 3 solo se agregan tablas y dos columnas vacías. Se comprueba que nada de lo anterior cambió. */
+function agregarHabitos(b: Base, ahora: string): void {
+  const foto = (): string => JSON.stringify(["meta", "ficha", "lectura", "aviso", "ajuste"].map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`)));
+  const movimientos = (): string => JSON.stringify(b.getAllSync("SELECT id,orden,datos,instante,tipo,ficha,meta,antes,despues,motivo,origen FROM historial ORDER BY id"));
+  const antes = [foto(), movimientos()];
+  const habia = cuenta(b, "ficha") + cuenta(b, "meta") + cuenta(b, "lectura") + cuenta(b, "historial");
+  b.execSync(HABITOS_Y_APUNTES);
+  if (antes[0] !== foto() || antes[1] !== movimientos()) throw new ErrorDeAxiom("esquema", "La actualización no conservó todos los datos. No se cambió nada.");
+  if (habia > 0)
+    b.runSync("INSERT INTO historial(orden,datos,instante,tipo,origen) VALUES(?,?,?,'migracion','sistema')", "migracion:3", JSON.stringify({ tipo: "migracion", de: 2, a: 3 }), ahora);
+}
+
 const MIGRACIONES: Record<number, (b: Base, ahora: string) => void> = {
   1: (b) => b.execSync(ESQUEMA_DEL_PILOTO),
   2: ampliar,
+  3: agregarHabitos,
 };
 
 export const versionDe = (b: Base): number => b.getAllSync<{ user_version: number }>("PRAGMA user_version")[0]?.user_version ?? 0;

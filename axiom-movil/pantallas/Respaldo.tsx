@@ -24,6 +24,8 @@ export function textoDeCuenta(c: Cuenta): string {
     c.cancelados ? plural(c.cancelados, "cancelado", "cancelados") : "",
     c.metas ? plural(c.metas, "meta", "metas") : "",
     c.avances ? plural(c.avances, "avance", "avances") : "",
+    c.habitos ? plural(c.habitos, "hábito", "hábitos") : "",
+    c.notas ? plural(c.notas, "nota", "notas") : "",
   ].filter(Boolean);
   if (!partes.length) return "nada todavía";
   return partes.length === 1 ? partes[0]! : `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}`;

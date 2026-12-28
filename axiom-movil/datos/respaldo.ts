@@ -4,7 +4,9 @@ import { ErrorDeAxiom, type Base, type Param } from "./base.ts";
 import { VERSION_DEL_ESQUEMA, versionDe } from "./migraciones.ts";
 
 /** En este orden se vuelven a escribir: primero lo que otras tablas señalan. */
-export const TABLAS = ["meta", "ficha", "lectura", "historial", "aviso", "ajuste"] as const;
+export const TABLAS = ["meta", "ficha", "lectura", "historial", "aviso", "ajuste", "habito", "marca", "apunte"] as const;
+/** Las tablas que traía un respaldo de la estructura 2 (versión 0.5.0). */
+const TABLAS_DE_LA_2: readonly Tabla[] = ["meta", "ficha", "lectura", "historial", "aviso", "ajuste"];
 export type Tabla = (typeof TABLAS)[number];
 type Fila = Record<string, Param>;
 
@@ -29,6 +31,8 @@ export interface Cuenta {
   metas: number;
   avances: number;
   movimientos: number;
+  habitos: number;
+  notas: number;
 }
 
 const columnasDe = (b: Base, tabla: Tabla): string[] => b.getAllSync<{ name: string }>(`PRAGMA table_info(${tabla})`).map((c) => c.name);
@@ -54,10 +58,12 @@ export function cuentaDe(c: Contenido): Cuenta {
     metas: c.tablas.meta.length,
     avances: contar(c.tablas.lectura, (x) => x.modo !== "anulada"),
     movimientos: c.tablas.historial.length,
+    habitos: contar(c.tablas.habito, (x) => !x.archivado),
+    notas: contar(c.tablas.apunte, (x) => !x.archivado),
   };
 }
 
-export const estaVacia = (c: Cuenta): boolean => c.pendientes + c.hechos + c.cancelados + c.metas + c.avances === 0;
+export const estaVacia = (c: Cuenta): boolean => c.pendientes + c.hechos + c.cancelados + c.metas + c.avances + c.habitos + c.notas === 0;
 
 const noSirve = (): never => {
   throw new ErrorDeAxiom("esquema", "El respaldo se abrió, pero su contenido no se reconoce. No se cambió nada.");
@@ -75,12 +81,17 @@ export function leerContenido(texto: string): Contenido {
   const c = x as Record<string, unknown>;
   if (typeof c.app !== "string" || typeof c.creado !== "string" || typeof c.zona !== "string" || typeof c.esquema !== "number" || !Number.isInteger(c.esquema)) return noSirve();
   if (c.esquema > VERSION_DEL_ESQUEMA) throw new ErrorDeAxiom("esquema", "Este respaldo es de una versión más nueva de AXIOM. Actualiza la app para restaurarlo.");
-  // Los respaldos nacieron con la estructura 2. Cuando haya una 3, aquí se agrega cómo subir un respaldo viejo.
-  if (c.esquema !== VERSION_DEL_ESQUEMA) return noSirve();
+  // Los respaldos nacieron con la estructura 2 (0.5.0). Uno de esos se sube aquí a la 3: lo nuevo llega vacío.
+  if (c.esquema !== 2 && c.esquema !== VERSION_DEL_ESQUEMA) return noSirve();
+  const esperadas: readonly Tabla[] = c.esquema === 2 ? TABLAS_DE_LA_2 : TABLAS;
   const t = c.tablas;
   if (typeof t !== "object" || t === null || Array.isArray(t)) return noSirve();
   const tablas = {} as Record<Tabla, Fila[]>;
   for (const nombre of TABLAS) {
+    if (!esperadas.includes(nombre)) {
+      tablas[nombre] = [];
+      continue;
+    }
     const filas = (t as Record<string, unknown>)[nombre];
     if (!Array.isArray(filas)) return noSirve();
     for (const fila of filas) {
@@ -89,8 +100,10 @@ export function leerContenido(texto: string): Contenido {
     }
     tablas[nombre] = filas as Fila[];
   }
-  if (Object.keys(t).some((k) => !(TABLAS as readonly string[]).includes(k))) return noSirve();
-  return { app: c.app, esquema: c.esquema, creado: c.creado, zona: c.zona, tablas };
+  if (Object.keys(t).some((k) => !(esperadas as readonly string[]).includes(k))) return noSirve();
+  // En la 2 el historial no tenía las columnas de hábito y apunte: se agregan vacías, sin tocar lo demás.
+  if (c.esquema === 2) tablas.historial = tablas.historial.map((h) => ("habito" in h || "apunte" in h ? h : { ...h, habito: null, apunte: null }));
+  return { app: c.app, esquema: VERSION_DEL_ESQUEMA, creado: c.creado, zona: c.zona, tablas };
 }
 
 /**
