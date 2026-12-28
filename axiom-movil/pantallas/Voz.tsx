@@ -36,18 +36,18 @@ function Pasos({ paso }: { paso: number }) {
   return (
     <View accessible accessibilityLabel={paso < 0 ? "En espera" : `Paso ${paso + 1} de 3: ${PASOS[paso]}`} style={{ alignSelf: "stretch", paddingVertical: 4 }}>
       {/* Las dos uniones van detrás de los círculos; cada paso ocupa un tercio, así cabe en cualquier pantalla. */}
-      <View style={{ pointerEvents: "none", position: "absolute", top: 14, left: "16.6%", width: "33.4%", height: 2, backgroundColor: paso >= 1 ? color.verde : color.linea }} />
-      <View style={{ pointerEvents: "none", position: "absolute", top: 14, left: "50%", width: "33.4%", height: 2, backgroundColor: paso >= 2 ? color.verde : color.linea }} />
+      <View style={{ pointerEvents: "none", position: "absolute", top: 14, left: "16.6%", width: "33.4%", height: 2, backgroundColor: paso >= 1 ? color.acento : color.linea }} />
+      <View style={{ pointerEvents: "none", position: "absolute", top: 14, left: "50%", width: "33.4%", height: 2, backgroundColor: paso >= 2 ? color.acento : color.linea }} />
       <View style={{ flexDirection: "row" }}>
         {PASOS.map((t, i) => {
           const hecho = i < paso;
           const actual = i === paso;
           return (
             <View key={t} style={{ flex: 1, alignItems: "center", gap: 4 }}>
-              <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: hecho || actual ? color.verde : color.linea, backgroundColor: hecho ? color.verde : color.fondo }}>
-                {hecho ? <Check size={14} color={color.sobre} strokeWidth={3.5} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: actual ? color.verde : "transparent" }} />}
+              <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 1.75, borderColor: hecho || actual ? color.acento : color.linea, backgroundColor: hecho ? color.acento : color.fondo }}>
+                {hecho ? <Check size={14} color={color.sobre} strokeWidth={3.5} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: actual ? color.acento : "transparent" }} />}
               </View>
-              <Text style={{ fontSize: 13, fontWeight: "800", textAlign: "center", color: hecho || actual ? color.tinta : color.suave }}>{t}</Text>
+              <Text style={{ fontSize: 13, fontWeight: hecho || actual ? "700" : "600", textAlign: "center", color: hecho || actual ? color.tinta : color.suave }}>{t}</Text>
             </View>
           );
         })}
@@ -217,7 +217,7 @@ export function Voz() {
           {escuchando ? "Escuchando… toca para terminar" : "Toca y di tu pendiente"}
         </Text>
         {escuchando && !!sesion.parcial && (
-          <Text testID="parcial" style={[s.fuerte, { textAlign: "center", fontStyle: "italic", color: color.cian }]}>
+          <Text testID="parcial" style={[s.fuerte, { textAlign: "center", fontStyle: "italic", color: color.acento }]}>
             {sesion.parcial}
           </Text>
         )}
@@ -311,8 +311,8 @@ export function Voz() {
           <Text style={s.marca}>ENTENDÍ {p.partes.length} TAREAS</Text>
           <Text style={s.txt}>Marca las que quieres guardar.</Text>
           {p.partes.map((b, i) => (
-            <Pressable key={i} accessibilityRole="checkbox" accessibilityState={{ checked: !!elegidas[i] }} onPress={() => ponerElegidas(elegidas.map((v, j) => (j === i ? !v : v)))} style={[s.linea, { minHeight: 52, padding: 8, borderRadius: 12, backgroundColor: elegidas[i] ? color.mentaSuave : color.fondo }]}>
-              <Text style={{ fontSize: 22, color: elegidas[i] ? color.verde : color.suave }}>{elegidas[i] ? "☑" : "☐"}</Text>
+            <Pressable key={i} accessibilityRole="checkbox" accessibilityState={{ checked: !!elegidas[i] }} onPress={() => ponerElegidas(elegidas.map((v, j) => (j === i ? !v : v)))} style={[s.linea, { minHeight: 52, padding: 8, borderRadius: 12, backgroundColor: elegidas[i] ? color.acentoSuave : color.fondo }]}>
+              <Text style={{ fontSize: 22, color: elegidas[i] ? color.acento : color.contorno }}>{elegidas[i] ? "☑" : "☐"}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={s.fuerte}>{b.titulo}</Text>
                 <Text style={s.txt}>{resumen(b)}</Text>
@@ -394,7 +394,7 @@ export function Voz() {
           <Text style={s.fuerte}>Revisar siempre antes de guardar</Text>
           <Text style={s.txt}>{a.ajustes.revisarSiempre ? "Nada se guarda sin que lo confirmes." : "«Agrega a mis pendientes de hoy…» se guarda al instante y puedes deshacerlo."}</Text>
         </View>
-        <Switch accessibilityLabel="Revisar siempre antes de guardar" testID="revisar-siempre" value={a.ajustes.revisarSiempre} onValueChange={(v) => a.ajustar("revisarSiempre", v)} trackColor={{ true: color.verde, false: color.linea }} />
+        <Switch accessibilityLabel="Revisar siempre antes de guardar" testID="revisar-siempre" value={a.ajustes.revisarSiempre} onValueChange={(v) => a.ajustar("revisarSiempre", v)} trackColor={{ true: color.acento, false: color.linea }} thumbColor={color.panel} />
       </View>
 
       <Seccion t="PRUEBA UNA FRASE" />

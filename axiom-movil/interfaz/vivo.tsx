@@ -1,12 +1,15 @@
-// Las piezas «vivas» de AXIOM: el fondo de aurora, el orbe de voz, el anillo de avance, los glifos y las entradas.
+// Las piezas «vivas» de AXIOM: la bruma del fondo, el orbe de voz, el anillo de avance, los glifos y las entradas.
 // Solo dibujan y se mueven; no deciden nada. Con «reducir movimiento» activado en el teléfono, todo se queda quieto.
-// Regla de construcción: lo que se mueve es decoración suelta (no recibe toques); los botones nunca cambian de lugar.
+// Regla de construcción: lo que se mueve es adorno suelto (no recibe toques) y va despacio; los botones nunca cambian de lugar.
+// Sin degradados de colores: cada pieza usa el acento, sus tonos y, si acaso, un punto cálido.
 import React, { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
-import { color, LUCES, type Fase } from "./tema";
+import { color, type Fase } from "./tema";
 
 const NATIVO = Platform.OS !== "web";
+const sinToques = { pointerEvents: "none" } as const;
+const oculto = { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } as const;
 
 /** false cuando la persona pidió menos movimiento. */
 export function useMovimiento(): boolean {
@@ -55,26 +58,21 @@ function useGiro(ms: number, activo: boolean): Animated.Value {
   return v;
 }
 
-const vuelta = (v: Animated.Value, sentido = 1) => v.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${360 * sentido}deg`] });
+const vuelta = (v: Animated.Value) => v.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+const clave = (prefijo: string, id: string) => prefijo + id.replace(/[^a-zA-Z0-9]/g, "");
 
 // --- Fondo ---
 
-function Luz({ tono, tamano, estilo, ms, mueve }: { tono: string; tamano: number; estilo: ViewStyle; ms: number; mueve: boolean }) {
-  const id = "luz" + useId().replace(/[^a-zA-Z0-9]/g, "");
+function Mancha({ tono, tamano, estilo, ms, mueve }: { tono: string; tamano: number; estilo: ViewStyle; ms: number; mueve: boolean }) {
+  const id = clave("bruma", useId());
   const v = useVaiven(ms, mueve);
   return (
-    <Animated.View
-      style={[
-        { position: "absolute", width: tamano, height: tamano },
-        estilo,
-        { transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-18, 22] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, -20] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }] },
-      ]}
-    >
+    <Animated.View style={[{ position: "absolute", width: tamano, height: tamano }, estilo, { transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-10, 12] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, -10] }) }] }]}>
       <Svg width={tamano} height={tamano}>
         <Defs>
           <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={tono} stopOpacity={0.4} />
-            <Stop offset="0.55" stopColor={tono} stopOpacity={0.14} />
+            <Stop offset="0" stopColor={tono} stopOpacity={0.95} />
+            <Stop offset="0.6" stopColor={tono} stopOpacity={0.35} />
             <Stop offset="1" stopColor={tono} stopOpacity={0} />
           </RadialGradient>
         </Defs>
@@ -84,15 +82,17 @@ function Luz({ tono, tamano, estilo, ms, mueve }: { tono: string; tamano: number
   );
 }
 
-/** Tres luces que se desplazan despacio detrás de todo. Cambian de color con la hora del día. No reciben toques. */
-export function Aurora({ fase }: { fase: Fase }) {
+/**
+ * Dos brumas muy claras detrás de todo: una arriba y otra abajo. Cambian de tono con la hora del día
+ * (rosada al amanecer, dorada por la tarde, azulada de noche) y se mueven muy despacio. No reciben toques.
+ */
+export function Bruma({ fase }: { fase: Fase }) {
   const mueve = useMovimiento();
-  const [a, b, c] = LUCES[fase];
+  const [arriba, abajo] = color.luces[fase];
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ pointerEvents: "none", position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
-      <Luz tono={a} tamano={420} estilo={{ top: -170, left: -150 }} ms={9000} mueve={mueve} />
-      <Luz tono={b} tamano={380} estilo={{ top: 150, right: -210 }} ms={12000} mueve={mueve} />
-      <Luz tono={c} tamano={440} estilo={{ bottom: -230, left: -120 }} ms={15000} mueve={mueve} />
+    <View {...oculto} style={[sinToques, { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }]}>
+      <Mancha tono={arriba} tamano={460} estilo={{ top: -210, right: -170 }} ms={14000} mueve={mueve} />
+      <Mancha tono={abajo} tamano={420} estilo={{ bottom: -180, left: -190 }} ms={18000} mueve={mueve} />
     </View>
   );
 }
@@ -102,63 +102,43 @@ export function Aurora({ fase }: { fase: Fase }) {
 export type EstadoDelOrbe = "reposo" | "escuchando" | "activo";
 
 /**
- * El orbe: una esfera de luz con un anillo que gira y ondas que salen cuando escucha.
+ * El orbe: una esfera tranquila con una órbita fina y un punto cálido que la recorre. Al escuchar salen ondas.
  * Es puro dibujo: quien lo use lo mete dentro de su propio botón.
  */
 export function Orbe({ tamano, estado = "reposo", children }: { tamano: number; estado?: EstadoDelOrbe; children?: ReactNode }) {
-  const id = "orbe" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  const id = clave("orbe", useId());
   const mueve = useMovimiento();
   const escucha = estado === "escuchando";
-  const respira = useVaiven(escucha ? 520 : 2600, mueve);
-  const giro = useGiro(escucha ? 2600 : 9000, mueve);
-  const onda = useGiro(1700, mueve && escucha);
-  const onda2 = useGiro(1700, mueve && escucha);
+  const respira = useVaiven(escucha ? 620 : 3200, mueve);
+  const giro = useGiro(escucha ? 3200 : 14000, mueve);
+  const onda = useGiro(1900, mueve && escucha);
   const r = tamano / 2;
-  const aro = Math.max(2, tamano * 0.035);
+  const margen = Math.max(4, tamano * 0.085);
+  const punto = Math.max(2.5, tamano * 0.035);
   return (
-    <View style={{ pointerEvents: "none", width: tamano, height: tamano, alignItems: "center", justifyContent: "center" }}>
-      {escucha &&
-        [onda, onda2].map((o, i) => (
-          <Animated.View
-            key={i}
-            style={{ position: "absolute", width: tamano, height: tamano, borderRadius: r, borderWidth: 2, borderColor: i ? color.violeta : color.cian, opacity: o.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.7, 0] }), transform: [{ scale: o.interpolate({ inputRange: [0, 1], outputRange: [i ? 0.9 : 1, i ? 1.75 : 1.5] }) }] }}
-          />
-        ))}
-      {/* Resplandor que respira. */}
-      <Animated.View style={{ position: "absolute", width: tamano * 1.5, height: tamano * 1.5, opacity: respira.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), transform: [{ scale: respira.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.06] }) }] }}>
-        <Svg width={tamano * 1.5} height={tamano * 1.5}>
-          <Defs>
-            <RadialGradient id={id + "h"} cx="50%" cy="50%" r="50%">
-              <Stop offset="0.45" stopColor={escucha ? color.cian : color.violeta} stopOpacity={0.55} />
-              <Stop offset="1" stopColor={color.violeta} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Circle cx={tamano * 0.75} cy={tamano * 0.75} r={tamano * 0.75} fill={`url(#${id}h)`} />
-        </Svg>
-      </Animated.View>
-      {/* La esfera. */}
-      <Svg width={tamano} height={tamano} style={{ position: "absolute" }}>
-        <Defs>
-          <RadialGradient id={id + "e"} cx="34%" cy="28%" r="80%">
-            <Stop offset="0" stopColor="#E9FBFF" />
-            <Stop offset="0.22" stopColor={color.cian} />
-            <Stop offset="0.62" stopColor={color.violeta} />
-            <Stop offset="1" stopColor="#2A1F7A" />
-          </RadialGradient>
-        </Defs>
-        <Circle cx={r} cy={r} r={r - aro * 1.6} fill={`url(#${id}e)`} />
-      </Svg>
-      {/* El anillo que gira. */}
-      <Animated.View style={{ position: "absolute", width: tamano, height: tamano, transform: [{ rotate: vuelta(giro) }] }}>
+    <View style={[sinToques, { width: tamano, height: tamano, alignItems: "center", justifyContent: "center" }]}>
+      {escucha && (
+        <Animated.View style={{ position: "absolute", width: tamano, height: tamano, borderRadius: r, borderWidth: 1.5, borderColor: color.acentoMedio, opacity: onda.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.8, 0] }), transform: [{ scale: onda.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }] }} />
+      )}
+      {/* La esfera respira apenas. */}
+      <Animated.View style={{ position: "absolute", transform: [{ scale: respira.interpolate({ inputRange: [0, 1], outputRange: [1, escucha ? 1.05 : 1.02] }) }] }}>
         <Svg width={tamano} height={tamano}>
           <Defs>
-            <LinearGradient id={id + "a"} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={color.lima} />
-              <Stop offset="0.5" stopColor={color.cian} stopOpacity={0.9} />
-              <Stop offset="1" stopColor={color.violeta} stopOpacity={0.1} />
-            </LinearGradient>
+            <RadialGradient id={id} cx="36%" cy="30%" r="78%">
+              <Stop offset="0" stopColor={color.orbe[0]} />
+              <Stop offset="0.14" stopColor={color.orbe[1]} />
+              <Stop offset="0.36" stopColor={color.orbe[2]} />
+              <Stop offset="1" stopColor={color.orbe[3]} />
+            </RadialGradient>
           </Defs>
-          <Circle cx={r} cy={r} r={r - aro / 2} fill="none" stroke={`url(#${id}a)`} strokeWidth={aro} strokeLinecap="round" strokeDasharray={`${Math.PI * (tamano - aro) * 0.62} ${Math.PI * (tamano - aro)}`} />
+          <Circle cx={r} cy={r} r={r - margen} fill={`url(#${id})`} />
+        </Svg>
+      </Animated.View>
+      {/* La órbita y su punto. */}
+      <Animated.View style={{ position: "absolute", width: tamano, height: tamano, transform: [{ rotate: vuelta(giro) }] }}>
+        <Svg width={tamano} height={tamano}>
+          <Circle cx={r} cy={r} r={r - punto} fill="none" stroke={color.acentoBorde} strokeWidth={1.25} />
+          <Circle cx={r} cy={punto} r={punto} fill={color.calido} />
         </Svg>
       </Animated.View>
       {/* En su propia capa: así el icono queda encima de la esfera también en la vista previa de navegador. */}
@@ -167,15 +147,14 @@ export function Orbe({ tamano, estado = "reposo", children }: { tamano: number; 
   );
 }
 
-/** Cinco barras que laten mientras el micrófono escucha. */
-export function Onda({ activa, alto = 34 }: { activa: boolean; alto?: number }) {
+/** Cinco barras que laten mientras el micrófono escucha. En reposo son cinco puntos. */
+export function Onda({ activa, alto = 30 }: { activa: boolean; alto?: number }) {
   const mueve = useMovimiento();
   const barras = [useVaiven(420, activa && mueve, 0), useVaiven(360, activa && mueve, 90), useVaiven(300, activa && mueve, 30), useVaiven(380, activa && mueve, 140), useVaiven(440, activa && mueve, 60)];
-  const tonos = [color.violeta, color.cian, color.verde, color.cian, color.violeta];
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ pointerEvents: "none", flexDirection: "row", gap: 6, height: alto, alignItems: "center", justifyContent: "center" }}>
+    <View {...oculto} style={[sinToques, { flexDirection: "row", gap: 6, height: alto, alignItems: "center", justifyContent: "center" }]}>
       {barras.map((v, i) => (
-        <Animated.View key={i} style={{ width: 6, height: alto, borderRadius: 3, backgroundColor: tonos[i], opacity: activa ? 1 : 0.35, transform: [{ scaleY: activa ? v.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }) : 0.2 }] }} />
+        <Animated.View key={i} style={{ width: 5, height: alto, borderRadius: 3, backgroundColor: activa ? color.acento : color.linea, transform: [{ scaleY: activa ? v.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }) : 0.17 }] }} />
       ))}
     </View>
   );
@@ -190,7 +169,6 @@ const CirculoVivo = Animated.createAnimatedComponent(Circle);
  * La cifra siempre va escrita al lado o dentro: el anillo acompaña, no sustituye al texto.
  */
 export function Anillo({ p, tamano, grosor = 10, nombre, children }: { p: number | null; tamano: number; grosor?: number; nombre: string; children?: ReactNode }) {
-  const id = "anillo" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const mueve = useMovimiento();
   const r = (tamano - grosor) / 2;
   const largo = 2 * Math.PI * r;
@@ -201,28 +179,19 @@ export function Anillo({ p, tamano, grosor = 10, nombre, children }: { p: number
       v.setValue(meta);
       return;
     }
-    Animated.spring(v, { toValue: meta, speed: 5, bounciness: 7, useNativeDriver: false }).start();
+    Animated.spring(v, { toValue: meta, speed: 5, bounciness: 5, useNativeDriver: false }).start();
   }, [v, meta, mueve]);
-  const marcas = useMemo(() => Array.from({ length: 24 }, (_, i) => (i * 360) / 24), []);
+  const marcas = useMemo(() => Array.from({ length: 12 }, (_, i) => i * 30), []);
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={nombre} accessibilityValue={p === null ? { text: "Sin datos" } : { min: 0, max: 100, now: Math.round(meta * 100) }} style={{ width: tamano, height: tamano, alignItems: "center", justifyContent: "center" }}>
       <Svg width={tamano} height={tamano} style={{ position: "absolute" }}>
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={color.lima} />
-            <Stop offset="0.5" stopColor={color.verde} />
-            <Stop offset="1" stopColor={color.cian} />
-          </LinearGradient>
-        </Defs>
         <G rotation={-90} origin={`${tamano / 2}, ${tamano / 2}`}>
           <Circle cx={tamano / 2} cy={tamano / 2} r={r} fill="none" stroke={color.riel} strokeWidth={grosor} strokeDasharray={p === null ? `2 ${largo / 36 - 2}` : undefined} />
-          {p !== null && <CirculoVivo cx={tamano / 2} cy={tamano / 2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={grosor} strokeLinecap="round" strokeDasharray={`${largo} ${largo}`} strokeDashoffset={v.interpolate({ inputRange: [0, 1], outputRange: [largo, 0], extrapolate: "clamp" })} />}
+          {p !== null && <CirculoVivo cx={tamano / 2} cy={tamano / 2} r={r} fill="none" stroke={color.acento} strokeWidth={grosor} strokeLinecap="round" strokeDasharray={`${largo} ${largo}`} strokeDashoffset={v.interpolate({ inputRange: [0, 1], outputRange: [largo, 0], extrapolate: "clamp" })} />}
         </G>
-        {/* Marcas de cronógrafo por dentro. */}
+        {/* Doce marcas finas por dentro, como la carátula de un reloj. */}
         {tamano >= 96 &&
-          marcas.map((g) => (
-            <Line key={g} x1={tamano / 2} y1={grosor + 5} x2={tamano / 2} y2={grosor + (g % 90 === 0 ? 12 : 8)} stroke={color.suave} strokeOpacity={g % 90 === 0 ? 0.7 : 0.28} strokeWidth={1.5} strokeLinecap="round" rotation={g} origin={`${tamano / 2}, ${tamano / 2}`} />
-          ))}
+          marcas.map((g) => <Line key={g} x1={tamano / 2} y1={grosor + 5} x2={tamano / 2} y2={grosor + (g % 90 === 0 ? 10 : 7)} stroke={color.contorno} strokeOpacity={g % 90 === 0 ? 0.6 : 0.3} strokeWidth={1.25} strokeLinecap="round" rotation={g} origin={`${tamano / 2}, ${tamano / 2}`} />)}
       </Svg>
       {children}
     </View>
@@ -237,73 +206,56 @@ function semillaDe(texto: string): number {
   return h >>> 0;
 }
 
-/** Una figura de órbitas que sale del nombre: la misma meta siempre tiene la misma. Decorativa. */
+/** Una figura de órbitas que sale del nombre: la misma meta siempre tiene la misma. Es adorno, no información. */
 export function Glifo({ semilla, tamano = 44 }: { semilla: string; tamano?: number }) {
-  const id = "glifo" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const h = semillaDe(semilla);
-  const pares: [string, string][] = [[color.cian, color.violeta], [color.lima, color.cian], [color.violeta, "#FF7FC8"], ["#FFB25E", color.violeta], [color.verde, color.lima]];
-  const [uno, dos] = pares[h % pares.length]!;
+  const puntos = [color.calido, color.apoyo, color.acentoMedio];
   const c = tamano / 2;
-  const orbitas = [0, 1, 2].map((i) => ({ giro: ((h >> (i * 5)) % 180) + i * 23, rx: c * (0.92 - i * 0.2), ry: c * (0.34 + ((h >> (i * 3 + 9)) % 30) / 100) }));
+  const orbitas = [0, 1, 2].map((i) => ({ giro: ((h >> (i * 5)) % 180) + i * 23, rx: c * (0.9 - i * 0.2), ry: c * (0.34 + ((h >> (i * 3 + 9)) % 30) / 100) }));
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ pointerEvents: "none", width: tamano, height: tamano }}>
+    <View {...oculto} style={[sinToques, { width: tamano, height: tamano, borderRadius: c, backgroundColor: color.acentoSuave }]}>
       <Svg width={tamano} height={tamano}>
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={uno} />
-            <Stop offset="1" stopColor={dos} />
-          </LinearGradient>
-        </Defs>
         {orbitas.map((o, i) => (
           <G key={i} rotation={o.giro} origin={`${c}, ${c}`}>
-            <Ellipse cx={c} cy={c} rx={o.rx} ry={o.ry} fill="none" stroke={`url(#${id})`} strokeWidth={1.6} strokeOpacity={1 - i * 0.22} />
-            <Circle cx={c + o.rx} cy={c} r={tamano * 0.055} fill={i % 2 ? dos : uno} />
+            <Ellipse cx={c} cy={c} rx={o.rx * 0.86} ry={o.ry * 0.86} fill="none" stroke={color.acento} strokeWidth={1.3} strokeOpacity={1 - i * 0.28} />
+            {i === h % 3 && <Circle cx={c + o.rx * 0.86} cy={c} r={tamano * 0.065} fill={puntos[(h >> 4) % puntos.length]} />}
           </G>
         ))}
-        <Circle cx={c} cy={c} r={tamano * 0.09} fill={`url(#${id})`} />
+        <Circle cx={c} cy={c} r={tamano * 0.075} fill={color.acento} />
       </Svg>
     </View>
   );
 }
 
-/** El emblema de AXIOM: tres arcos que no llegan a cerrarse. */
+/** El emblema de AXIOM: un centro firme, su órbita y un punto que la recorre. */
 export function Emblema({ tamano = 26 }: { tamano?: number }) {
-  const id = "emblema" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const c = tamano / 2;
+  const r = c - 2.2;
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ pointerEvents: "none", width: tamano, height: tamano }}>
+    <View {...oculto} style={[sinToques, { width: tamano, height: tamano }]}>
       <Svg width={tamano} height={tamano}>
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={color.lima} />
-            <Stop offset="0.5" stopColor={color.cian} />
-            <Stop offset="1" stopColor={color.violeta} />
-          </LinearGradient>
-        </Defs>
-        {[0.92, 0.62, 0.32].map((k, i) => {
-          const r = c * k - 1;
-          const largo = 2 * Math.PI * r;
-          return <Circle key={k} cx={c} cy={c} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={2.4} strokeLinecap="round" strokeDasharray={`${largo * 0.7} ${largo}`} rotation={i * 115 - 40} origin={`${c}, ${c}`} />;
-        })}
+        <Circle cx={c} cy={c} r={r} fill="none" stroke={color.tinta} strokeWidth={1.8} />
+        <Circle cx={c} cy={c} r={tamano * 0.17} fill={color.acento} />
+        <Circle cx={c + r * 0.707} cy={c - r * 0.707} r={tamano * 0.13} fill={color.calido} stroke={color.fondo} strokeWidth={1.6} />
       </Svg>
     </View>
   );
 }
 
-/** Un filo de luz arriba de un panel. */
-export function Filo({ tonos = [color.lima, color.cian, color.violeta] }: { tonos?: readonly string[] }) {
-  const id = "filo" + useId().replace(/[^a-zA-Z0-9]/g, "");
+/** Un velo al pie: lo que pasa por debajo de la barra flotante se desvanece en vez de amontonarse con ella. */
+export function Velo({ alto = 140 }: { alto?: number }) {
+  const id = clave("velo", useId());
   return (
-    <View style={{ pointerEvents: "none", position: "absolute", top: 0, left: 0, right: 0, height: 3 }}>
-      <Svg width="100%" height={3}>
+    <View style={[sinToques, { position: "absolute", left: 0, right: 0, bottom: 0, height: alto }]}>
+      <Svg width="100%" height="100%">
         <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-            {tonos.map((t, i) => (
-              <Stop key={i} offset={i / Math.max(1, tonos.length - 1)} stopColor={t} stopOpacity={i === tonos.length - 1 ? 0.15 : 1} />
-            ))}
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color.fondo} stopOpacity={0} />
+            <Stop offset="0.6" stopColor={color.fondo} stopOpacity={0.92} />
+            <Stop offset="1" stopColor={color.fondo} stopOpacity={1} />
           </LinearGradient>
         </Defs>
-        <Rect x={0} y={0} width="100%" height={3} fill={`url(#${id})`} />
+        <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>
     </View>
   );
@@ -320,21 +272,21 @@ export function Entrada({ i = 0, children, style }: { i?: number; children: Reac
       v.setValue(1);
       return;
     }
-    const anim = Animated.timing(v, { toValue: 1, duration: 320, delay: Math.min(i, 8) * 45, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVO });
+    const anim = Animated.timing(v, { toValue: 1, duration: 280, delay: Math.min(i, 8) * 45, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVO });
     anim.start();
     return () => anim.stop();
   }, [v, i, mueve]);
-  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>{children}</Animated.View>;
+  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>{children}</Animated.View>;
 }
 
 /** Un botón que se hunde un poco al tocarlo y regresa con resorte. */
 export function Toque({ children, style, estiloExterior, ...resto }: PressableProps & { children: ReactNode; style?: StyleProp<ViewStyle>; estiloExterior?: StyleProp<ViewStyle> }) {
   const mueve = useMovimiento();
   const v = useRef(new Animated.Value(1)).current;
-  const a = (n: number) => mueve && Animated.spring(v, { toValue: n, speed: 40, bounciness: 9, useNativeDriver: NATIVO }).start();
+  const a = (n: number) => mueve && Animated.spring(v, { toValue: n, speed: 40, bounciness: 6, useNativeDriver: NATIVO }).start();
   return (
     <Animated.View style={[estiloExterior, { transform: [{ scale: v }] }]}>
-      <Pressable {...resto} onPressIn={(e) => { a(0.95); resto.onPressIn?.(e); }} onPressOut={(e) => { a(1); resto.onPressOut?.(e); }} style={style}>
+      <Pressable {...resto} onPressIn={(e) => { a(0.96); resto.onPressIn?.(e); }} onPressOut={(e) => { a(1); resto.onPressOut?.(e); }} style={style}>
         {children}
       </Pressable>
     </Animated.View>
@@ -348,48 +300,10 @@ export function Salto({ senal, children }: { senal: boolean; children: ReactNode
   const previa = useRef(senal);
   useEffect(() => {
     if (senal && !previa.current && mueve) {
-      v.setValue(0.55);
-      Animated.spring(v, { toValue: 1, speed: 14, bounciness: 16, useNativeDriver: NATIVO }).start();
+      v.setValue(0.6);
+      Animated.spring(v, { toValue: 1, speed: 14, bounciness: 12, useNativeDriver: NATIVO }).start();
     }
     previa.current = senal;
   }, [senal, v, mueve]);
   return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
-}
-
-/** Relleno de luz para lo que está encendido: el botón principal, una barra de avance. Va detrás del contenido. */
-export function Relleno({ tonos = [color.lima, color.verde, color.cian] }: { tonos?: readonly string[] }) {
-  const id = "relleno" + useId().replace(/[^a-zA-Z0-9]/g, "");
-  return (
-    <View style={{ pointerEvents: "none", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            {tonos.map((t, i) => (
-              <Stop key={i} offset={i / Math.max(1, tonos.length - 1)} stopColor={t} />
-            ))}
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  );
-}
-
-/** Un velo al pie: lo que pasa por debajo de la barra flotante se apaga en vez de amontonarse con ella. */
-export function Velo({ alto = 140 }: { alto?: number }) {
-  const id = "velo" + useId().replace(/[^a-zA-Z0-9]/g, "");
-  return (
-    <View style={{ pointerEvents: "none", position: "absolute", left: 0, right: 0, bottom: 0, height: alto }}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={color.fondo} stopOpacity={0} />
-            <Stop offset="0.6" stopColor={color.fondo} stopOpacity={0.9} />
-            <Stop offset="1" stopColor={color.fondo} stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  );
 }

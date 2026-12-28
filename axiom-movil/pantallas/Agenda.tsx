@@ -31,28 +31,28 @@ function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ gap: 6, pointerEvents: "none" }}>
       <View style={{ height: 30, borderRadius: 10, backgroundColor: color.riel, overflow: "hidden" }}>
-        {agenda.hueco && <View style={{ position: "absolute", top: 0, bottom: 0, left: porciento(agenda.hueco.inicio), width: ancho(agenda.hueco), backgroundColor: "rgba(111, 243, 208, 0.38)", borderLeftWidth: 2, borderRightWidth: 2, borderColor: color.verde }} />}
+        {agenda.hueco && <View style={{ position: "absolute", top: 0, bottom: 0, left: porciento(agenda.hueco.inicio), width: ancho(agenda.hueco), backgroundColor: color.acentoSuave, borderLeftWidth: 2, borderRightWidth: 2, borderColor: color.acentoMedio }} />}
         {agenda.bloques.map((b) => (
-          <View key={b.inicio} style={{ position: "absolute", top: 0, bottom: 0, left: porciento(b.inicio), width: ancho(b), backgroundColor: color.violeta, borderRadius: 6 }} />
+          <View key={b.inicio} style={{ position: "absolute", top: 0, bottom: 0, left: porciento(b.inicio), width: ancho(b), backgroundColor: color.acento, borderRadius: 6 }} />
         ))}
         {minuto >= VENTANA.inicio && minuto <= VENTANA.fin && <View style={{ position: "absolute", top: 0, bottom: 0, left: porciento(minuto), width: 3, marginLeft: -1.5, backgroundColor: color.tinta }} />}
       </View>
       <View style={[s.linea, { justifyContent: "space-between" }]}>
         {horas.map((h) => (
-          <Text key={h} style={{ color: color.suave, fontSize: 12, fontWeight: "700" }}>
+          <Text key={h} style={{ color: color.suave, fontSize: 12, fontWeight: "600" }}>
             {aHora(h)}
           </Text>
         ))}
       </View>
       <View style={[s.envuelve, { gap: 14 }]}>
         {[
-          { t: "Ocupado", c: color.violeta },
-          { t: "Siguiente hueco", c: color.verde },
-          { t: "Ahora", c: color.tinta },
+          { t: "Ocupado", c: color.acento, b: color.acento },
+          { t: "Siguiente hueco", c: color.acentoSuave, b: color.acentoMedio },
+          { t: "Ahora", c: color.tinta, b: color.tinta },
         ].map((x) => (
           <View key={x.t} style={[s.linea, { gap: 6 }]}>
-            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: x.c }} />
-            <Text style={{ color: color.suave, fontSize: 12, fontWeight: "700" }}>{x.t}</Text>
+            <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: x.c, borderWidth: 1.5, borderColor: x.b }} />
+            <Text style={{ color: color.suave, fontSize: 12, fontWeight: "600" }}>{x.t}</Text>
           </View>
         ))}
       </View>

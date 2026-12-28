@@ -12,7 +12,7 @@ import { cuando, detalleDeFicha } from "../nucleo/textos";
 import { Boton, Campo, Chip, Encabezado, Fila, Nota, Seccion } from "../interfaz/piezas";
 import { color, s } from "../interfaz/tema";
 import { useAxiom, useClave } from "../interfaz/tienda";
-import { Anillo, Filo, Glifo } from "../interfaz/vivo";
+import { Anillo, Glifo } from "../interfaz/vivo";
 
 /** Registrar avance: «Sumar» añade a lo que llevas; «Fijar total» lo reemplaza. La cuenta se ve antes de confirmar. */
 export function RegistrarAvance({ meta, modoInicial, alTerminar }: { meta: Meta; modoInicial: "total" | "incremento"; alTerminar: () => void }) {
@@ -70,7 +70,7 @@ function Tarjeta({ m }: { m: Meta }) {
         <View style={[s.linea, { gap: 12 }]}>
           <Glifo semilla={m.nombre} tamano={46} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[s.marca, av.lograda ? { color: color.lima } : estado === "PASÓ SU FECHA" ? { color: color.ambar } : null]}>
+            <Text style={[s.marca, estado === "PASÓ SU FECHA" ? { color: color.ambar } : estado === "OBJETIVO" ? { color: color.suave } : null]}>
               {estado} · {textoDeDia(m.corte, a.hoy).toUpperCase()}
             </Text>
             <Text style={s.h}>{m.nombre}</Text>
@@ -212,14 +212,13 @@ export function DetalleDeMeta({ id }: { id: string }) {
     <>
       <Encabezado titulo="Meta" atras={a.cerrar} />
       <Text style={[s.titulo, { fontSize: 26 }]}>{m.nombre}</Text>
-      <View style={s.panelOscuro}>
-        <Filo />
+      <View style={s.heroe}>
         <View style={[s.linea, { gap: 16 }]}>
           <Anillo p={av.porcentaje} tamano={104} grosor={10} nombre={`Avance de ${m.nombre}`}>
             <Text style={[s.cifra, { fontSize: 26 }]}>{av.porcentaje === null ? "—" : `${av.porcentaje}%`}</Text>
           </Anillo>
           <View style={{ flex: 1, gap: 6 }}>
-            <Text testID="meta-valor" style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontWeight: "800", letterSpacing: -0.4 }}>
+            <Text testID="meta-valor" style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontWeight: "700", letterSpacing: -0.4 }}>
               {textoDeValor(m)}
             </Text>
             <Text testID="meta-avance" style={[s.txt, { color: color.tintaSuave }]}>
@@ -227,7 +226,7 @@ export function DetalleDeMeta({ id }: { id: string }) {
             </Text>
           </View>
         </View>
-        <Text style={[s.txt, { color: color.menta }]}>
+        <Text style={[s.txt, { color: color.acento, fontWeight: "600" }]}>
           {textoDeTramos(m)}
           {sigue ? "\n" + sigue : ""}
         </Text>

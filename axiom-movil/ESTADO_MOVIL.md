@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · AXIOM Personal
 
-Última actualización: 27 de diciembre de 2026 · versión 0.3.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 27 de diciembre de 2026 · versión 0.4.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md` y `AXIOM_Prompt_Maestro_Claude_Code.md`.
 
@@ -34,19 +34,19 @@ El piloto 0.1.0 se convirtió en una app con reglas probadas: dictar o escribir 
 
 ## 4. Resultados reales (27-dic-2026, Linux, Node 24.24.0)
 
-Detalle completo en `evidencia/resultados-0.3.0.txt` (y el de la versión anterior en `resultados-0.2.0.txt`). Capturas en `evidencia/pantallas/`; empieza por `00-antes-y-ahora.png` y `00-resumen.png`.
+Detalle completo en `evidencia/resultados-0.4.0.txt` (y los de versiones anteriores en `resultados-0.3.0.txt` y `resultados-0.2.0.txt`). Capturas en `evidencia/pantallas/`; empieza por `00-paleta.png`, `00-antes-y-ahora.png`, `00-resumen.png` y `00-tamanos.png`.
 
 | Comprobación | Resultado |
 |---|---|
 | `npm run tipos` | **Pasa**, sin errores |
-| `npm test` | **136 de 136 pasan** (10 archivos; incluye las 36 del piloto sin cambios, las 12 de `hallazgos.test.mjs` y las 7 de `pulso.test.mjs`) |
+| `npm test` | **142 de 142 pasan** (11 archivos; incluye las 36 del piloto sin cambios, las 12 de `hallazgos.test.mjs`, las 7 de `pulso.test.mjs` y las 6 nuevas de `tema.test.mjs`) |
 | `npm run simular` | **19 de 19 simulaciones pasan** (ver sección 4 bis) |
-| `npm run mono` | **12 de 12 recorridos al azar pasan** con el diseño nuevo (4,800 pasos: 2,805 toques, 582 dictados, 344 reaperturas) |
-| `npm run bundle` (Android) | **Pasa** · paquete de 4.4 MB |
-| `npx expo export --platform ios` | **Pasa** · paquete de 4.3 MB (repetido con el diseño nuevo) |
+| `npm run mono` | **12 de 12 recorridos al azar pasan** con la paleta nueva (4,800 pasos: 2,805 toques, 582 dictados, 344 reaperturas) |
+| `npm run bundle` (Android) | **Pasa** · paquete de 4.4 MB (repetido con la paleta nueva) |
+| `npx expo export --platform ios` | **Pasa** · paquete de 4.4 MB (repetido con la paleta nueva) |
 | `npm run previa` | **Pasa** |
-| `npm run pantallas` | **19 de 19 recorridos pasan** en Chromium con el diseño nuevo, con micrófono, avisos y calendario simulados. P17 ahora revisa el ancho de las cinco pestañas en 320 puntos |
-| `npx expo prebuild --platform android` | **Pasa** (repetido con el diseño nuevo; fondo `#070914` aplicado); permisos: INTERNET, READ_CALENDAR, RECORD_AUDIO, VIBRATE; bloqueados: WRITE_CALENDAR, contactos, almacenamiento, SYSTEM_ALERT_WINDOW |
+| `npm run pantallas` | **20 de 20 recorridos pasan** en Chromium con la paleta nueva, con micrófono, avisos y calendario simulados. P17 revisa el ancho de las cinco pestañas en 320 puntos y el nuevo **P20** mide siete tamaños de pantalla (de 320×568 a tableta 820×1180 y teléfono acostado) |
+| `npx expo prebuild --platform android` | **Pasa** (repetido con la paleta nueva; fondo `#EFF4F6` aplicado); permisos: INTERNET, READ_CALENDAR, RECORD_AUDIO, VIBRATE; bloqueados: WRITE_CALENDAR, contactos, almacenamiento, SYSTEM_ALERT_WINDOW |
 | `./gradlew assembleDebug` (APK) | **Falló**: no hay JDK 17 ni SDK de Android en esta máquina, y la red no deja bajarlos (`api.foojay.io`, `dl.google.com`) |
 | Micrófono, notificaciones y calendario reales | **No ejecutado** (no hay teléfono ni emulador) |
 | Lector de pantalla (TalkBack / VoiceOver) | **No ejecutado**; las etiquetas están puestas pero nadie las ha escuchado |
@@ -61,9 +61,10 @@ Qué cubren las pruebas (identificador en el nombre):
 - `agenda.test.mjs` M90–M94: unión de intervalos, libres y cancelados, día completo, hueco siguiente.
 - `entrada.test.mjs` M95–M99: hora, día y cantidad escritos a mano; textos de renglón e historial.
 - `piloto.test.mjs`: las 36 del piloto.
-- `pantallas/recorrido.cjs` P01–P19: lo mismo, pero tocando las pantallas.
+- `pantallas/recorrido.cjs` P01–P20: lo mismo, pero tocando las pantallas; P20 mide siete tamaños de pantalla.
 - `hallazgos.test.mjs` M100–M111: cada fallo que encontraron las simulaciones, como prueba fija.
 - `pulso.test.mjs` M120–M126: las tarjetas del Pulso no inventan, no prometen que el teléfono sonará, no mueven nada y nunca pasan de cuatro.
+- `tema.test.mjs` M130–M135: cada pareja de letra y fondo se puede leer (contraste medido en las tres paletas), la paleta es clara y de un solo matiz, el acento no se parece al de otros asistentes, los estados se distinguen por matiz y cada hora del día tiene su bruma.
 - `simulaciones/*.sim.mjs` S01–S41 y `simulaciones/mono.mjs` S50: ver sección 4 bis.
 
 ## 4 bis. Simulaciones (27-dic-2026)
@@ -133,6 +134,38 @@ Lo único nuevo que no es apariencia:
 
 Cómo se comprobó: capturas reales en `evidencia/pantallas/` (390×844 y 320×568), los 19 recorridos, el mono y toda la batería de la sección 4. Un fallo real apareció y se corrigió en el camino: en pantalla de 320 puntos el encabezado, la barra y los pasos de voz se salían del ancho.
 
+## 4 quáter. Paleta «Agave» y orden visual (27-dic-2026, versión 0.4.0)
+
+Al dueño no le gustaron los colores de la 0.3.0 (oscura, con neones). Pidió colores distintos, minimalistas, bien organizados, que den tranquilidad, con identidad propia y que no se parezcan a los de otros asistentes; además, que todo funcione y se adapte a las pantallas. El detalle (investigación de colorimetría con fuentes, tabla de colores con contraste medido, reglas y diez preguntas) está en **`DISENO.md`**.
+
+Qué cambió a la vista:
+
+| Parte | 0.3.0 | 0.4.0 |
+|---|---|---|
+| Ambiente | Fondo casi negro con aurora de colores | Blanco de cal con una bruma muy clara que cambia de tono con la hora |
+| Color | Menta, violeta, cian y lima a la vez | Un solo color de marca (azul agave `#1E6479`) y un punto de cempasúchil |
+| Formas | Esquinas desiguales, filos y rellenos con degradado | Esquinas parejas, rellenos planos, una línea fina por sección |
+| Mensaje de «Guardado» | Panel oscuro con borde de color | Invertido (obsidiana con letra clara): el único bloque oscuro de la app |
+| Orbe | Esfera de luz con arco de colores | Esfera tranquila en tonos de agave, órbita fina y un punto dorado que gira |
+| Pantallas anchas | El contenido se estiraba | Se centra con un máximo de 560 puntos; la barra flotante también |
+| Panel de Hoy | La frase del plan se podía partir a media palabra en 360 puntos | Baja a todo lo ancho cuando no cabe junto al anillo |
+
+Qué NO cambió: ninguna regla, orden, migración, identificador de prueba ni texto que revisan los recorridos. No se agregó ninguna dependencia.
+
+Lo nuevo que no es apariencia:
+
+- `interfaz/paletas.ts`: los colores como datos puros (tres paletas: Agave, Salvia y Obsidiana), con la lista de parejas de letra y fondo que la app usa de verdad.
+- `pruebas/tema.test.mjs` (M130–M135): el contraste ya no se mide a mano; lo revisa una prueba. Atrapó un fallo real al escribirla: en la paleta oscura alterna el contorno medía 2.9 y necesita 3; se corrigió.
+- Recorrido P20: siete tamaños de pantalla con medidas reales.
+- Los campos de texto pintan su borde de agave mientras se escribe.
+
+Fallos reales que aparecieron y se corrigieron en el camino:
+
+1. En 360 puntos de ancho, «completados» se partía en dos renglones («completad / os»). Lo mostró la foto del recorrido P20. Ahora la frase baja a todo lo ancho si no cabe.
+2. La sombra de la barra flotante estaba escrita en un formato que el navegador ignora; se corrigió para que sirva en teléfono y en vista previa.
+
+Cómo se comprobó: capturas reales de cada pantalla, las hojas `00-*.png`, los 20 recorridos, el mono y toda la batería de la sección 4.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -152,10 +185,12 @@ Cómo se comprobó: capturas reales en `evidencia/pantallas/` (390×844 y 320×5
 15. **Segundo candado en la puerta de escritura** (`datos/forma.ts`): forma, catálogos y topes se revisan antes de aplicar cualquier orden. Los topes son los mismos de las pantallas (título 220, paso 220, nota 2000, motivo 220, nombre de meta 64, unidad 24).
 16. **La agenda usa la hora del reloj local**, no minutos desde medianoche; los eventos de todo el día guardados en UTC se asignan a su fecha UTC.
 17. **Las simulaciones son parte del proyecto**: azar con semilla (la misma semilla repite la misma historia), revisor independiente (`pruebas/simulaciones/apoyo-sim.mjs`) y cada hallazgo convertido en prueba fija.
-18. **Tema oscuro único** («Órbita»). No hay versión clara todavía; es pregunta para el dueño en `DISENO.md`.
+18. **Tema claro único** (paleta «Agave», 0.4.0). Sustituye al tema oscuro con neones de la 0.3.0, que al dueño no le gustó. Quedan dibujadas y probadas dos alternativas («Salvia» y «Obsidiana», esta última oscura); cambiar es un renglón en `interfaz/paletas.ts`. La app todavía no cambia sola entre claro y oscuro: es pregunta para el dueño en `DISENO.md`.
 19. **Movimiento solo como adorno**: nada que se mueve recibe toques, los botones no cambian de lugar y con «reducir movimiento» todo queda quieto. Las animaciones usan la `Animated` de React Native; no se agregó biblioteca.
 20. **El Pulso solo resume**: no sugiere, no reprograma y dice la hora de la tarea, no que «sonará». Sus reglas están en `nucleo/` con pruebas, no en la pantalla.
 21. **Sin desenfoque real, sin vibración y sin gestos escondidos**: el desenfoque pide una dependencia; la vibración no se puede probar sin teléfono (el permiso ya viene con los avisos); los gestos se activan por accidente.
+22. **Los colores son datos con prueba**: viven solo en `interfaz/paletas.ts`, calculados en OKLCH; ninguna pantalla escribe un color a mano y la prueba M130 falla si alguna pareja de letra y fondo deja de leerse.
+23. **Contenido con ancho máximo de 560 puntos**: en tableta o acostado se centra en vez de estirarse.
 
 ## 6. Archivos
 
@@ -173,6 +208,7 @@ Nuevos:
 - `nativo/` base, voz, avisos, calendario, reloj, y sus dobles `*.web.ts` más `previa.web.ts`
 - `interfaz/` tema, piezas, selectores, tienda, vivo (0.3.0: fondo, orbe, anillo, glifo y movimiento)
 - `nucleo/pulso.ts`, `pruebas/pulso.test.mjs`, `DISENO.md` (0.3.0)
+- `interfaz/paletas.ts`, `pruebas/tema.test.mjs`, `evidencia/resultados-0.4.0.txt`, hojas `evidencia/pantallas/00-paleta.png` y `00-tamanos.png` (0.4.0; `DISENO.md` reescrito)
 - `pantallas/` Hoy, Agenda, Voz, Metas, Logros, DetalleDeFicha, NuevaTarea, Ajustes
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
@@ -189,9 +225,11 @@ Nuevos:
 | Permiso INTERNET presente en el manifiesto | Lo trae React Native (hace falta para desarrollo). La app no hace peticiones. Decidir si se quita en la versión final. |
 | Base sin cifrar y sin respaldo | Conocido; fase posterior. |
 | La gramática no entiende días de la semana ni fechas habladas («el viernes», «el 5 de abril») | Van a revisión con un mensaje; no se guardan mal. Mejora pendiente. |
-| Texto muy grande del sistema y lector de pantalla | Solo se revisó una pantalla chica (320 px) en la vista previa. Las piezas nuevas del diseño tienen etiquetas, pero nadie las ha escuchado con TalkBack. |
-| Animaciones del diseño nuevo en un teléfono real | Sin probar. En la vista previa van fluidas; en un Android de gama baja no se sabe. Si pesan, bajar o apagar la aurora es un cambio de una línea en `interfaz/vivo.tsx`. |
-| Fondo oscuro al abrir (`app.json`: `backgroundColor`, `splash`) | `npx expo prebuild` lo deja escrito en el proyecto Android (`#070914`). No se ha visto en un teléfono: podría notarse un destello al abrir. |
+| Texto muy grande del sistema y lector de pantalla | Se midieron siete tamaños de pantalla en la vista previa (P20), pero la letra grande del sistema solo por cálculo. Las piezas nuevas del diseño tienen etiquetas, pero nadie las ha escuchado con TalkBack. |
+| Animaciones del diseño nuevo en un teléfono real | Sin probar. En la vista previa van fluidas; en un Android de gama baja no se sabe. Si pesan, apagar la bruma del fondo es un cambio de una línea en `interfaz/vivo.tsx`. |
+| Color al abrir (`app.json`: `backgroundColor`, `splash`) | `npx expo prebuild` lo deja escrito en el proyecto Android (`#EFF4F6`). No se ha visto en un teléfono. |
+| Los colores en una pantalla real | Sin probar. Cada pantalla muestra el color un poco distinto (sobre todo las AMOLED) y el blanco de cal no se ha visto bajo el sol ni de noche con poco brillo. |
+| La sombra de la barra flotante y de los mensajes (`boxShadow`) | Sin ver en teléfono. Si no se dibuja, la barra conserva su borde y sigue distinguiéndose. |
 | Más de 60 avisos futuros a la vez | Mitigado con el tope y la confirmación con el teléfono (decisión 14). El comportamiento real de iOS y Android con muchos avisos **no se ha visto en un teléfono**. |
 | Eventos de todo el día y cambio de horario en el calendario real | Corregido en reglas y simulado; falta verlo con un calendario real en Android e iPhone. |
 | Años de historia hacen más lenta cada lectura | Medido (94 ms con 20,000 tareas en esta máquina). Sin corregir; ver observaciones de la sección 4 bis. |
@@ -204,7 +242,7 @@ Nuevos:
    - Con autorización escrita del dueño, compilar en GitHub Actions (compilación remota) y bajar el APK de depuración.
 2. Con el APK instalado, recorrer la matriz de `SIGUIENTE_FASE.md` y anotar cada caso como aprobado, fallido o no ejecutado. Empezar por: frase central por voz, micrófono denegado, aviso a 2 minutos con la app cerrada, tocar el aviso, calendario de prueba.
 3. Corregir lo que el teléfono muestre distinto de la vista previa (lo más probable: eventos del micrófono, permisos de avisos y fluidez de las animaciones del diseño nuevo).
-3 bis. Recoger las respuestas del dueño a las diez preguntas de `DISENO.md` y ajustar el diseño.
+3 bis. Recoger las respuestas del dueño a las diez preguntas de `DISENO.md` (la primera: cuál de las tres paletas se queda) y ajustar.
 4. Después, y solo después: días de la semana en la gramática, límite / revisión / promesa, y el resto de la sección 6 del prompt maestro.
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, punto de Git y este archivo actualizado.

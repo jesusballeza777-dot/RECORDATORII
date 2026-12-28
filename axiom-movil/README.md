@@ -1,4 +1,4 @@
-# AXIOM Personal · móvil 0.3.0
+# AXIOM Personal · móvil 0.4.0
 
 Aplicación para el teléfono (Android primero, compatible con iOS) hecha con React Native, Expo, TypeScript estricto y SQLite. Sirve para registrar pendientes personales por voz o teclado, ver qué sigue hoy y medir el avance de tus metas. Funciona sin cuenta y sin internet. **Solo datos ficticios en esta etapa.**
 
@@ -6,7 +6,7 @@ La prueba central: tocar el micrófono, decir **«Agrega a mis pendientes de hoy
 
 > Dónde vamos, qué se probó de verdad y qué falta: **[ESTADO_MOVIL.md](ESTADO_MOVIL.md)**. Léelo antes de continuar el trabajo.
 >
-> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** (diseño «Órbita», versión 0.3.0).
+> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** (diseño «Órbita» con la paleta «Agave», versión 0.4.0).
 
 ## Probarla en cinco minutos, sin teléfono
 
@@ -42,13 +42,13 @@ Se necesita una compilación de desarrollo (no Expo Go) porque el reconocimiento
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 136 pruebas de reglas y datos (Node, SQLite en memoria). |
+| `npm test` | 142 pruebas de reglas, datos y colores (Node, SQLite en memoria). |
 | `npm run simular` | 19 simulaciones con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto y carga. Tarda unos 3 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
-| `npm run pantallas` | 19 recorridos automáticos sobre la vista previa; deja capturas en `evidencia/pantallas/`. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run pantallas` | 20 recorridos automáticos sobre la vista previa (el último mide siete tamaños de pantalla); deja capturas en `evidencia/pantallas/`. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
 | `npm run demo` | Vista previa en un solo archivo: `dist-web/axiom-demo.html`. |
 | `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
 

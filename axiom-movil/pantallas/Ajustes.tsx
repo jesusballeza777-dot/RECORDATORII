@@ -17,7 +17,7 @@ function Interruptor({ titulo, detalle, valor, alCambiar, prueba }: { titulo: st
         <Text style={s.fuerte}>{titulo}</Text>
         <Text style={s.txt}>{detalle}</Text>
       </View>
-      <Switch accessibilityLabel={titulo} testID={prueba} value={valor} onValueChange={alCambiar} trackColor={{ true: color.verde, false: color.linea }} />
+      <Switch accessibilityLabel={titulo} testID={prueba} value={valor} onValueChange={alCambiar} trackColor={{ true: color.acento, false: color.linea }} thumbColor={color.panel} />
     </View>
   );
 }

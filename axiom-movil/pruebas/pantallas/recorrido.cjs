@@ -443,6 +443,60 @@ caso(
   { viewport: { width: 320, height: 568 } },
 );
 
+// Tamaños reales: teléfono muy chico, chico, mediano, grande, plegable abierto, tableta y teléfono acostado.
+const TAMANOS = [
+  { nombre: "muy-chico", width: 320, height: 568 },
+  { nombre: "chico", width: 360, height: 740 },
+  { nombre: "mediano", width: 390, height: 844 },
+  { nombre: "grande", width: 430, height: 932 },
+  { nombre: "plegable", width: 600, height: 960 },
+  { nombre: "tableta", width: 820, height: 1180 },
+  { nombre: "acostado", width: 844, height: 390 },
+];
+
+caso("P20 en siete tamaños de pantalla nada se sale, la barra queda a la mano y el contenido no se estira", async (abrir) => {
+  const pg = await abrir("datos=demo");
+  await dice(pg, "1 de 3 completados");
+  for (const t of TAMANOS) {
+    await pg.setViewportSize({ width: t.width, height: t.height });
+    for (const p of ["Hoy", "Agenda", "Voz", "Metas", "Logros"]) {
+      await toca(pg, "pestana-" + p);
+      await pg.waitForTimeout(150);
+      const m = await pg.evaluate(() => {
+        const caja = (id) => {
+          const e = document.querySelector(`[data-testid="${id}"]`);
+          if (!e) return null;
+          const r = e.getBoundingClientRect();
+          return { x: r.left, y: r.top, d: r.right, b: r.bottom, w: r.width, h: r.height };
+        };
+        return { ancho: document.documentElement.scrollWidth, pestanas: ["Hoy", "Agenda", "Voz", "Metas", "Logros"].map((x) => caja("pestana-" + x)), nuevo: caja("nuevo") };
+      });
+      const donde = `${p} en ${t.nombre} (${t.width}×${t.height})`;
+      if (m.ancho > t.width + 1) throw new Error(`${donde}: se desborda a lo ancho (${m.ancho})`);
+      for (const c of m.pestanas) {
+        if (!c) throw new Error(`${donde}: falta una pestaña`);
+        if (c.x < -0.5 || c.d > t.width + 0.5 || c.b > t.height + 0.5) throw new Error(`${donde}: una pestaña queda fuera de la pantalla`);
+        if (c.w < 44 || c.h < 44) throw new Error(`${donde}: una pestaña mide ${Math.round(c.w)}×${Math.round(c.h)} y debe medir al menos 44`);
+      }
+      // Las cinco pestañas van en orden y sin encimarse.
+      for (let i = 1; i < m.pestanas.length; i++) if (m.pestanas[i].x < m.pestanas[i - 1].d - 0.5) throw new Error(`${donde}: dos pestañas se enciman`);
+      // En pantallas anchas la barra no se estira de lado a lado: queda centrada y compacta.
+      const barra = m.pestanas[4].d - m.pestanas[0].x;
+      if (barra > 560) throw new Error(`${donde}: la barra mide ${Math.round(barra)} de ancho y no debe pasar de 560`);
+      const centro = (m.pestanas[0].x + m.pestanas[4].d) / 2;
+      if (Math.abs(centro - t.width / 2) > 2) throw new Error(`${donde}: la barra no está centrada`);
+      if (!m.nuevo || m.nuevo.d > t.width + 0.5 || m.nuevo.x < 0) throw new Error(`${donde}: el botón de nuevo pendiente queda fuera`);
+    }
+    await toca(pg, "pestana-Hoy");
+    await foto(pg, "25-tamano-" + t.nombre);
+  }
+  // El micrófono grande se puede tocar incluso con el teléfono acostado.
+  await toca(pg, "pestana-Voz");
+  await pg.getByTestId("microfono").scrollIntoViewIfNeeded();
+  await toca(pg, "microfono");
+  await dice(pg, "Escuchando");
+});
+
 // ---------------------------------------------------------------------------------------------------------------------
 
 servidor.listen(0, async () => {

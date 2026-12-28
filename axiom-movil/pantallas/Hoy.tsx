@@ -8,11 +8,12 @@ import { resumenDelDia, respuestaDeHoy, textoDelPlan } from "../nucleo/dia";
 import { avisoDeFicha, detalleDeFicha, mayuscula } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
 import { Boton, Chip, Fila, Recorrido, Seccion } from "../interfaz/piezas";
-import { color, faseDe, s, SALUDO } from "../interfaz/tema";
+import { ANCHO_MAXIMO, color, faseDe, s, SALUDO } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
-import { Anillo, Filo } from "../interfaz/vivo";
+import { Anillo } from "../interfaz/vivo";
 
-const TONO_DE_LATIDO: Record<Latido["clase"], string> = { revisar: color.ambar, hora: color.cian, fecha: color.ambar, meta: color.lima, manana: color.violeta };
+/** Atención en ámbar, lo que tiene hora o medida en el acento y lo que viene después en gris. Siempre con su palabra. */
+const TONO_DE_LATIDO: Record<Latido["clase"], string> = { revisar: color.ambar, hora: color.acento, fecha: color.ambar, meta: color.acento, manana: color.suave };
 
 export function Hoy() {
   const a = useAxiom();
@@ -58,19 +59,20 @@ export function Hoy() {
   const fallidos = new Set([...r.porHacer, ...r.anteriores, ...r.proximas].filter((f) => avisoDeFicha(f, a.avisos[f.id], marco).clase === "fallo").map((f) => f.id));
   const pulso = pulsoDelDia({ resumen: r, metas: a.datos.metas, hoy: a.hoy, ahora: a.ahora, zona: a.zona, fallidos });
   const resto = r.porHacer.filter((f) => f.id !== sigue?.id);
-  // En pantalla angosta o con letra grande, la frase del plan baja a todo lo ancho: nunca se parte a media palabra.
-  const estrecha = ventana.width / ventana.fontScale < 360;
+  // La frase del plan va junto al anillo solo si cabe la palabra más larga («completados», unos 200 puntos con letra normal).
+  // En pantalla angosta o con letra grande baja a todo lo ancho: nunca se parte a media palabra.
+  const libre = Math.min(ventana.width, ANCHO_MAXIMO) - 36 - 40 - 112 - 14;
+  const estrecha = libre < 200 * ventana.fontScale;
   const plan = (
-    <Text testID="plan-del-dia" style={{ color: color.tinta, fontSize: 28, lineHeight: 32, fontWeight: "800", letterSpacing: -0.6 }}>
+    <Text testID="plan-del-dia" style={{ color: color.tinta, fontSize: 28, lineHeight: 32, fontWeight: "700", letterSpacing: -0.7 }}>
       {textoDelPlan(r)}
     </Text>
   );
   const alTocar = (l: Latido) => (l.destino.tipo === "agenda" ? a.ir("Agenda") : a.abrir(l.destino));
   return (
     <>
-      <View style={s.panelOscuro}>
-        <Filo />
-        <View style={[s.linea, { gap: 14, alignItems: "flex-start" }]}>
+      <View style={s.heroe}>
+        <View style={[s.linea, { gap: 14, alignItems: estrecha ? "center" : "flex-start" }]}>
           <View style={{ flex: 1, gap: 8 }}>
             <Text style={s.marca}>{mayuscula(textoDeDiaHablado(a.hoy)).toUpperCase()}</Text>
             <Text style={[s.txt, { color: color.tintaSuave }]}>{SALUDO[faseDe(horaLocal(a.ahora, a.zona))]}</Text>
@@ -78,7 +80,7 @@ export function Hoy() {
           </View>
           <Anillo p={r.porcentaje} tamano={estrecha ? 88 : 112} grosor={estrecha ? 9 : 11} nombre={"Plan del día: " + textoDelPlan(r)}>
             <Text style={[s.cifra, { fontSize: estrecha ? 26 : r.porcentaje === null ? 30 : 34 }]}>{r.porcentaje === null ? "—" : r.completadas}</Text>
-            <Text style={{ color: color.suave, fontSize: estrecha ? 10 : 12, fontWeight: "800", letterSpacing: 1 }}>{r.porcentaje === null ? "SIN PLAN" : `DE ${r.total}`}</Text>
+            <Text style={{ color: color.suave, fontSize: estrecha ? 10 : 12, fontWeight: "700", letterSpacing: 1 }}>{r.porcentaje === null ? "SIN PLAN" : `DE ${r.total}`}</Text>
           </Anillo>
         </View>
         {estrecha && plan}
@@ -100,13 +102,13 @@ export function Hoy() {
           <Seccion t="PULSO" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="pulso" style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 18, gap: 10 }}>
             {pulso.map((l) => (
-              <Pressable key={l.clave} accessibilityRole="button" accessibilityLabel={`${l.rotulo}. ${l.texto}. ${l.detalle}`} testID={"latido-" + l.clase} onPress={() => alTocar(l)} style={({ pressed }) => [s.panel, { width: 214, gap: 6, padding: 14, borderTopRightRadius: 8, opacity: pressed ? 0.7 : 1 }]}>
+              <Pressable key={l.clave} accessibilityRole="button" accessibilityLabel={`${l.rotulo}. ${l.texto}. ${l.detalle}`} testID={"latido-" + l.clase} onPress={() => alTocar(l)} style={({ pressed }) => [s.panel, { width: 214, gap: 6, padding: 14, opacity: pressed ? 0.6 : 1 }]}>
                 <View style={[s.linea, { justifyContent: "space-between" }]}>
                   <View style={[s.linea, { gap: 6 }]}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: TONO_DE_LATIDO[l.clase] }} />
                     <Text style={[s.marca, { color: TONO_DE_LATIDO[l.clase] }]}>{l.rotulo}</Text>
                   </View>
-                  <ArrowUpRight size={18} color={color.suave} />
+                  <ArrowUpRight size={18} color={color.contorno} />
                 </View>
                 <Text numberOfLines={2} style={s.fuerte}>
                   {l.texto}
@@ -125,7 +127,7 @@ export function Hoy() {
       {!!resto.length && <Recorrido>{resto.map((f) => fila(f))}</Recorrido>}
 
       {r.estado === "por_planear" && !r.anteriores.length && <Text style={s.txt}>Aún no planeas nada para hoy. Di «Agrega a mis pendientes de hoy llamar a mamá» o escribe tu primer pendiente.</Text>}
-      {r.estado === "completo" && <Text style={[s.txt, { color: color.verde, fontWeight: "700" }]}>Terminaste todo lo que planeaste para hoy.</Text>}
+      {r.estado === "completo" && <Text style={[s.txt, { color: color.acento, fontWeight: "700" }]}>Terminaste todo lo que planeaste para hoy.</Text>}
 
       {!!r.anteriores.length && (
         <>

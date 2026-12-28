@@ -2,7 +2,7 @@
   "expo": {
     "name": "AXIOM Personal",
     "slug": "axiom-personal",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "platforms": [
       "android",
       "ios",
@@ -46,9 +46,9 @@
       "bundler": "metro",
       "output": "single"
     },
-    "backgroundColor": "#070914",
+    "backgroundColor": "#EFF4F6",
     "splash": {
-      "backgroundColor": "#070914"
+      "backgroundColor": "#EFF4F6"
     }
   }
 }

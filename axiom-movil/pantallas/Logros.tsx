@@ -7,19 +7,19 @@ import { textoDeDiaCorto } from "../nucleo/textos";
 import { Boton, Seccion } from "../interfaz/piezas";
 import { color, s } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
-import { Glifo, Relleno } from "../interfaz/vivo";
+import { Glifo } from "../interfaz/vivo";
 
 const VISIBLES = 30;
 
 /** Una casilla del resumen: una cifra grande y qué cuenta. */
 function Casilla({ cifra, de, que, alto = false }: { cifra: number; de?: number; que: string; alto?: boolean }) {
   return (
-    <View accessible accessibilityLabel={`${que}: ${cifra}${de === undefined ? "" : ` de ${de}`}`} style={[s.panel, { flex: 1, gap: 2, padding: 14, justifyContent: "flex-end" }, alto && { borderTopLeftRadius: 40, minHeight: 148, backgroundColor: color.panelAlto }]}>
+    <View accessible accessibilityLabel={`${que}: ${cifra}${de === undefined ? "" : ` de ${de}`}`} style={[s.panel, { flex: 1, gap: 2, padding: 14, justifyContent: "flex-end" }, alto && { minHeight: 148, backgroundColor: color.acento, borderColor: color.acento }]}>
       <View style={[s.linea, { gap: 4, alignItems: "baseline" }]}>
-        <Text style={[s.cifra, { fontSize: alto ? 54 : 30, lineHeight: alto ? 58 : 34 }]}>{cifra}</Text>
-        {de !== undefined && <Text style={{ color: color.suave, fontSize: alto ? 18 : 15, fontWeight: "700" }}>de {de}</Text>}
+        <Text style={[s.cifra, { fontSize: alto ? 54 : 30, lineHeight: alto ? 58 : 34 }, alto && { color: color.sobre }]}>{cifra}</Text>
+        {de !== undefined && <Text style={{ color: alto ? color.acentoSuave : color.suave, fontSize: alto ? 18 : 15, fontWeight: "700" }}>de {de}</Text>}
       </View>
-      <Text style={[s.txt, { fontSize: 13, lineHeight: 17 }]}>{que}</Text>
+      <Text style={[s.txt, { fontSize: 13, lineHeight: 17 }, alto && { color: color.acentoSuave }]}>{que}</Text>
     </View>
   );
 }
@@ -62,18 +62,15 @@ export function Logros() {
             {/* Los cuatro tramos como una constelación: se encienden al lograrse y una línea los une. */}
             <View>
               <View style={{ pointerEvents: "none", position: "absolute", left: "12.5%", right: "12.5%", top: 21, height: 2, backgroundColor: color.linea }} />
-              <View style={{ pointerEvents: "none", position: "absolute", left: "12.5%", top: 21, height: 2, backgroundColor: color.verde, width: `${Math.max(0, logros.filter((l) => l.logrado).length - 1) * 25}%` }} />
+              <View style={{ pointerEvents: "none", position: "absolute", left: "12.5%", top: 21, height: 2, backgroundColor: color.acento, width: `${Math.max(0, logros.filter((l) => l.logrado).length - 1) * 25}%` }} />
               <View style={s.linea}>
                 {logros.map((l) => (
                   <View key={l.tramo} accessible accessibilityLabel={`${l.tramo} por ciento: ${l.logrado ? "logrado" : `faltan ${l.faltan} ${m.unidad}`}`} style={{ flex: 1, alignItems: "center", gap: 3 }}>
-                    <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: l.logrado ? color.verde : color.panel, borderWidth: l.logrado ? 0 : 2, borderColor: color.linea }}>
-                      {l.logrado && <Relleno />}
-                      <View>
-                        <Trophy size={20} color={l.logrado ? color.sobre : color.suave} />
-                      </View>
+                    <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: l.logrado ? color.acento : color.panel, borderWidth: l.logrado ? 0 : 1.75, borderColor: color.linea }}>
+                      <Trophy size={20} color={l.logrado ? color.sobre : color.contorno} />
                     </View>
                     <Text style={[s.fuerte, { fontSize: 15 }]}>{l.tramo} %</Text>
-                    <Text style={{ fontSize: 12, fontWeight: "700", color: l.logrado ? color.verde : color.suave, textAlign: "center" }}>{l.logrado ? "Logrado" : `Faltan ${l.faltan}`}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: "700", color: l.logrado ? color.acento : color.suave, textAlign: "center" }}>{l.logrado ? "Logrado" : `Faltan ${l.faltan}`}</Text>
                   </View>
                 ))}
               </View>
@@ -90,11 +87,8 @@ export function Logros() {
       {todas.length > VISIBLES && <Text style={s.txt}>Aquí van las {VISIBLES} más recientes. Las demás siguen guardadas: búscalas con la lupa.</Text>}
       {terminadas.map((f) => (
         <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`Abrir ${f.titulo}`} onPress={() => a.abrir({ tipo: "ficha", id: f.id })} style={({ pressed }) => [s.panel, s.linea, { padding: 13, gap: 12, opacity: pressed ? 0.75 : 1 }]}>
-          <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: color.verde }}>
-            <Relleno />
-            <View>
-              <Check size={16} color={color.sobre} strokeWidth={3.2} />
-            </View>
+          <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: color.acento }}>
+            <Check size={16} color={color.sobre} strokeWidth={3} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={s.fuerte}>{f.titulo}</Text>
