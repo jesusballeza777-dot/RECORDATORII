@@ -19,6 +19,7 @@ import { Logros } from "./pantallas/Logros";
 import { DetalleDeFicha } from "./pantallas/DetalleDeFicha";
 import { NuevaTarea } from "./pantallas/NuevaTarea";
 import { Ajustes, Buscar, Canceladas } from "./pantallas/Ajustes";
+import { Respaldo } from "./pantallas/Respaldo";
 
 const ICONO: Record<Pestana, typeof Sun> = { Hoy: Sun, Agenda: CalendarDays, Voz: Mic, Metas: Target, Logros: Trophy };
 /** Una sombra muy suave para lo que flota. En tema oscuro no hace falta. */
@@ -34,6 +35,7 @@ function Contenido() {
   if (v?.tipo === "ajustes") return <Ajustes />;
   if (v?.tipo === "buscar") return <Buscar />;
   if (v?.tipo === "canceladas") return <Canceladas />;
+  if (v?.tipo === "respaldo") return <Respaldo />;
   switch (a.pestana) {
     case "Hoy":
       return <Hoy />;

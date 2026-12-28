@@ -133,7 +133,8 @@ test("M09 el título conserva decimales, acentos y nombres", () => {
   assert.equal(t("Agrega tomar 2,5 litros de agua").titulo, "Tomar 2,5 litros de agua");
   assert.equal(t("Recuérdame hoy a las 7 pm llamar a José").titulo, "Llamar a José");
   assert.deepEqual(t("Anota escribir a Abril"), { tipo: "alta", titulo: "Escribir a Abril", dia: DIA, aviso: null, diaDicho: false });
-  assert.equal(t("Anota pagar el 5 de abril").tipo, "duda", "una fecha con mes todavía no se entiende y no se adivina");
+  assert.deepEqual(t("Anota pagar el 5 de abril"), { tipo: "alta", titulo: "Pagar", dia: "2027-04-05", aviso: null, diaDicho: true }, "desde 0.5.0 una fecha con mes se entiende");
+  assert.equal(t("Anota pagar en abril").tipo, "duda", "un mes sin día no se adivina");
   assert.equal(t("Agrega a mis pendientes de hoy llamar a la señora Núñez").titulo, "Llamar a la señora Núñez");
   assert.equal(t("Anota para mañana comprar pan, leche y huevos").titulo, "Comprar pan leche y huevos");
 });
@@ -248,5 +249,5 @@ test("M17 «Hoy llamar a mamá» a las 23:59 queda el día 4 y sin aviso", () =>
 });
 
 test("M18 lo que no se entiende no se guarda y explica qué falta", () => {
-  for (const f of ["borra todo", "el viernes llama a Ana", "cada martes salir", "", "hoy a las 25:00 leer"]) assert.equal(leerOrden(f, a("08:00"), ZONA).tipo, "duda", f);
+  for (const f of ["borra todo", "el fin de semana llama a Ana", "cada martes salir", "", "hoy a las 25:00 leer"]) assert.equal(leerOrden(f, a("08:00"), ZONA).tipo, "duda", f);
 });

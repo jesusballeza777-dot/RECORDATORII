@@ -66,7 +66,7 @@ export function Campo(p: TextInputProps & { nombre: string }) {
       {...resto}
       onFocus={(e) => { ponerActivo(true); onFocus?.(e); }}
       onBlur={(e) => { ponerActivo(false); onBlur?.(e); }}
-      style={[s.campo, style, activo && { borderColor: color.acento }, { outlineWidth: 0 }]}
+      style={[s.campo, style, activo && { borderColor: color.acento }, { outlineWidth: 0, outlineStyle: "solid" }]}
     />
   );
 }

@@ -4,7 +4,8 @@ import { Switch, Text, View } from "react-native";
 import { buscar, canceladas, MAXIMO_DE_BUSQUEDA, MAXIMO_DE_CANCELADAS } from "../datos/consultas";
 import { versionDe } from "../datos/migraciones";
 import { permisoDeAvisos, type PermisoDeAvisos } from "../nativo/avisos";
-import { estadoDeFicha, textoDeDiaCorto } from "../nucleo/textos";
+import { diasEntre } from "../dominio/fechas";
+import { estadoDeFicha, textoDeDiaCorto, VERSION_DE_AXIOM } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
 import { Boton, Campo, Encabezado, Fila, Nota, Seccion } from "../interfaz/piezas";
 import { color, s } from "../interfaz/tema";
@@ -35,6 +36,9 @@ export function Ajustes() {
     void permisoDeAvisos().then(ponerPermiso, () => ponerPermiso(null));
   }, [a.avisos]);
   const fallidos = Object.values(a.avisos).filter((x) => x.estado === "fallo").length;
+  // El recordatorio de respaldar vive solo aquí, y solo cuando ya hay algo que perder: no persigue a nadie por la app.
+  const diasSinRespaldo = a.ajustes.ultimoRespaldo ? diasEntre(a.ajustes.ultimoRespaldo, a.ahora) : null;
+  const sinRespaldo = a.datos.fichas.length + a.datos.metas.length >= 5 && (diasSinRespaldo === null || diasSinRespaldo >= 30);
   return (
     <>
       <Encabezado titulo="Ajustes" atras={a.cerrar} />
@@ -51,8 +55,10 @@ export function Ajustes() {
       <Seccion t="TUS DATOS" />
       <Boton tono="linea" t="Buscar en todos mis pendientes" prueba="abrir-buscar" fn={() => a.abrir({ tipo: "buscar" })} />
       <Boton tono="linea" t="Ver pendientes cancelados" prueba="abrir-canceladas" fn={() => a.abrir({ tipo: "canceladas" })} />
+      <Boton tono="claro" t="Respaldo en un archivo cifrado" prueba="abrir-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
+      {sinRespaldo && <Nota tono="alerta" t={a.ajustes.ultimoRespaldo ? `Tu último respaldo tiene ${diasSinRespaldo} días. Lo que hayas guardado después solo existe en este teléfono.` : "Aún no tienes ningún respaldo. Si el teléfono se pierde o se daña, se pierde todo."} />}
       <Text style={s.txt}>
-        Todo se guarda solo en este teléfono, sin cuenta y sin internet. No hay copia en la nube: si desinstalas la app, se pierde.{"\n"}Estructura de datos: versión {versionDe(a.base)} · Zona: {a.zona}
+        Todo se guarda solo en este teléfono, sin cuenta y sin internet. No hay copia en la nube: si desinstalas la app sin un respaldo, se pierde.{"\n"}AXIOM {VERSION_DE_AXIOM} · Estructura de datos: versión {versionDe(a.base)} · Zona: {a.zona}
       </Text>
     </>
   );

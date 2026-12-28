@@ -8,6 +8,9 @@ export const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.sl
 /** «Hoy», «Mañana», «Ayer» o «Jue 7 ene». */
 export const textoDeDiaCorto = (dia: string, hoy: string): string => mayuscula(diaRelativo(dia, hoy));
 
+/** La versión de AXIOM que se ve en pantalla y que queda escrita en cada respaldo. Una prueba la compara con package.json. */
+export const VERSION_DE_AXIOM = "0.5.0";
+
 export interface Marco {
   hoy: string;
   zona: string;
@@ -72,6 +75,8 @@ export function textoDeMovimiento(mov: Movimiento, m: Marco, metas: Record<strin
       return "El teléfono confirmó el estado del aviso";
     case "migracion":
       return "Se actualizó la estructura de los datos";
+    case "restauracion":
+      return "Se restauró un respaldo";
     default:
       return "Cambio registrado";
   }

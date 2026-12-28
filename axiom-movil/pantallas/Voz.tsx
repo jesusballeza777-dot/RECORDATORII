@@ -2,8 +2,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 import { AudioLines, Check, Mic } from "lucide-react-native";
-import { hoyLocal, horaLocal, textoDeDiaCompleto } from "../dominio/fechas";
+import { hoyLocal, horaLocal, sumarDias, textoDeDiaCompleto } from "../dominio/fechas";
 import { abrirSesion, cancelarSesion, claveDeTarea, proponer, recibir, textoRecuperable, type FalloDeVoz, type Propuesta, type Sesion } from "../nucleo/captura";
+import { corregir, esCorregible, type Corregible } from "../nucleo/correccion";
 import type { Borrador } from "../nucleo/entender";
 import { cuentaDeMedicion, TEXTO_DE_FALTA } from "../nucleo/medicion";
 import { instanteDeAviso } from "../nucleo/entrada";
@@ -27,7 +28,15 @@ const FALLO: Record<FalloDeVoz, string> = {
   otro: "El dictado no funcionó esta vez. Lo que se alcanzó a oír quedó aquí abajo.",
 };
 
-const EJEMPLOS = ["Agrega a mis pendientes de hoy llamar a mamá", "Mañana a las seis correr", "Recuérdame en 20 minutos leer", "¿Qué tengo hoy?", "¿Cómo voy con mis metas?"];
+const EJEMPLOS = ["Agrega a mis pendientes de hoy llamar a mamá", "El viernes a las 5 de la tarde ir al dentista", "Mañana a las seis correr", "Anota pagar la renta el 5 de abril", "Recuérdame en 20 minutos leer", "¿Qué tengo hoy?", "¿Cómo voy con mis metas?"];
+
+/** Qué se puede decir para corregir cada propuesta. Se enseña junto al botón: nadie tiene que adivinarlo. */
+const AYUDA_PARA_CORREGIR: Record<Corregible["tipo"], string> = {
+  revisar: "Di «mejor a las siete», «mejor el viernes», «sin alarma», «también comprar pan», «guárdalo» o «descarta».",
+  elegir_hora: "Di «de la tarde», «a las 6 de la tarde», «sin alarma» o «descarta».",
+  falta_hora: "Di «a las 6 de la tarde», «en 20 minutos», «sin alarma» o «descarta».",
+  varias: "Di «quita la segunda», «también pagar la luz», «guárdalas» o «descarta».",
+};
 
 const PASOS = ["Escucho", "Entiendo", "Tú confirmas"] as const;
 
@@ -68,8 +77,13 @@ export function Voz() {
   const [elegidas, ponerElegidas] = useState<boolean[]>([]);
   const [metaMedida, ponerMetaMedida] = useState<string | null>(null);
   const atendida = useRef<string | null>(null);
+  /** La propuesta que se está corrigiendo con la voz. Mientras exista, lo que se oiga es una corrección, no un pendiente nuevo. */
+  const corrigiendo = useRef<Corregible | null>(null);
+  const [enCorreccion, ponerEnCorreccion] = useState(false);
   const datos = useRef(a);
   datos.current = a;
+  const elegido = useRef({ elegidas, meta });
+  elegido.current = { elegidas, meta };
 
   const dictado = useDictado(useCallback((e) => ponerSesion((previa) => recibir(previa, e)), []));
   const { abortar } = dictado;
@@ -155,10 +169,48 @@ export function Voz() {
     [guardar, terminar, mostrar, limpiar],
   );
 
+  /** Aplica lo que se dijo para corregir. Si no se entendió, la propuesta sigue en pantalla tal como estaba. */
+  const alCorregir = useCallback(
+    (s: Sesion, base: Corregible) => {
+      const x = datos.current;
+      if (!s.final) return ponerAviso({ t: `${s.fallo === "sin_voz" || !s.fallo ? "No se oyó la corrección." : FALLO[s.fallo]} Tu propuesta sigue aquí.`, tono: "alerta" });
+      const r = corregir(base, s.final, leerReloj(), zonaDelTelefono(), x.datos.fichas);
+      switch (r.tipo) {
+        case "no_es":
+          return ponerAviso({ t: `Oí «${s.final}» y no supe qué corregir. ${AYUDA_PARA_CORREGIR[base.tipo]}`, tono: "alerta" });
+        case "duda":
+          return ponerAviso({ t: r.mensaje, tono: "alerta" });
+        case "descartar":
+          limpiar();
+          return ponerAviso({ t: "Descartado. No se guardó nada.", tono: "info" });
+        case "cambio":
+          mostrar(r.propuesta);
+          return ponerAviso({ t: r.dice, tono: "info" });
+        case "confirmar": {
+          if (base.tipo === "revisar") {
+            const t = { titulo: base.titulo, dia: base.dia, aviso: base.aviso, meta: elegido.current.meta };
+            if (guardar(s, t)) terminar(s, t);
+          } else if (base.tipo === "varias") {
+            const hechas = base.partes.filter((b, i) => elegido.current.elegidas[i] && guardar(s, b, i));
+            if (hechas.length) terminar(s, hechas[0]!, hechas.length);
+            else ponerAviso({ t: "No hay ninguna marcada para guardar.", tono: "alerta" });
+          }
+        }
+      }
+    },
+    [guardar, terminar, mostrar, limpiar],
+  );
+
   // Cuando el micrófono termina: el texto queda en el campo (nunca se pierde) y se resuelve una sola vez por sesión.
   useEffect(() => {
     if (!sesion || sesion.origen !== "voz" || sesion.estado !== "lista" || atendida.current === sesion.id) return;
     atendida.current = sesion.id;
+    const base = corrigiendo.current;
+    if (base) {
+      corrigiendo.current = null;
+      ponerEnCorreccion(false);
+      return alCorregir(sesion, base);
+    }
     const oido = textoRecuperable(sesion);
     if (oido) {
       ponerTexto(oido);
@@ -166,10 +218,25 @@ export function Voz() {
     }
     if (sesion.final) resolver(sesion, sesion.final);
     else ponerAviso({ t: FALLO[sesion.fallo ?? "otro"], tono: "alerta" });
-  }, [sesion, resolver, a]);
+  }, [sesion, resolver, alCorregir, a]);
+
+  /** El micrófono, pero para corregir lo que está en pantalla. Lo que ya se escribió en el título se respeta. */
+  async function corregirConVoz() {
+    if (sesion?.estado === "escuchando") return dictado.detener();
+    if (!esCorregible(propuesta)) return;
+    corrigiendo.current = propuesta.tipo === "revisar" ? { ...propuesta, titulo: titulo.replace(/\s+/g, " ").trim() || propuesta.titulo } : propuesta;
+    ponerAviso(null);
+    ponerEnCorreccion(true);
+    const nueva = abrirSesion(nuevaClave(), "voz", leerReloj(), zonaDelTelefono());
+    ponerSesion(nueva);
+    const fallo = await dictado.iniciar(nueva.id);
+    if (fallo) ponerSesion((previa) => recibir(previa, { sesion: nueva.id, tipo: "fallo", fallo }));
+  }
 
   async function tocarMicrofono() {
     if (sesion?.estado === "escuchando") return dictado.detener();
+    corrigiendo.current = null;
+    ponerEnCorreccion(false);
     limpiar();
     const nueva = abrirSesion(nuevaClave(), "voz", leerReloj(), zonaDelTelefono());
     ponerSesion(nueva);
@@ -182,6 +249,8 @@ export function Voz() {
       dictado.abortar();
       ponerSesion(cancelarSesion(sesion));
     }
+    corrigiendo.current = null;
+    ponerEnCorreccion(false);
     const s = abrirSesion(nuevaClave(), "teclado", leerReloj(), zonaDelTelefono());
     ponerSesion(s);
     ponerTexto(frase);
@@ -194,7 +263,15 @@ export function Voz() {
   const orbe = p && !escuchando ? 92 : 168;
   const metaDe = (id: string | null) => a.datos.metas.find((m) => m.id === id) ?? null;
   const dondeSeGuarda = (dia: string) => (dia === a.hoy ? "Guardar en Hoy" : `Guardar para ${textoDeDiaCorto(dia, a.hoy).toLowerCase()}`);
-  const resumen = (b: { dia: string; aviso: string | null }) => `${textoDeDiaCorto(b.dia, a.hoy)} · ${b.aviso ? "Aviso " + horaLocal(b.aviso, a.zona) : "Sin alarma"}`;
+  // Hoy y mañana se dicen así; cualquier otro día va con su fecha completa, año incluido: «el 3 de enero» puede ser del año que viene.
+  const diaClaro = (dia: string) => (dia === a.hoy || dia === sumarDias(a.hoy, 1) ? textoDeDiaCorto(dia, a.hoy) : mayuscula(textoDeDiaCompleto(dia)));
+  const resumen = (b: { dia: string; aviso: string | null }) => `${diaClaro(b.dia)} · ${b.aviso ? "Aviso " + horaLocal(b.aviso, a.zona) : "Sin alarma"}`;
+  const corrector = esCorregible(p) && (
+    <View style={{ gap: 6 }}>
+      <Boton tono="claro" t={escuchando && enCorreccion ? "Terminar la corrección" : "Corregir con voz"} prueba="corregir-voz" apagado={escuchando && !enCorreccion} fn={() => void corregirConVoz()} />
+      <Text style={s.txt}>{AYUDA_PARA_CORREGIR[p.tipo]}</Text>
+    </View>
+  );
   const aRevisar = (b: Pick<Borrador, "titulo" | "dia" | "aviso">) => mostrar({ tipo: "revisar", titulo: b.titulo, dia: b.dia, aviso: b.aviso, coincide: null });
 
   return (
@@ -214,7 +291,7 @@ export function Voz() {
         </Pressable>
         {!p && <Onda activa={escuchando} />}
         <Text style={[s.h, { textAlign: "center", fontSize: 21 }]} accessibilityLiveRegion="polite">
-          {escuchando ? "Escuchando… toca para terminar" : "Toca y di tu pendiente"}
+          {escuchando ? (enCorreccion ? "Escuchando tu corrección… toca para terminar" : "Escuchando… toca para terminar") : "Toca y di tu pendiente"}
         </Text>
         {escuchando && !!sesion.parcial && (
           <Text testID="parcial" style={[s.fuerte, { textAlign: "center", fontStyle: "italic", color: color.acento }]}>
@@ -259,6 +336,7 @@ export function Voz() {
               if (guardar(sesion, t)) terminar(sesion, t);
             }}
           />
+          {corrector}
           <Boton tono="linea" t="Descartar" fn={limpiar} />
         </View>
       )}
@@ -267,13 +345,14 @@ export function Voz() {
         <View style={s.propuesta} testID="elegir-hora">
           <Text style={s.marca}>¿A QUÉ HORA?</Text>
           <Text style={s.h}>{p.titulo}</Text>
-          <Text style={s.txt}>{textoDeDiaCorto(p.dia, a.hoy)} · No adivino si es de mañana o de tarde.</Text>
+          <Text style={s.txt}>{diaClaro(p.dia)} · No adivino si es de mañana o de tarde.</Text>
           <View style={s.envuelve}>
             {p.opciones.map((o) => (
               <Boton key={o.hora} tono="claro" t={o.hora} prueba={"hora-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: o.aviso })} />
             ))}
             <Boton tono="linea" t="Sin alarma" fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: null })} />
           </View>
+          {corrector}
         </View>
       )}
 
@@ -292,14 +371,15 @@ export function Voz() {
             }}
           />
           <Boton tono="linea" t="Guardar sin alarma" fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: null })} />
+          {corrector}
         </View>
       )}
 
       {p?.tipo === "elegir_dia" && (
         <View style={s.propuesta} testID="elegir-dia">
-          <Text style={s.marca}>CAMBIÓ EL DÍA MIENTRAS DICTABAS</Text>
+          <Text style={s.marca}>{p.motivo === "cambio" ? "CAMBIÓ EL DÍA MIENTRAS DICTABAS" : "¿QUÉ DÍA?"}</Text>
           <Text style={s.h}>{p.titulo}</Text>
-          <Text style={s.txt}>¿Para qué día lo guardo?</Text>
+          <Text style={s.txt}>{p.motivo === "cambio" ? "¿Para qué día lo guardo?" : "Eso se puede entender de dos maneras y no quiero adivinar. ¿Para qué día lo guardo?"}</Text>
           {p.opciones.map((o) => (
             <Boton key={o.dia} tono="claro" prueba={"dia-" + o.dia} t={mayuscula(textoDeDiaCorto(o.dia, a.hoy)) + " · " + textoDeDiaCompleto(o.dia)} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
           ))}
@@ -329,6 +409,7 @@ export function Voz() {
             }}
           />
           {p.unida && <Boton tono="linea" t="Es una sola tarea" fn={() => aRevisar(p.unida!)} />}
+          {corrector}
           <Boton tono="linea" t="Descartar" fn={limpiar} />
         </View>
       )}
@@ -386,7 +467,7 @@ export function Voz() {
       )}
 
       <Seccion t="O ESCRÍBELO" />
-      <Campo nombre="Escribe tu pendiente o una pregunta" testID="voz-texto" style={{ minHeight: 84, textAlignVertical: "top" }} multiline placeholder="Agrega a mis pendientes de hoy llamar a mamá" value={texto} onChangeText={(t) => { ponerTexto(t); if (propuesta) limpiar(); }} onBlur={() => a.ajustar("borrador", texto)} />
+      <Campo nombre="Escribe tu pendiente o una pregunta" testID="voz-texto" style={{ minHeight: 84, textAlignVertical: "top" }} multiline placeholder="El viernes a las 5 de la tarde ir al dentista" value={texto} onChangeText={(t) => { ponerTexto(t); if (propuesta) limpiar(); }} onBlur={() => a.ajustar("borrador", texto)} />
       <Boton t="Revisar y guardar" prueba="voz-analizar" apagado={!texto.trim()} fn={() => analizar(texto)} />
 
       <View style={[s.panel, s.linea, { justifyContent: "space-between" }]}>

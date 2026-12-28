@@ -63,12 +63,15 @@ for (const t of [
   "hoy a las 25:00 leer",
   "anota hoy estudiar y mañana correr",
   "borra todo",
-  "el viernes llama a Ana",
+  "el fin de semana llama a Ana",
   "cada martes salir",
   "agrega a mis pendientes de hoy",
   "",
 ])
   test("Aclarar " + t, () => assert.equal(leerVoz(t).tipo, "duda"));
+// Desde 0.5.0 un día de la semana se entiende: el piloto lo dejaba en duda.
+test("El viernes ya se entiende", () =>
+  assert.deepEqual(leerVoz("el viernes llama a Ana"), { tipo: "alta", titulo: "Llama a Ana", dia: "2027-01-08", aviso: null }));
 test("Consulta de Hoy", () =>
   assert.equal(leerVoz("¿Qué tengo hoy?").tipo, "hoy"));
 test("Consulta de metas", () =>

@@ -92,9 +92,11 @@ export interface Ajustes {
   calendario: string | null;
   /** Texto que se estaba capturando cuando algo falló. */
   borrador: string;
+  /** Cuándo se creó el último archivo de respaldo en este teléfono. null = nunca. */
+  ultimoRespaldo: string | null;
 }
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador" };
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo" };
 
 export function leerAjustes(b: Base): Ajustes {
   const v: Record<string, string> = {};
@@ -104,6 +106,7 @@ export function leerAjustes(b: Base): Ajustes {
     ocultarContenido: v[CLAVES.ocultarContenido] !== "0",
     calendario: v[CLAVES.calendario] || null,
     borrador: v[CLAVES.borrador] ?? "",
+    ultimoRespaldo: v[CLAVES.ultimoRespaldo] || null,
   };
 }
 

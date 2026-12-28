@@ -1,12 +1,14 @@
 # ESTADO_MOVIL · AXIOM Personal
 
-Última actualización: 27 de diciembre de 2026 · versión 0.4.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 28 de diciembre de 2026 · versión 0.5.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md` y `AXIOM_Prompt_Maestro_Claude_Code.md`.
 
 ## 1. En una frase
 
 El piloto 0.1.0 se convirtió en una app con reglas probadas: dictar o escribir un pendiente, verlo en Hoy, deshacer, abrir su ficha, moverlo, cancelarlo, recuperarlo, ponerle aviso y medir metas, todo con historial. En la 0.3.0 se rediseñó por completo lo visual (diseño «Órbita», sección 4 ter) sin tocar las reglas ni los datos. **Funciona en pruebas y en una vista previa de navegador. Todavía no se ha instalado en ningún teléfono.**
+
+En la **0.5.0** (sección 4 quinquies) la voz entiende días de la semana, fechas dichas y horas naturales, y la propuesta se puede **corregir hablando**; además hay **respaldo en un archivo cifrado** que el dueño guarda donde quiera y que se puede restaurar en otro teléfono. Sigue sin probarse en un teléfono real.
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -24,31 +26,35 @@ El piloto 0.1.0 se convirtió en una app con reglas probadas: dictar o escribir 
 | Zona | Qué hace |
 |---|---|
 | **Voz** | Micrófono con vista previa de lo que va oyendo. Frase directa y clara → se guarda sola con «Deshacer». Todo lo demás se revisa: hora ambigua (06:00 / 18:00), falta la hora, varias tareas, misma tarea repetida («Abrir la que ya existe» / «Crear otra igual»), cambio de día mientras dictabas (muestra las dos fechas), avance de meta («Leí 10 páginas más» → 120 → 130). Si el micrófono falla, lo dice y el texto queda en el teclado. Interruptor «Revisar siempre antes de guardar». Preguntas «¿Qué tengo hoy?» y «¿Cómo voy con mis metas?». |
+| **Voz · 0.5.0** | Entiende «el viernes», «el próximo lunes», «el 5 de abril», «en tres días», «a las 5 de la tarde», «a las siete y media», «al mediodía», «en dos horas». «En ocho días» pregunta cuál de los dos días. Hasta 10 tareas por dictado. En cada propuesta hay **«Corregir con voz»**: «mejor el sábado», «no, a las siete», «de la tarde», «sin alarma», «no, es ir al oculista», «quita la segunda», «también comprar pan», «guárdalo», «descarta». Lo que no se entiende como corrección deja la propuesta intacta. La app **solo escucha**: no habla. |
 | **Hoy** | Barra del día («Día por planear», «1 de 3 completados», «Plan del día completo»), «Lo que sigue», por hacer hoy, **De días anteriores** (conservan su fecha; botones Pasar a hoy / Mañana / Cancelar…), completadas. |
 | **Ficha** | Tocar el título la abre; solo el círculo completa. Editar título, siguiente paso y nota; cambiar de día (y decidir qué pasa con el aviso); poner, cambiar o quitar aviso; vincular a una meta; cancelar con motivo; recuperar; reabrir con siguiente paso; historial completo en palabras. |
 | **Avisos** | Se guarda la intención junto con el cambio; después se programa en el teléfono. Textos veraces: «Aviso programado · 18:00», «Aviso 18:00 · por programar», «Aviso sin programar · 18:00» (con Reintentar), «ya sonó». Se concilia al abrir, al volver al frente y si cambia el día, la zona o el reloj. Tocar un aviso abre su ficha, también con la app cerrada. Contenido oculto por defecto. |
 | **Metas** | Crear meta (nombre, unidad, objetivo, fecha). «Sumar» (incremento) y «Fijar total», siempre mostrando anterior → nuevo antes de confirmar. Lecturas con Corregir / Anular sin perder historial. «Crear siguiente paso» (pendiente vinculado). Completar el pendiente no mueve la meta. |
 | **Logros** | Cuatro tramos por meta (25, 50, 75, 100 %) con «Logrado» o «Faltan N», siguiente logro y tareas terminadas. Si corriges hacia abajo, el logro se apaga. |
 | **Agenda** | Pendientes por día. Tarjeta «Tu tiempo de hoy» con un calendario del teléfono en **solo lectura**: une eventos encimados, ignora libres y cancelados, dice de qué calendario sale. Sin permiso dice «Sin permiso», nunca «Tiempo libre». |
-| **Ajustes** | Revisar siempre, ocultar contenido de avisos, estado del permiso, reintentar avisos, Buscar (sin acentos, incluye hechas y canceladas), Cancelados. |
+| **Ajustes** | Revisar siempre, ocultar contenido de avisos, estado del permiso, reintentar avisos, Buscar (sin acentos, incluye hechas y canceladas), Cancelados, Respaldo. |
+| **Respaldo · 0.5.0** | Crea un archivo `axiom-respaldo-AAAA-MM-DD-HHmm.axiom` cifrado con una contraseña (mínimo 8), lo vuelve a abrir para comprobarlo y lo guarda en la carpeta que se elija. Restaurar: elegir archivo → contraseña → comparar lo del respaldo con lo del teléfono → reemplazar (todo o nada) → «Deshacer» sin prisa. Los avisos futuros se vuelven a encargar al teléfono nuevo. Sin cuenta, sin nube, sin permiso de almacenamiento. |
 
-## 4. Resultados reales (27-dic-2026, Linux, Node 24.24.0)
+## 4. Resultados reales (28-dic-2026, Linux, Node 24.24.0)
 
-Detalle completo en `evidencia/resultados-0.4.0.txt` (y los de versiones anteriores en `resultados-0.3.0.txt` y `resultados-0.2.0.txt`). Capturas en `evidencia/pantallas/`; empieza por `00-paleta.png`, `00-antes-y-ahora.png`, `00-resumen.png` y `00-tamanos.png`.
+Detalle completo en `evidencia/resultados-0.5.0.txt` (y los de versiones anteriores en `resultados-0.4.0.txt`, `resultados-0.3.0.txt` y `resultados-0.2.0.txt`). Capturas en `evidencia/pantallas/`; empieza por `00-paleta.png`, `00-antes-y-ahora.png`, `00-resumen.png` y `00-tamanos.png`.
 
 | Comprobación | Resultado |
 |---|---|
 | `npm run tipos` | **Pasa**, sin errores |
-| `npm test` | **142 de 142 pasan** (11 archivos; incluye las 36 del piloto sin cambios, las 12 de `hallazgos.test.mjs`, las 7 de `pulso.test.mjs` y las 6 nuevas de `tema.test.mjs`) |
-| `npm run simular` | **19 de 19 simulaciones pasan** (ver sección 4 bis) |
-| `npm run mono` | **12 de 12 recorridos al azar pasan** con la paleta nueva (4,800 pasos: 2,805 toques, 582 dictados, 344 reaperturas) |
-| `npm run bundle` (Android) | **Pasa** · paquete de 4.4 MB (repetido con la paleta nueva) |
-| `npx expo export --platform ios` | **Pasa** · paquete de 4.4 MB (repetido con la paleta nueva) |
+| `npm test` | **172 de 172 pasan** (13 archivos; a las 142 de la 0.4.0 se suman 17 de `gramatica.test.mjs`, 12 de `respaldo.test.mjs` y 1 en `piloto.test.mjs`; tres pruebas viejas que afirmaban «el viernes no se entiende» se actualizaron) |
+| `npm run simular` | **19 de 19 simulaciones pasan**; S01 ahora termina cada una de sus 40 historias con una «mudanza de teléfono» (respaldar → restaurar → comparar todo y los avisos) |
+| `npm run mono` | **12 de 12 recorridos al azar pasan (4,800 pasos: 2,800 toques, 572 dictados, 336 reaperturas); también la corrida corta por omisión, 6 de 6** |
+| `npm run bundle` (Android) | **Pasa · paquete de 4.7 MB (eran 4.4; la diferencia es el cifrado)** |
+| `npx expo export --platform ios` | **Pasa · paquete de 4.7 MB** |
 | `npm run previa` | **Pasa** |
-| `npm run pantallas` | **20 de 20 recorridos pasan** en Chromium con la paleta nueva, con micrófono, avisos y calendario simulados. P17 revisa el ancho de las cinco pestañas en 320 puntos y el nuevo **P20** mide siete tamaños de pantalla (de 320×568 a tableta 820×1180 y teléfono acostado) |
-| `npx expo prebuild --platform android` | **Pasa** (repetido con la paleta nueva; fondo `#EFF4F6` aplicado); permisos: INTERNET, READ_CALENDAR, RECORD_AUDIO, VIBRATE; bloqueados: WRITE_CALENDAR, contactos, almacenamiento, SYSTEM_ALERT_WINDOW |
+| `npm run pantallas` | **24 de 24 recorridos pasan** en Chromium, con micrófono, avisos, calendario y **archivos** simulados. Nuevos: P21 y P22 (corregir con voz), P23 y P24 (respaldo y restauración) |
+| `npx expo prebuild --platform android` | **Pasa; permisos idénticos a los de la 0.4.0: INTERNET, READ_CALENDAR, RECORD_AUDIO, VIBRATE; bloqueados: WRITE_CALENDAR, contactos, almacenamiento, SYSTEM_ALERT_WINDOW. `versionName` 0.5.0** |
 | `./gradlew assembleDebug` (APK) | **Falló**: no hay JDK 17 ni SDK de Android en esta máquina, y la red no deja bajarlos (`api.foojay.io`, `dl.google.com`) |
 | Micrófono, notificaciones y calendario reales | **No ejecutado** (no hay teléfono ni emulador) |
+| Selector de carpeta y de archivo del teléfono (respaldo) | **No ejecutado**. En la vista previa el archivo se descarga y se «elige» por código; el selector real de Android nunca se ha abierto |
+| Tiempo de cifrado en el teléfono | **No medido.** En esta máquina: 0.08 s normal y **3.4 s con el motor en modo lento** (`node --jitless`), que es la mejor aproximación disponible a un teléfono |
 | Lector de pantalla (TalkBack / VoiceOver) | **No ejecutado**; las etiquetas están puestas pero nadie las ha escuchado |
 
 Qué cubren las pruebas (identificador en el nombre):
@@ -61,7 +67,9 @@ Qué cubren las pruebas (identificador en el nombre):
 - `agenda.test.mjs` M90–M94: unión de intervalos, libres y cancelados, día completo, hueco siguiente.
 - `entrada.test.mjs` M95–M99: hora, día y cantidad escritos a mano; textos de renglón e historial.
 - `piloto.test.mjs`: las 36 del piloto.
-- `pantallas/recorrido.cjs` P01–P20: lo mismo, pero tocando las pantallas; P20 mide siete tamaños de pantalla.
+- `pantallas/recorrido.cjs` P01–P24: lo mismo, pero tocando las pantallas; P20 mide siete tamaños de pantalla; P21–P22 corrigen con voz; P23–P24 respaldan y restauran.
+- `gramatica.test.mjs` M140–M158: días de la semana, nombres que no son días («llamar a Domingo»), fechas dichas, horas naturales, plazos, «en ocho días», nunca inventa, hasta diez partes; correcciones de hora, día y título, correcciones fallidas que no tocan la propuesta, quitar y agregar en varias, y 1,000 correcciones al azar.
+- `respaldo.test.mjs` M160–M171: el cofre abre letra por letra; otra contraseña o un byte cambiado no abre; **se abre con herramientas estándar ajenas a AXIOM** (`node:crypto`) y al revés; sal y nonce nuevos cada vez; archivos ajenos o armados para hacer daño se rechazan; restaurar es todo o nada; lo propio del teléfono no viaja; los avisos futuros se reprograman; versión de la app y de la estructura.
 - `hallazgos.test.mjs` M100–M111: cada fallo que encontraron las simulaciones, como prueba fija.
 - `pulso.test.mjs` M120–M126: las tarjetas del Pulso no inventan, no prometen que el teléfono sonará, no mueven nada y nunca pasan de cuatro.
 - `tema.test.mjs` M130–M135: cada pareja de letra y fondo se puede leer (contraste medido en las tres paletas), la paleta es clara y de un solo matiz, el acento no se parece al de otros asistentes, los estados se distinguen por matiz y cada hora del día tiene su bruma.
@@ -166,6 +174,48 @@ Fallos reales que aparecieron y se corrigieron en el camino:
 
 Cómo se comprobó: capturas reales de cada pantalla, las hojas `00-*.png`, los 20 recorridos, el mono y toda la batería de la sección 4.
 
+## 4 quinquies. Voz que conversa y respaldo cifrado (28-dic-2026, versión 0.5.0)
+
+El dueño pidió una lista investigada de diez mejoras y contestó diez preguntas (sección 10). De la lista se construyeron las dos que se pueden hacer y probar sin teléfono: la **3** (voz) y la **2** (respaldo). Las otras ocho quedan especificadas en la sección 10.
+
+### Voz
+
+| Antes (0.4.0) | Ahora (0.5.0) |
+|---|---|
+| «El viernes llama a Ana» → «No entendí la fecha» | → «Llama a Ana», viernes 8 de enero de 2027 (se muestra la fecha completa con año cuando no es hoy ni mañana) |
+| «Pagar el 5 de abril» → duda | → «Pagar», 5 de abril. Sin año se toma la siguiente vez que ocurra; «jueves 8 de enero» que en realidad cae en viernes → lo dice y no guarda |
+| Solo «a las 6», «18:30» | «5 de la tarde», «siete y media», «cuarto para las ocho», «al mediodía», «en la noche a las 8», «en dos horas», «en una hora y media» |
+| Un error se arreglaba con el teclado | Botón **«Corregir con voz»** en cada propuesta |
+| 5 tareas por dictado | 10 (el dueño calcula unos 10 pendientes al día) |
+
+Reglas nuevas, todas en `nucleo/` y con prueba:
+
+- **Sigue sin adivinar.** «A las siete» sin mañana o tarde pregunta. «En ocho días» y «en quince días» se pueden entender de dos maneras (contando hoy o no): muestra los dos días y espera. «12 de la noche», «el fin de semana», «en abril», «cada lunes», «todos los días» van a duda con un mensaje que dice qué decir.
+- **Un nombre no es una fecha.** «Llamar a Domingo», «la junta del viernes», «tomar el 15 a la central» conservan el título completo.
+- **Corregir no es dictar.** El orbe grande siempre significa «tarea nueva». La corrección tiene su propio botón y su propio modo: ahí, una frase que no se entiende solo muestra «Oí «…» y no supe qué corregir» y la propuesta queda igual. Un «sí» suelto **no guarda** (el micrófono puede oír un «sí» ajeno); hay que decir «guárdalo» o tocar el botón.
+- **Una corrección nunca deja un estado a medias.** Si al cambiar de día la hora del aviso ya pasó, lo dice y no cambia nada.
+- **La app no habla.** El dueño lo pidió así («que solo me escuche»); no se agregó síntesis de voz.
+
+### Respaldo
+
+- **Qué es.** Un archivo de texto (`.axiom`) con una cabecera legible (formato, versión, fecha, parámetros) y todo lo demás cifrado: tablas `meta`, `ficha`, `lectura`, `historial`, `aviso` y `ajuste`.
+- **Cifrado.** Contraseña → llave con **scrypt** (N = 32,768, r = 8, p = 1, sal de 16 bytes al azar) → **AES-256-GCM** (nonce de 12 bytes al azar). La cabecera va sellada junto con el contenido: cambiar la fecha o los parámetros hace que no abra. Formato documentado en `nucleo/cofre.ts`; la prueba M162 lo abre con `node:crypto` sin usar código de AXIOM, para que el respaldo no dependa de que esta app exista.
+- **Por qué esas piezas.** `@noble/hashes` y `@noble/ciphers` son JavaScript puro (sin código nativo, sin red), auditadas, y dan el mismo resultado en el teléfono, en la vista previa y en las pruebas. PBKDF2 se descartó: en modo lento tardaba 9.7 s por 3.4 s de scrypt, protegiendo menos.
+- **Crear.** Cifra → vuelve a abrir con la misma contraseña y compara → pide carpeta → escribe → vuelve a leer el archivo y compara. Solo entonces dice «Guardado y comprobado» y anota la fecha. Si no se elige carpeta, lo dice claro: «El respaldo todavía no existe fuera de la app».
+- **Restaurar.** Lee la cabecera (muestra de cuándo es) → contraseña → abre → valida la forma → muestra «en el respaldo» contra «en este teléfono» → reemplaza en **una sola transacción** (si una fila no cuadra, no cambia nada) → queda un renglón «Se restauró un respaldo» en el historial → el mensaje con **Deshacer** no se retira solo.
+- **Qué no viaja.** El borrador a medio escribir, el calendario elegido y la fecha del último respaldo son de cada teléfono.
+- **Avisos.** Al restaurar, ningún aviso figura como «programado»: vuelven a «por programar» y `conciliar` los encarga al teléfono nuevo. Los que ya pasaron quedan como vencidos.
+- **Sin permisos nuevos.** El selector de carpetas y de archivos es del sistema (`expo-file-system`, que ya venía con Expo); el manifiesto no cambia.
+- **Recordatorio discreto.** Solo en Ajustes, y solo si hay 5 o más cosas guardadas y no hay respaldo o tiene más de 30 días.
+
+### Cómo se lleva el respaldo a la PC (para el dueño)
+
+1. En el teléfono: **Ajustes → Respaldo en un archivo cifrado**. Escribe una contraseña dos veces y toca **Crear archivo cifrado**.
+2. El teléfono abre su selector de carpetas. Elige, por ejemplo, **Descargas** (o crea una carpeta «AXIOM») y acepta.
+3. Conecta el teléfono a la PC con el cable. En el teléfono, en el aviso de USB, elige **Transferir archivos**.
+4. En la PC abre **Este equipo → tu teléfono → Almacenamiento interno → Descargas** y copia el archivo `axiom-respaldo-….axiom` a una carpeta de la PC.
+5. Apunta la contraseña en papel o en tu gestor de contraseñas. Sin ella el archivo no se puede abrir.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -191,6 +241,13 @@ Cómo se comprobó: capturas reales de cada pantalla, las hojas `00-*.png`, los 
 21. **Sin desenfoque real, sin vibración y sin gestos escondidos**: el desenfoque pide una dependencia; la vibración no se puede probar sin teléfono (el permiso ya viene con los avisos); los gestos se activan por accidente.
 22. **Los colores son datos con prueba**: viven solo en `interfaz/paletas.ts`, calculados en OKLCH; ninguna pantalla escribe un color a mano y la prueba M130 falla si alguna pareja de letra y fondo deja de leerse.
 23. **Contenido con ancho máximo de 560 puntos**: en tableta o acostado se centra en vez de estirarse.
+24. **La gramática crece sin dejar de preguntar** (0.5.0): cada forma nueva de decir un día o una hora tiene su prueba, y lo que admite dos lecturas se pregunta con las dos opciones a la vista.
+25. **Corregir con voz es un modo explícito**, con su botón. Así una frase cualquiera nunca destruye una propuesta ni se guarda como tarea por accidente, y un «sí» suelto no confirma.
+26. **Sin voz de respuesta.** El dueño pidió que la app solo escuche.
+27. **Respaldo = archivo cifrado que el dueño mueve a mano.** Cumple «sin cuenta, sin nube, sin conexiones externas» y resuelve el riesgo más grave que quedaba (perder todo con el teléfono). No hay respaldo automático: necesitaría un lugar fijo donde escribir, y eso es una decisión del dueño.
+28. **Restaurar reemplaza, no mezcla.** Mezclar dos historias exigiría decidir qué versión de cada pendiente gana; reemplazar es comprobable y se puede deshacer.
+29. **El respaldo es la segunda vía de escritura que no pasa por `ejecutar()`**, igual que en el escritorio (regla del proyecto: «operaciones, programador o respaldos»). Vive en `datos/respaldo.ts`, valida todo antes de confirmar y deja su renglón en el historial.
+30. **Formato de respaldo con versión.** Hoy solo se acepta la estructura 2. Cuando exista la 3, `datos/respaldo.ts` debe aprender a subir un respaldo de la 2 antes de publicarse (la prueba M171 lo recuerda).
 
 ## 6. Archivos
 
@@ -210,6 +267,7 @@ Nuevos:
 - `nucleo/pulso.ts`, `pruebas/pulso.test.mjs`, `DISENO.md` (0.3.0)
 - `interfaz/paletas.ts`, `pruebas/tema.test.mjs`, `evidencia/resultados-0.4.0.txt`, hojas `evidencia/pantallas/00-paleta.png` y `00-tamanos.png` (0.4.0; `DISENO.md` reescrito)
 - `pantallas/` Hoy, Agenda, Voz, Metas, Logros, DetalleDeFicha, NuevaTarea, Ajustes
+- 0.5.0: `nucleo/correccion.ts`, `nucleo/cofre.ts`, `datos/respaldo.ts`, `nativo/archivos.ts` y `archivos.web.ts`, `pantallas/Respaldo.tsx`, `pruebas/gramatica.test.mjs`, `pruebas/respaldo.test.mjs`, `evidencia/resultados-0.5.0.txt`; `nucleo/entender.ts` reescrito en su parte de fechas y horas; dependencias `@noble/hashes` 2.5.1 y `@noble/ciphers` 2.5.0 (JavaScript puro) y `expo-file-system` declarada (ya venía con Expo)
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
 - `evidencia/resultados-0.2.0.txt`, `evidencia/pantallas/*.png`, este archivo
@@ -223,8 +281,13 @@ Nuevos:
 | Android < 13 o sin paquete de voz en español | La app avisa y deja el teclado. Sin probar en equipo real. |
 | Notificaciones reales: retraso, modo ahorro, reinicio del teléfono | Sin probar. Tras reiniciar el teléfono, la app concilia al abrirse, no antes. |
 | Permiso INTERNET presente en el manifiesto | Lo trae React Native (hace falta para desarrollo). La app no hace peticiones. Decidir si se quita en la versión final. |
-| Base sin cifrar y sin respaldo | Conocido; fase posterior. |
-| La gramática no entiende días de la semana ni fechas habladas («el viernes», «el 5 de abril») | Van a revisión con un mensaje; no se guardan mal. Mejora pendiente. |
+| Base sin cifrar dentro del teléfono | Conocido. El respaldo sí va cifrado (0.5.0); la base del teléfono la protege el bloqueo del propio teléfono. |
+| El respaldo es manual | Si el dueño no lo hace, no existe. Ajustes lo recuerda a los 30 días. Respaldo automático: pendiente de decidir dónde escribiría. |
+| Selector de carpetas y archivos de Android (`expo-file-system`) | **Sin probar en teléfono.** Es la parte del respaldo con más riesgo: nombres de archivo, permisos de la carpeta elegida y lectura de vuelta pueden portarse distinto en un Honor. Si falla, la app dice «No se pudo escribir ahí» y los datos siguen intactos. |
+| Tiempo de cifrado en el teléfono | Sin medir. Estimado 1 a 4 s; hay barra de avance. Si en el Honor pasa de 8 s, bajar N a 16,384 en `nucleo/cofre.ts` (los respaldos viejos siguen abriendo: el costo va escrito en cada archivo). |
+| Contraseña olvidada | Sin remedio, a propósito. La pantalla lo advierte antes de crear. |
+| La gramática no entiende repeticiones ni fechas vagas («cada lunes», «el fin de semana», «en abril», «pasado mañana en la tarde» sin hora) | Van a revisión con un mensaje que dice qué decir; no se guardan mal. Las repeticiones llegan con los hábitos (mejora 7). |
+| El reconocedor de voz real escribe los números y las horas a su manera («5:00 p. m.», «17 h», «las cinco») | Se cubrieron las formas conocidas, pero **nadie ha visto qué escribe el dictado de un Honor**. Lo primero a revisar con el APK. |
 | Texto muy grande del sistema y lector de pantalla | Se midieron siete tamaños de pantalla en la vista previa (P20), pero la letra grande del sistema solo por cálculo. Las piezas nuevas del diseño tienen etiquetas, pero nadie las ha escuchado con TalkBack. |
 | Animaciones del diseño nuevo en un teléfono real | Sin probar. En la vista previa van fluidas; en un Android de gama baja no se sabe. Si pesan, apagar la bruma del fondo es un cambio de una línea en `interfaz/vivo.tsx`. |
 | Color al abrir (`app.json`: `backgroundColor`, `splash`) | `npx expo prebuild` lo deja escrito en el proyecto Android (`#EFF4F6`). No se ha visto en un teléfono. |
@@ -243,19 +306,36 @@ Nuevos:
 2. Con el APK instalado, recorrer la matriz de `SIGUIENTE_FASE.md` y anotar cada caso como aprobado, fallido o no ejecutado. Empezar por: frase central por voz, micrófono denegado, aviso a 2 minutos con la app cerrada, tocar el aviso, calendario de prueba.
 3. Corregir lo que el teléfono muestre distinto de la vista previa (lo más probable: eventos del micrófono, permisos de avisos y fluidez de las animaciones del diseño nuevo).
 3 bis. Recoger las respuestas del dueño a las diez preguntas de `DISENO.md` (la primera: cuál de las tres paletas se queda) y ajustar.
-4. Después, y solo después: días de la semana en la gramática, límite / revisión / promesa, y el resto de la sección 6 del prompt maestro.
+4. Después: las mejoras de la sección 10 en el orden que diga el dueño. Las que no necesitan teléfono para construirse y probarse aquí: 4 (pendientes de días anteriores), 5 (duración), 7 (hábitos), 8 (metas con hora) y 9 (cierre del día). Las que sí lo necesitan: 1 (alarmas confiables en Honor) y 6 (widget).
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, punto de Git y este archivo actualizado.
 
-## 9. Diez preguntas para el dueño
+## 9. Diez preguntas para el dueño (28-dic-2026)
 
-1. ¿Autorizas que GitHub compile el APK de prueba (compilación remota), o prefieres hacerlo en una computadora con Android Studio?
-2. ¿Qué teléfono usarás para probar (marca, modelo y versión de Android)? El dictado sin internet pide Android 13 o posterior.
-3. ¿Quieres que los avisos suenen a la hora exacta? Eso pide un permiso especial de Android («alarmas y recordatorios»).
-4. ¿El aviso debe seguir ocultando el título de la tarea por defecto, o prefieres verlo en la pantalla bloqueada?
-5. ¿El día empieza a las 00:00 para ti, o una tarea de la 1 de la mañana todavía cuenta como «hoy» del día anterior?
-6. ¿Qué frases usas tú de verdad para dictar? Dame cinco ejemplos y las agrego a las pruebas.
-7. ¿Qué sigue en importancia para ti: «el viernes» y fechas habladas, hábitos diarios, o la revisión semanal?
-8. ¿Quieres los campos «límite», «próxima revisión» y «promesa de otra persona» en el teléfono, como en el escritorio, o lo mantenemos simple?
-9. ¿El manual en PDF y el prompt maestro (que menciona tu nombre de pila) pueden quedarse en el repositorio público?
-10. ¿La app del teléfono y la de Windows deben seguir totalmente separadas, o más adelante quieres que compartan los pendientes personales?
+1. ¿Autorizas que GitHub compile el APK de prueba (compilación remota)? Sigue siendo lo que más frena: sin APK no se prueban el micrófono, los avisos, el respaldo real ni el widget.
+2. De tu Honor: ¿qué modelo es y qué versión de Android o MagicOS tiene (Ajustes → Acerca del teléfono)? ¿Tiene los servicios de Google (Play Store)?
+3. ¿Con qué orden seguimos? Mi propuesta: hábitos (7) → cierre del día (9) → duración (5) → días anteriores (4) → metas con hora (8).
+4. Hábitos «4 o 5 días a la semana»: ¿la semana cumple con 4 y el quinto es extra, o quieres ver «4 de 5»?
+5. «Leer 30 minutos o 10 hojas»: ¿se marca como hecho con cualquiera de las dos, o quieres anotar cuántas hojas para que sume a una meta de lectura?
+6. «Ir al trabajo» y «comer saludable»: ¿son de lunes a viernes, o todos los días? ¿Comer saludable es un sí o no al final del día?
+7. Cierre del día a las 9:30 pm: ¿quieres un aviso a esa hora que diga «cierra tu día», o prefieres abrirlo tú?
+8. La duración de una tarea, ¿para qué la quieres primero: ver cuánto suma tu día, o que la agenda te diga si te alcanza el tiempo libre?
+9. El respaldo: ¿te basta hacerlo a mano cuando Ajustes te lo recuerde (cada 30 días), o prefieres otro plazo (7 o 15 días)?
+10. Paleta: ¿se queda «Agave» (la actual), o quieres ver «Salvia» u «Obsidiana» en la vista previa antes de decidir?
+
+## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
+
+Lista de diez mejoras entregada el 28-dic-2026 tras investigar las mejores apps del ramo. Hechas: **2** y **3** (versión 0.5.0). Las demás **no están construidas**; esto es su especificación de partida.
+
+| # | Mejora | Lo que dijo el dueño | Cómo queda especificado |
+|---|---|---|---|
+| 1 | Alarmas que sí suenan | Su teléfono es **Honor** | Honor (MagicOS) cierra apps en segundo plano con mucha agresividad. Pantalla «Que tus avisos sí suenen» con los pasos de Honor: inicio de apps en manual (inicio automático, inicio secundario y ejecución en segundo plano), sin optimización de batería, permiso de alarmas exactas, y una **prueba de aviso a 1 minuto con la app cerrada**. Necesita APK y el teléfono. |
+| 2 | Respaldo | **Sí, a una PC** | **Hecho en 0.5.0**: archivo cifrado que se copia por cable. |
+| 3 | Voz que conversa | **«Que solo me escuche»** | **Hecho en 0.5.0**, sin voz de respuesta. |
+| 4 | Pendientes que se acumulan | **Unos 10 por día** | Con 10 al día, «De días anteriores» crece rápido. Repaso de un toque por pendiente (hoy / mañana / elegir día / ya no), nunca movimiento automático; tope visible («llevas 3 días con esto»). |
+| 5 | Duración | **Sí, opcional** | Campo opcional «duración» (minutos) por ficha; por voz «de 30 minutos», «de una hora». Hoy suma lo planeado y lo compara con el tiempo libre de la agenda. Requiere migración 3 (estructura de datos) y subir respaldos de la 2. |
+| 6 | Widget | **Dictar y ver lo de hoy: los dos «sumamente importantes»** | Dos widgets de Android: botón de dictado (abre directo escuchando) y lista de hoy con «lo que sigue». Necesita código nativo, APK y teléfono. |
+| 7 | Hábitos | Gym 4–5 días/semana · piano 3 veces/semana · leer 30 min o 10 hojas diario · ir al trabajo · comer saludable | Un hábito es un compromiso con **frecuencia** (diario, N veces por semana, o un rango 4–5) y, opcional, una medida (minutos u hojas). La semana se muestra como «3 de 4», sin rachas que castiguen. Cada cumplimiento es un registro con historial, igual que una ficha. Aquí entran las repeticiones de la gramática («cada lunes»). |
+| 8 | Metas con hora | **Pueden tener una hora aproximada** | La meta admite una hora sugerida para su siguiente paso («leer a las 9 de la noche»): se propone, no se impone, y el aviso se pide aparte. |
+| 9 | Cierre e inicio del día | **Cierra 9:30–10 pm; empieza 8:30 am** | Resumen de la mañana a las 8:30 (qué hay hoy, qué viene de antes) y cierre a las 21:30 (qué se hizo, qué pasa a mañana **solo si él lo decide**). Horas ajustables. |
+| 10 | Vibración al completar | **No** | No se agrega. |

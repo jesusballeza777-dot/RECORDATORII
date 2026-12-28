@@ -6,9 +6,10 @@ import { hoyLocal } from "../dominio/fechas";
 import { ErrorDeAxiom, esErrorDeAxiom, type Aviso, type Base } from "../datos/base";
 import { ejecutar, type Orden, type Resultado } from "../datos/ordenes";
 import { avisosVigentes, guardarAjuste, leer, leerAjustes, type Ajustes, type Todo } from "../datos/consultas";
+import { exportar, restaurar as restaurarBase, type Contenido } from "../datos/respaldo";
 import { conciliarAvisos, alTocarAviso } from "../nativo/avisos";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
-import type { Marco } from "../nucleo/textos";
+import { VERSION_DE_AXIOM, type Marco } from "../nucleo/textos";
 
 export const PESTANAS = ["Hoy", "Agenda", "Voz", "Metas", "Logros"] as const;
 export type Pestana = (typeof PESTANAS)[number];
@@ -19,13 +20,16 @@ export type Vista =
   | { tipo: "nueva"; meta?: string | null; titulo?: string }
   | { tipo: "ajustes" }
   | { tipo: "buscar" }
-  | { tipo: "canceladas" };
+  | { tipo: "canceladas" }
+  | { tipo: "respaldo" };
 
 export interface Mensaje {
   texto: string;
   tono: "ok" | "alerta" | "error";
   /** Acción de un toque junto al mensaje, por ejemplo «Deshacer». */
   accion?: { t: string; fn: () => void };
+  /** No se retira solo: se queda hasta que la persona lo cierra (para deshacer algo grande sin prisa). */
+  fijo?: boolean;
 }
 
 export type Intento = { ok: true; r: Resultado } | { ok: false; error: ErrorDeAxiom };
@@ -49,6 +53,10 @@ export interface Axiom extends Marco {
   orden(o: Orden, clave?: string): Resultado | null;
   ajustar<K extends keyof Ajustes>(clave: K, valor: Ajustes[K]): void;
   conciliar(): void;
+  /** Todo lo guardado, para hacer un respaldo. Solo lee. */
+  exportar(): Contenido;
+  /** Reemplaza lo guardado por un respaldo. Devuelve lo que había, por si se quiere deshacer; o el motivo si no se pudo. */
+  restaurar(c: Contenido): { ok: true; previo: Contenido } | { ok: false; error: string };
 }
 
 const Contexto = createContext<Axiom | null>(null);
@@ -130,6 +138,23 @@ export function Proveedor({ base, children }: { base: Base; children: ReactNode 
     [base, refrescar, conciliar],
   );
 
+  const exportarTodo = useCallback(() => exportar(base, leerReloj(), zonaDelTelefono(), VERSION_DE_AXIOM), [base]);
+  const restaurar = useCallback(
+    (c: Contenido): { ok: true; previo: Contenido } | { ok: false; error: string } => {
+      try {
+        const previo = exportar(base, leerReloj(), zonaDelTelefono(), VERSION_DE_AXIOM);
+        restaurarBase(base, c, leerReloj());
+        refrescar();
+        conciliar(); // los avisos del respaldo se le encargan a este teléfono
+        return { ok: true, previo };
+      } catch (e) {
+        refrescar();
+        return { ok: false, error: esErrorDeAxiom(e) ? e.message : "No se pudo restaurar. Tus datos siguen como estaban." };
+      }
+    },
+    [base, refrescar, conciliar],
+  );
+
   // Al abrir, al volver al frente y cuando cambia el día o la zona: datos frescos y avisos conciliados.
   useEffect(() => {
     conciliar();
@@ -166,7 +191,7 @@ export function Proveedor({ base, children }: { base: Base; children: ReactNode 
 
   // El mensaje de confirmación se retira solo; el de error se queda hasta que se cierra.
   useEffect(() => {
-    if (!mensaje || mensaje.tono === "error") return;
+    if (!mensaje || mensaje.tono === "error" || mensaje.fijo) return;
     const t = setTimeout(() => ponerMensaje((m) => (m === mensaje ? null : m)), 9000);
     return () => clearTimeout(t);
   }, [mensaje]);
@@ -189,8 +214,10 @@ export function Proveedor({ base, children }: { base: Base; children: ReactNode 
       orden,
       ajustar,
       conciliar,
+      exportar: exportarTodo,
+      restaurar,
     }),
-    [base, estado, reloj, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar],
+    [base, estado, reloj, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

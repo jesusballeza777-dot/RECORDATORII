@@ -13,6 +13,7 @@ import { avanceDe, logrosDe } from "../../nucleo/avance.ts";
 import { abrirSesion, recibir, proponer } from "../../nucleo/captura.ts";
 import { guardarCaptura, deshacerCaptura, guardarMedicion } from "../../datos/capturar.ts";
 import { esErrorDeAxiom } from "../../datos/base.ts";
+import { exportar, restaurar, leerContenido } from "../../datos/respaldo.ts";
 import { azar, iso, local, instantesDe, diaMas, foto, invariantes, valorIndependiente } from "./apoyo-sim.mjs";
 
 const SEMILLAS = Number(process.env.SEMILLAS ?? 40);
@@ -37,6 +38,37 @@ const plano = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerC
 const NO = { ok: false };
 const NADA = { ok: true, nada: true };
 const si = (aplicar) => ({ ok: true, aplicar });
+
+/**
+ * Al final de cada historia la persona «cambia de teléfono»: respalda, restaura en uno nuevo y sigue.
+ * El teléfono nuevo debe tener exactamente lo mismo, y los mismos avisos futuros que el viejo.
+ */
+async function mudanza(b, tel, ahora, zona, r, total) {
+  const contenido = exportar(b, ahora, zona, "sim");
+  const nuevo = base(ahora);
+  // A veces el teléfono nuevo ya traía algo: debe desaparecer por completo.
+  if (r.entero(0, 2) === 0) ejecutar(nuevo, "previo", { tipo: "alta", titulo: "Lo que había en el nuevo", dia: local(Date.parse(ahora), zona).dia, aviso: null, meta: null, origen: "teclado", zona }, ahora);
+  restaurar(nuevo, leerContenido(JSON.stringify(contenido)), ahora);
+  // Ningún aviso figura como programado hasta que este teléfono lo confirme.
+  assert.equal(nuevo.getAllSync("SELECT 1 FROM aviso WHERE vigente=1 AND estado='programado'").length, 0, "un aviso restaurado figura como programado sin estarlo");
+  const otro = telefono();
+  await vuelta(nuevo, otro, () => ahora);
+  assert.deepEqual(leer(nuevo), leer(b), "tras restaurar, las fichas y las metas no son las mismas");
+  for (const t of ["meta", "ficha", "lectura"]) assert.deepEqual(nuevo.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`), b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`), `tras restaurar, cambió la tabla ${t}`);
+  const [antes, despues] = [b, nuevo].map((x) => x.getAllSync("SELECT * FROM historial ORDER BY id").map((h) => JSON.stringify(h)));
+  assert.deepEqual(despues.slice(0, -1), antes, "tras restaurar, el historial no llegó idéntico");
+  assert.equal(JSON.parse(despues.at(-1)).tipo, "restauracion");
+  invariantes(nuevo, ahora, { metas: leer(nuevo).metas });
+  const futuros = (x) => [...x.guardados.entries()].filter(([, p]) => p.instante > ahora).map(([id, p]) => `${id}@${p.instante}@${p.titulo ?? ""}`).sort();
+  assert.deepEqual(futuros(otro), futuros(tel), "el teléfono nuevo no quedó con los mismos avisos que el viejo");
+  // Y el nuevo sigue sirviendo: se puede guardar y cerrar.
+  const k = "tras-mudanza";
+  ejecutar(nuevo, k, { tipo: "alta", titulo: "Primer pendiente en el teléfono nuevo", dia: local(Date.parse(ahora), zona).dia, aviso: null, meta: null, origen: "teclado", zona }, ahora);
+  ejecutar(nuevo, k + "-c", { tipo: "cerrar", id: k }, ahora);
+  invariantes(nuevo, ahora, { metas: leer(nuevo).metas });
+  total.mudanzas = (total.mudanzas ?? 0) + 1;
+  total.avisosMudados = (total.avisosMudados ?? 0) + futuros(otro).length;
+}
 
 async function historia(semilla, dias, total) {
   const r = azar(semilla);
@@ -529,6 +561,7 @@ async function historia(semilla, dias, total) {
     }
     tel.permiso = true;
     await acciones.abrirApp();
+    await mudanza(b, tel, ahora(), zona, r, total);
   } catch (e) {
     e.message = `[semilla ${semilla}, paso ${paso}, ${ahora()} ${zona}] ${e.message}\n   última acción: ${ultima}`;
     throw e;

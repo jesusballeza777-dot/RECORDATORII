@@ -499,12 +499,204 @@ caso("P20 en siete tamaños de pantalla nada se sale, la barra queda a la mano y
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+/** Toca «Corregir con voz» en la propuesta y simula lo que se dijo para corregirla. */
+async function corrige(pg, frase) {
+  await toca(pg, "corregir-voz");
+  await dice(pg, "Escuchando tu corrección");
+  const entro = await pg.evaluate((f) => window.axiom.decir(f), frase);
+  if (!entro) throw new Error("El micrófono simulado no tenía sesión abierta para corregir");
+}
+const CLAVE = "caballo verde 2027";
+async function creaRespaldo(pg) {
+  await escribe(pg, "respaldo-clave", CLAVE);
+  await escribe(pg, "respaldo-clave2", CLAVE);
+  await toca(pg, "respaldo-crear");
+}
+async function abreRespaldo(pg, archivo, clave = CLAVE) {
+  await pg.evaluate((a) => (window.axiom.archivos.aElegir = a), archivo);
+  await toca(pg, "respaldo-elegir");
+  await escribe(pg, "respaldo-clave-abrir", clave);
+  await toca(pg, "respaldo-abrir");
+}
+
+caso("P21 «El viernes a las 5 de la tarde ir al dentista» se corrige hablando: el día, la hora, y «guárdalo»", async (abrir) => {
+  const pg = await abrir();
+  await dicta(pg, "El viernes a las 5 de la tarde ir al dentista");
+  await dice(pg, "REVISA ANTES DE GUARDAR");
+  await dice(pg, "Viernes 8 de enero de 2027 · Aviso 17:00");
+  await dice(pg, "Corregir con voz");
+  await foto(pg, "26-voz-el-viernes");
+  await corrige(pg, "mejor el sábado");
+  await dice(pg, "Cambié el día: sábado 9 de enero.");
+  await dice(pg, "Sábado 9 de enero de 2027 · Aviso 17:00");
+  // Sin decir si es de mañana o de tarde, pregunta; y la pregunta también se contesta hablando.
+  await corrige(pg, "no, mejor a las siete");
+  await dice(pg, "¿A QUÉ HORA?");
+  await dice(pg, "¿De mañana o de tarde?");
+  await corrige(pg, "de la tarde");
+  await dice(pg, "Quedó a las 19:00.");
+  await dice(pg, "Sábado 9 de enero de 2027 · Aviso 19:00");
+  await foto(pg, "27-voz-corregida");
+  // Lo que no se entiende como corrección no destruye la propuesta, y un «sí» suelto no guarda.
+  await corrige(pg, "eh este mmm");
+  await dice(pg, "Oí «eh este mmm» y no supe qué corregir.");
+  await dice(pg, "Sábado 9 de enero de 2027 · Aviso 19:00");
+  await corrige(pg, "sí");
+  await dice(pg, "Para guardar di «guárdalo» o toca el botón.");
+  igual(await telefono(pg), {}, "antes de confirmar no hay ningún aviso en el teléfono");
+  await corrige(pg, "guárdalo");
+  await dice(pg, "· Ir al dentista");
+  await noDice(pg, "REVISA ANTES DE GUARDAR");
+  igual(Object.values(await telefono(pg)).map((x) => x.instante), ["2027-01-10T01:00:00Z"], "un solo aviso: sábado 19:00");
+});
+
+caso("P22 varias tareas se ajustan hablando («quita la segunda», «también…») y «en ocho días» pregunta qué día", async (abrir) => {
+  const pg = await abrir();
+  await dicta(pg, "Mañana lavar el coche y comprar pan y pagar la luz");
+  await dice(pg, "ENTENDÍ 3 TAREAS");
+  await corrige(pg, "quita la segunda");
+  await dice(pg, "Quité «Comprar pan».");
+  await dice(pg, "ENTENDÍ 2 TAREAS");
+  await corrige(pg, "mejor a las siete");
+  await dice(pg, "Con varias tareas puedo quitar una");
+  await dice(pg, "ENTENDÍ 2 TAREAS");
+  await corrige(pg, "también llamar a Ana el viernes");
+  await dice(pg, "Agregué «Llamar a Ana».");
+  await dice(pg, "ENTENDÍ 3 TAREAS");
+  await dice(pg, "Viernes 8 de enero de 2027 · Sin alarma");
+  await foto(pg, "28-voz-varias-corregidas");
+  await corrige(pg, "guárdalas");
+  await dice(pg, "Guardadas 3 tareas");
+  await toca(pg, "pestana-Voz");
+  await toca(pg, "microfono");
+  await dice(pg, "Escuchando");
+  await pg.evaluate(() => window.axiom.decir("En ocho días ir al doctor"));
+  await dice(pg, "¿QUÉ DÍA?");
+  await dice(pg, "lunes 11 de enero");
+  await dice(pg, "martes 12 de enero");
+  await foto(pg, "29-voz-en-ocho-dias");
+  await toca(pg, "dia-2027-01-11");
+  await dice(pg, "Lunes 11 de enero de 2027 · Sin alarma");
+  await corrige(pg, "descarta");
+  await dice(pg, "Descartado. No se guardó nada.");
+  await noDice(pg, "REVISA ANTES DE GUARDAR");
+});
+
+caso("P23 respaldo: se crea el archivo cifrado, se empieza de cero en «otro teléfono» y al restaurar vuelve todo, avisos incluidos", async (abrir, ir) => {
+  const pg = await abrir("datos=demo&reiniciar");
+  await dice(pg, "Ir al banco");
+  const avisoOriginal = Object.values(await telefono(pg)).map((x) => x.instante);
+  igual(avisoOriginal.length, 1, "el ejemplo trae un aviso");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-respaldo");
+  await dice(pg, "Todavía no has creado ningún respaldo en este teléfono.");
+  await escribe(pg, "respaldo-clave", "corta");
+  await escribe(pg, "respaldo-clave2", "corta");
+  await toca(pg, "respaldo-crear");
+  await dice(pg, "La contraseña necesita al menos 8 letras o números.");
+  await escribe(pg, "respaldo-clave", CLAVE);
+  await escribe(pg, "respaldo-clave2", "caballo verde 2028");
+  await toca(pg, "respaldo-crear");
+  await dice(pg, "Las dos contraseñas no son iguales.");
+  await escribe(pg, "respaldo-clave2", CLAVE);
+  await foto(pg, "30-respaldo-crear");
+  await toca(pg, "respaldo-crear");
+  await dice(pg, "GUARDADO Y COMPROBADO");
+  await dice(pg, "axiom-respaldo-2027-01-04-0800.axiom");
+  await dice(pg, "Último respaldo creado aquí: lunes 4 de enero de 2027, 08:00.");
+  await foto(pg, "31-respaldo-listo");
+  const archivo = await pg.evaluate(() => window.axiom.archivos.guardado);
+  igual(archivo.nombre, "axiom-respaldo-2027-01-04-0800.axiom", "nombre del archivo");
+  const sobre = JSON.parse(archivo.texto);
+  igual([sobre.formato, sobre.kdf.nombre, sobre.cifrado.nombre], ["axiom-respaldo", "scrypt", "AES-256-GCM"], "formato del archivo");
+  for (const palabra of ["Pedro", "banco", "plantas", "caballo"]) if (archivo.texto.includes(palabra)) throw new Error(`El archivo deja leer «${palabra}»`);
+
+  // «Otro teléfono»: la página empieza de cero, sin datos ni avisos.
+  await ir(pg, "reiniciar");
+  await noDice(pg, "Ir al banco");
+  igual(await telefono(pg), {}, "el teléfono nuevo no tiene avisos");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-respaldo");
+  await abreRespaldo(pg, archivo, "otra contraseña");
+  await dice(pg, "La contraseña no abre este respaldo, o el archivo está dañado.");
+  await noDice(pg, "ANTES DE RESTAURAR");
+  await escribe(pg, "respaldo-clave-abrir", CLAVE);
+  await toca(pg, "respaldo-abrir");
+  await dice(pg, "ANTES DE RESTAURAR");
+  await dice(pg, "En el respaldo (lunes 4 de enero de 2027, 08:00):");
+  await dice(pg, "nada todavía");
+  await foto(pg, "32-respaldo-antes-de-restaurar");
+  await toca(pg, "respaldo-restaurar");
+  await dice(pg, "Respaldo restaurado");
+  await dice(pg, "Ir al banco");
+  await dice(pg, "DE DÍAS ANTERIORES · 2");
+  await foto(pg, "33-respaldo-restaurado");
+  // El aviso de las 18:00 se le encargó a este teléfono, a la misma hora.
+  await pg.waitForFunction(() => Object.keys(window.axiom.telefono()).length === 1, null, { timeout: 6000 });
+  igual(Object.values(await telefono(pg)).map((x) => x.instante), avisoOriginal, "el mismo aviso, en el teléfono nuevo");
+  await toca(pg, "pestana-Metas");
+  await dice(pg, "Leer Pedro Páramo");
+  await dice(pg, "Caminar 100 km");
+  // Y sigue ahí al cerrar y volver a abrir.
+  await ir(pg, "");
+  await dice(pg, "Ir al banco");
+});
+
+caso("P24 respaldo: sin carpeta no se da por guardado, un archivo ajeno se rechaza y reemplazar se puede deshacer sin prisa", async (abrir) => {
+  const pg = await abrir("datos=demo&reiniciar");
+  await toca(pg, "ajustes");
+  await dice(pg, "Aún no tienes ningún respaldo.");
+  await toca(pg, "abrir-respaldo");
+  await pg.evaluate(() => (window.axiom.archivos.alGuardar = "cancelar"));
+  await creaRespaldo(pg);
+  await dice(pg, "No elegiste dónde guardarlo. El respaldo todavía no existe fuera de la app.");
+  await dice(pg, "El archivo ya está cifrado. Falta guardarlo.");
+  await dice(pg, "Todavía no has creado ningún respaldo en este teléfono.");
+  await pg.evaluate(() => (window.axiom.archivos.alGuardar = "ok"));
+  await toca(pg, "respaldo-guardar");
+  await dice(pg, "GUARDADO Y COMPROBADO");
+  const archivo = await pg.evaluate(() => window.axiom.archivos.guardado);
+  await pg.evaluate(() => (window.axiom.archivos.aElegir = { nombre: "notas.txt", texto: "esto no es un respaldo" }));
+  await toca(pg, "respaldo-elegir");
+  await dice(pg, "Ese archivo no es un respaldo de AXIOM o está incompleto.");
+  // Un respaldo con un solo carácter cambiado tampoco abre.
+  const sobre = JSON.parse(archivo.texto);
+  const danado = { nombre: archivo.nombre, texto: JSON.stringify({ ...sobre, datos: (sobre.datos[0] === "A" ? "B" : "A") + sobre.datos.slice(1) }) };
+  await abreRespaldo(pg, danado);
+  await dice(pg, "La contraseña no abre este respaldo, o el archivo está dañado.");
+  await toca(pg, "regresar");
+  await toca(pg, "regresar");
+  // Después del respaldo se guarda algo más. Al restaurar, eso desaparece… y «Deshacer» lo trae de vuelta.
+  await dicta(pg, FRASE);
+  await dice(pg, "Guardado en Hoy · Llamar a mamá");
+  await toca(pg, "ajustes");
+  await noDice(pg, "Aún no tienes ningún respaldo.");
+  await toca(pg, "abrir-respaldo");
+  await abreRespaldo(pg, archivo);
+  await dice(pg, "Restaurar cambia todo lo de este teléfono por lo del respaldo.");
+  await toca(pg, "mensaje-cerrar"); // el «Guardado en Hoy» de hace un momento tapaba el botón en la foto
+  await pg.getByTestId("respaldo-restaurar").hover();
+  await pg.mouse.wheel(0, 900); // hasta abajo: el botón queda arriba de la barra flotante
+  await foto(pg, "34-respaldo-reemplazar");
+  await toca(pg, "respaldo-restaurar");
+  await dice(pg, "Respaldo restaurado");
+  await noDice(pg, "Llamar a mamá");
+  await pg.waitForTimeout(9600); // un mensaje normal se retira a los 9 s; este se queda hasta que se cierra
+  await dice(pg, "Respaldo restaurado");
+  await toca(pg, "mensaje-accion");
+  await dice(pg, "Volvió lo que tenías antes de restaurar.");
+  await dice(pg, "Llamar a mamá");
+});
+
 servidor.listen(0, async () => {
   const url = "http://localhost:" + servidor.address().port;
   // Si hay un Chromium ya instalado en la máquina (variable CHROMIUM o la ruta habitual de este entorno), se usa ese.
   const propio = process.env.CHROMIUM || (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
   const navegador = await chromium.launch(propio ? { executablePath: propio } : {});
   let fallos = 0;
+  // SOLO=P23 npm run pantallas → corre nada más los recorridos cuyo nombre empieza así (separa varios con coma).
+  const solo = (process.env.SOLO || "").split(",").filter(Boolean);
+  if (solo.length) casos.splice(0, casos.length, ...casos.filter((c) => solo.some((x) => c.nombre.startsWith(x))));
   for (const c of casos) {
     const contexto = await navegador.newContext({ viewport: c.opciones.viewport ?? { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "es-MX" });
     const errores = [];

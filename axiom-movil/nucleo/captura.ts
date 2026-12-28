@@ -97,7 +97,8 @@ export type Propuesta =
   | { tipo: "revisar"; titulo: string; dia: string; aviso: string | null; coincide: FichaVisible | null }
   | { tipo: "elegir_hora"; titulo: string; dia: string; opciones: OpcionDeHora[] }
   | { tipo: "falta_hora"; titulo: string; dia: string }
-  | { tipo: "elegir_dia"; titulo: string; opciones: [OpcionDeDia, OpcionDeDia] }
+  /** `motivo`: el día cambió mientras se dictaba, o la frase se presta a dos lecturas («en ocho días»). */
+  | { tipo: "elegir_dia"; titulo: string; opciones: [OpcionDeDia, OpcionDeDia]; motivo: "cambio" | "dos_lecturas" }
   | { tipo: "varias"; partes: Borrador[]; unida: Borrador | null }
   | { tipo: "medicion"; modo: "total" | "incremento"; cantidad: number; unidad: string; candidatas: string[] }
   | { tipo: "sin_meta"; unidad: string }
@@ -131,11 +132,13 @@ export function proponer(s: Sesion, texto: string, c: Contexto, completo = s.ori
       return { tipo: "elegir_hora", titulo: e.titulo, dia: e.dia, opciones: e.opciones };
     case "falta_hora":
       return { tipo: "falta_hora", titulo: e.titulo, dia: e.dia };
+    case "elegir_dia":
+      return { tipo: "elegir_dia", titulo: e.titulo, opciones: e.opciones, motivo: "dos_lecturas" };
     case "alta": {
       // ¿Cambió el día o la zona mientras se dictaba? Se enseñan las dos fechas; el título no se pierde.
       const alFinal = leerOrden(texto, c.ahora, c.zona);
       if (alFinal.tipo === "alta" && alFinal.dia !== e.dia)
-        return { tipo: "elegir_dia", titulo: e.titulo, opciones: [{ dia: e.dia, aviso: e.aviso }, { dia: alFinal.dia, aviso: alFinal.aviso }] };
+        return { tipo: "elegir_dia", titulo: e.titulo, opciones: [{ dia: e.dia, aviso: e.aviso }, { dia: alFinal.dia, aviso: alFinal.aviso }], motivo: "cambio" };
       const coincide = coincidencia(c.fichas, e.titulo, e.dia, s.id);
       if (completo && !c.revisarSiempre && !coincide && esDirecta(texto, e, s.dia) && hoyLocal(c.ahora, c.zona) === s.dia)
         return { tipo: "guardar", titulo: e.titulo, dia: e.dia, aviso: null };

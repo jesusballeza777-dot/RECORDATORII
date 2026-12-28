@@ -29,6 +29,8 @@ export function interpretar(frase: string, ahora: string, zona: string): Peticio
       return { tipo: "duda", mensaje: MENSAJES.mananaOTarde };
     case "falta_hora":
       return { tipo: "duda", mensaje: MENSAJES.aQueHora };
+    case "elegir_dia":
+      return { tipo: "duda", mensaje: MENSAJES.fecha };
     case "duda":
       return { tipo: "duda", mensaje: e.mensaje };
     default:

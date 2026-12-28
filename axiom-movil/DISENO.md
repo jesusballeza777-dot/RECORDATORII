@@ -1,6 +1,6 @@
 # DISEÑO · AXIOM Personal «Órbita» con la paleta «Agave»
 
-Versión 0.4.0 · 27 de diciembre de 2026
+Versión 0.4.0 · 27 de diciembre de 2026 (nota de la 0.5.0 en la sección 7 bis)
 
 Este archivo explica cómo se ve la app, por qué tiene esos colores y qué reglas debe respetar quien cambie el diseño. Las reglas de datos y de confianza siguen en `ESTADO_MOVIL.md`; este cambio no las tocó.
 
@@ -105,6 +105,14 @@ Se retiraron: la aurora de colores (ahora es una **bruma** muy clara que cambia 
 7. Debe caber de 320 a 820 puntos de ancho y acostado; lo revisan P17 y P20.
 8. Sin dependencias nuevas sin anotarlas. Este cambio no agregó ninguna.
 9. Ninguna pieza visual decide nada: las reglas viven en `nucleo/` y `datos/`.
+
+## 7 bis. Piezas nuevas de la 0.5.0 (28 de diciembre de 2026)
+
+No cambió la paleta ni el orden. Se agregaron dos cosas, hechas con las piezas que ya existían:
+
+- **«Corregir con voz»**: un botón de tono claro debajo del botón principal de cada propuesta, con una línea de ejemplos («mejor a las siete», «sin alarma»…). El orbe grande conserva su único significado: tarea nueva. Mientras se corrige, el rótulo dice «Escuchando tu corrección… toca para terminar». Fotos `26` a `29`.
+- **Pantalla Respaldo** (Ajustes → «Respaldo en un archivo cifrado»): dos paneles, crear y restaurar. La advertencia de la contraseña va en ámbar y el botón que reemplaza datos en rojo suave; son los dos únicos acentos de la pantalla. El mensaje «Respaldo restaurado» con «Deshacer» no se retira solo. Fotos `30` a `34`.
+- **Foco de los campos**: el borde toma el color de la marca. En el navegador se quitó el anillo negro que ponía Chromium.
 
 ## 8. Lo que no se ha visto
 
