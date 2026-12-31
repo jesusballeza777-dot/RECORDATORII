@@ -49,6 +49,10 @@ export const previa = {
   /** ?datos=completo siembra además tres semanas de hábitos, notas y pendientes hechos, para ver los reportes. */
   /** ?datos=demo siembra ejemplos; ?datos=piloto arranca con una base del piloto 0.1.0 para ver la actualización. */
   datos: q.get("datos") ?? "vacio",
+  /** ?base=falta_llave | no_abre | sin_cifrado: la base no se puede abrir (pantalla de recuperación). */
+  base: q.get("base"),
+  /** ?marca=HONOR&modelo=…: lo que Diagnóstico enseña como teléfono. */
+  marca: q.get("marca"),
   /** ?demo=1: el micrófono simulado «dice» solo frases de ejemplo, para probar la app a mano sin teléfono. */
   demo: q.has("demo"),
   /** ?reiniciar borra lo guardado en la página antes de abrir. */

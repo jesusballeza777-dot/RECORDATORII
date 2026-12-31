@@ -9,7 +9,7 @@ export const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.sl
 export const textoDeDiaCorto = (dia: string, hoy: string): string => mayuscula(diaRelativo(dia, hoy));
 
 /** La versión de AXIOM que se ve en pantalla y que queda escrita en cada respaldo. Una prueba la compara con package.json. */
-export const VERSION_DE_AXIOM = "0.6.0";
+export const VERSION_DE_AXIOM = "0.7.0";
 
 export interface Marco {
   hoy: string;

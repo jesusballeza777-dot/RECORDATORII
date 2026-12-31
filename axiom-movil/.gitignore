@@ -7,3 +7,5 @@ ios/
 .expo/
 *.log
 evidencia/pantallas/FALLO-*.png
+*.jks
+*.keystore

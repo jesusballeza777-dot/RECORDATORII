@@ -1,9 +1,11 @@
 // Base de la vista previa en el navegador: SQLite compilado a JavaScript, guardado en el almacenamiento de la página.
+// AQUÍ NO HAY CIFRADO: la vista previa solo lleva datos ficticios. El cifrado (SQLCipher) existe únicamente en el teléfono.
 // Mismas reglas y mismas migraciones que en el teléfono. Solo datos ficticios.
 import initSqlJs from "sql.js/dist/sql-asm.js";
 import { preparar } from "../datos/migraciones";
 import { ejecutar } from "../datos/ordenes";
 import type { Base, Param } from "../datos/base";
+import type { MotivoDeRecuperar } from "../datos/apertura";
 import { hoyLocal, localAUTC, lunesDe, sumarDias, sumarMinutos } from "../dominio/fechas";
 import { almacen, previa } from "./previa.web";
 import { ahora, zonaDelTelefono } from "./reloj.web";
@@ -114,7 +116,24 @@ function sembrarCompleto(b: Base, hoy: string, zona: string, instante: string): 
   nota("c-n3", "La clave del estacionamiento es la del recibo azul", -1);
 }
 
-export async function abrirBase(): Promise<Base> {
+export type Arranque =
+  | { tipo: "lista"; base: Base; cifrado: string | null }
+  | { tipo: "recuperar"; motivo: MotivoDeRecuperar };
+
+/** ?base=falta_llave | no_abre | sin_cifrado enseña la pantalla de recuperación. Se apaga al «apartar» la base. */
+let simulada: MotivoDeRecuperar | null = (["falta_llave", "no_abre", "sin_cifrado"] as const).find((m) => m === previa.base) ?? null;
+
+export const estadoDelCifrado = (): { version: string | null; enClaro: boolean | null } => ({ version: null, enClaro: null });
+
+export function apartarBaseIlegible(): string {
+  simulada = null;
+  almacen.quitar(CLAVE);
+  almacen.quitar("axiom-telefono");
+  return "axiom-ilegible-simulada.db";
+}
+
+export async function abrirBase(): Promise<Arranque> {
+  if (simulada) return { tipo: "recuperar", motivo: simulada };
   const SQL = await initSqlJs();
   if (previa.reiniciar) {
     almacen.quitar(CLAVE);
@@ -172,5 +191,5 @@ export async function abrirBase(): Promise<Base> {
   preparar(b, instante);
   if (!guardada && previa.datos === "demo") sembrarDemo(b, hoy, zona, instante);
   if (!guardada && previa.datos === "completo") sembrarCompleto(b, hoy, zona, instante);
-  return b;
+  return { tipo: "lista", base: b, cifrado: null };
 }

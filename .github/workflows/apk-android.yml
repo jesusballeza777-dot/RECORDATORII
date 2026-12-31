@@ -1,8 +1,14 @@
 # Compila el APK de AXIOM Personal (carpeta axiom-movil) en una maquina de GitHub.
-# Motivo: donde se programa no hay JDK 17 ni SDK de Android (axiom-movil/ESTADO_MOVIL.md).
-# Autorizado por el dueno el 28-dic-2026. No publica nada: el APK queda como archivo
-# descargable de esta ejecucion durante 14 dias. No usa secretos ni servicios de pago.
-# El APK va firmado con la llave de pruebas de Android: sirve para instalar a mano, no para una tienda.
+# Autorizado por el dueno el 28-dic-2026. No publica nada: el APK queda como archivo descargable 14 dias.
+#
+# Hace dos trabajos en cada cambio:
+#   local    El APK del dueno: variante «local» (sin permiso de internet), firmado con SU llave.
+#            La llave llega por cuatro secretos del repositorio (ver axiom-movil/README.md):
+#              ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#            Si falta alguno, o el APK saliera firmado con la llave publica de pruebas, este trabajo FALLA.
+#            No hay salida silenciosa a la llave de pruebas: sin secretos el APK queda sin firmar y no se entrega.
+#   prueba   Un APK aparte para mirar y probar: variante «desarrollo», otro identificador (mx.axiom.personal.dev),
+#            otro nombre («AXIOM desarrollo») y la llave publica de pruebas. No sirve para datos reales.
 name: APK de Android
 
 on:
@@ -22,12 +28,26 @@ concurrency:
 
 jobs:
   apk:
-    name: Compilar APK
+    name: APK ${{ matrix.trabajo }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - trabajo: local
+            variante: local
+            identificador: mx.axiom.personal
+            artefacto: AXIOM-Personal-apk
+          - trabajo: prueba
+            variante: desarrollo
+            identificador: mx.axiom.personal.dev
+            artefacto: AXIOM-desarrollo-PRUEBA-apk
     defaults:
       run:
         working-directory: axiom-movil
+    env:
+      AXIOM_VARIANTE: ${{ matrix.variante }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -42,25 +62,108 @@ jobs:
       - run: npm ci
       - name: Tipos y pruebas
         run: npm run tipos && npm test
+
+      - name: Numero de version (siempre sube)
+        run: echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 1000))" >> "$GITHUB_ENV"
+
+      # La llave se reconstruye en una carpeta temporal, fuera del repositorio, y se borra al final pase lo que pase.
+      - name: Llave de firma del dueno
+        id: llave
+        if: matrix.trabajo == 'local'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          faltan=""
+          [ -n "$ANDROID_KEYSTORE_BASE64" ] || faltan="$faltan ANDROID_KEYSTORE_BASE64"
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || faltan="$faltan ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$ANDROID_KEY_ALIAS" ] || faltan="$faltan ANDROID_KEY_ALIAS"
+          [ -n "$ANDROID_KEY_PASSWORD" ] || faltan="$faltan ANDROID_KEY_PASSWORD"
+          if [ -n "$faltan" ]; then
+            echo "::warning::Faltan secretos de firma:$faltan. Se compila para revisar, pero el APK quedara sin firmar y este trabajo fallara."
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          umask 077
+          mkdir -p "$RUNNER_TEMP/axiom-firma"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/axiom-firma/axiom-release.jks"
+          export AXIOM_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          if ! "$JAVA_HOME/bin/keytool" -list -keystore "$RUNNER_TEMP/axiom-firma/axiom-release.jks" -storepass:env AXIOM_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::La llave no abre con esos secretos: revisa el archivo en base64, la contrasena del almacen y el alias."
+            exit 1
+          fi
+          echo "AXIOM_KEYSTORE_FILE=$RUNNER_TEMP/axiom-firma/axiom-release.jks" >> "$GITHUB_ENV"
+          echo "hay=si" >> "$GITHUB_OUTPUT"
+
       - name: Proyecto nativo
         run: npx expo prebuild --platform android --no-install
         env:
           CI: 1
-      - name: Permisos que quedaron en el manifiesto
-        run: grep -o 'android.permission.[A-Z_]*"[^/]*' android/app/src/main/AndroidManifest.xml | sort -u
+      - name: Lo que quedo configurado
+        run: |
+          grep -n "applicationId\|versionCode\|versionName" android/app/build.gradle
+          grep -n "useSQLCipher" android/gradle.properties
+          grep -q "expo.sqlite.useSQLCipher=true" android/gradle.properties || { echo "::error::La base no quedo configurada con SQLCipher."; exit 1; }
+
       - name: Compilar (variante release, con el codigo dentro; solo telefonos de 64 bits)
         working-directory: axiom-movil/android
+        env:
+          AXIOM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AXIOM_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          AXIOM_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
+
+      - name: Borrar la llave de la maquina
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/axiom-firma"
+
+      - name: Revisar el APK final (identificador y permisos)
+        run: |
+          herramientas=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "HERRAMIENTAS=$herramientas" >> "$GITHUB_ENV"
+          apk=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          echo "Archivo: $apk"
+          "$herramientas/aapt2" dump badging "$apk" | grep -E "^package:" | tee paquete.txt
+          "$herramientas/aapt2" dump permissions "$apk" | tee permisos.txt
+          grep -q "name='${{ matrix.identificador }}'" paquete.txt || { echo "::error::El identificador no es ${{ matrix.identificador }}."; exit 1; }
+          grep -q "android.permission.USE_EXACT_ALARM" permisos.txt || { echo "::error::Falta el permiso de alarma exacta."; exit 1; }
+          for prohibido in WRITE_CALENDAR READ_CONTACTS WRITE_CONTACTS SYSTEM_ALERT_WINDOW READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
+            if grep -q "android.permission.$prohibido'" permisos.txt; then echo "::error::El APK trae el permiso prohibido $prohibido."; exit 1; fi
+          done
+          if [ "${{ matrix.variante }}" = "local" ]; then
+            if grep -q "android.permission.INTERNET'" permisos.txt; then echo "::error::La variante local trae permiso de INTERNET."; exit 1; fi
+            echo "Variante local: sin permiso de internet."
+          fi
+
+      - name: Revisar la firma
+        run: |
+          if [ "${{ matrix.trabajo }}" = "local" ] && [ "${{ steps.llave.outputs.hay }}" != "si" ]; then
+            echo "::error::No hay llave de firma. El APK del dueno no se entrega sin su llave. Crea la llave y carga los cuatro secretos (pasos en axiom-movil/README.md)."
+            exit 1
+          fi
+          "$HERRAMIENTAS/apksigner" verify --print-certs "$APK" | tee firma.txt
+          if [ "${{ matrix.trabajo }}" = "local" ]; then
+            if grep -qi "Android Debug" firma.txt; then echo "::error::El APK quedo firmado con la llave publica de pruebas."; exit 1; fi
+            grep -q "certificate DN" firma.txt || { echo "::error::El APK no quedo firmado."; exit 1; }
+            echo "Firmado con la llave del dueno."
+          else
+            echo "APK de prueba: firmado con la llave publica de pruebas, a proposito. No es el del dueno."
+          fi
+
       - name: Nombre del archivo
         run: |
           version=$(node -p "require('./package.json').version")
           mkdir -p salida
-          cp android/app/build/outputs/apk/release/app-release.apk "salida/AXIOM-Personal-$version.apk"
+          if [ "${{ matrix.trabajo }}" = "local" ]; then nombre="AXIOM-Personal-$version-$VERSION_CODE.apk"; else nombre="AXIOM-desarrollo-PRUEBA-$version-$VERSION_CODE.apk"; fi
+          cp "$APK" "salida/$nombre"
           ls -la salida
           sha256sum salida/*.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: AXIOM-Personal-apk
+          name: ${{ matrix.artefacto }}
           path: axiom-movil/salida/*.apk
           if-no-files-found: error
           retention-days: 14

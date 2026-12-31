@@ -6,7 +6,7 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-
 import { CalendarDays, Mic, Plus, Search, Settings, Sun, Target, Trophy, X } from "lucide-react-native";
 import { horaLocal } from "./dominio/fechas";
 import type { Base } from "./datos/base";
-import { abrirBase } from "./nativo/base";
+import { abrirBase, apartarBaseIlegible, type Arranque } from "./nativo/base";
 import { Boton, Nota } from "./interfaz/piezas";
 import { ANCHO_MAXIMO, color, faseDe, s } from "./interfaz/tema";
 import { PESTANAS, Proveedor, useAxiom, type Pestana } from "./interfaz/tienda";
@@ -20,6 +20,8 @@ import { DetalleDeFicha } from "./pantallas/DetalleDeFicha";
 import { NuevaTarea } from "./pantallas/NuevaTarea";
 import { Ajustes, Buscar, Canceladas } from "./pantallas/Ajustes";
 import { Respaldo } from "./pantallas/Respaldo";
+import { Diagnostico } from "./pantallas/Diagnostico";
+import { Recuperar } from "./pantallas/Recuperar";
 import { DetalleDeHabito, Habitos, NuevoHabito } from "./pantallas/Habitos";
 import { Notas } from "./pantallas/Notas";
 import { Reporte } from "./pantallas/Reporte";
@@ -39,6 +41,7 @@ function Contenido() {
   if (v?.tipo === "buscar") return <Buscar />;
   if (v?.tipo === "canceladas") return <Canceladas />;
   if (v?.tipo === "respaldo") return <Respaldo />;
+  if (v?.tipo === "diagnostico") return <Diagnostico />;
   if (v?.tipo === "habitos") return <Habitos />;
   if (v?.tipo === "habito") return <DetalleDeHabito key={v.id} id={v.id} />;
   if (v?.tipo === "habito_nuevo") return <NuevoHabito inicial={v.inicial} />;
@@ -189,26 +192,47 @@ function Marco() {
 }
 
 export default function App() {
-  const [base, ponerBase] = useState<Base | null>(null);
+  const [arranque, ponerArranque] = useState<Arranque | null>(null);
   const [error, ponerError] = useState<string | null>(null);
   const [intento, reintentar] = useState(0);
+  // Después de «empezar de nuevo» se abre directo en Respaldo, para restaurar.
+  const [restaurar, ponerRestaurar] = useState(false);
   useEffect(() => {
     let vivo = true;
     ponerError(null);
     abrirBase().then(
-      (b) => vivo && ponerBase(b),
+      (r) => vivo && ponerArranque(r),
       (e: unknown) => vivo && ponerError(e instanceof Error ? e.message : "No se pudo abrir la base."),
     );
     return () => {
       vivo = false;
     };
   }, [intento]);
+  const base: Base | null = arranque?.tipo === "lista" ? arranque.base : null;
+  const empezarDeNuevo = () => {
+    try {
+      apartarBaseIlegible();
+      ponerRestaurar(true);
+      ponerArranque(null);
+      reintentar(intento + 1);
+    } catch {
+      ponerError("No se pudo apartar la base. No se cambió nada.");
+    }
+  };
   return (
     <SafeAreaProvider>
       {base ? (
-        <Proveedor base={base}>
+        <Proveedor base={base} vistaInicial={restaurar ? { tipo: "respaldo" } : undefined}>
           <Marco />
         </Proveedor>
+      ) : arranque?.tipo === "recuperar" && !error ? (
+        <SafeAreaView style={[s.fondo, { padding: 24, justifyContent: "center" }]}>
+          <StatusBar barStyle={color.oscura ? "light-content" : "dark-content"} backgroundColor={color.fondo} />
+          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", gap: 16, maxWidth: ANCHO_MAXIMO, width: "100%", alignSelf: "center" }}>
+            <Text style={s.marca}>AXIOM / PERSONAL</Text>
+            <Recuperar motivo={arranque.motivo} alReintentar={() => { ponerArranque(null); reintentar(intento + 1); }} alEmpezarDeNuevo={empezarDeNuevo} />
+          </ScrollView>
+        </SafeAreaView>
       ) : (
         <SafeAreaView style={[s.fondo, { padding: 24, gap: 16, justifyContent: "center" }]}>
           <StatusBar barStyle={color.oscura ? "light-content" : "dark-content"} backgroundColor={color.fondo} />

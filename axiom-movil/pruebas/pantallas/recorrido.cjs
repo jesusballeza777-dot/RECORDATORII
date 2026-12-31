@@ -949,6 +949,63 @@ caso("P33 el respaldo lleva hábitos, marcas y notas: se restaura en un teléfon
   await dice(pg, "El plomero cobra 500 pesos la visita");
 });
 
+// --- 0.7.0: cimientos (base cifrada, recuperación y diagnóstico) -----------------------------------------------------------
+// La vista previa no cifra: aquí se prueban las PANTALLAS. La decisión de cada caso está en pruebas/cimientos.test.mjs.
+caso("P34 la base está pero falta su llave: se explica, no se crea nada solo y, si se confirma, se pasa directo a restaurar", async (abrir) => {
+  const pg = await abrir("datos=completo&reiniciar", "2027-01-07T14:00:00Z");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-respaldo");
+  await creaRespaldo(pg);
+  const archivo = await pg.evaluate(() => window.axiom.archivos.guardado);
+  const origen = new URL(pg.url()).origin;
+  await pg.goto(`${origen}/?ahora=2027-01-07T14:00:00Z&base=falta_llave`);
+  await dice(pg, "Tus datos están aquí, pero falta la llave que los abre");
+  await dice(pg, "No se borró ni se cambió nada.");
+  await foto(pg, "50-recuperar");
+  await toca(pg, "recuperar-reintentar");
+  await dice(pg, "Tus datos están aquí, pero falta la llave que los abre");
+  await toca(pg, "recuperar-empezar");
+  await dice(pg, "no se borra: se guarda aparte");
+  await toca(pg, "recuperar-cancelar");
+  await dice(pg, "no se borra: se guarda aparte", false);
+  await toca(pg, "recuperar-empezar");
+  await toca(pg, "recuperar-confirmar");
+  // Llega directo a Respaldo, con AXIOM vacío.
+  await pg.waitForSelector('[data-testid="respaldo-elegir"]');
+  await abreRespaldo(pg, archivo);
+  await dice(pg, "6 hábitos y 3 notas");
+  await toca(pg, "respaldo-restaurar");
+  await dice(pg, "Respaldo restaurado");
+});
+
+caso("P35 las otras dos causas: la llave no abre, o la instalación no trae cifrado (ahí no se ofrece empezar de nuevo)", async (abrir) => {
+  const pg = await abrir("reiniciar");
+  const origen = new URL(pg.url()).origin;
+  await pg.goto(`${origen}/?ahora=${LUNES_8AM}&base=no_abre`);
+  await dice(pg, "La llave de este teléfono no abre tus datos");
+  await pg.waitForSelector('[data-testid="recuperar-empezar"]');
+  await pg.goto(`${origen}/?ahora=${LUNES_8AM}&base=sin_cifrado`);
+  await dice(pg, "Esta instalación no trae el cifrado");
+  await dice(pg, "AXIOM no guardó nada");
+  if (await pg.getByTestId("recuperar-empezar").count()) throw new Error("Sin cifrado no se debe ofrecer empezar de nuevo");
+});
+
+caso("P36 Diagnóstico: teléfono, versión, cifrado, permisos y voz, sin nada de lo guardado", async (abrir) => {
+  const pg = await abrir("datos=completo&reiniciar&marca=HONOR");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-diagnostico");
+  await dice(pg, "HONOR 400");
+  await dice(pg, "Android 15 (nivel 35)");
+  await dice(pg, "0.7.0 (vista previa)");
+  await dice(pg, "sin cifrado (vista previa)");
+  await dice(pg, "instalada en el teléfono (es-MX)");
+  await dice(pg, "ninguno todavía");
+  await pg.waitForSelector('[data-testid="diagnostico-compartir"]');
+  const texto = await pg.getByTestId("diagnostico-datos").innerText();
+  for (const privado of ["plomero", "gym", "Leer", "Meditar"]) if (texto.includes(privado)) throw new Error("El diagnóstico enseña algo guardado: " + privado);
+  await foto(pg, "51-diagnostico");
+});
+
 servidor.listen(0, async () => {
   const url = "http://localhost:" + servidor.address().port;
   // Si hay un Chromium ya instalado en la máquina (variable CHROMIUM o la ruta habitual de este entorno), se usa ese.

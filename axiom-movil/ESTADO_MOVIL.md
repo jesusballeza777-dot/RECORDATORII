@@ -1,8 +1,8 @@
 # ESTADO_MOVIL · AXIOM Personal
 
-Última actualización: 28 de diciembre de 2026 · versión 0.6.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 31 de diciembre de 2026 · versión 0.7.0 · rama `claude/jolly-feynman-g9ohu7`
 
-Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md` y `AXIOM_Prompt_Maestro_Claude_Code.md`.
+Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
 ## 1. En una frase
 
@@ -292,6 +292,70 @@ MagicOS cierra las apps en segundo plano con mucha agresividad. Pasos para el du
 | El reporte decía «entre las 8:00 y las 11:00» cuando todo había sido de 9 a 11 | La franja empieza en una hora con actividad |
 | Las cifras del reporte se partían en dos renglones en pantallas angostas | Etiquetas cortas y número que se ajusta |
 
+## 4 septies. Plan 1.0 · Fase 0: cimientos (31-dic-2026, versión 0.7.0)
+
+El dueño entregó un plan por fases (`referencias/AXIOM_Plan_1.0.md`). Esta sección es la **fase 0**. La línea base antes de tocar nada: `npm ci` sin errores, tipos limpios y **197 de 197** pruebas.
+
+### Qué cambió
+
+| Punto del plan | Qué se hizo | Dónde |
+|---|---|---|
+| 0.1 Variantes | `app.json` → `app.config.ts`. `AXIOM_VARIANTE` = `desarrollo` (otro identificador y nombre, con internet), `local` (la del dueño, **INTERNET bloqueado**) o `nube` (fase 7; sin usar). Identificador definitivo `mx.axiom.personal`. `VERSION_CODE` por variable; en GitHub = número de corrida + 1000. Una variante desconocida es un error, no un valor por omisión. | `app.config.ts`, M220–M221 |
+| 0.2 Firma propia | Complemento que cambia `build.gradle`: release usa la llave del dueño (variables `AXIOM_KEYSTORE_*`) o sale **sin firmar**; ya no puede caer en `debug.keystore`. El flujo de GitHub reconstruye la llave en una carpeta temporal, la borra siempre, revisa el APK final con `aapt2` y `apksigner`, y **falla** si faltan secretos o aparece «Android Debug». | `herramientas/firma.plugin.cjs`, `.github/workflows/apk-android.yml`, M222 |
+| 0.3 Base cifrada | SQLCipher (`useSQLCipher`). Llave de 32 bytes al azar en el almacén seguro (`expo-secure-store`, sin pedir huella). Al abrir: llave → `PRAGMA cipher_version` (vacío = no se sigue y no se guarda nada) → leer `sqlite_master` → llaves foráneas → migraciones. Archivo nuevo `axiom.db`. Base sin llave = pantalla de recuperación; **no se crea otra base ni otra llave**. La copia previa a una migración se cifra con la misma llave y se comprueba que abre y trae lo mismo. | `datos/apertura.ts`, `nativo/llave.ts`, `nativo/base.ts`, `pantallas/Recuperar.tsx`, M223–M228, P34–P35 |
+| 0.4 Diagnóstico | Ajustes → Diagnóstico: marca y modelo, Android, versión y variante, estructura, zona, cifrado (versión de SQLCipher **y** si los primeros 16 bytes del archivo dicen «SQLite format 3»), permisos de avisos y micrófono, voz en español, último respaldo, última tarea de fondo. «Compartir resumen» abre el menú del teléfono; el resumen no lleva nada guardado. | `nucleo/diagnostico.ts`, `nativo/diagnostico.ts`, `pantallas/Diagnostico.tsx`, M230, P36 |
+| 0.5 Alarma exacta | Se declara `USE_EXACT_ALARM`. Se comprobó en `node_modules/expo-notifications` que con ese permiso usa `setExactAndAllowWhileIdle`. No se usa `alarmClock` ni las funciones de permiso exacto (no existen en SDK 55). Nota de Google Play en el README. | `app.config.ts` |
+| 0.6 Repositorio | Se recomienda hacerlo privado (README). **No se cambió la visibilidad.** | README |
+
+### Decisiones de esta fase
+
+41. **Dos trabajos en GitHub.** `local` (el del dueño, con su llave; rojo mientras no existan los secretos, a propósito) y `prueba` (variante `desarrollo`, otro identificador y otro nombre, llave pública de pruebas). Así se puede ver la app en el teléfono sin arriesgar nada y se comprueba que compila aunque todavía no haya llave.
+42. **Sin llave propia, el APK queda sin firmar.** Android no instala un APK sin firma, así que es imposible confundirlo con el bueno. El flujo aun así lo compila para revisar permisos e identificador.
+43. **La llave de la base no pide huella** (`requireAuthentication` apagado): los avisos se concilian con el teléfono bloqueado. El bloqueo con huella de la app es la fase 4.
+44. **No hay migración «en claro → cifrada».** El identificador nuevo es otra app para Android: empieza vacía y cifrada. Los datos del piloto pasan por respaldo (README), y nada del piloto se borra solo.
+45. **«Sin cifrado» se detecta preguntando, no confiando.** Un SQLite sin SQLCipher acepta `PRAGMA key` sin quejarse; por eso se exige `PRAGMA cipher_version`. La prueba M226 usa el SQLite de Node, que es justo ese caso.
+46. **Empezar de nuevo aparta, no borra.** Si la persona confirma en la pantalla de recuperación, la base ilegible se renombra a `axiom-ilegible-<fecha>.db` y se queda en el teléfono.
+47. **Copiar el diagnóstico = menú de compartir** (`Share` de React Native, ya incluido) y texto seleccionable. `expo-clipboard` no está en la lista de paquetes permitidos del plan.
+48. **Una sola rama.** El plan pide una rama por fase; este entorno solo permite `claude/jolly-feynman-g9ohu7`. Cada fase es un punto de Git separado en esa rama.
+
+### Pruebas que cambiaron y por qué
+
+- **M171** leía la versión de `app.json`. Ese archivo ya no existe (lo pide el punto 0.1): ahora la lee de `app.config.ts`. La comprobación es la misma.
+- Nuevas: **M220–M230** (`pruebas/cimientos.test.mjs`) y recorridos **P34–P36**. Archivo fijo `pruebas/fijos/respaldo-0.6.0.axiom`: un respaldo real hecho con el código de la 0.6.0 (datos ficticios) que M229 restaura y compara renglón por renglón.
+
+### Resultados reales (31-dic-2026, Linux, Node 24)
+
+| Qué se corrió | Resultado |
+|---|---|
+| `npm run revisar` (tipos + pruebas + paquete de Android) | Sin errores de tipos · **208 de 208** pruebas · paquete de Android exportado (2,567 módulos) |
+| `npm run simular` | **21 de 21** simulaciones |
+| `npm run previa && npm run pantallas` | **36 de 36** recorridos en el navegador (33 de antes + P34, P35, P36) |
+| `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,820 toques · 552 dictados · 338 reaperturas · 0 fallas |
+| `expo prebuild` con la variante «local» y `VERSION_CODE=1042` | Manifiesto **sin** INTERNET y **con** USE_EXACT_ALARM · `expo.sqlite.useSQLCipher=true` · id `mx.axiom.personal` · versionCode 1042 · firma de «release» tomada de las variables de entorno |
+| Las mismas pruebas sobre la copia exacta que se guardó en Git | Ver `evidencia/resultados-0.7.0.txt` |
+
+No se pudo ejecutar aquí: el flujo de GitHub con las dos variantes (corre al subir), SQLCipher y el almacén de llaves reales, la firma con la llave del dueño y la instalación en un teléfono.
+
+### Lista de salida de la fase 0
+
+| Punto | Estado |
+|---|---|
+| APK con certificado propio y variante «local» | **Pendiente del dueño**: falta crear la llave y cargar los cuatro secretos. El flujo está listo y falla a propósito sin ellos. |
+| El APK final sin INTERNET y con USE_EXACT_ALARM | Comprobado aquí en el manifiesto que genera `expo prebuild` (variante local). En el APK final lo revisa el flujo con `aapt2`: ver la corrida de GitHub. |
+| Los primeros 16 bytes de `axiom.db` no dicen «SQLite format 3» | **Por probar en el teléfono** (Diagnóstico lo enseña). Aquí no hay SQLCipher. |
+| Un respaldo de la 0.6.0 se restaura completo | Pasa (M229). |
+| Las 197 pruebas y las nuevas | Pasan: 208 de 208. |
+| El dueño la instaló y abrió | **No.** Nadie ha instalado ninguna versión todavía. |
+
+### Por probar en el teléfono (fase 0)
+
+- Que SQLCipher de verdad cifre (`Diagnóstico → Cifrado de la base`) y cuánto tarda en abrir.
+- Que la llave sobreviva a reiniciar el teléfono y a actualizar la app encima.
+- Qué pasa en un Honor al restaurar el teléfono desde una copia (¿aparece la pantalla de recuperación?).
+- Que la versión `local`, sin permiso de internet, dicte: el reconocimiento es en el teléfono, pero **nadie lo ha visto sin ese permiso**. Si el dictado fallara solo en `local`, probar con el APK de prueba para confirmar la causa.
+- Marca y modelo exactos que reporta el teléfono (el plan dice «HONOR 400, por confirmar»).
+- El menú de compartir de Diagnóstico.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -373,8 +437,10 @@ Nuevos:
 | Micrófono real: orden y contenido de los eventos de `expo-speech-recognition` | Sin probar. El adaptador `nativo/voz.ts` se escribió con cuidado (sesión viva solo tras «start», corte a los 4 s si el teléfono no contesta), pero no ha oído una voz. |
 | Android < 13 o sin paquete de voz en español | La app avisa y deja el teclado. Sin probar en equipo real. |
 | Notificaciones reales: retraso, modo ahorro, reinicio del teléfono | Sin probar. Tras reiniciar el teléfono, la app concilia al abrirse, no antes. |
-| Permiso INTERNET presente en el manifiesto | Lo trae React Native (hace falta para desarrollo). La app no hace peticiones. Decidir si se quita en la versión final. |
-| Base sin cifrar dentro del teléfono | Conocido. El respaldo sí va cifrado (0.5.0); la base del teléfono la protege el bloqueo del propio teléfono. |
+| Permiso INTERNET presente en el manifiesto | **Resuelto en 0.7.0** para la variante `local` (bloqueado y revisado en el APK final). Falta ver que el dictado funcione así en el teléfono. |
+| Base sin cifrar dentro del teléfono | **Resuelto en 0.7.0 en el código** (SQLCipher + llave en el almacén seguro). Por comprobar en el teléfono con Diagnóstico. |
+| Perder la llave de firma (`axiom-release.jks`) o su contraseña | Sin remedio: no se podría actualizar encima. Por eso el README pide dos copias en lugares distintos. |
+| Perder la llave de la base (restaurar el teléfono, borrar datos seguros) | La base queda ilegible para siempre; solo un respaldo la devuelve. La app lo explica en la pantalla de recuperación y no borra nada. |
 | El respaldo es manual | Si el dueño no lo hace, no existe. Hoy y Ajustes lo recuerdan a los 7 días (0.6.0). Respaldo automático: pendiente de decidir dónde escribiría. |
 | Selector de carpetas y archivos de Android (`expo-file-system`) | **Sin probar en teléfono.** Es la parte del respaldo con más riesgo: nombres de archivo, permisos de la carpeta elegida y lectura de vuelta pueden portarse distinto en un Honor. Si falla, la app dice «No se pudo escribir ahí» y los datos siguen intactos. |
 | Tiempo de cifrado en el teléfono | Sin medir. Estimado 1 a 4 s; hay barra de avance. Si en el Honor pasa de 8 s, bajar N a 16,384 en `nucleo/cofre.ts` (los respaldos viejos siguen abriendo: el costo va escrito en cada archivo). |

@@ -25,6 +25,7 @@ export type Vista =
   | { tipo: "buscar" }
   | { tipo: "canceladas" }
   | { tipo: "respaldo" }
+  | { tipo: "diagnostico" }
   | { tipo: "habitos" }
   | { tipo: "habito"; id: string }
   | { tipo: "habito_nuevo"; inicial?: HabitoInicial }
@@ -95,11 +96,11 @@ export function useClave(): [string, () => void] {
 
 const leerTodo = (base: Base) => ({ datos: leer(base), avisos: avisosVigentes(base), ajustes: leerAjustes(base) });
 
-export function Proveedor({ base, children }: { base: Base; children: ReactNode }) {
+export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaInicial?: Vista; children: ReactNode }) {
   const [estado, ponerEstado] = useState(() => leerTodo(base));
   const [reloj, ponerReloj] = useState(() => ({ ahora: leerReloj(), zona: zonaDelTelefono() }));
   const [pestana, ponerPestana] = useState<Pestana>("Hoy");
-  const [vistas, ponerVistas] = useState<Vista[]>([]);
+  const [vistas, ponerVistas] = useState<Vista[]>(() => (vistaInicial ? [vistaInicial] : []));
   const [mensaje, ponerMensaje] = useState<Mensaje | null>(null);
   const [recordatorios, ponerRecordatorios] = useState<EstadoDeRecordatorios | null>(null);
   const reloj0 = useRef(reloj);

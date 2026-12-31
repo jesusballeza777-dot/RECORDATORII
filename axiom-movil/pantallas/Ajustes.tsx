@@ -64,9 +64,10 @@ export function Ajustes() {
       <Boton tono="linea" t="Buscar en todos mis pendientes" prueba="abrir-buscar" fn={() => a.abrir({ tipo: "buscar" })} />
       <Boton tono="linea" t="Ver pendientes cancelados" prueba="abrir-canceladas" fn={() => a.abrir({ tipo: "canceladas" })} />
       <Boton tono="claro" t="Respaldo en un archivo cifrado" prueba="abrir-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
+      <Boton tono="linea" t="Diagnóstico del teléfono y de AXIOM" prueba="abrir-diagnostico" fn={() => a.abrir({ tipo: "diagnostico" })} />
       {sinRespaldo && <Nota tono="alerta" t={a.ajustes.ultimoRespaldo ? `Tu último respaldo tiene ${diasSinRespaldo} días. Lo que hayas guardado después solo existe en este teléfono.` : "Aún no tienes ningún respaldo. Si el teléfono se pierde o se daña, se pierde todo."} />}
       <Text style={s.txt}>
-        Todo se guarda solo en este teléfono, sin cuenta y sin internet. No hay copia en la nube: si desinstalas la app sin un respaldo, se pierde.{"\n"}AXIOM {VERSION_DE_AXIOM} · Estructura de datos: versión {versionDe(a.base)} · Zona: {a.zona}
+        Todo se guarda solo en este teléfono, cifrado, sin cuenta y sin internet. No hay copia en la nube: si desinstalas la app se pierden los datos y su llave; solo regresan con un respaldo y su contraseña.{"\n"}AXIOM {VERSION_DE_AXIOM} · Estructura de datos: versión {versionDe(a.base)} · Zona: {a.zona}
       </Text>
     </>
   );

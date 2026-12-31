@@ -1,4 +1,5 @@
 // Respaldo cifrado: el cofre (contraseña → archivo) y la ida y vuelta de todos los datos. Solo datos ficticios.
+import { configuracion } from "../app.config.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
@@ -257,8 +258,8 @@ test("M170 de punta a punta: datos → archivo cifrado → otra base, y restaura
 
 test("M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 3", () => {
   const paquete = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  const app = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
+  // Desde la 0.7.0 la configuración vive en app.config.ts (antes app.json); la versión se compara ahí.
   assert.equal(VERSION_DE_AXIOM, paquete.version);
-  assert.equal(VERSION_DE_AXIOM, app.expo.version);
+  assert.equal(VERSION_DE_AXIOM, configuracion({}).version);
   assert.equal(VERSION_DEL_ESQUEMA, 3, "Si la estructura cambia, datos/respaldo.ts debe aprender a restaurar respaldos de la estructura anterior antes de publicar (ver M187).");
 });
