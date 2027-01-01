@@ -38,6 +38,7 @@ export type Vista =
   | { tipo: "habito"; id: string }
   | { tipo: "habito_nuevo"; inicial?: HabitoInicial }
   | { tipo: "notas" }
+  | { tipo: "aprendido" }
   | { tipo: "companero" }
   | { tipo: "elegir_companero" }
   | { tipo: "objetivos" }

@@ -30,7 +30,8 @@ const COSAS = [
   ["ir al super", "compras"], ["junta con Pedro", "trabajo"], ["enviar correo al cliente", "trabajo"], ["estudiar inglés", "estudio"], ["clase de piano", "estudio"], ["lavar el carro", "casa"],
   ["sacar la basura", "casa"], ["meditar", "otro"],
 ];
-const PREFIJOS = ["", "tengo que ", "no olvidar ", "necesito ", "hay que ", "recuérdame "];
+// («Necesito» ya solo se quita ante un verbo —auditoría de la 0.11.0—, así que aquí va «me toca», que vale ante todo.)
+const PREFIJOS = ["", "tengo que ", "no olvidar ", "me toca ", "hay que ", "recuérdame "];
 const DIAS = [
   { d: "", mas: 0, dicho: false },
   { d: "hoy", mas: 0, dicho: true },

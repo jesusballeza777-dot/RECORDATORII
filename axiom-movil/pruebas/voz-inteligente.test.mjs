@@ -40,7 +40,9 @@ test("M286 el oído acomoda las horas dichas de prisa y no toca lo que no es una
     ["a las siete cuarenta y cinco clase", "a las 7:45 clase"],
     ["Salida con mis amigos a las 7 p. m.", "Salida con mis amigos a las 7 pm"],
     ["pagar 6.30 pm la luz", "pagar a las 6:30 pm la luz"],
-    ["vuelo 19 horas", "vuelo a las 19:00"],
+    // «19 horas» a secas ya NO se vuelve hora (auditoría de la 0.11.0): «ayuno de 16 horas» o «curso de 20 horas» son
+    // duraciones, y convertirlas era inventar una alarma. Para la hora se dice «a las 19 horas» o «19:00».
+    ["vuelo 19 horas", "vuelo 19 horas"],
     ["reunión 19:00 hrs", "reunión a las 19:00 horas"],
   ];
   for (const [dicho, queda] of casos) assert.equal(afinar(dicho), queda, dicho);
@@ -72,9 +74,25 @@ test("M287 cada pendiente sabe de qué tipo es: lo deduce del título y aprende 
   // Lo que la persona acomoda a mano gana, y enseña: la próxima «Banda» ya es de personas.
   const fichas = [{ titulo: "Ensayo con la banda", clase: "personas" }, { titulo: "Gym", clase: null }, { titulo: "Terapia de pareja", clase: "personas" }];
   const aprendidas = aprendidasDe(fichas);
-  assert.deepEqual(aprendidas, { ensayo: "personas", terapia: "personas" });
-  assert.deepEqual(claseDe("Ensayo general", aprendidas), { clase: "personas", porque: "ensayo", aprendida: true });
-  assert.equal(claseDe("Ensayo general").clase, "estudio", "sin lo aprendido sigue la lista de fábrica");
+  // (Auditoría de la 0.11.0) Se aprende la palabra que la lista NO conocía —«banda», «pareja»—, no la conocida —«ensayo»,
+  // «terapia»—: antes, poner «Comprar foco» en Casa enseñaba que «comprar» es Casa y «Comprar leche» salía mal.
+  assert.deepEqual(aprendidas, { banda: "personas", pareja: "personas" });
+  assert.deepEqual(claseDe("Foto de la banda", aprendidas), { clase: "personas", porque: "banda", aprendida: true });
+  assert.equal(claseDe("Ensayo general", aprendidas).clase, "estudio", "lo que la lista ya sabía no cambia");
+  assert.deepEqual(aprendidasDe([{ titulo: "Comprar tornillos para la repisa", clase: "casa" }]), { tornillos: "casa" });
+  assert.equal(claseDe("Comprar leche", { tornillos: "casa" }).clase, "compras");
+  // Si dos pendientes enseñan lo mismo con tipos distintos, gana el más nuevo, vengan en el orden que vengan.
+  const dos = [{ titulo: "Kendo", clase: "estudio", creada: "2027-01-02T10:00:00Z" }, { titulo: "Kendo", clase: "ejercicio", creada: "2027-01-03T10:00:00Z" }];
+  assert.deepEqual(aprendidasDe(dos), { kendo: "ejercicio" });
+  assert.deepEqual(aprendidasDe([...dos].reverse()), { kendo: "ejercicio" });
+  // Palabras que también son nombres internos del lenguaje no rompen nada: son palabras como cualquier otra.
+  for (const t of ["Llamar al constructor", "Revisar toString", "Valueof", "Hasownproperty del prototype"]) assert.ok(esClase(claseDe(t, aprendidas).clase), t);
+  assert.equal(claseDe("Ver al constructor", aprendidas).clase, "otro");
+  assert.deepEqual(aprendidasDe([{ titulo: "Constructor", clase: "casa" }]), { constructor: "casa" });
+  assert.equal(claseDe("Pagar al constructor", { constructor: "casa" }).clase, "casa");
+  // En un empate manda el verbo con que empieza; y la luz, el agua o el gas solo son Dinero cuando se pagan.
+  for (const [t, c] of [["Comprar agua", "compras"], ["Comprar tenis", "compras"], ["Cambiar la luz del baño", "casa"], ["Pagar la luz", "dinero"], ["Pagar el agua", "dinero"], ["Llamar al banco", "dinero"], ["Pedir permiso al jefe", "trabajo"], ["Cita con el abogado", "otro"], ["Cita con la doctora", "salud"], ["Ir por tortillas", "compras"], ["Ir por los niños", "personas"], ["Pasar por la tintorería", "casa"]])
+    assert.equal(claseDe(t).clase, c, t);
   // Un pendiente guardado: manda lo elegido; si no hay, lo deducido. Un valor desconocido no cuenta.
   assert.equal(claseDeFicha({ titulo: "Gym", clase: "trabajo" }), "trabajo");
   assert.equal(claseDeFicha({ titulo: "Gym", clase: null }), "ejercicio");

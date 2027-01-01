@@ -255,7 +255,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
           <Text style={s.txt}>
             {f.clase ? "Tú lo acomodaste aquí. Nemi lo recuerda para los que se parezcan." : deducida.porque ? `Nemi lo puso en ${nombreDeClase(deducida.clase)} por «${deducida.porque}». Cámbialo si no es.` : "Nemi no reconoció de qué tipo es. Elige uno si quieres."}
           </Text>
-          <SelectorDeClase valor={claseDeFicha(f, aprendidas)} alElegir={(c) => hacer({ tipo: "editar", id: f.id, visto: { clase: f.clase ?? null }, cambios: { clase: c === claseDe(f.titulo).clase ? null : c } })} />
+          <SelectorDeClase valor={claseDeFicha(f, aprendidas)} alElegir={(c) => hacer({ tipo: "editar", id: f.id, visto: { clase: f.clase ?? null }, cambios: { clase: c === claseDe(f.titulo, aprendidasDe(a.datos.fichas.filter((x) => x.id !== f.id))).clase ? null : c } })} />
         </View>
       )}
 

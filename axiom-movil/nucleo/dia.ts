@@ -91,3 +91,47 @@ export function cuantoFalta(aviso: string | null, ahora: string): string | null 
   const tramo = minutos < 60 ? (minutos === 1 ? "1 minuto" : `${minutos} minutos`) : minutos < 1440 ? (Math.round(minutos / 60) === 1 ? "1 hora" : `${Math.round(minutos / 60)} horas`) : Math.round(minutos / 1440) === 1 ? "1 día" : `${Math.round(minutos / 1440)} días`;
   return ms > 0 ? `en ${tramo}` : `hace ${tramo}`;
 }
+
+// ── Lo que se tomó de las mejores apps de pendientes (0.11.0) ──────────────────────────────────────────────────────
+
+/** Las partes del día en que se acomoda lo de hoy. «sin_hora» es lo que no tiene aviso: no se le inventa una hora. */
+export type ParteDelDia = "manana" | "tarde" | "noche" | "sin_hora";
+export const NOMBRE_DE_PARTE: Record<ParteDelDia, string> = { manana: "En la mañana", tarde: "En la tarde", noche: "En la noche", sin_hora: "Sin hora" };
+const ORDEN_DE_PARTES: readonly ParteDelDia[] = ["manana", "tarde", "noche", "sin_hora"];
+/** Con menos pendientes que esto la lista se queda corrida: los letreros estorbarían más de lo que ayudan. */
+export const MINIMO_PARA_PARTES = 4;
+
+/** `hora` es la hora local del aviso («18:30») o null. Mañana: antes de las 12. Tarde: de 12 a 18:59. Noche: desde las 19. */
+export const parteDe = (hora: string | null): ParteDelDia => (!hora ? "sin_hora" : hora < "12:00" ? "manana" : hora < "19:00" ? "tarde" : "noche");
+
+/**
+ * Lo de hoy por partes del día, en orden y sin partes vacías. Cada pendiente conserva su lugar dentro de su parte.
+ * Devuelve una sola parte sin nombre (`parte: null`) cuando separar no ayuda: pocos pendientes o todos en la misma.
+ */
+export function porPartes<T>(fichas: readonly T[], horaDe: (f: T) => string | null): { parte: ParteDelDia | null; fichas: T[] }[] {
+  const grupos = ORDEN_DE_PARTES.map((parte) => ({ parte, fichas: fichas.filter((f) => parteDe(horaDe(f)) === parte) })).filter((g) => g.fichas.length);
+  if (fichas.length < MINIMO_PARA_PARTES || grupos.length < 2) return fichas.length ? [{ parte: null, fichas: [...fichas] }] : [];
+  return grupos;
+}
+
+export interface OpcionDePosponer {
+  clave: "manana" | "sabado" | "lunes";
+  /** El letrero del botón. */
+  t: string;
+  dia: string;
+  /** Cómo se dice en el mensaje: «pasó a mañana», «pasó al sábado». */
+  dicho: string;
+}
+
+/**
+ * A dónde pasar un pendiente con un toque: mañana, el fin de semana o el lunes. Solo se ofrecen los que son un día
+ * distinto y cercano; la persona siempre puede elegir otro día. `diaDeSemana`: 1 = lunes … 7 = domingo.
+ */
+export function opcionesDePosponer(hoy: string, diaDeSemana: number, sumar: (dia: string, n: number) => string): OpcionDePosponer[] {
+  const opciones: OpcionDePosponer[] = [{ clave: "manana", t: "Mañana", dia: sumar(hoy, 1), dicho: "a mañana" }];
+  // El sábado, si hoy es de lunes a jueves (el viernes, «mañana» ya es el sábado).
+  if (diaDeSemana >= 1 && diaDeSemana <= 4) opciones.push({ clave: "sabado", t: "El sábado", dia: sumar(hoy, 6 - diaDeSemana), dicho: "al sábado" });
+  // El lunes que viene, si no es mañana mismo.
+  if (diaDeSemana !== 7) opciones.push({ clave: "lunes", t: "El lunes", dia: sumar(hoy, 8 - diaDeSemana), dicho: "al lunes" });
+  return opciones;
+}

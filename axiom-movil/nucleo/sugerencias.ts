@@ -33,6 +33,9 @@ const EJEMPLOS: readonly Ejemplo[] = [
   { frase: "Reporte de la semana", sabe: (u) => u.pendientes > 8 },
   { frase: "Recuérdame en 20 minutos sacar la ropa", sabe: (u) => u.conAviso > 4 },
   { frase: "Pagar la luz el 15", sabe: (u) => u.pendientes > 2 },
+  // Preguntas como a un asistente: se contestan con lo guardado, sin internet.
+  { frase: "¿Qué tengo mañana?", sabe: (u) => u.pendientes > 4 },
+  { frase: "¿Qué sigue?", sabe: (u) => u.pendientes > 6 },
 ];
 
 /** Todas las frases de ejemplo, para la lista completa de la pantalla. */

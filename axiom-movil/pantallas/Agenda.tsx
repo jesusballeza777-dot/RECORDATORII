@@ -11,7 +11,7 @@ import type { Ficha } from "../datos/base";
 import { Boton, Chip, Fila, Nota, Recorrido, Seccion } from "../interfaz/piezas";
 import { F, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
-import { aprendidasDe, claseDeFicha } from "../nucleo/clases";
+import { aprendidasDe, claseDeFicha, CLASES, nombreDeClase, type Clase } from "../nucleo/clases";
 import { EtiquetaDeClase } from "../interfaz/clases";
 
 const VENTANA = { inicio: 7 * 60, fin: 22 * 60 };
@@ -68,6 +68,7 @@ export function Agenda() {
   const a = useAxiom();
   const aprendidas = useMemo(() => aprendidasDe(a.datos.fichas), [a.datos.fichas]);
   const [estado, poner] = useState<Estado>({ tipo: "leyendo" });
+  const [soloTipo, ponerSoloTipo] = useState<Clase | null>(null);
   const { hoy, zona, ahora } = a;
   const elegido = a.ajustes.calendario;
 
@@ -93,7 +94,18 @@ export function Agenda() {
     void consultar(false);
   }, [consultar]);
 
-  const r = resumenDelDia(a.datos.fichas, hoy, ahora);
+  const todo = resumenDelDia(a.datos.fichas, hoy, ahora);
+  // Listas por tipo: un filtro de un toque con los tipos que sí hay entre lo pendiente. No cambia nada guardado.
+  const porHacer = [...todo.anteriores, ...todo.porHacer, ...todo.proximas];
+  const cuentas = new Map<Clase, number>();
+  for (const f of porHacer) {
+    const c = claseDeFicha(f, aprendidas);
+    cuentas.set(c, (cuentas.get(c) ?? 0) + 1);
+  }
+  const tipos = CLASES.filter((c) => cuentas.has(c.clave));
+  const filtro = soloTipo && cuentas.has(soloTipo) ? soloTipo : null;
+  const pasa = (f: Ficha): boolean => !filtro || claseDeFicha(f, aprendidas) === filtro;
+  const r = { ...todo, anteriores: todo.anteriores.filter(pasa), porHacer: todo.porHacer.filter(pasa), proximas: todo.proximas.filter(pasa) };
   const marco = { hoy, zona, ahora };
   const porDia = new Map<string, Ficha[]>();
   for (const f of r.proximas) porDia.set(f.dia, [...(porDia.get(f.dia) ?? []), f]);
@@ -154,6 +166,14 @@ export function Agenda() {
         )}
       </View>
 
+      {tipos.length >= 2 && (
+        <View style={[s.envuelve, { marginTop: 12 }]} testID="filtro-de-tipo" accessibilityLabel="Ver solo un tipo de pendiente">
+          <Chip t={`Todo · ${porHacer.length}`} prueba="filtro-todo" activo={!filtro} fn={() => ponerSoloTipo(null)} />
+          {tipos.map((c) => (
+            <Chip key={c.clave} t={`${c.nombre} · ${cuentas.get(c.clave)}`} prueba={"filtro-" + c.clave} activo={filtro === c.clave} fn={() => ponerSoloTipo(filtro === c.clave ? null : c.clave)} />
+          ))}
+        </View>
+      )}
       {!!r.anteriores.length && (
         <>
           <Seccion t={`De días anteriores · ${r.anteriores.length}`} />
@@ -162,14 +182,14 @@ export function Agenda() {
       )}
       <Seccion t={`Hoy · ${r.porHacer.length}`} />
       {!!r.porHacer.length && <Recorrido>{r.porHacer.map(fila)}</Recorrido>}
-      {!r.porHacer.length && <Text style={s.txt}>{r.total ? "Terminaste lo de hoy." : "Nada planeado para hoy."}</Text>}
+      {!r.porHacer.length && <Text style={s.txt}>{filtro ? `Nada de ${nombreDeClase(filtro)} para hoy.` : r.total ? "Terminaste lo de hoy." : "Nada planeado para hoy."}</Text>}
       {[...porDia.entries()].map(([dia, fichas]) => (
         <React.Fragment key={dia}>
           <Seccion t={`${textoDeDiaCorto(dia, hoy)} · ${fichas.length}`} />
           <Recorrido>{fichas.map(fila)}</Recorrido>
         </React.Fragment>
       ))}
-      {!r.proximas.length && <Text style={s.txt}>Sin pendientes para los próximos días.</Text>}
+      {!r.proximas.length && <Text style={s.txt}>{filtro ? `Sin pendientes de ${nombreDeClase(filtro)} para los próximos días.` : "Sin pendientes para los próximos días."}</Text>}
     </>
   );
 }

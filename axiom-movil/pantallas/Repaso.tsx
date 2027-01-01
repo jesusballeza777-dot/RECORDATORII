@@ -4,9 +4,9 @@ import React, { useMemo } from "react";
 import { Text, View } from "react-native";
 import { fraseDeAnimo } from "../nucleo/companero";
 import { especieDe, nombreDelCompanero } from "../interfaz/companero";
-import { habitosVivos } from "../interfaz/acciones";
+import { habitosVivos, pasarDeDia, posponerDesde } from "../interfaz/acciones";
 import { Criatura } from "../interfaz/criatura";
-import { Boton, Encabezado, Fila, Seccion } from "../interfaz/piezas";
+import { Boton, Chip, Encabezado, Fila, Seccion } from "../interfaz/piezas";
 import { F, radio, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 import { Escenario } from "./Companero";
@@ -54,9 +54,17 @@ export function Repaso() {
                 if (a.orden({ tipo: "cerrar", id: f.id })) a.decir({ texto: `Completada · ${f.titulo}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "abrir", id: f.id }) } });
               }}
               alAbrir={() => a.abrir({ tipo: "ficha", id: f.id })}
-            />
+            >
+              {/* El cierre de la noche: cada pendiente que quedó se decide con un toque. No tocar nada también es una decisión. */}
+              <View style={[s.envuelve, { paddingLeft: 46, paddingBottom: 10 }]}>
+                {posponerDesde(a.hoy).map((o) => (
+                  <Chip key={o.clave} t={o.t} prueba={`repaso-${o.clave}-${f.titulo}`} nombre={`Pasar ${o.dicho}: ${f.titulo}`} fn={() => pasarDeDia(a, f, o.dia, o.dicho)} />
+                ))}
+                <Chip t="Otro día" prueba={`repaso-otro-${f.titulo}`} nombre={`Elegir otro día para ${f.titulo}`} fn={() => a.abrir({ tipo: "ficha", id: f.id })} />
+              </View>
+            </Fila>
           ))}
-          <Text style={s.txt}>Los pendientes que queden conservan su fecha: nada se pasa solo a mañana.</Text>
+          <Text style={s.txt}>Lo que no toques se queda con su fecha: nada se pasa solo a mañana.</Text>
         </>
       )}
       <Boton t="Listo" prueba="repaso-listo" fn={a.cerrar} />

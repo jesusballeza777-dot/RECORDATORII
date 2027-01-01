@@ -8,11 +8,11 @@ import { Apple, Bell, BellOff, Bike, BookOpen, Briefcase, Check, Clock, Droplets
 import { diasEntre, horaLocal, hoyLocal, sumarDias, textoDeDiaHablado } from "../dominio/fechas";
 import { textoPlano } from "../dominio/texto";
 import { cuentaDelDia, etiquetaDelAgave, fraseDelDia, habitoCuentaHoy } from "../nucleo/agave";
-import { cuantoFalta, resumenDelDia } from "../nucleo/dia";
+import { cuantoFalta, NOMBRE_DE_PARTE, porPartes, resumenDelDia } from "../nucleo/dia";
 import { diasMarcados, textoDeSemana } from "../nucleo/habitos";
 import { avisoDeFicha, mayuscula, textoDeDiaCorto } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
-import { desmarcarHabito, habitosVivos, marcarHabito, type HabitoVivo } from "../interfaz/acciones";
+import { desmarcarHabito, habitosVivos, marcarHabito, pasarDeDia, posponerDesde, type HabitoVivo } from "../interfaz/acciones";
 import { Boton, Chip, Fila, Nota, Seccion } from "../interfaz/piezas";
 import { ANCHO_MAXIMO, F, letra, MARGEN, useTema } from "../interfaz/tema";
 import { CompaneroDeHoy } from "./Companero";
@@ -122,12 +122,11 @@ export function Hoy() {
   }
 
   /** Cambiar de día es una decisión de la persona, y se puede deshacer. Con un aviso vivo se decide en la ficha (día y hora juntos). */
-  function pasar(f: Ficha, dia: string, texto: string) {
+  function pasar(f: Ficha, dia: string, dicho: string) {
     ponerMoviendo(null);
-    if (f.aviso && f.aviso > a.ahora) return a.abrir({ tipo: "ficha", id: f.id });
-    const hecho = a.orden({ tipo: "mover", id: f.id, version: f.version, dia, aviso: f.aviso ? "quitar" : "conservar" });
-    if (hecho) a.decir({ texto: `${f.titulo} · pasó a ${texto}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "mover", id: f.id, dia: f.dia, aviso: "conservar" }) } });
+    pasarDeDia(a, f, dia, dicho);
   }
+  const posponer = posponerDesde(a.hoy);
   const mover = (f: Ficha) => (f.aviso && f.aviso > a.ahora ? a.abrir({ tipo: "ficha", id: f.id }) : ponerMoviendo(moviendo === f.id ? null : f.id));
 
   const nombreDeMeta = (id: string | null): string | null => (id ? (a.datos.metas.find((m) => m.id === id)?.nombre ?? null) : null);
@@ -305,7 +304,9 @@ export function Hoy() {
               </View>
               {moviendo === sigue.id && (
                 <View style={s.envuelve}>
-                  <Chip t="Mañana" prueba="sigue-manana" nombre={`Pasar a mañana: ${sigue.titulo}`} fn={() => pasar(sigue, sumarDias(a.hoy, 1), "mañana")} />
+                  {posponer.map((o) => (
+                    <Chip key={o.clave} t={o.t} prueba={"sigue-" + o.clave} nombre={`Pasar ${o.dicho}: ${sigue.titulo}`} fn={() => pasar(sigue, o.dia, o.dicho)} />
+                  ))}
                   <Chip t="Elegir otro día" prueba="sigue-otro-dia" nombre={`Elegir otro día para ${sigue.titulo}`} fn={() => a.abrir({ tipo: "ficha", id: sigue.id })} />
                   <Chip t="No mover" prueba="sigue-no-mover" fn={() => ponerMoviendo(null)} />
                 </View>
@@ -349,7 +350,13 @@ export function Hoy() {
         </View>
 
         {/* (c) Lo demás de hoy. */}
-        {!!resto.length && <View style={{ marginTop: 8 }}>{resto.map((f) => fila(f))}</View>}
+        {/* Con cuatro o más, lo de hoy se acomoda por mañana, tarde y noche; lo que no tiene hora va aparte, sin inventársela. */}
+        {porPartes(resto, (f) => (f.aviso ? horaLocal(f.aviso, a.zona) : null)).map((g) => (
+          <View key={g.parte ?? "todo"} style={{ marginTop: 8 }} testID={g.parte ? "parte-" + g.parte : "lo-demas"}>
+            {!!g.parte && <Seccion t={`${NOMBRE_DE_PARTE[g.parte]} · ${g.fichas.length}`} />}
+            {g.fichas.map((f) => fila(f))}
+          </View>
+        ))}
 
         {/* (c2) Sin hábitos todavía: la invitación a elegir el primer objetivo. Con hábitos, aquí van sus círculos. */}
         {!a.datos.habitos.length && (
@@ -388,8 +395,10 @@ export function Hoy() {
                   fila(
                     f,
                     <View style={[s.envuelve, { paddingLeft: 46, paddingBottom: 10 }]}>
-                      <Chip t="Pasar a hoy" nombre={`Pasar a hoy: ${f.titulo}`} fn={() => pasar(f, a.hoy, "hoy")} />
-                      <Chip t="Mañana" nombre={`Pasar a mañana: ${f.titulo}`} fn={() => pasar(f, sumarDias(a.hoy, 1), "mañana")} />
+                      <Chip t="Pasar a hoy" nombre={`Pasar a hoy: ${f.titulo}`} fn={() => pasar(f, a.hoy, "a hoy")} />
+                      {posponer.map((o) => (
+                        <Chip key={o.clave} t={o.t} nombre={`Pasar ${o.dicho}: ${f.titulo}`} fn={() => pasar(f, o.dia, o.dicho)} />
+                      ))}
                       <Chip t="Ya no" nombre={`Cancelar: ${f.titulo}`} fn={() => a.abrir({ tipo: "ficha", id: f.id })} />
                     </View>,
                     true,

@@ -1,6 +1,7 @@
 // La sesión de dictado: una identidad estable desde que se toca el micrófono y una propuesta que todavía no es un efecto.
 // Reglas puras. El borrador vive aquí; la operación confirmada vive en datos/ordenes.ts.
-import { leerDicho, type HabitoNombrado, type Periodo } from "./dichos.ts";
+import { leerPreguntaDeAgenda, responder, type RespuestaDeAgenda } from "./preguntas.ts";
+import { leerApunte, leerDicho, type HabitoNombrado, type Periodo } from "./dichos.ts";
 import type { Ritmo } from "./habitos.ts";
 import { hoyLocal, horaLocal, sumarDias } from "../dominio/fechas.ts";
 import { entender, esDirecta, leerOrden, mismoTitulo, MENSAJES, type Borrador, type OpcionDeHora } from "./entender.ts";
@@ -77,6 +78,8 @@ export interface FichaVisible {
   titulo: string;
   dia: string;
   hecha: number;
+  /** Solo hace falta para contestar «¿cuándo es…?» con su hora. */
+  aviso?: string | null;
 }
 
 export interface Contexto {
@@ -113,6 +116,8 @@ export type Propuesta =
   | { tipo: "varias"; partes: Borrador[]; unida: Borrador | null }
   | { tipo: "medicion"; modo: "total" | "incremento"; cantidad: number; unidad: string; candidatas: string[] }
   | { tipo: "sin_meta"; unidad: string }
+  /** La respuesta a una pregunta sobre lo guardado («¿qué tengo mañana?»). No guarda ni cambia nada. */
+  | ({ tipo: "respuesta" } & RespuestaDeAgenda)
   | { tipo: "consulta"; cual: "hoy" | "metas" | "habitos" | "notas" }
   | { tipo: "consulta"; cual: "reporte"; periodo: Periodo; atras: number }
   /** Una nota. `directa`: se dictó completa y se guarda sin revisar (se puede deshacer). */
@@ -142,8 +147,13 @@ export function proponer(s: Sesion, dictado: string, c: Contexto, completo = s.o
     if (medida.tipo === "no_entera") return { tipo: "duda", mensaje: "Por ahora las metas se miden con números enteros. Dilo sin decimales." };
     return medida;
   }
+  // Preguntas sobre lo guardado: se contestan aquí mismo, sin guardar nada.
+  const pregunta = c.soloPendiente ? null : leerPreguntaDeAgenda(texto, c.ahora, c.zona);
+  if (pregunta) return { tipo: "respuesta", ...responder(pregunta, c.fichas, c.ahora, c.zona) };
   // Notas, hábitos y preguntas. Lo que no sea nada de eso sigue su camino de siempre: un pendiente.
-  const dicho = c.soloPendiente ? null : leerDicho(texto, { habitos: c.habitos ?? [], hoy: s.dia, ahora: s.inicio, zona: s.zona });
+  const leido = c.soloPendiente ? null : leerDicho(texto, { habitos: c.habitos ?? [], hoy: s.dia, ahora: s.inicio, zona: s.zona });
+  // Una nota se guarda con las palabras tal como se dijeron: «el curso dura 20 horas», «Juan 3:16». El oído no la toca.
+  const dicho = leido?.tipo === "apunte" ? (leerApunte(dictado) ?? leido) : leido;
   if (dicho) {
     // Sin revisar solo se guarda lo dictado completo, el mismo día en que se empezó a hablar y si la persona no pidió revisar siempre.
     const directa = completo && !c.revisarSiempre && hoyLocal(c.ahora, c.zona) === s.dia;

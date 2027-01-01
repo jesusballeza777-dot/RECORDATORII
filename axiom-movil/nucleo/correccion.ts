@@ -160,13 +160,17 @@ export function corregir(p: Corregible, dicho: string, ahora: string, zona: stri
     const dice = `Cambié el día: ${textoDeDiaHablado(dia)}.`;
     if (p.tipo === "falta_hora") return { tipo: "cambio", propuesta: { ...p, dia }, dice };
     if (p.tipo === "elegir_hora") {
+      // Todas las horas que se dijeron (las de hoy y las que se ofrecían para mañana) pasan al día nuevo. Lo de «mañana»
+      // y «ya pasó» era del día anterior de la propuesta: no se arrastra.
       const movidas: OpcionDeHora[] = [];
-      for (const o of p.opciones) {
+      for (const o of [...p.opciones, ...(p.otroDia ?? [])]) {
         const nuevo = mover(o.aviso, dia, zona, ahora);
-        if (nuevo) movidas.push({ hora: o.hora, aviso: nuevo });
+        if (nuevo && !movidas.some((x) => x.aviso === nuevo)) movidas.push({ hora: o.hora, aviso: nuevo });
       }
+      movidas.sort((x, y) => (x.aviso < y.aviso ? -1 : 1));
       if (!movidas.length) return dudar(`${elDia} a esa hora ya pasó. Di también la hora.`);
-      return { tipo: "cambio", propuesta: { ...p, dia, opciones: movidas }, dice };
+      const { otroDia: _otroDia, yaPaso: _yaPaso, ...sinMananas } = p;
+      return { tipo: "cambio", propuesta: { ...sinMananas, dia, opciones: movidas }, dice };
     }
     if (!p.aviso) return revisar(p.titulo, dia, null, dice);
     const movido = mover(p.aviso, dia, zona, ahora);

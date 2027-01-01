@@ -61,6 +61,7 @@ export function Ajustes() {
       <Boton tono="linea" t="Mis hábitos" prueba="abrir-habitos" fn={() => a.abrir({ tipo: "habitos" })} />
       <Boton tono="linea" t="Mis notas" prueba="abrir-notas" fn={() => a.abrir({ tipo: "notas" })} />
       <Boton tono="linea" t="Reporte de la semana, el mes o el trimestre" prueba="abrir-reporte" fn={() => a.abrir({ tipo: "reporte" })} />
+      <Boton tono="linea" t="Lo que Nemi sabe de ti" prueba="abrir-aprendido" fn={() => a.abrir({ tipo: "aprendido" })} />
       <Text style={s.txt}>Los reportes y las sugerencias de «Nemi nota» se calculan en este teléfono con tus propios datos. No hay ningún servicio detrás y nada se decide solo.</Text>
       <Seccion t="Apariencia" />
       <Opciones

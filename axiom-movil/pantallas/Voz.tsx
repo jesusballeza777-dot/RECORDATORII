@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { AudioLines, Check, Mic } from "lucide-react-native";
 import { hoyLocal, horaLocal, sumarDias, textoDeDiaCompleto } from "../dominio/fechas";
 import { abrirSesion, cancelarSesion, claveDeTarea, coincidencia, proponer, recibir, textoRecuperable, type FalloDeVoz, type Propuesta, type Sesion } from "../nucleo/captura";
-import { aprendidasDe, claseDe, nombreDeClase, type Clase } from "../nucleo/clases";
+import { aprendidasDe, claseDe, claseDeFicha, nombreDeClase, type Clase } from "../nucleo/clases";
 import { objetivoParecido } from "../nucleo/dichos";
 import { FRASES_DE_EJEMPLO, sugerenciasDeVoz } from "../nucleo/sugerencias";
 import { corregir, esCorregible, type Corregible } from "../nucleo/correccion";
@@ -13,12 +13,13 @@ import { cuentaDeMedicion, TEXTO_DE_FALTA } from "../nucleo/medicion";
 import { instanteDeAviso } from "../nucleo/entrada";
 import { resumenDelDia, respuestaDeHoy } from "../nucleo/dia";
 import { avanceDe, textoDeValor } from "../nucleo/avance";
-import { mayuscula, textoDeDiaCorto } from "../nucleo/textos";
+import { detalleDeFicha, mayuscula, textoDeDiaCorto } from "../nucleo/textos";
+import type { Ficha } from "../datos/base";
 import { avisoDeVoz, useDictado } from "../nativo/voz";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
-import { Boton, Campo, Chip, Interruptor, Nota, Seccion } from "../interfaz/piezas";
+import { Boton, Campo, Chip, Fila, Interruptor, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeHora } from "../interfaz/selectores";
-import { FichaEntendida, SelectorDeClase } from "../interfaz/clases";
+import { EtiquetaDeClase, FichaEntendida, SelectorDeClase } from "../interfaz/clases";
 import { F, useTema } from "../interfaz/tema";
 import { Onda, Orbe } from "../interfaz/vivo";
 import { useAxiom } from "../interfaz/tienda";
@@ -427,7 +428,7 @@ export function Voz() {
             </View>
           </View>
         )}
-        <Pasos paso={escuchando ? 0 : p ? (p.tipo === "duda" || p.tipo === "sin_meta" ? 1 : 2) : -1} />
+        <Pasos paso={escuchando ? 0 : p ? (p.tipo === "duda" || p.tipo === "sin_meta" || p.tipo === "respuesta" ? 1 : 2) : -1} />
         {!!avisoDeVoz && <Nota tono="info" t={avisoDeVoz} />}
       </View>
 
@@ -449,6 +450,29 @@ export function Voz() {
               </View>
             </>
           )}
+        </View>
+      )}
+
+      {p?.tipo === "respuesta" && (
+        <View style={s.propuesta} testID="respuesta">
+          {/* Una pregunta sobre lo guardado: se contesta aquí, con la lista para abrir cada pendiente. No se guarda nada. */}
+          <Text style={s.marca}>Esto es lo que tienes</Text>
+          <Text testID="respuesta-texto" style={s.h}>{p.texto}</Text>
+          {p.fichas
+            .map((id) => a.datos.fichas.find((f) => f.id === id))
+            .filter((f): f is Ficha => !!f)
+            .map((f) => (
+              <Fila key={f.id} prueba={"respuesta-" + f.titulo} titulo={f.titulo} tipo={<EtiquetaDeClase clase={claseDeFicha(f, aprendidas)} />} detalle={detalleDeFicha(f, a.avisos[f.id], { hoy: a.hoy, zona: a.zona, ahora: a.ahora })} hecha={!!f.hecha}
+                alMarcar={() => {
+                  const hecho = a.orden({ tipo: f.hecha ? "abrir" : "cerrar", id: f.id });
+                  if (hecho && !f.hecha) a.decir({ texto: `Completada · ${f.titulo}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "abrir", id: f.id }) } });
+                }}
+                alAbrir={() => a.abrir({ tipo: "ficha", id: f.id })}
+              />
+            ))}
+          {/* Nunca se pierde lo dicho: si no era una pregunta, se guarda tal cual como nota con un toque. */}
+          {p.sinDatos && !!sesion && !!texto.trim() && <Boton tono="linea" t="No era pregunta: guardarlo como nota" prueba="respuesta-como-nota" fn={() => { if (guardarNota(sesion, texto.trim().slice(0, 2000))) { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); } }} />}
+          <Boton tono={p.sinDatos ? "linea" : "claro"} t="Listo" prueba="respuesta-listo" fn={() => { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); limpiar(); }} />
         </View>
       )}
 
@@ -565,7 +589,8 @@ export function Voz() {
             }}
           />
           {corrector}
-          <Boton tono="linea" t="Mejor como nota" prueba="previa-como-nota" fn={() => mostrar({ tipo: "apunte", texto: titulo.replace(/\s+/g, " ").trim() || p.titulo, directa: false })} />
+          {/* Si se dijo un día o una hora, la nota se lleva la frase completa: así no se pierde cuándo era. */}
+          <Boton tono="linea" t="Mejor como nota" prueba="previa-como-nota" fn={() => mostrar({ tipo: "apunte", texto: (((p.aviso || p.dia !== a.hoy) && texto.trim()) || titulo || p.titulo).replace(/\s+/g, " ").trim().slice(0, 2000), directa: false })} />
           <Boton tono="linea" t="Descartar" fn={limpiar} />
         </View>
       )}
@@ -582,7 +607,8 @@ export function Voz() {
             {(p.otroDia ?? []).map((o) => (
               <Boton key={"m" + o.hora} tono="claro" t={`Mañana ${o.hora}`} prueba={"manana-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
             ))}
-            <Boton tono="linea" t="Sin alarma" fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: null })} />
+            {/* Sin alarma y sin día dicho, se queda en hoy: pasarlo a mañana solo tiene sentido si se elige una hora de mañana. */}
+            <Boton tono="linea" t="Sin alarma" prueba="hora-sin-alarma" fn={() => aRevisar({ titulo: p.titulo, dia: p.yaPaso ? a.hoy : p.dia, aviso: null })} />
           </View>
           {corrector}
         </View>
@@ -697,7 +723,8 @@ export function Voz() {
           <Text style={s.h}>{p.texto}</Text>
           <Text style={s.txt}>Una nota no es un pendiente: no tiene fecha ni se completa.</Text>
           <Boton t="Guardar nota" prueba="nota-confirmar" fn={() => { if (guardarNota(sesion, p.texto)) { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); } }} />
-          <Boton tono="linea" t="Mejor como pendiente" fn={() => aRevisar({ titulo: p.texto.slice(0, 220), dia: a.hoy, aviso: null })} />
+          {/* Como pendiente se vuelve a leer: si la frase traía día u hora («la cita es el 15 a las 10»), se respetan. */}
+          <Boton tono="linea" t="Mejor como pendiente" prueba="apunte-como-pendiente" fn={() => analizar(p.texto, true)} />
           <Boton tono="linea" t="Descartar" fn={limpiar} />
         </View>
       )}

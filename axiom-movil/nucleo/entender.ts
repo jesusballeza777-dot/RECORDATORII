@@ -79,8 +79,13 @@ const VERBO = "(?:agrega(?:r)?|anade|anota|pon|apunta|recuerdame|avisame)(?:me)?
 const PREFIJO = new RegExp(`^(?:${VERBO}\\b\\s*)(?:(?:a |en )?(?:mis |los )?pendientes?\\b(?: de| para)?\\s*)?`);
 
 /** Maneras de decir «esto lo tengo que hacer» que no forman parte del título. */
-const INTENCION =
-  /^(?:(?:y |oye |ah |bueno |tambien )?(?:tengo que|tengo|hay que|debo de|debo|necesito|me toca|me falta|no olvidar|no olvides|no olvidarme de|no se me olvide|que no se me olvide|no se me puede olvidar|acordarme de|acuerdame de|acuerdame|voy a|tenemos que|toca) )(?=\S)/;
+// «Debo», «necesito», «toca» y «voy a» solo cuentan ante un verbo («necesito comprar…»): «debo 500 a Luis», «toca
+// madera» o «voy a Monterrey» dicen algo, y eso se queda en el título. «Tengo» sí se quita ante una cosa («tengo junta»,
+// «tengo dentista»), pero no cuando dice cómo está la persona o cuánto tiene («tengo hambre», «tengo 500 pesos»).
+const ANTE_VERBO = "(?= (?!lugar\\b|hogar\\b|mujer\\b|taller\\b|alquiler\\b|celular\\b|collar\\b|dolar\\b|bar\\b|mar\\b|ayer\\b|placer\\b)[a-zñ]*(?:ar|er|ir)(?:me|te|se|lo|la|le|los|las|les|nos)?\\b)";
+const INTENCION = new RegExp(
+  `^(?:(?:y |oye |ah |bueno |tambien )?(?:tengo que|hay que|debo de|tenemos que|me toca|me falta|no olvidar|no olvides|no olvidarme de|no se me olvide|que no se me olvide|no se me puede olvidar|acordarme de|acuerdame de|acuerdame|recuerda que|acuerdate que|acuerdate de|tengo(?= (?!que\\b|hambre\\b|sed\\b|sueno\\b|frio\\b|calor\\b|miedo\\b|prisa\\b|ganas\\b|razon\\b|tiempo\\b|dinero\\b|dudas?\\b|\\d)\\S)|(?:debo|necesito|toca|voy a)${ANTE_VERBO}) )(?=\\S)`,
+);
 
 export const MENSAJES = {
   noSoportada: "Puedo agregar pendientes o consultar Hoy y Metas. Reformula la instrucción.",
@@ -394,11 +399,16 @@ export function leerOrden(frase: string, ahora: string, zona: string, diaBase?: 
     .replace(/^(?:que (?:tengo que|hay que|debo) |que |de |para |: )/i, "")
     .trim();
   // «Tengo que llevar el carro», «no olvidar el cargador», «me toca piano»: la intención no es parte del título.
-  const intencion = planoAlineado(titulo).match(INTENCION);
-  if (intencion && titulo.length > intencion[0].length) titulo = titulo.slice(intencion[0].length).trim();
+  // Hasta dos seguidas: «recuerda que tengo dentista» → «Dentista».
+  for (let vuelta = 0; vuelta < 2; vuelta++) {
+    const intencion = planoAlineado(titulo).match(INTENCION);
+    if (!intencion || titulo.length <= intencion[0].length) break;
+    titulo = titulo.slice(intencion[0].length).trim().replace(/^(?:que |de )(?=\S)/i, "");
+  }
   // «Mañana en la mañana correr»: la parte del día no es una hora, así que se queda en el título, pero al final.
   const parte = planoAlineado(titulo).match(/^((?:en|por) la (?:manana|tarde|noche)|temprano) (?=\S)/);
-  if (parte) titulo = `${titulo.slice(parte[0].length).trim()} ${titulo.slice(0, parte[1]!.length).toLowerCase()}`;
+  // …salvo que el resto traiga otra parte del día o dos cosas («por la mañana junta y por la tarde dentista»): ahí no se reacomoda.
+  if (parte && !/ y | (?:en|por) la (?:manana|tarde|noche)\b/.test(planoAlineado(titulo).slice(parte[0].length))) titulo = `${titulo.slice(parte[0].length).trim()} ${titulo.slice(0, parte[1]!.length).toLowerCase()}`;
   if (!titulo || titulo.length > TITULO_MAXIMO || /\b(?:a las|a la una|[ap] m|en \d+ (dias?|horas?|minutos?))\b/i.test(titulo))
     return duda(faltaHora && !titulo ? "hora" : "titulo", faltaHora && !titulo ? MENSAJES.aQueHora : MENSAJES.titulo);
   titulo = titulo.charAt(0).toUpperCase() + titulo.slice(1);

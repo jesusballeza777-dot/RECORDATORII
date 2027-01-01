@@ -44,17 +44,32 @@ const original = (frase: string, desde: number): string =>
 const NOTA = /^\s*(?:(?:toma|tomar|tomame|guarda|guardar|guardame|agrega|agregar|crea|crear|haz|hazme|escribe|escribir|anota|anotar|apunta|apuntar|pon|poner|nueva)\s+)?(?:(?:una|la|esta|otra|como)\s+)?nota(?:\s+nueva|\s+mental|\s+rapida)?(?=[\s:,.-])(?:\s+de\s+que|\s+que|\s+para\s+recordar\s+que)?[\s:,.-]*/;
 
 // «Idea: …», «dato: …», «ojo: …», «para recordar …»: también son notas aunque no digan «nota».
-const COMO_NOTA = /^\s*(?:(?:una|otra|la|mi)\s+)?(?:idea|dato|ojo|apunte|recordatorio mental|para recordar|para acordarme|recuerda que|acuerdate que|apunta que|anota que)(?=[\s:,.-])(?:\s+de\s+que|\s+que)?[\s:,.-]*/;
+// Con su signo («Idea: regalo para mamá») se guarda como cualquier nota. Sin signo («idea regalo para mamá») se propone
+// y siempre se revisa. «Anota que…» y «apunta que…» son verbos de pendiente y no entran aquí.
+const COMO_NOTA = /^\s*(?:(?:una|otra|la|mi)\s+)?(idea|dato|ojo|apunte|recordatorio mental|para recordar|para acordarme|recuerda que|acuerdate que)(?=[\s:,.-])(\s*[:,-])?(?:\s+de\s+que|\s+que)?[\s:,.-]*/;
 // «El wifi de la oficina es casa123», «la clave del portón es 4521», «el plomero cobra 500»: un dato, no algo por hacer.
 const DATO = /^(?:el|la|los|las|mi|mis|su|sus|nuestro|nuestra)\s+[a-zñ0-9 ]{2,60}?\s(?:es|son|esta en|estan en|cobra|cuesta|cuestan|vive en|queda en|se llama|mide|pesa|vence|cumple anos)\s+\S/;
-const CON_FECHA = /\b(?:hoy|manana|pasado manana|a las? \d|a la una|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/;
+// Con un día, una hora o un plazo ya no es un dato: es algo con fecha, y va como pendiente para no perderla.
+const CON_FECHA =
+  /\b(?:hoy|manana|pasado manana|a las? \d|a la una|lunes|martes|miercoles|jueves|viernes|sabado|domingo|el (?:dia )?\d{1,2}|\d{1,2} de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)|en \d+ (?:minutos?|horas?|dias?|semanas?)|en (?:un|una|media) (?:hora|rato|minuto|semana))\b/;
 
 export function leerApunte(frase: string): Extract<Dicho, { tipo: "apunte" }> | null {
   const plano = planoAlineado(frase);
-  const m = NOTA.exec(plano) ?? COMO_NOTA.exec(plano);
-  if (m) {
-    const texto = original(frase, m[0].length);
+  const nota = NOTA.exec(plano);
+  if (nota) {
+    const texto = original(frase, nota[0].length);
     return texto ? { tipo: "apunte", texto } : null;
+  }
+  const como = COMO_NOTA.exec(plano);
+  if (como) {
+    const resto = plano.slice(como[0].length);
+    const conSigno = !!como[2];
+    if (!conSigno) {
+      // «Ojo seco comprar gotas», «la idea es ir mañana», «recuerda que el viernes a las 5 tengo dentista»: no son notas.
+      if (como[1] === "ojo" || /^(?:es|son|era|fue|seria|de)\s/.test(resto) || CON_FECHA.test(resto)) return null;
+    }
+    const texto = original(frase, como[0].length);
+    return texto ? { tipo: "apunte", texto, ...(conSigno ? {} : { dudosa: true }) } : null;
   }
   // Un dato suelto se propone como nota, pero siempre se revisa: ahí mismo se puede volver pendiente.
   const limpio = plano.replace(/[¿?¡!.,;:]+/g, " ").replace(/\s+/g, " ").trim();
@@ -179,6 +194,15 @@ const SEMANAL = new RegExp(`(?:^|\\s)${N}(?:\\s+(?:o|a|u)\\s+${N})?\\s+(?:veces|
 // «Mi diario» es un cuaderno, no un ritmo.
 const DIARIO = /(?:^|\s)(?:todos\s+los\s+dias|(?<!(?:^|\s)(?:mi|el|un|su|tu|del|al)\s)diario|diariamente|a\s+diario|cada\s+dia|diarias?|diarios|(?:todas\s+las|cada)\s+(?:mananas?|tardes?|noches?))(?=\s|$)/;
 const CADA_SEMANA = /(?:^|\s)(?:cada\s+semana|semanalmente|semanal)(?=\s|$)/;
+// Sin decir «nuevo objetivo», un adjetivo no basta: «junta semanal mañana» y «noticias diarias» son cosas, no ritmos.
+// Con su cantidad sí es un ritmo: «20 páginas diarias», «2 litros diarios».
+const DIARIO_CLARO = /(?:^|\s)(?:todos\s+los\s+dias|(?<!(?:^|\s)(?:mi|el|un|su|tu|del|al)\s)diario|diariamente|a\s+diario|cada\s+dia|(?<=\d\s+[a-zñ]+\s)diari[oa]s|(?:todas\s+las|cada)\s+(?:mananas?|tardes?|noches?))(?=\s|$)/;
+const CADA_SEMANA_CLARA = /(?:^|\s)(?:cada\s+semana|semanalmente)(?=\s|$)/;
+/** «Cenar con Domingo», «este sábado y domingo»: ahí el día es un nombre o una fecha, no un ritmo. Se tapa con «x» del mismo largo. */
+const sinNombres = (plano: string): string =>
+  plano
+    .replace(/(?<=(?:^|\s)(?:con|don|dona|senor|senora)\s)(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)\b/g, (d) => "x".repeat(d.length))
+    .replace(/(?<=(?:^|\s)(?:este|esta|proximo|proxima|el proximo|manana|hoy)\s)(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)(?:\s+[ye]\s+(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo))*\b/g, (d) => "x".repeat(d.length));
 const LABORABLES = /(?:^|\s)(?:de\s+lunes\s+a\s+viernes|entre\s+semana|(?:los\s+)?dias\s+habiles|(?:los\s+)?dias\s+de\s+trabajo)(?=\s|$)/;
 
 // «Lunes, miércoles y viernes», «los martes y jueves», «cada sábado». Desde la 0.10.0.
@@ -188,15 +212,16 @@ const LISTA_DE_DIAS = new RegExp(`(?:^|\\s)${UN_DIA}(?:(?:\\s*,\\s*y\\s+|\\s*,\\
 
 const CADA_DIA_DICHO = /(?:^|\s)(?:cada|todos\s+los)\s+(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)(?=[\s,.]|$)|(?:^|\s)los\s+(?:lunes|martes|miercoles|jueves|viernes|sabados|domingos)(?=[\s,.]|$)/;
 /** Con lo que a veces empieza la frase y no es parte del nombre. */
-const QUIERO = /^\s*(?:(?:quiero|quisiera|tengo que|hay que|debo|necesito|voy a|me toca|recuerdame|avisame|agrega|anota|pon|empezar a|empiezo a)\s+)+/;
+const QUIERO = /^\s*(?:(?:quiero|quisiera|tengo que|tengo|hay que|debo|necesito|voy a|me toca|no olvidar|no olvides|recuerdame|avisame|agrega|anota|pon|empezar a|empiezo a)\s+)+/;
 
 /**
  * ¿La frase dice con claridad que algo se repite? «Cada martes y jueves», «todos los días», «4 veces por semana»,
  * «de lunes a viernes», «los sábados», o dos o más días seguidos sin «el» («lunes, miércoles y viernes»).
  * «El lunes y el martes» son dos fechas, no un ritmo: eso no cuenta.
  */
-export function seRepite(plano: string): boolean {
-  if (SEMANAL.test(plano) || LABORABLES.test(plano) || DIARIO.test(plano) || CADA_SEMANA.test(plano) || CADA_DIA_DICHO.test(plano)) return true;
+export function seRepite(dicho: string): boolean {
+  const plano = sinNombres(dicho);
+  if (SEMANAL.test(plano) || LABORABLES.test(plano) || DIARIO_CLARO.test(plano) || CADA_SEMANA_CLARA.test(plano) || CADA_DIA_DICHO.test(plano)) return true;
   for (const lista of plano.matchAll(new RegExp(LISTA_DE_DIAS.source, "g"))) {
     if (/(?:^|\s)el\s/.test(lista[0])) continue;
     const dichos = new Set(lista[0].match(/lunes|martes|miercoles|jueves|viernes|sabado|domingo/g) ?? []);
@@ -222,8 +247,9 @@ export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" 
   let ritmoDicho = false;
   const semanal = SEMANAL.exec(resto);
   const laborables = LABORABLES.exec(resto);
-  const diario = DIARIO.exec(resto);
-  const cadaSemana = CADA_SEMANA.exec(resto);
+  // Con «nuevo objetivo» por delante vale también el adjetivo («caminata diaria»); sin él, solo lo que es claro.
+  const diario = (m ? DIARIO : DIARIO_CLARO).exec(resto);
+  const cadaSemana = (m ? CADA_SEMANA : CADA_SEMANA_CLARA).exec(resto);
   if (cadaSemana) tachar(cadaSemana.index, cadaSemana[0].length);
   if (semanal) {
     const a = NUMERO[semanal[1]!] ?? Number(semanal[1]);
@@ -249,7 +275,7 @@ export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" 
   }
   // Días de la semana dichos por su nombre. «De lunes a viernes» ya se tachó arriba, así que aquí no estorba.
   let dias: number[] | null = null;
-  const lista = ritmo === "laborables" ? null : LISTA_DE_DIAS.exec(resto);
+  const lista = ritmo === "laborables" ? null : LISTA_DE_DIAS.exec(sinNombres(resto));
   if (lista) {
     const dichos = [...new Set((lista[0].match(/lunes|martes|miercoles|jueves|viernes|sabados?|domingos?/g) ?? []).map((n) => NUMERO_DE_DIA[n]!))].sort((x, y) => x - y);
     tachar(lista.index, lista[0].length);
