@@ -171,11 +171,11 @@ test("M186 actualizar una base de la versión anterior agrega hábitos y notas s
   db.exec(`INSERT INTO historial(orden,datos,instante) VALUES('f1','{"tipo":"alta","titulo":"Llamar a mamá","dia":"${DIA}","aviso":null,"meta":null}','${a("07:00")}')`);
   const b = adaptar(db);
   assert.deepEqual(preparar(b, a("08:00")), { de: 1, a: VERSION_DEL_ESQUEMA });
-  assert.equal(versionDe(b), 4);
+  assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
   assert.deepEqual(leer(b).fichas.map((f) => f.titulo), ["Llamar a mamá"]);
   assert.deepEqual([leer(b).habitos, leer(b).marcas, leer(b).apuntes], [[], [], []]);
-  // Desde la 0.9.0 hay un paso más (la estructura 4: días elegidos y clase del hábito).
-  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => m.orden), ["migracion:2", "migracion:3", "migracion:4"]);
+  // Desde la 0.9.0 hay un paso más (la estructura 4: días elegidos y clase del hábito) y desde la 0.10.0 otro (la 5: cuidados).
+  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => m.orden), ["migracion:2", "migracion:3", "migracion:4", "migracion:5"]);
   // …y lo nuevo funciona sobre esa base.
   habito(b, "gym", "Ir al gym", { ritmo: "semanal", veces: 4 }, a("08:10"));
   marcar(b, "m1", "gym", DIA, a("20:00"));
@@ -193,7 +193,7 @@ test("M187 un respaldo hecho con la versión 0.5.0 (estructura 2) se restaura: l
   // Se arma el respaldo como lo escribía la 0.5.0: seis tablas y un historial sin las columnas de hábito y apunte.
   const actual = exportar(origen, a("08:00"), ZONA, "0.5.0");
   const viejo = JSON.parse(JSON.stringify({ ...actual, esquema: 2 }));
-  for (const t of ["habito", "marca", "apunte"]) delete viejo.tablas[t];
+  for (const t of ["habito", "marca", "apunte", "cuidado"]) delete viejo.tablas[t];
   viejo.tablas.historial = viejo.tablas.historial.map(({ habito, apunte, ...resto }) => resto);
   const leido = leerContenido(JSON.stringify(viejo));
   assert.equal(leido.esquema, VERSION_DEL_ESQUEMA);
@@ -227,7 +227,8 @@ test("M188 el respaldo de ahora lleva hábitos, marcas (también las anuladas) y
   ejecutar(origen, "x1", { tipo: "apunte_archivar", id: "n2", archivado: true }, a("09:10"));
   ejecutar(origen, "ar", { tipo: "habito_archivar", id: "leer", archivado: true }, a("22:00"));
   const contenido = leerContenido(JSON.stringify(exportar(origen, a("23:00"), ZONA, VERSION_DE_AXIOM)));
-  assert.deepEqual(TABLAS.slice(-3), ["habito", "marca", "apunte"]);
+  // Desde la 0.10.0 hay una tabla más al final: los cuidados del compañero.
+  assert.deepEqual(TABLAS.slice(6), ["habito", "marca", "apunte", "cuidado"]);
   const c = cuentaDe(contenido);
   assert.deepEqual([c.habitos, c.notas], [1, 1], "se cuentan los vigentes");
   const destino = base();

@@ -11,6 +11,8 @@ import { Boton, Nota } from "./interfaz/piezas";
 import { ALTO_DE_BARRA, ANCHO_MAXIMO, F, letra, MARGEN, ProveedorDeTema, usePreferenciaDeTema, useTema } from "./interfaz/tema";
 import { PESTANAS, Proveedor, useAxiom, type Pestana } from "./interfaz/tienda";
 import { Entrada, Orbe } from "./interfaz/vivo";
+import { Burbuja } from "./interfaz/burbuja";
+import { DISCO_DE_BURBUJA, ORILLA_DE_BURBUJA, leerLugar } from "./nucleo/burbuja";
 import { Hoy } from "./pantallas/Hoy";
 import { Agenda } from "./pantallas/Agenda";
 import { Voz } from "./pantallas/Voz";
@@ -27,6 +29,7 @@ import { Notas } from "./pantallas/Notas";
 import { Companero, ElegirCompanero } from "./pantallas/Companero";
 import { NuevoObjetivo, Objetivos } from "./pantallas/Objetivos";
 import { Repaso } from "./pantallas/Repaso";
+import { Avance } from "./pantallas/Avance";
 import { Reporte } from "./pantallas/Reporte";
 
 const ICONO: Record<Pestana, typeof Sun> = { Hoy: Sun, Agenda: CalendarDays, Voz: Mic, Metas: Target, Logros: Trophy };
@@ -52,6 +55,7 @@ function Contenido() {
   if (v?.tipo === "objetivos") return <Objetivos />;
   if (v?.tipo === "objetivo") return <NuevoObjetivo key={v.clave} clave={v.clave} />;
   if (v?.tipo === "repaso") return <Repaso />;
+  if (v?.tipo === "avance") return <Avance />;
   if (v?.tipo === "reporte") return <Reporte periodo={v.periodo} atras={v.atras} />;
   switch (a.pestana) {
     case "Hoy":
@@ -111,8 +115,13 @@ function Marco() {
         : { fondo: color.inverso, borde: color.inverso, letra: color.sobreInverso, boton: color.acentoSuave, accion: color.acento };
   // Lo que ocupa la barra de abajo. Con el teclado abierto se quita para dejar sitio a lo que escribes.
   const barra = teclado ? 0 : ALTO_DE_BARRA + margen.bottom;
+  // El compañero flota en todas las pantallas (0.10.0), menos en la suya y en la de elegirlo, donde ya se le ve en grande.
+  // Con el teclado abierto se quita para no estorbar lo que se escribe. Se puede esconder en Ajustes.
+  const flota = a.ajustes.burbuja && !teclado && a.vista?.tipo !== "companero" && a.vista?.tipo !== "elegir_companero";
   // El mensaje flota sobre la barra; la página deja ese hueco al final para que nunca tape la última fila ni un botón.
-  const hueco = barra + 28 + (m ? altoDelMensaje + 12 : 0);
+  // Si el compañero descansa abajo, la página deja también su hueco: al llegar al final nada queda debajo de él.
+  const abajo = flota && leerLugar(a.ajustes.lugarDeBurbuja).altura > 0.75;
+  const hueco = barra + 28 + (m ? altoDelMensaje + 12 : 0) + (abajo ? DISCO_DE_BURBUJA + ORILLA_DE_BURBUJA : 0);
   return (
     <View style={s.fondo}>
       <StatusBar translucent backgroundColor="transparent" barStyle={enHoy || color.oscura ? "light-content" : "dark-content"} />
@@ -176,6 +185,9 @@ function Marco() {
           </View>
         </View>
       )}
+
+      {/* El compañero flotante: encima de la página y del mensaje, nunca sobre la barra. */}
+      {flota && <Burbuja arriba={margen.top} abajo={barra + (m ? altoDelMensaje + 12 : 0)} />}
 
       {/* La barra de abajo: plana, de orilla a orilla, con el micrófono al centro. */}
       {!teclado && (

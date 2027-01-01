@@ -113,7 +113,7 @@ export type Propuesta =
   /** Una nota. `directa`: se dictó completa y se guarda sin revisar (se puede deshacer). */
   | { tipo: "apunte"; texto: string; directa: boolean }
   /** Un hábito nuevo siempre se revisa en su formulario antes de guardarse. */
-  | { tipo: "habito_nuevo"; nombre: string; ritmo: Ritmo; veces: number; hora: string | null; dosHoras: string[] | null }
+  | { tipo: "habito_nuevo"; nombre: string; ritmo: Ritmo; veces: number; hora: string | null; dosHoras: string[] | null; dias: number[] | null }
   /** «Ya lo hice». `directa`: toda la frase habla de ese hábito y se marca sin preguntar (se puede deshacer). */
   | { tipo: "marca"; habito: string; dia: string; nota: string | null; directa: boolean }
   | { tipo: "elegir_habito"; candidatos: string[]; dia: string; nota: string | null }
@@ -144,7 +144,7 @@ export function proponer(s: Sesion, texto: string, c: Contexto, completo = s.ori
       case "apunte":
         return { tipo: "apunte", texto: dicho.texto, directa };
       case "habito_nuevo":
-        return { tipo: "habito_nuevo", nombre: dicho.nombre, ritmo: dicho.ritmo, veces: dicho.veces, hora: dicho.hora, dosHoras: dicho.dosHoras };
+        return { tipo: "habito_nuevo", nombre: dicho.nombre, ritmo: dicho.ritmo, veces: dicho.veces, hora: dicho.hora, dosHoras: dicho.dosHoras, dias: dicho.dias };
       case "marca":
         return { tipo: "marca", habito: dicho.habito, dia: dicho.dia, nota: dicho.nota, directa: directa && dicho.limpia };
       case "detalle":

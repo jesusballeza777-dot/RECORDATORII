@@ -41,7 +41,7 @@ test("M200 una nota se reconoce solo por la palabra «nota»; «anota pagar la r
 
 test("M201 un hábito nuevo: el nombre queda limpio y el ritmo y la hora salen de la frase; «4 o 5 veces» cumple con 4", () => {
   const h = (f) => leerHabitoNuevo(f, C);
-  assert.deepEqual(h("Nuevo hábito ir al gym 4 o 5 veces por semana"), { tipo: "habito_nuevo", nombre: "Ir al gym", ritmo: "semanal", veces: 4, hora: null, dosHoras: null, ritmoDicho: true });
+  assert.deepEqual(h("Nuevo hábito ir al gym 4 o 5 veces por semana"), { tipo: "habito_nuevo", nombre: "Ir al gym", ritmo: "semanal", veces: 4, hora: null, dosHoras: null, ritmoDicho: true, dias: null });
   assert.deepEqual([h("Hábito practicar piano tres veces a la semana").nombre, h("Hábito practicar piano tres veces a la semana").veces], ["Practicar piano", 3]);
   const leer = h("Nuevo hábito leer 30 minutos o 10 hojas todos los días");
   assert.deepEqual([leer.nombre, leer.ritmo, leer.veces], ["Leer 30 minutos o 10 hojas", "diario", 7], "«30 minutos o 10 hojas» es parte del nombre, no del ritmo");

@@ -145,6 +145,17 @@ export interface Apunte {
   version: number;
 }
 
+/** Una vez que se le dieron premios al compañero. Deshacerlo no lo borra: queda anulado y en el historial. Desde la estructura 5. */
+export interface CuidadoGuardado {
+  id: string;
+  dia: string;
+  /** Cuántos premios de cada dibujo, en JSON: {"pesa":2,"libro":1}. */
+  premios: string;
+  instante: string;
+  anulado: number;
+  origen: string | null;
+}
+
 export interface Movimiento {
   id: number;
   orden: string;

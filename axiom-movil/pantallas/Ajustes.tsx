@@ -44,6 +44,8 @@ export function Ajustes() {
       <Encabezado titulo="Ajustes" atras={a.cerrar} />
       <Seccion t="Compañero y objetivos" />
       <Boton tono="linea" t="Mi compañero" prueba="abrir-companero" fn={() => a.abrir({ tipo: "companero" })} />
+      <Boton tono="linea" t="Mi avance" prueba="abrir-avance" fn={() => a.abrir({ tipo: "avance" })} />
+      <Interruptor prueba="ajuste-burbuja" titulo="Compañero flotante" detalle={a.ajustes.burbuja ? "Te acompaña en todas las pantallas y te dice algo cada vez que abres Nemi. Puedes arrastrarlo a donde no estorbe." : "Guardado. Lo sigues viendo en Hoy y en su pantalla."} valor={a.ajustes.burbuja} alCambiar={(v) => a.ajustar("burbuja", v)} />
       <Boton tono="linea" t="Elegir un objetivo nuevo" prueba="abrir-objetivos" fn={() => a.abrir({ tipo: "objetivos" })} />
       <Interruptor prueba="ajuste-sonidos" titulo="Sonidos cortos" detalle={a.ajustes.sonidos ? "Un sonido cortito al ganar un premio o subir de nivel. Usa el volumen de multimedia y no corta tu música." : "Sin sonidos. Nemi nunca vibra."} valor={a.ajustes.sonidos} alCambiar={(v) => a.ajustar("sonidos", v)} />
       <Text style={s.fuerte}>Repaso del día: «¿Cumpliste hoy?»</Text>

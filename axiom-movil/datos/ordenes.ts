@@ -5,7 +5,11 @@ import { LIMITES, revisarForma } from "./forma.ts";
 import { cuentaDeMedicion, serieDe, TEXTO_DE_FALTA, valorVigente, MAXIMO_DE_MEDICION } from "../nucleo/medicion.ts";
 import { TITULO_MAXIMO } from "../nucleo/entender.ts";
 import { escribirDias } from "../nucleo/habitos.ts";
-import { ErrorDeAxiom, type Apunte, type Base, type Ficha, type Habito, type Lectura, type Meta, type Param, type Ritmo } from "./base.ts";
+import { CUALIDAD_DE_PREMIO } from "../nucleo/catalogo.ts";
+import { estadoDelCompanero } from "../nucleo/companero.ts";
+import { entradaDelCompanero } from "./companero.ts";
+import { leer, premiosDe } from "./consultas.ts";
+import { ErrorDeAxiom, type Apunte, type Base, type CuidadoGuardado, type Ficha, type Habito, type Lectura, type Meta, type Param, type Ritmo } from "./base.ts";
 
 export type Origen = "voz" | "teclado" | "aviso" | "sistema";
 type Canal = "sin aviso" | "pendiente" | "programado" | "falló";
@@ -46,7 +50,11 @@ export type Orden =
   /** Una nota suelta. Su clave es la de la orden. */
   | { tipo: "apunte"; texto: string; dia: string; origen?: Origen }
   | { tipo: "apunte_editar"; id: string; version?: number; texto: string }
-  | { tipo: "apunte_archivar"; id: string; archivado: boolean };
+  | { tipo: "apunte_archivar"; id: string; archivado: boolean }
+  /** Darle al compañero premios ya ganados. Su clave es la de la orden. Solo se puede dar lo que hay guardado. */
+  | { tipo: "cuidar"; premios: Record<string, number>; dia: string; zona: string; origen?: Origen }
+  /** Deshace un cuidado: los premios vuelven a estar guardados. El renglón no se borra: queda anulado. */
+  | { tipo: "descuidar"; id: string };
 
 export interface CamposDeHabito {
   nombre?: string;
@@ -489,6 +497,33 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       if (!!p.archivado === o.archivado) return null;
       b.runSync("UPDATE apunte SET archivado=?, version=version+1 WHERE id=?", o.archivado ? 1 : 0, p.id);
       return { apunte: p.id, antes: { archivado: p.archivado }, despues: { archivado: o.archivado ? 1 : 0 } };
+    }
+
+    case "cuidar": {
+      const dia = diaDe(o.dia);
+      if (!zonaValida(o.zona)) falla("invalida", "No reconozco la zona horaria del teléfono.");
+      if (dia > sumarDias(ahora.slice(0, 10), 1)) falla("invalida", "Ese día todavía no llega.");
+      const pedidos = Object.entries(o.premios).sort(([x], [y]) => (x < y ? -1 : 1));
+      if (!pedidos.length || pedidos.length > 24) falla("invalida", "Elige qué premio darle.");
+      for (const [premio, cuantos] of pedidos) if (!(premio in CUALIDAD_DE_PREMIO) || !(cuantos >= 1 && cuantos <= 9999)) falla("invalida", "No reconozco ese premio.");
+      if (b.getAllSync("SELECT 1 FROM cuidado WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
+      // Solo se da lo que hay: lo ganado (que sale de las marcas y los pendientes hechos) menos lo que ya se dio.
+      const todo = leer(b);
+      const ganados = new Map(estadoDelCompanero(entradaDelCompanero(todo, o.zona, dia)).premios.map((p) => [p.premio, p.cuantos]));
+      const dados = new Map<string, number>();
+      for (const c of todo.cuidados) for (const [premio, n] of Object.entries(c.premios)) dados.set(premio, (dados.get(premio) ?? 0) + n);
+      for (const [premio, cuantos] of pedidos)
+        if (cuantos > (ganados.get(premio) ?? 0) - (dados.get(premio) ?? 0)) falla("invalida", "Ya no tienes tantos premios guardados. Revisa cuántos quedan.");
+      const premios = Object.fromEntries(pedidos);
+      b.runSync("INSERT INTO cuidado(id,dia,premios,instante,origen) VALUES(?,?,?,?,?)", orden, dia, JSON.stringify(premios), ahora, o.origen ?? null);
+      return { despues: { dia, premios }, origen: o.origen ?? null };
+    }
+
+    case "descuidar": {
+      const c = b.getAllSync<CuidadoGuardado>("SELECT * FROM cuidado WHERE id=?", o.id)[0] ?? falla("no_existe", "Ese cuidado ya no existe.");
+      if (c.anulado) return null;
+      b.runSync("UPDATE cuidado SET anulado=1 WHERE id=?", c.id);
+      return { antes: { dia: c.dia, premios: premiosDe(c.premios) }, despues: { anulado: 1 } };
     }
   }
 }

@@ -17,7 +17,7 @@ export interface HabitoNombrado {
 export type Dicho =
   | { tipo: "apunte"; texto: string }
   /** `hora` null y `dosHoras` con dos opciones = dijo «a las 9» sin mañana ni noche: se pregunta en el formulario. */
-  | { tipo: "habito_nuevo"; nombre: string; ritmo: Ritmo; veces: number; hora: string | null; dosHoras: string[] | null; ritmoDicho: boolean }
+  | { tipo: "habito_nuevo"; nombre: string; ritmo: Ritmo; veces: number; hora: string | null; dosHoras: string[] | null; ritmoDicho: boolean; /** Días de la semana que se dijeron (1 = lunes). */ dias: number[] | null }
   /** `limpia` = toda la frase habla de ese hábito; si no, se confirma antes de marcar. */
   | { tipo: "marca"; habito: string; dia: string; nota: string | null; limpia: boolean }
   | { tipo: "elegir_habito"; candidatos: string[]; dia: string; nota: string | null }
@@ -153,14 +153,19 @@ export function leerLibro(frase: string, habitos: readonly HabitoNombrado[]): Ex
 
 // --- Hábito nuevo ------------------------------------------------------------------------------------------------------
 
-const HABITO = /^\s*(?:(?:nuevo|crea|crear|creame|agrega|agregar|quiero|anota|registra|pon|ponme|empezar|empiezo)\s+)?(?:(?:un|el|mi|otro)\s+)?(?:nuevo\s+)?habito(?:\s+nuevo)?(?:\s+de)?(?=[\s:,]|$)[\s:,]*/;
+const HABITO = /^\s*(?:(?:nuevo|crea|crear|creame|agrega|agregar|quiero|anota|registra|pon|ponme|empezar|empiezo)\s+)?(?:(?:un|el|mi|otro)\s+)?(?:nuevo\s+)?(?:habito|objetivo)(?:\s+nuevo)?(?:\s+de)?(?=[\s:,]|$)[\s:,]*/;
 const NUMERO: Record<string, number> = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7 };
 const N = "(\\d|un|una|uno|dos|tres|cuatro|cinco|seis|siete)";
 const SEMANAL = new RegExp(`(?:^|\\s)${N}(?:\\s+(?:o|a|u)\\s+${N})?\\s+(?:veces|vez|dias|dia)\\s+(?:por|a\\s+la|a|cada|en\\s+la|de\\s+la)\\s+semana`);
 const DIARIO = /(?:^|\s)(?:todos\s+los\s+dias|diario|diariamente|a\s+diario|cada\s+dia|diaria)(?=\s|$)/;
 const LABORABLES = /(?:^|\s)(?:de\s+lunes\s+a\s+viernes|entre\s+semana|(?:los\s+)?dias\s+habiles|(?:los\s+)?dias\s+de\s+trabajo)(?=\s|$)/;
 
-/** «Nuevo hábito ir al gym 4 veces por semana», «hábito meditar 30 minutos todos los días a las 9:30 de la noche». */
+// «Lunes, miércoles y viernes», «los martes y jueves», «cada sábado». Desde la 0.10.0.
+const NUMERO_DE_DIA: Record<string, number> = { lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6, sabados: 6, domingo: 7, domingos: 7 };
+const UN_DIA = "(?:(?:los|el|cada)\\s+)?(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)";
+const LISTA_DE_DIAS = new RegExp(`(?:^|\\s)${UN_DIA}(?:(?:\\s*,\\s*y\\s+|\\s*,\\s*|\\s+[ye]\\s+|\\s+)${UN_DIA})*(?=[\\s,.]|$)`);
+
+/** «Nuevo hábito ir al gym 4 veces por semana», «nuevo objetivo gimnasio lunes, miércoles y viernes a las 7». */
 export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" | "zona">): Extract<Dicho, { tipo: "habito_nuevo" | "duda" }> | null {
   const plano = planoAlineado(frase);
   const m = HABITO.exec(plano);
@@ -195,6 +200,23 @@ export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" 
     ritmoDicho = true;
     tachar(diario.index, diario[0].length);
   }
+  // Días de la semana dichos por su nombre. «De lunes a viernes» ya se tachó arriba, así que aquí no estorba.
+  let dias: number[] | null = null;
+  const lista = ritmo === "laborables" ? null : LISTA_DE_DIAS.exec(resto);
+  if (lista) {
+    const dichos = [...new Set((lista[0].match(/lunes|martes|miercoles|jueves|viernes|sabados?|domingos?/g) ?? []).map((n) => NUMERO_DE_DIA[n]!))].sort((x, y) => x - y);
+    tachar(lista.index, lista[0].length);
+    if (dichos.length === 7) {
+      ritmo = "diario";
+      veces = 7;
+    } else {
+      // «4 veces por semana, lunes a… » no puede pedir más días de los que se eligieron.
+      veces = semanal ? Math.min(veces, dichos.length) : dichos.length;
+      ritmo = "semanal";
+      dias = dichos;
+    }
+    ritmoDicho = true;
+  }
   // La hora del aviso, si se dijo, con la misma gramática de los pendientes. Solo cuenta una hora de reloj precedida de «a la(s)».
   let hora: string | null = null;
   let dosHoras: string[] | null = null;
@@ -211,9 +233,9 @@ export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" 
   let nombre = "";
   for (let i = 0; i < completo.length; i++) nombre += i < resto.length && resto[i] === " " ? " " : completo[i];
   nombre = nombre.replace(/[\s,.;:]+/g, " ").replace(/\s+(?:y|a|de|con|por)\s*$/i, "").trim();
-  if (!nombre) return { tipo: "duda", mensaje: "¿Qué hábito? Di, por ejemplo, «nuevo hábito leer todos los días»." };
+  if (!nombre) return { tipo: "duda", mensaje: "¿Qué objetivo? Di, por ejemplo, «nuevo objetivo gimnasio lunes, miércoles y viernes»." };
   if (nombre.length > 64) return { tipo: "duda", mensaje: "El nombre del hábito es muy largo. Dilo más corto." };
-  return { tipo: "habito_nuevo", nombre: mayuscula(nombre), ritmo, veces, hora, dosHoras, ritmoDicho };
+  return { tipo: "habito_nuevo", nombre: mayuscula(nombre), ritmo, veces, hora, dosHoras, ritmoDicho, dias };
 }
 
 // --- Preguntas -----------------------------------------------------------------------------------------------------------

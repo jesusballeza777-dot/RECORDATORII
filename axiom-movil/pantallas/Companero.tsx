@@ -1,13 +1,17 @@
-// El compañero: el personaje que crece con lo que cumples. Aquí se le ve, se elige y se le pone nombre.
-// Nada de lo que muestra se guarda aparte: sale de tus marcas y de tus pendientes hechos (nucleo/companero.ts).
-import React, { useState } from "react";
+// El compañero: el personaje que crece con lo que cumples. Aquí se le ve, se le cuida, se elige y se le pone nombre.
+// Su energía y su nivel no se guardan aparte: salen de tus marcas y de tus pendientes hechos (nucleo/companero.ts).
+// Lo único que se guarda de él (0.10.0) es cada vez que le das premios, y eso pasa por la puerta de escritura.
+import React, { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import { ATRIBUTOS } from "../nucleo/catalogo";
-import { ENERGIA_POR_MARCA, ENERGIA_POR_PENDIENTE, ENERGIA_POR_SEMANA, NOMBRE_DE_ETAPA, energiaDelNivel, fraseDeAnimo, type EtapaDelCompanero } from "../nucleo/companero";
+import { ATRIBUTOS, CUALIDAD_DE_PREMIO } from "../nucleo/catalogo";
+import { ENERGIA_POR_MARCA, ENERGIA_POR_PENDIENTE, ENERGIA_POR_SEMANA, NIVEL_DE_CORONA, NOMBRE_DE_ETAPA, fraseDeAnimo, type EtapaDelCompanero } from "../nucleo/companero";
+import { BAJA_POR_DIA, NOMBRE_DE_CUALIDAD, fraseDeVitalidad, type BarraDeCuidado } from "../nucleo/cuidado";
 import { ESPECIES } from "../nucleo/criaturas";
 import { NOMBRE_DE_PREMIO } from "../nucleo/premios";
-import { especieDe, nombreDelCompanero } from "../interfaz/companero";
+import { sonar } from "../nativo/sonidos";
+import { nuevaClave } from "../nativo/reloj";
+import { especieDe, nombreDelCompanero, planDeCuidado } from "../interfaz/companero";
 import { Criatura, Premio } from "../interfaz/criatura";
 import { Barra, Boton, Campo, Encabezado, Nota, Seccion } from "../interfaz/piezas";
 import { F, letra, radio, useTema } from "../interfaz/tema";
@@ -40,7 +44,7 @@ export function CompaneroDeHoy({ lado }: { lado: number }) {
       onPress={() => a.abrir({ tipo: especie ? "companero" : "elegir_companero" })}
       style={({ pressed }) => ({ width: disco, height: disco, borderRadius: disco / 2, backgroundColor: color.suaveEnHondo, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
     >
-      <Criatura especie={especie?.clave ?? ""} etapa={c.etapa} animo={c.animo} lado={lado} energia={c.energia} />
+      <Criatura especie={especie?.clave ?? ""} etapa={c.etapa} animo={c.animo} lado={lado} energia={c.energia} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} />
       {!!a.festejo && (
         <View testID="festejo" style={{ position: "absolute", top: -4, right: -4, width: 28, height: 28, borderRadius: 14, backgroundColor: color.calido, alignItems: "center", justifyContent: "center" }}>
           <Premio premio="estrella" lado={16} />
@@ -59,8 +63,8 @@ export function TarjetaDelCompanero() {
   if (!especie) {
     return (
       <Pressable accessibilityRole="button" accessibilityLabel="Elige a tu compañero" testID="tarjeta-del-companero" onPress={() => a.abrir({ tipo: "elegir_companero" })} style={({ pressed }) => [s.panel, s.linea, { gap: 14, opacity: pressed ? 0.7 : 1 }]}>
-        <Escenario lado={64}>
-          <Criatura especie="" etapa={0} animo="tranquilo" lado={48} />
+        <Escenario lado={72}>
+          <Criatura especie="" etapa={0} animo="tranquilo" lado={64} />
         </Escenario>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.fuerte}>Elige a tu compañero</Text>
@@ -81,7 +85,7 @@ export function TarjetaDelCompanero() {
       style={({ pressed }) => [s.panel, s.linea, { gap: 14, opacity: pressed ? 0.7 : 1 }, !!festejo && { borderColor: color.acento, borderWidth: 2 }]}
     >
       <Escenario lado={72}>
-        <Criatura especie={especie.clave} etapa={c.etapa} animo={c.animo} lado={64} energia={c.energia} />
+        <Criatura especie={especie.clave} etapa={c.etapa} animo={c.animo} lado={64} energia={c.energia} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} />
       </Escenario>
       <View style={{ flex: 1, gap: 6 }}>
         <View style={[s.linea, { justifyContent: "space-between" }]}>
@@ -97,12 +101,29 @@ export function TarjetaDelCompanero() {
   );
 }
 
+/** Cuántos de un premio, dicho con su nombre: «1 pesa», «3 libros». */
+const cuantosDe = (premio: string, n: number): string => `${n} ${NOMBRE_DE_PREMIO[premio]?.[n === 1 ? 0 : 1] ?? (n === 1 ? "premio" : "premios")}`;
+
+const TEXTO_DE_NIVEL: Readonly<Record<BarraDeCuidado["nivel"], string>> = { nueva: "Sin estrenar", baja: "Baja", bien: "Bien", alta: "Alta" };
+
+/** Un premio sobre su disco claro (en los dos temas: varios llevan contorno oscuro y de noche se perderían). */
+export function DiscoDePremio({ premio, disco = 48 }: { premio: string; disco?: number }) {
+  const { color } = useTema();
+  return (
+    <View style={{ width: disco, height: disco, borderRadius: disco / 2, backgroundColor: color.suaveEnHondo, alignItems: "center", justifyContent: "center" }}>
+      <Premio premio={premio} lado={32} />
+    </View>
+  );
+}
+
 export function Companero() {
   const a = useAxiom();
   const { color, s } = useTema();
   const especie = especieDe(a.ajustes);
   const c = a.companero;
+  const cuidado = a.cuidado;
   const nombre = nombreDelCompanero(a.ajustes);
+  const plan = useMemo(() => planDeCuidado(a.datos, a.zona, a.hoy, c), [a.datos, a.zona, a.hoy, c]);
   // Al entrar aquí el festejo ya se vio: se retira al salir.
   const salir = () => {
     a.cerrarFestejo();
@@ -123,14 +144,26 @@ export function Companero() {
       </>
     );
   }
-  const maximo = Math.max(1, ...ATRIBUTOS.map((x) => c.atributos[x.clave]));
   const falta = c.avance.pide - c.avance.tiene;
+  const enPlan = Object.values(plan).reduce((t, n) => t + n, 0);
+
+  /** Le da premios. Pasa por la puerta de escritura, se puede deshacer y él se los come con gusto. */
+  function dar(premios: Record<string, number>) {
+    const clave = nuevaClave();
+    if (!a.orden({ tipo: "cuidar", premios, dia: a.hoy, zona: a.zona, origen: "teclado" }, clave)) return;
+    a.gesticular("come");
+    if (a.ajustes.sonidos) sonar("premio");
+    const lista = Object.entries(premios);
+    const total = lista.reduce((t, [, n]) => t + n, 0);
+    a.decir({ texto: lista.length === 1 ? `Le diste ${cuantosDe(lista[0]![0], lista[0]![1])} a ${nombre}` : `Le diste ${total} premios a ${nombre}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "descuidar", id: clave }) } });
+  }
+
   return (
     <>
       <Encabezado titulo="Tu compañero" atras={salir} />
       <View style={[s.heroe, { alignItems: "center" }]}>
         <Escenario lado={176} redondo={radio.heroe}>
-          <Criatura especie={especie.clave} etapa={c.etapa} animo={c.animo} lado={160} energia={c.energia} nombre={`${nombre}, ${especie.nombre.toLowerCase()} ${NOMBRE_DE_ETAPA[c.etapa]!.toLowerCase()}`} />
+          <Criatura especie={especie.clave} etapa={c.etapa} animo={c.animo} lado={160} energia={c.energia} gesto={a.gesto} cansado={cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={cuidado.estado === "radiante"} nombre={`${nombre}, ${especie.nombre.toLowerCase()} ${NOMBRE_DE_ETAPA[c.etapa]!.toLowerCase()}`} />
         </Escenario>
         <Text testID="companero-nombre" style={{ color: color.tinta, fontSize: letra.sigue, lineHeight: 34, fontFamily: F.titulo, letterSpacing: -0.5, textAlign: "center" }}>
           {nombre}
@@ -148,6 +181,70 @@ export function Companero() {
         </View>
       </View>
 
+      <Seccion t="Cómo está" />
+      <View testID="cuidado" style={s.panel}>
+        <Text testID="cuidado-frase" style={s.fuerte}>{fraseDeVitalidad(cuidado, nombre)}</Text>
+        {ATRIBUTOS.map((x) => {
+          const b = cuidado.barras[x.clave];
+          const estado = b.enPausa ? "En pausa" : !b.alimentada ? TEXTO_DE_NIVEL.nueva : `${b.valor} · ${TEXTO_DE_NIVEL[b.nivel]}`;
+          return (
+            <View key={x.clave} style={{ gap: 4, opacity: b.enPausa ? 0.55 : 1 }}>
+              <View style={[s.linea, { justifyContent: "space-between" }]}>
+                <Text style={s.fuerte}>{NOMBRE_DE_CUALIDAD[x.clave]}</Text>
+                <Text testID={"barra-" + x.clave} style={s.txt}>{estado}</Text>
+              </View>
+              <Barra p={b.alimentada && !b.enPausa ? b.valor : 0} nombre={`${NOMBRE_DE_CUALIDAD[x.clave]}: ${b.enPausa ? "en pausa, no tienes objetivos de esta cualidad" : b.alimentada ? `${b.valor} de 100` : "sin estrenar"}`} />
+            </View>
+          );
+        })}
+      </View>
+
+      <Seccion t={cuidado.guardados.length ? "Premios guardados · toca uno para dárselo" : "Premios guardados"} />
+      {cuidado.guardados.length ? (
+        <>
+          <View testID="guardados" style={[s.panel, { flexDirection: "row", flexWrap: "wrap", gap: 0, paddingHorizontal: 8 }]}>
+            {cuidado.guardados.map((g) => {
+              const cualidad = CUALIDAD_DE_PREMIO[g.premio];
+              const sube = !cualidad || cualidad === "todas" ? "todas" : NOMBRE_DE_CUALIDAD[cualidad].toLowerCase();
+              return (
+                <Pressable
+                  key={g.premio}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Darle ${cuantosDe(g.premio, 1).replace(/^1 /, "1 de tus ")}: tienes ${g.cuantos}. Sube ${sube === "todas" ? "todas sus barras" : sube}.`}
+                  testID={"dar-" + g.premio}
+                  onPress={() => dar({ [g.premio]: 1 })}
+                  style={({ pressed }) => ({ width: "25%", minHeight: 96, alignItems: "center", paddingVertical: 8, gap: 2, opacity: pressed ? 0.5 : 1 })}
+                >
+                  <DiscoDePremio premio={g.premio} />
+                  <Text testID={"guardado-" + g.premio} style={{ color: color.tinta, fontSize: letra.cuerpo, fontFamily: F.negrita, fontVariant: ["tabular-nums"] }}>{g.cuantos}</Text>
+                  <Text numberOfLines={1} style={[s.txt, { fontSize: 12.5 }]}>{sube === "todas" ? "todas" : sube}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {enPlan > 0 && <Boton t={`Darle lo que necesita · ${enPlan === 1 ? "1 premio" : `${enPlan} premios`}`} prueba="dar-lo-que-necesita" fn={() => dar(plan)} />}
+        </>
+      ) : (
+        <Text testID="sin-guardados" style={s.txt}>{cuidado.dados ? "Ya le diste todo lo que tenías. " : ""}Cada objetivo que marcas deja aquí un premio para dárselo: una pesa por ir al gimnasio, un libro por leer, una gota por tomar agua… Cada pendiente hecho deja una chispa.</Text>
+      )}
+      <Text style={s.txt}>Cada premio sube una barra. Si pasan días sin premios, las barras bajan poco a poco ({BAJA_POR_DIA} por día) y {nombre} se ve cansado, pero nunca pierde nivel ni se va: con un premio se repone.</Text>
+
+      <Seccion t="Reto de la semana" />
+      <View testID="reto" style={s.panel}>
+        <View style={[s.linea, { gap: 12 }]}>
+          <DiscoDePremio premio="medalla" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text testID="reto-titulo" style={s.fuerte}>{c.reto.titulo}</Text>
+            <Text testID="reto-avance" style={[s.txt, c.reto.cumplido && { color: color.acento, fontFamily: F.negrita }]}>
+              {c.reto.cumplido ? "¡Cumplido! Ganaste una medalla." : `Llevas ${c.reto.lleva} de ${c.reto.meta} · Premio: una medalla`}
+            </Text>
+          </View>
+        </View>
+        <Barra p={Math.round((100 * c.reto.lleva) / c.reto.meta)} nombre={`Reto de la semana: ${c.reto.lleva} de ${c.reto.meta}`} />
+        <Text style={s.txt}>Cambia cada lunes. Si una semana no sale, no pasa nada: el lunes hay otro.</Text>
+      </View>
+
+      <Boton t="Mi avance" tono="claro" prueba="abrir-avance" fn={() => a.abrir({ tipo: "avance" })} />
       <Boton t="Repaso de hoy" tono="claro" prueba="abrir-repaso" fn={() => a.abrir({ tipo: "repaso" })} />
 
       <Seccion t="Así crece" />
@@ -156,7 +253,7 @@ export function Companero() {
           const llego = c.etapa >= etapa;
           return (
             <View key={etapa} accessible accessibilityLabel={`${NOMBRE_DE_ETAPA[etapa]}: ${llego ? "ya llegó" : `desde el nivel ${NIVEL_DE_ETAPA[etapa]}`}`} style={{ alignItems: "center", gap: 6, opacity: llego ? 1 : 0.38 }}>
-              <Criatura especie={especie.clave} etapa={etapa} animo="dormido" lado={etapa === 0 ? 48 : etapa === 1 ? 64 : 80} />
+              <Criatura especie={especie.clave} etapa={etapa} animo="dormido" lado={64} quieto />
               <Text style={[s.txt, c.etapa === etapa && { color: color.acento, fontFamily: F.negrita }]}>{NOMBRE_DE_ETAPA[etapa]}</Text>
               <Text style={s.txt}>{llego ? (c.etapa === etapa ? "Aquí va" : "Ya pasó") : `Nivel ${NIVEL_DE_ETAPA[etapa]}`}</Text>
             </View>
@@ -164,38 +261,7 @@ export function Companero() {
         })}
       </View>
 
-      <Seccion t="Lo que ha ganado" />
-      {c.premios.length ? (
-        <View testID="premios" style={[s.panel, { flexDirection: "row", flexWrap: "wrap", gap: 0 }]}>
-          {c.premios.map((p) => (
-            <View key={p.premio} accessible accessibilityLabel={`${p.cuantos} ${NOMBRE_DE_PREMIO[p.premio]?.[p.cuantos === 1 ? 0 : 1] ?? "premios"}`} testID={"premio-" + p.premio} style={{ width: "25%", alignItems: "center", paddingVertical: 8, gap: 2 }}>
-              {/* Sobre un disco claro en los dos temas: varios premios llevan contorno oscuro y de noche se perderían. */}
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: color.suaveEnHondo, alignItems: "center", justifyContent: "center" }}>
-                <Premio premio={p.premio} lado={32} />
-              </View>
-              <Text style={{ color: color.tinta, fontSize: letra.cuerpo, fontFamily: F.negrita, fontVariant: ["tabular-nums"] }}>{p.cuantos}</Text>
-              <Text numberOfLines={1} style={[s.txt, { fontSize: 12.5 }]}>{NOMBRE_DE_PREMIO[p.premio]?.[p.cuantos === 1 ? 0 : 1] ?? "premios"}</Text>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <Text style={s.txt}>Todavía nada. Cada objetivo que marques le da un premio: una pesa por ir al gimnasio, un libro por leer, una gota por tomar agua…</Text>
-      )}
-
-      <Seccion t="Sus cualidades" />
-      <View style={s.panel}>
-        {ATRIBUTOS.map((x) => (
-          <View key={x.clave} style={{ gap: 4 }}>
-            <View style={[s.linea, { justifyContent: "space-between" }]}>
-              <Text style={s.fuerte}>{x.nombre}</Text>
-              <Text testID={"cualidad-" + x.clave} style={s.txt}>{c.atributos[x.clave]}</Text>
-            </View>
-            <Barra p={Math.round((100 * c.atributos[x.clave]) / maximo)} nombre={`${x.nombre}: ${c.atributos[x.clave]}`} />
-          </View>
-        ))}
-      </View>
-
-      <Nota t={`Gana ${ENERGIA_POR_MARCA} de energía por cada objetivo que marcas, ${ENERGIA_POR_SEMANA} más cuando cumples la semana de un objetivo y ${ENERGIA_POR_PENDIENTE} por cada pendiente hecho. Nunca pierde nada: si un día no se puede, amanece triste un rato y se le pasa con una sola cosa. Llega a joven en el nivel 3 (${energiaDelNivel(3)} de energía) y a grande en el 6 (${energiaDelNivel(6)}).`} />
+      <Nota t={`Gana ${ENERGIA_POR_MARCA} de energía por cada objetivo que marcas, ${ENERGIA_POR_SEMANA} más cuando cumples la semana de un objetivo y ${ENERGIA_POR_PENDIENTE} por cada pendiente hecho. Nunca pierde nada: si un día no se puede, amanece triste un rato y se le pasa con una sola cosa. Llega a joven en el nivel 3, a grande en el 6 y en el ${NIVEL_DE_CORONA} se gana su corona.`} />
       <Boton tono="linea" t="Cambiar de compañero o de nombre" prueba="elegir-companero" fn={() => a.abrir({ tipo: "elegir_companero" })} />
       <Boton tono="linea" t="Elegir un objetivo nuevo" prueba="companero-objetivos" fn={() => a.abrir({ tipo: "objetivos" })} />
     </>
@@ -224,7 +290,7 @@ export function ElegirCompanero() {
         <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 18 }}>
           {([0, 1, 2] as EtapaDelCompanero[]).map((etapa) => (
             <View key={etapa} style={{ alignItems: "center", gap: 4 }}>
-              <Criatura especie={especie.clave} etapa={etapa} animo="feliz" lado={etapa === 0 ? 48 : etapa === 1 ? 64 : 96} />
+              <Criatura especie={especie.clave} etapa={etapa} animo="feliz" lado={etapa === 2 ? 96 : 64} quieto={etapa !== 2} />
               <Text style={s.txt}>{NOMBRE_DE_ETAPA[etapa]}</Text>
             </View>
           ))}
@@ -246,7 +312,7 @@ export function ElegirCompanero() {
                 onPress={() => ponerElegido(e.clave)}
                 style={({ pressed }) => ({ borderRadius: radio.panel, padding: 12, gap: 6, alignItems: "center", minHeight: 132, backgroundColor: activo ? color.acentoSuave : color.panel, borderWidth: activo ? 2 : 1, borderColor: activo ? color.acento : color.linea, opacity: pressed ? 0.7 : 1 })}
               >
-                <Criatura especie={e.clave} etapa={1} animo="tranquilo" lado={64} />
+                <Criatura especie={e.clave} etapa={1} animo="tranquilo" lado={64} quieto />
                 <Text style={[s.fuerte, activo && { color: color.acento }]}>{e.nombre}</Text>
                 <Text numberOfLines={2} style={[s.txt, { textAlign: "center", fontSize: 12.5, lineHeight: 17 }]}>{e.lema}</Text>
               </Pressable>

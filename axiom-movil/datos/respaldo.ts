@@ -4,14 +4,19 @@ import { ErrorDeAxiom, type Base, type Param } from "./base.ts";
 import { VERSION_DEL_ESQUEMA, versionDe } from "./migraciones.ts";
 
 /** En este orden se vuelven a escribir: primero lo que otras tablas señalan. */
-export const TABLAS = ["meta", "ficha", "lectura", "historial", "aviso", "ajuste", "habito", "marca", "apunte"] as const;
+export const TABLAS = ["meta", "ficha", "lectura", "historial", "aviso", "ajuste", "habito", "marca", "apunte", "cuidado"] as const;
 /** Las tablas que traía un respaldo de la estructura 2 (versión 0.5.0). */
 const TABLAS_DE_LA_2: readonly Tabla[] = ["meta", "ficha", "lectura", "historial", "aviso", "ajuste"];
+/** Las de la 3 y la 4 (0.6.0 a 0.9.1): todavía sin los cuidados del compañero. */
+const TABLAS_DE_LA_4: readonly Tabla[] = [...TABLAS_DE_LA_2, "habito", "marca", "apunte"];
 export type Tabla = (typeof TABLAS)[number];
 type Fila = Record<string, Param>;
 
-/** Ajustes que hablan de este teléfono y no viajan: el texto a medio escribir, el calendario elegido aquí y cuándo se respaldó. */
-const AJUSTES_DEL_TELEFONO: readonly string[] = ["borrador", "calendario", "ultimo_respaldo"];
+/**
+ * Ajustes que hablan de este teléfono y no viajan: el texto a medio escribir, el calendario elegido aquí, cuándo se
+ * respaldó y (0.10.0) dónde quedó el compañero flotante en esta pantalla y cuántas veces se ha abierto la app aquí.
+ */
+const AJUSTES_DEL_TELEFONO: readonly string[] = ["borrador", "calendario", "ultimo_respaldo", "lugar_de_burbuja", "turno_de_mensaje"];
 
 export interface Contenido {
   /** Versión de Nemi que hizo el respaldo. */
@@ -81,9 +86,9 @@ export function leerContenido(texto: string): Contenido {
   const c = x as Record<string, unknown>;
   if (typeof c.app !== "string" || typeof c.creado !== "string" || typeof c.zona !== "string" || typeof c.esquema !== "number" || !Number.isInteger(c.esquema)) return noSirve();
   if (c.esquema > VERSION_DEL_ESQUEMA) throw new ErrorDeAxiom("esquema", "Este respaldo es de una versión más nueva de Nemi. Actualiza la app para restaurarlo.");
-  // Los respaldos nacieron con la estructura 2 (0.5.0). Uno de la 2 o de la 3 se sube aquí a la vigente: lo nuevo llega vacío.
-  if (c.esquema !== 2 && c.esquema !== 3 && c.esquema !== VERSION_DEL_ESQUEMA) return noSirve();
-  const esperadas: readonly Tabla[] = c.esquema === 2 ? TABLAS_DE_LA_2 : TABLAS;
+  // Los respaldos nacieron con la estructura 2 (0.5.0). Uno de la 2, la 3 o la 4 se sube aquí a la vigente: lo nuevo llega vacío.
+  if (c.esquema < 2) return noSirve();
+  const esperadas: readonly Tabla[] = c.esquema === 2 ? TABLAS_DE_LA_2 : c.esquema < 5 ? TABLAS_DE_LA_4 : TABLAS;
   const t = c.tablas;
   if (typeof t !== "object" || t === null || Array.isArray(t)) return noSirve();
   const tablas = {} as Record<Tabla, Fila[]>;

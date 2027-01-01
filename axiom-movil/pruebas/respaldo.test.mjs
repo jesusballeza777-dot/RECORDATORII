@@ -197,22 +197,33 @@ test("M167 restaurar es todo o nada: un respaldo que no cuadra no cambia ni un r
   assert.match((() => { try { leerContenido(formas[3]); } catch (e) { return e.message; } })(), /más nueva/);
 });
 
-test("M168 lo que es de este teléfono no viaja: el borrador, el calendario elegido y la fecha del último respaldo", () => {
+test("M168 lo que es de este teléfono no viaja: el borrador, el calendario elegido, la fecha del último respaldo y el lugar del compañero flotante", () => {
   const origen = conDatos();
   guardarAjuste(origen, "borrador", "frase a medias del teléfono viejo", a("08:00"));
   guardarAjuste(origen, "calendario", "cal-del-viejo", a("08:00"));
   guardarAjuste(origen, "ultimoRespaldo", a("08:00"), a("08:00"));
-  // El tema elegido (0.8.0) sí es una preferencia de la persona: viaja con el respaldo.
+  // (0.10.0) Dónde quedó el compañero flotante y cuántas veces se abrió la app también son de ese teléfono.
+  guardarAjuste(origen, "lugarDeBurbuja", "izq:0.25", a("08:00"));
+  guardarAjuste(origen, "turno", 41, a("08:00"));
+  // El tema elegido (0.8.0) sí es una preferencia de la persona: viaja con el respaldo. Y esconder al compañero flotante (0.10.0), también.
   guardarAjuste(origen, "tema", "oscuro", a("08:00"));
+  guardarAjuste(origen, "burbuja", false, a("08:00"));
   const contenido = exportar(origen, a("09:00"), ZONA, VERSION_DE_AXIOM);
-  assert.deepEqual(contenido.tablas.ajuste.map((x) => x.clave).sort(), ["revisar_siempre", "tema"]);
+  assert.deepEqual(contenido.tablas.ajuste.map((x) => x.clave).sort(), ["burbuja", "revisar_siempre", "tema"]);
   const nuevo = base();
   guardarAjuste(nuevo, "calendario", "cal-del-nuevo", a("08:00"));
   guardarAjuste(nuevo, "borrador", "lo que escribía aquí", a("08:00"));
+  guardarAjuste(nuevo, "lugarDeBurbuja", "der:0.5", a("08:00"));
+  guardarAjuste(nuevo, "turno", 3, a("08:00"));
   restaurar(nuevo, contenido, a("10:00"));
-  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}", tema: "oscuro", companero: "", nombreDelCompanero: "", sonidos: true, repaso: "22:00" });
+  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}", tema: "oscuro", companero: "", nombreDelCompanero: "", sonidos: true, repaso: "22:00", burbuja: false, lugarDeBurbuja: "der:0.5", turno: 3 });
   // Sin tema guardado (un respaldo de antes de la 0.8.0), la app sigue al teléfono.
   assert.equal(leerAjustes(base()).tema, "automatico");
+  // De fábrica el compañero flota, abajo a la derecha, y un lugar mal escrito se ignora.
+  const limpio = base();
+  assert.deepEqual([leerAjustes(limpio).burbuja, leerAjustes(limpio).lugarDeBurbuja, leerAjustes(limpio).turno], [true, "", 0]);
+  guardarAjuste(limpio, "lugarDeBurbuja", "centro:9", a("08:00"));
+  assert.equal(leerAjustes(limpio).lugarDeBurbuja, "");
 });
 
 test("M169 después de restaurar, los avisos futuros se le encargan al teléfono nuevo y los pasados no", async () => {
@@ -260,11 +271,11 @@ test("M170 de punta a punta: datos → archivo cifrado → otra base, y restaura
   assert.deepEqual(destino.getAllSync("SELECT orden FROM historial WHERE tipo='restauracion' ORDER BY id").map((x) => x.orden), [`restauracion:${a("10:01")}`, `restauracion:${a("10:01")}#2`]);
 });
 
-test("M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 4", () => {
+test("M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 5", () => {
   const paquete = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   // Desde la 0.7.0 la configuración vive en app.config.ts (antes app.json); la versión se compara ahí.
   assert.equal(VERSION_DE_AXIOM, paquete.version);
   assert.equal(VERSION_DE_AXIOM, configuracion({}).version);
-  // La 4 llegó en la 0.9.0 y datos/respaldo.ts ya sube los respaldos de la 2 y de la 3 (M187, M229 y M266).
-  assert.equal(VERSION_DEL_ESQUEMA, 4, "Si la estructura cambia, datos/respaldo.ts debe aprender a restaurar respaldos de la estructura anterior antes de publicar (ver M187 y M266).");
+  // La 4 llegó en la 0.9.0 y la 5 en la 0.10.0 (cuidados del compañero). datos/respaldo.ts ya sube los respaldos de la 2, la 3 y la 4 (M187, M229, M266 y M283).
+  assert.equal(VERSION_DEL_ESQUEMA, 5, "Si la estructura cambia, datos/respaldo.ts debe aprender a restaurar respaldos de la estructura anterior antes de publicar (ver M187, M266 y M283).");
 });

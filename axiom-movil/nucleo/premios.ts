@@ -15,4 +15,9 @@ export const NOMBRE_DE_PREMIO: Readonly<Record<string, readonly [string, string]
   moneda: ["moneda", "monedas"],
   estrella: ["estrella", "estrellas"],
   chispa: ["chispa", "chispas"],
+  hoja: ["hoja", "hojas"],
+  corazon: ["corazón", "corazones"],
+  medalla: ["medalla", "medallas"],
+  trofeo: ["trofeo", "trofeos"],
+  corona: ["corona", "coronas"],
 };

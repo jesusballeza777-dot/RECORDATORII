@@ -186,8 +186,9 @@ test("M141 movimiento: ninguna animación pasa de 300 ms y lo único que se repi
   const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const vivo = sinComentarios(leer("interfaz/vivo.tsx"));
   assert.match(vivo, /export const MS = 300;/, "el tope del plan es 300 ms");
-  // Todo el movimiento vive en interfaz/vivo.tsx: ninguna pantalla anima por su cuenta.
-  for (const ruta of PANTALLAS.filter((r) => r !== "interfaz/vivo.tsx")) {
+  // Todo el movimiento vive en interfaz/vivo.tsx y, desde la 0.10.0, en interfaz/gestos.tsx (los gestos del compañero,
+  // que tienen sus propias reglas en M284): ninguna pantalla anima por su cuenta.
+  for (const ruta of PANTALLAS.filter((r) => r !== "interfaz/vivo.tsx" && r !== "interfaz/gestos.tsx")) {
     assert.equal(/Animated\.(timing|spring|loop|decay)|LayoutAnimation/.test(sinComentarios(leer(ruta))), false, `${ruta} anima por su cuenta`);
   }
   assert.equal(/Animated\.(spring|decay)/.test(vivo), false, "un resorte no tiene duración fija");
@@ -215,4 +216,48 @@ test("M141 movimiento: ninguna animación pasa de 300 ms y lo único que se repi
   assert.match(vivo, /const espera = Math\.min\(i, \d\) \* \d+;/);
   const [, tope, paso] = vivo.match(/const espera = Math\.min\(i, (\d)\) \* (\d+);/);
   assert.ok(Number(tope) * Number(paso) + 220 <= 300, `la última fila termina de entrar a los ${Number(tope) * Number(paso) + 220} ms`);
+});
+
+test("M284 gestos del compañero: ocurren una vez, duran menos de un segundo, ninguno se repite solo y todos respetan «reducir movimiento»", async () => {
+  const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const gestos = sinComentarios(leer("interfaz/gestos.tsx"));
+  assert.ok(PANTALLAS.includes("interfaz/gestos.tsx") && PANTALLAS.includes("interfaz/burbuja.tsx"), "los archivos nuevos entran en la revisión de pantallas");
+  // Nada sin fin y nada sin duración fija: ni ciclos, ni resortes, ni inercia.
+  assert.equal(/Animated\.(loop|spring|decay)|LayoutAnimation|setInterval/.test(gestos), false);
+  const duraciones = [...gestos.matchAll(/duration: ([A-Za-z0-9_.]+)/g)].map((m) => m[1]);
+  assert.deepEqual(duraciones.sort(), ["200", "PASO"]);
+  const [, paso] = gestos.match(/export const PASO_DE_GESTO = (\d+);/);
+  const [, pasos] = gestos.match(/export const PASOS_DE_GESTO = (\d+);/);
+  assert.ok(Number(paso) <= 300, "cada paso de un gesto respeta el tope de 300 ms");
+  assert.ok(Number(paso) * Number(pasos) < 1000, `un gesto completo dura ${Number(paso) * Number(pasos)} ms`);
+  assert.match(gestos, /const PASO = PASO_DE_GESTO;/);
+  // Cada cosa que se mueve pregunta primero si el teléfono permite movimiento.
+  for (const funcion of ["export function Gesto(", "export function useParpadeo(", "export function useDuranteGesto("]) {
+    const desde = gestos.indexOf(funcion);
+    assert.ok(desde >= 0, funcion);
+    const cuerpo = gestos.slice(desde, gestos.indexOf("\n}\n", desde));
+    assert.ok(cuerpo.includes("useMovimiento()") && /mueve/.test(cuerpo.replace("const mueve = useMovimiento();", "")), `${funcion} no respeta «reducir movimiento»`);
+  }
+  assert.match(gestos, /export function asentar\(v: Animated\.ValueXY, mueve: boolean\): void \{\n  if \(mueve\) Animated\.timing/);
+  // El parpadeo es un instante y deja descansar: nunca más de un parpadeo cada dos segundos.
+  const [, cerrado, minimo] = gestos.match(/export const PARPADEO = \{ cerrado: (\d+), minimo: (\d+), azar: \d+ \} as const;/);
+  assert.ok(Number(cerrado) <= 200 && Number(minimo) >= 2000);
+  // El lugar del compañero flotante: siempre dentro de su franja, en cualquier pantalla, con o sin mensaje a la vista.
+  const { sitioDe, lugarDe, leerLugar, escribirLugar, anchoDelGlobo, DISCO_DE_BURBUJA, TECHO_DE_BURBUJA } = await import("../nucleo/burbuja.ts");
+  {
+    for (const [ancho, alto] of [[320, 568], [360, 740], [390, 844], [412, 892], [800, 1280]])
+      for (const abajo of [64, 64 + 90, 0])
+        for (const lado of ["izq", "der"])
+          for (const altura of [0, 0.33, 1, 7, -2]) {
+            const s = sitioDe({ lado, altura }, { ancho, alto, arriba: 24, abajo, columna: 560 });
+            assert.ok(s.x >= 0 && s.x + DISCO_DE_BURBUJA <= ancho, `${ancho}×${alto} ${lado}: se sale a lo ancho`);
+            assert.ok(s.y >= 24 + TECHO_DE_BURBUJA && s.y + DISCO_DE_BURBUJA <= alto - abajo, `${ancho}×${alto} ${lado} ${altura}: toca el encabezado o la barra (${s.y})`);
+            const vuelta = lugarDe(s.x, s.y, { ancho, alto, arriba: 24, abajo, columna: 560 });
+            assert.equal(vuelta.lado, lado);
+            assert.ok(anchoDelGlobo({ ancho, alto, arriba: 24, abajo, columna: 560 }) >= 200, `${ancho}: el globo quedaría muy angosto`);
+            assert.deepEqual(leerLugar(escribirLugar(vuelta)), { lado, altura: Math.round(vuelta.altura * 1000) / 1000 });
+          }
+    assert.deepEqual(leerLugar(""), { lado: "der", altura: 1 });
+    assert.deepEqual(leerLugar("arriba:2"), { lado: "der", altura: 1 });
+  }
 });

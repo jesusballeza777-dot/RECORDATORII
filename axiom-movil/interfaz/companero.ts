@@ -1,20 +1,11 @@
 // El compañero visto desde la pantalla: junta lo guardado y se lo pasa a la regla pura (nucleo/companero.ts).
-import { hoyLocal } from "../dominio/fechas";
-import type { Habito } from "../datos/base";
+import { entradaDelCompanero } from "../datos/companero";
 import type { Ajustes, Todo } from "../datos/consultas";
-import { estadoDelCompanero, type EntradaDelCompanero, type EstadoDelCompanero } from "../nucleo/companero";
+import { estadoDelCompanero, type EstadoDelCompanero } from "../nucleo/companero";
+import { estadoDeCuidado, loQueNecesita, type EntradaDeCuidado, type EstadoDeCuidado } from "../nucleo/cuidado";
 import { ESPECIES, type Especie } from "../nucleo/criaturas";
 
-export function entradaDelCompanero(d: Todo, zona: string, hoy: string): EntradaDelCompanero {
-  const de = (h: Habito, archivado: boolean) => ({ id: h.id, nombre: h.nombre, clase: h.clase, ritmo: h.ritmo, veces: h.veces, dias: h.dias, creadoEl: hoyLocal(h.creado, zona), archivado });
-  return {
-    habitos: [...d.habitos.map((h) => de(h, false)), ...d.habitosDeAntes.map((h) => de(h, true))],
-    marcas: d.marcas,
-    // Un pendiente hecho cuenta el día en que se cerró; los del piloto, que no lo guardaron, el día para el que estaban.
-    cerrados: d.fichas.filter((f) => f.hecha).map((f) => (f.cerrada ? hoyLocal(f.cerrada, zona) : f.dia)),
-    hoy,
-  };
-}
+export { entradaDelCompanero };
 
 export const companeroDe = (d: Todo, zona: string, hoy: string): EstadoDelCompanero => estadoDelCompanero(entradaDelCompanero(d, zona, hoy));
 
@@ -26,3 +17,12 @@ export const nombreDelCompanero = (a: Pick<Ajustes, "companero" | "nombreDelComp
 
 /** El mismo nombre para ir a media frase: «… gana un premio tu compañero», «… para Pipo». */
 export const companeroEnFrase = (a: Pick<Ajustes, "companero" | "nombreDelCompanero">): string => a.nombreDelCompanero.trim() || especieDe(a)?.nombre || "tu compañero";
+
+/** Lo que las reglas de cuidado necesitan: los objetivos, lo que se le ha dado y lo que ha ganado. */
+export function entradaDeCuidado(d: Todo, zona: string, hoy: string, c: Pick<EstadoDelCompanero, "premios">): EntradaDeCuidado {
+  return { habitos: entradaDelCompanero(d, zona, hoy).habitos, cuidados: d.cuidados, ganados: c.premios, hoy };
+}
+
+export const cuidadoDe = (d: Todo, zona: string, hoy: string, c: Pick<EstadoDelCompanero, "premios">): EstadoDeCuidado => estadoDeCuidado(entradaDeCuidado(d, zona, hoy, c));
+
+export const planDeCuidado = (d: Todo, zona: string, hoy: string, c: Pick<EstadoDelCompanero, "premios">): Record<string, number> => loQueNecesita(entradaDeCuidado(d, zona, hoy, c));

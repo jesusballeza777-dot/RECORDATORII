@@ -2,7 +2,7 @@
 import { valorVigente } from "../nucleo/medicion.ts";
 import { textoPlano } from "../dominio/texto.ts";
 import type { Accion } from "../nucleo/avisos.ts";
-import type { Apunte, Aviso, Base, EstadoDeAviso, Ficha, Habito, Lectura, Marca, Meta, Movimiento } from "./base.ts";
+import type { Apunte, Aviso, Base, CuidadoGuardado, EstadoDeAviso, Ficha, Habito, Lectura, Marca, Meta, Movimiento } from "./base.ts";
 
 export interface Todo {
   /** Fichas que no están canceladas, en el orden del piloto. */
@@ -16,7 +16,36 @@ export interface Todo {
   apuntes: Apunte[];
   /** Hábitos archivados: ya no se esperan, pero lo que dieron al compañero se conserva. */
   habitosDeAntes: Habito[];
+  /** Las veces que se le dieron premios al compañero (sin las deshechas), de la más vieja a la más nueva. */
+  cuidados: CuidadoLeido[];
 }
+
+/** Un cuidado con sus premios ya leídos. */
+export interface CuidadoLeido {
+  id: string;
+  dia: string;
+  premios: Record<string, number>;
+  instante: string;
+}
+
+/** Los premios de un cuidado guardado. Un renglón ilegible vale por ninguno: nunca inventa premios. */
+export function premiosDe(texto: string): Record<string, number> {
+  try {
+    const x: unknown = JSON.parse(texto);
+    if (typeof x !== "object" || x === null || Array.isArray(x)) return {};
+    const salida: Record<string, number> = {};
+    for (const [premio, n] of Object.entries(x)) if (/^[a-z]{2,16}$/.test(premio) && typeof n === "number" && Number.isInteger(n) && n > 0) salida[premio] = n;
+    return salida;
+  } catch {
+    return {};
+  }
+}
+
+export const cuidadosVigentes = (b: Base): CuidadoLeido[] =>
+  b.getAllSync<CuidadoGuardado>("SELECT * FROM cuidado WHERE anulado=0 ORDER BY dia, rowid").map((c) => ({ id: c.id, dia: c.dia, premios: premiosDe(c.premios), instante: c.instante }));
+
+/** Todos los cuidados, también los deshechos, del más nuevo al más viejo: el registro de lo que se le ha dado. */
+export const registroDeCuidados = (b: Base, maximo = 200): CuidadoGuardado[] => b.getAllSync<CuidadoGuardado>(`SELECT * FROM cuidado ORDER BY instante DESC, rowid DESC LIMIT ${Math.max(1, Math.floor(maximo))}`);
 
 export function leer(b: Base): Todo {
   const lecturas = b.getAllSync<Lectura>("SELECT * FROM lectura ORDER BY id");
@@ -30,6 +59,7 @@ export function leer(b: Base): Todo {
     marcas: b.getAllSync<Marca>("SELECT * FROM marca WHERE anulada=0 ORDER BY dia, rowid"),
     apuntes: b.getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=0 ORDER BY creado DESC, rowid DESC"),
     habitosDeAntes: habitosArchivados(b),
+    cuidados: cuidadosVigentes(b),
   };
 }
 
@@ -143,13 +173,19 @@ export interface Ajustes {
   sonidos: boolean;
   /** Hora del repaso «¿Cumpliste hoy?» («22:00»). Vacío = sin aviso de repaso. */
   repaso: string;
+  /** El compañero flota en todas las pantallas (0.10.0). Encendido de fábrica; se guarda en Ajustes. */
+  burbuja: boolean;
+  /** Dónde dejó la persona a su compañero flotante en ESTE teléfono: «der:0.82» (lado y altura de 0 a 1). Vacío = abajo a la derecha. */
+  lugarDeBurbuja: string;
+  /** Cuántas veces se ha abierto la app en este teléfono: con eso el compañero va rotando lo que dice. */
+  turno: number;
 }
 
 /** La hora de fábrica del repaso del día. La eligió el dueño. */
 /** 22:00 desde la 0.9.1: a las 21:30 el dueño ya tiene su aviso de «Meditar 30 minutos» y pidió no juntarlos. */
 export const REPASO_DE_FABRICA = "22:00";
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso" };
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje" };
 
 export function leerAjustes(b: Base): Ajustes {
   const v: Record<string, string> = {};
@@ -167,6 +203,9 @@ export function leerAjustes(b: Base): Ajustes {
     sonidos: v[CLAVES.sonidos] !== "0",
     // «no» = la persona apagó el repaso. Sin valor = la hora de fábrica.
     repaso: v[CLAVES.repaso] === "no" ? "" : /^([01]\d|2[0-3]):[0-5]\d$/.test(v[CLAVES.repaso] ?? "") ? v[CLAVES.repaso]! : REPASO_DE_FABRICA,
+    burbuja: v[CLAVES.burbuja] !== "0",
+    lugarDeBurbuja: /^(izq|der):(0|1|0\.\d{1,3})$/.test(v[CLAVES.lugarDeBurbuja] ?? "") ? v[CLAVES.lugarDeBurbuja]! : "",
+    turno: /^\d{1,9}$/.test(v[CLAVES.turno] ?? "") ? Number(v[CLAVES.turno]) : 0,
   };
 }
 

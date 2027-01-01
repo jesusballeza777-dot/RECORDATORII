@@ -11,6 +11,7 @@ import { diasDeUnDiaAOtro, lunesDe, sumarDias } from "../dominio/fechas.ts";
 import { habitoCuentaHoy } from "./agave.ts";
 import { ATRIBUTOS, objetivoDe, type Atributo } from "./catalogo.ts";
 import { metaDeSemana, type HabitoMedible } from "./habitos.ts";
+import { avanceDelReto, retoCumplido, retoDe, SEMANAS_POR_TROFEO, type Reto, type SemanaDeReto } from "./retos.ts";
 
 export const ENERGIA_POR_MARCA = 2;
 export const ENERGIA_POR_PENDIENTE = 1;
@@ -52,7 +53,16 @@ export interface EstadoDelCompanero {
   atributos: Record<Atributo, number>;
   /** Semanas de hábito cumplidas, en total. */
   semanas: number;
+  /** El reto de esta semana y cuánto lleva. */
+  reto: Reto & { lleva: number; cumplido: boolean };
+  /** Retos cumplidos en total: cada uno dio una medalla. */
+  medallas: number;
+  /** Uno por cada cuatro semanas de objetivo cumplidas. */
+  trofeos: number;
 }
+
+/** A partir de este nivel el compañero lleva corona. */
+export const NIVEL_DE_CORONA = 10;
 
 /** La energía con la que se llega a un nivel: 0, 20, 80, 180, 320, 500… Cada nivel cuesta un poco más que el anterior. */
 export const energiaDelNivel = (nivel: number): number => 20 * Math.max(0, nivel - 1) ** 2;
@@ -81,6 +91,13 @@ export function estadoDelCompanero(x: EntradaDelCompanero): EstadoDelCompanero {
     suyos.add(m.dia);
   }
   let semanas = 0;
+  // Lo que pasó en cada semana, para el reto: días con algo, marcas, pendientes y semanas de objetivo cumplidas.
+  const porLunes = new Map<string, { dias: Set<string>; marcas: number; pendientes: number; redondas: number }>();
+  const semanaDe = (lunes: string) => {
+    let v = porLunes.get(lunes);
+    if (!v) porLunes.set(lunes, (v = { dias: new Set(), marcas: 0, pendientes: 0, redondas: 0 }));
+    return v;
+  };
   for (const h of x.habitos) {
     const suyos = dias.get(h.id);
     if (!suyos?.size) continue;
@@ -88,10 +105,16 @@ export function estadoDelCompanero(x: EntradaDelCompanero): EstadoDelCompanero {
     sumar(o.premio, suyos.size);
     atributos[o.atributo] += suyos.size * ENERGIA_POR_MARCA;
     const porSemana = new Map<string, number>();
-    for (const d of suyos) porSemana.set(lunesDe(d), (porSemana.get(lunesDe(d)) ?? 0) + 1);
+    for (const d of suyos) {
+      porSemana.set(lunesDe(d), (porSemana.get(lunesDe(d)) ?? 0) + 1);
+      const s = semanaDe(lunesDe(d));
+      s.dias.add(d);
+      s.marcas++;
+    }
     for (const [lunes, hechas] of porSemana)
       if (hechas >= metaDeSemana(h, lunes, h.creadoEl)) {
         semanas++;
+        semanaDe(lunes).redondas++;
         atributos[o.atributo] += ENERGIA_POR_SEMANA;
       }
   }
@@ -103,7 +126,28 @@ export function estadoDelCompanero(x: EntradaDelCompanero): EstadoDelCompanero {
   if (cerrados.length) {
     sumar("chispa", cerrados.length);
     atributos.orden += cerrados.length * ENERGIA_POR_PENDIENTE;
+    for (const d of cerrados) semanaDe(lunesDe(d)).pendientes++;
   }
+  // Retos: cada semana tuvo el suyo; los cumplidos dieron una medalla. Los premios raros no dan energía: son para cuidarlo.
+  const esteLunes = lunesDe(x.hoy);
+  const esperadasEn = (lunes: string): number => {
+    const domingo = sumarDias(lunes, 6);
+    let n = 0;
+    // Un objetivo archivado ya no se espera esta semana, pero sí contó en las semanas en que estuvo vivo.
+    for (const h of x.habitos) if (h.creadoEl <= domingo && (!h.archivado || lunes < esteLunes)) n += metaDeSemana(h, lunes, h.creadoEl);
+    return n;
+  };
+  const cuentaDe = (lunes: string): SemanaDeReto => {
+    const v = porLunes.get(lunes);
+    return v ? { dias: v.dias.size, marcas: v.marcas, pendientes: v.pendientes, redondas: v.redondas } : { dias: 0, marcas: 0, pendientes: 0, redondas: 0 };
+  };
+  let medallas = 0;
+  for (const lunes of porLunes.keys()) if (retoCumplido(retoDe(lunes, esperadasEn(lunes)), cuentaDe(lunes))) medallas++;
+  const trofeos = Math.floor(semanas / SEMANAS_POR_TROFEO);
+  if (medallas) sumar("medalla", medallas);
+  if (trofeos) sumar("trofeo", trofeos);
+  const retoDeHoy = retoDe(esteLunes, esperadasEn(esteLunes));
+  const lleva = avanceDelReto(retoDeHoy, cuentaDe(esteLunes));
   const energia = ATRIBUTOS.reduce((t, a) => t + atributos[a.clave], 0);
   const nivel = nivelDe(energia);
   const piso = energiaDelNivel(nivel);
@@ -116,6 +160,9 @@ export function estadoDelCompanero(x: EntradaDelCompanero): EstadoDelCompanero {
     premios: [...premios].map(([premio, cuantos]) => ({ premio, cuantos })).sort((a, b) => b.cuantos - a.cuantos || (a.premio < b.premio ? -1 : 1)),
     atributos,
     semanas,
+    reto: { ...retoDeHoy, lleva, cumplido: lleva >= retoDeHoy.meta },
+    medallas,
+    trofeos,
   };
 }
 

@@ -2,7 +2,7 @@
 // Las pantallas nunca escriben por su cuenta: piden una orden aquí y aquí se llama a la única puerta de escritura.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState, BackHandler } from "react-native";
-import { hoyLocal } from "../dominio/fechas";
+import { horaLocal, hoyLocal } from "../dominio/fechas";
 import { ErrorDeAxiom, esErrorDeAxiom, type Aviso, type Base } from "../datos/base";
 import { ejecutar, type Orden, type Resultado } from "../datos/ordenes";
 import { avisosVigentes, guardarAjuste, leer, leerAjustes, type Ajustes, type Todo } from "../datos/consultas";
@@ -12,7 +12,11 @@ import type { EstadoDeRecordatorios } from "../datos/conciliar";
 import { cambioDelCompanero, type EstadoDelCompanero } from "../nucleo/companero";
 import { ID_DE_REPASO } from "../nucleo/recordatorios";
 import { sonar } from "../nativo/sonidos";
-import { companeroDe } from "./companero";
+import { objetivoDe, textoDePremio } from "../nucleo/catalogo";
+import type { EstadoDeCuidado } from "../nucleo/cuidado";
+import { mensajeAlCumplir, type MensajeDelCompanero } from "../nucleo/mensajes";
+import { companeroDe, cuidadoDe } from "./companero";
+import type { GestoPedido, TipoDeGesto } from "./gestos";
 import type { Ritmo } from "../nucleo/habitos";
 import type { Periodo } from "../nucleo/reporte";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
@@ -39,6 +43,7 @@ export type Vista =
   | { tipo: "objetivos" }
   | { tipo: "objetivo"; clave: string }
   | { tipo: "repaso" }
+  | { tipo: "avance" }
   | { tipo: "reporte"; periodo?: Periodo; atras?: number };
 
 /** Lo que ya se sabe de un hábito nuevo cuando se dictó: el formulario se abre con eso puesto. */
@@ -48,6 +53,8 @@ export interface HabitoInicial {
   veces: number;
   hora: string | null;
   dosHoras: string[] | null;
+  /** Días de la semana que se dijeron (1 = lunes). */
+  dias?: number[] | null;
   origen: "voz" | "teclado";
 }
 
@@ -66,6 +73,13 @@ export interface Festejo {
   crecio: boolean;
 }
 
+/** Lo que el compañero flotante está diciendo. */
+export interface Dicho {
+  mensaje: MensajeDelCompanero;
+  /** true si lo dijo porque se acaba de cumplir algo (se retira más pronto). */
+  alCumplir: boolean;
+}
+
 export type Intento = { ok: true; r: Resultado } | { ok: false; error: ErrorDeAxiom };
 
 export interface Axiom extends Marco {
@@ -80,6 +94,19 @@ export interface Axiom extends Marco {
   /** Lo que se acaba de ganar y todavía no se ha visto: subir de nivel o crecer. */
   festejo: Festejo | null;
   cerrarFestejo(): void;
+  /** Cómo está de cuidado: sus cuatro barras, lo que necesita y los premios guardados (nucleo/cuidado.ts). */
+  cuidado: EstadoDeCuidado;
+  /** Cuántas veces se ha abierto la app en este teléfono: con eso rota lo que el compañero dice. */
+  turno: number;
+  /** El globo del compañero flotante: abierto o cerrado. */
+  globo: boolean;
+  /** Lo que dijo al cumplirse algo; null = dice el mensaje del turno. */
+  dicho: Dicho | null;
+  /** Abre o cierra el globo. Al cerrarlo, lo dicho al cumplir se olvida. */
+  hablar(abierto: boolean): void;
+  /** El gesto que hace ahora (saluda, come, festeja, bosteza). */
+  gesto: GestoPedido | null;
+  gesticular(tipo: TipoDeGesto): void;
   pestana: Pestana;
   ir(p: Pestana): void;
   vista: Vista | null;
@@ -125,7 +152,18 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   const [recordatorios, ponerRecordatorios] = useState<EstadoDeRecordatorios | null>(null);
   const [festejo, ponerFestejo] = useState<Festejo | null>(null);
   const cerrarFestejo = useCallback(() => ponerFestejo(null), []);
+  const [turno, ponerTurno] = useState(() => leerAjustes(base).turno);
+  const [globo, ponerGlobo] = useState(false);
+  const [dicho, ponerDicho] = useState<Dicho | null>(null);
+  const [gesto, ponerGesto] = useState<GestoPedido | null>(null);
+  const gesticular = useCallback((tipo: TipoDeGesto) => ponerGesto((g) => ({ tipo, n: (g?.n ?? 0) + 1 })), []);
+  const hablar = useCallback((abierto: boolean) => {
+    ponerGlobo(abierto);
+    if (!abierto) ponerDicho(null);
+  }, []);
   const reloj0 = useRef(reloj);
+  /** Cuántas cosas se han cumplido en esta sesión: rota la frase de festejo. */
+  const cuenta = useRef(0);
 
   const refrescar = useCallback(() => {
     ponerEstado(leerTodo(base));
@@ -159,7 +197,17 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
           const despues = medir();
           const cambio = cambioDelCompanero(antes, despues);
           if (cambio.subio) ponerFestejo({ nivel: despues.nivel, crecio: cambio.crecio });
-          if (despues.energia > antes.energia && leerAjustes(base).sonidos) sonar(cambio.subio ? "nivel" : "premio");
+          const ajustes = leerAjustes(base);
+          if (despues.energia > antes.energia && ajustes.sonidos) sonar(cambio.subio ? "nivel" : "premio");
+          // El compañero lo festeja con un brinco y una frase corta (el dueño pidió un mensaje «al cumplir algo»).
+          if (despues.energia > antes.energia && ajustes.companero) {
+            const habito = o.tipo === "marcar" ? leer(base).habitos.find((h) => h.id === o.habito) : null;
+            const premio = habito ? textoDePremio(objetivoDe(habito)) : "+1 chispa";
+            cuenta.current += 1;
+            ponerDicho({ alCumplir: true, mensaje: mensajeAlCumplir({ premio, subioA: cambio.subio ? despues.nivel : null, crecio: cambio.crecio, retoCumplido: !antes.reto.cumplido && despues.reto.cumplido }, cuenta.current) });
+            ponerGlobo(true);
+            gesticular("festeja");
+          }
         }
         refrescar();
         conciliar();
@@ -169,7 +217,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
         return { ok: false, error: esErrorDeAxiom(e) ? e : new ErrorDeAxiom("invalida", "No se pudo guardar. Tus datos siguen como estaban.") };
       }
     },
-    [base, refrescar, conciliar],
+    [base, refrescar, conciliar, gesticular],
   );
 
   const orden = useCallback(
@@ -212,6 +260,24 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
     [base, refrescar, conciliar],
   );
 
+  // Cada vez que se abre la app (o vuelve al frente) el compañero dice algo nuevo: sube el turno, abre su globo y saluda.
+  // El turno se guarda como ajuste de este teléfono; no es un dato de negocio y no viaja en el respaldo.
+  const llegar = useCallback(() => {
+    let nuevo = 0;
+    try {
+      nuevo = leerAjustes(base).turno + 1;
+      guardarAjuste(base, "turno", nuevo, leerReloj());
+    } catch {
+      return; // sin poder guardar el turno, el compañero se queda con lo que ya decía
+    }
+    ponerTurno(nuevo);
+    ponerDicho(null);
+    ponerGlobo(true);
+    const hora = Number(horaLocal(leerReloj(), zonaDelTelefono()).slice(0, 2));
+    gesticular(hora >= 21 || hora < 6 ? "bosteza" : "saluda");
+  }, [base, gesticular]);
+  useEffect(() => llegar(), [llegar]);
+
   // Al abrir, al volver al frente y cuando cambia el día o la zona: datos frescos y avisos conciliados.
   useEffect(() => {
     conciliar();
@@ -222,8 +288,13 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       ponerReloj(nuevo);
       if (nuevo.zona !== previo.zona || hoyLocal(nuevo.ahora, nuevo.zona) !== hoyLocal(previo.ahora, previo.zona) || nuevo.ahora < previo.ahora) conciliar();
     }, 15000);
+    let afuera = false;
     const sub = AppState.addEventListener("change", (v) => {
-      if (v === "active") conciliar();
+      if (v === "active") {
+        conciliar();
+        if (afuera) llegar();
+        afuera = false;
+      } else if (v === "background") afuera = true;
     });
     const soltar = alTocarAviso(
       base,
@@ -242,7 +313,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       sub.remove();
       soltar();
     };
-  }, [base, conciliar, refrescar]);
+  }, [base, conciliar, refrescar, llegar]);
 
   // El botón de regresar de Android cierra la pantalla de encima antes de salir.
   useEffect(() => {
@@ -263,6 +334,14 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
 
   const hoy = hoyLocal(reloj.ahora, reloj.zona);
   const companero = useMemo(() => companeroDe(estado.datos, reloj.zona, hoy), [estado.datos, reloj.zona, hoy]);
+  const cuidado = useMemo(() => cuidadoDe(estado.datos, reloj.zona, hoy, companero), [estado.datos, reloj.zona, hoy, companero]);
+
+  // El globo se retira solo: lo dicho al cumplir, a los 9 segundos (como la confirmación); el mensaje del turno, a los 14.
+  useEffect(() => {
+    if (!globo) return;
+    const t = setTimeout(() => hablar(false), dicho?.alCumplir ? 9000 : 14000);
+    return () => clearTimeout(t);
+  }, [globo, dicho, turno, hablar]);
 
   const valor = useMemo<Axiom>(
     () => ({
@@ -272,6 +351,13 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       companero,
       festejo,
       cerrarFestejo,
+      cuidado,
+      turno,
+      globo,
+      dicho,
+      hablar,
+      gesto,
+      gesticular,
       ...reloj,
       hoy,
       pestana,
@@ -289,7 +375,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       exportar: exportarTodo,
       restaurar,
     }),
-    [base, estado, recordatorios, companero, festejo, cerrarFestejo, reloj, hoy, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
+    [base, estado, recordatorios, companero, festejo, cerrarFestejo, cuidado, turno, globo, dicho, hablar, gesto, gesticular, reloj, hoy, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

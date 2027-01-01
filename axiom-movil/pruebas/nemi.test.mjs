@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { diasDe, escribirDias, estadoDeHabito, textoDeDias, textoDeFalta, textoDeRitmo, tocaEseDia } from "../nucleo/habitos.ts";
 import { cuentaDelDia, habitoCuentaHoy } from "../nucleo/agave.ts";
-import { OBJETIVOS, OBJETIVO_LIBRE, PREMIOS_DEL_CATALOGO, ATRIBUTOS, objetivoDe, textoDePremio } from "../nucleo/catalogo.ts";
+import { OBJETIVOS, OBJETIVO_LIBRE, PREMIOS_DEL_CATALOGO, CUALIDAD_DE_PREMIO, ATRIBUTOS, objetivoDe, textoDePremio } from "../nucleo/catalogo.ts";
 import { DIAS_PARA_DORMIR, ENERGIA_POR_MARCA, ENERGIA_POR_PENDIENTE, ENERGIA_POR_SEMANA, cambioDelCompanero, energiaDelNivel, estadoDelCompanero, etapaDe, fraseDeAnimo, nivelDe } from "../nucleo/companero.ts";
 import { ID_DE_REPASO, TEXTO_DE_REPASO, esDeHabito, esDeRepaso, habitoDeRecordatorio, recordatoriosDe, repasosDe } from "../nucleo/recordatorios.ts";
 import { NOMBRE_DE_LA_APP } from "../nucleo/textos.ts";
@@ -139,24 +139,25 @@ test("M263 la vuelta de avisos encarga el repaso, lo retira al marcar todo y lo 
 
 test("M264 la estructura 4 agrega días y clase al hábito sin tocar una sola fila, y deja constancia", () => {
   const b = base();
-  assert.equal(VERSION_DEL_ESQUEMA, 4);
   habito(b, "gym", "Ir al gym", { ritmo: "semanal", veces: 4, hora: "07:00" });
   habito(b, "leer", "Leer 30 minutos o 10 hojas", { detalle: "Pedro Páramo" });
   marcar(b, "m1", "gym", DIA);
   ejecutar(b, "f1", { tipo: "alta", titulo: "Llamar a mamá", dia: DIA, aviso: null, meta: null, origen: "teclado", zona: ZONA }, a("07:00"));
   // Se deja la base como la escribía la 0.8.0 (estructura 3): sin las dos columnas.
-  b.execSync("ALTER TABLE habito DROP COLUMN dias; ALTER TABLE habito DROP COLUMN clase; PRAGMA user_version=3;");
+  // (Desde la 0.10.0 también se quita la tabla de cuidados, que la 0.8.0 no tenía; aquí se prueba solo el paso a la 4.)
+  b.execSync("ALTER TABLE habito DROP COLUMN dias; ALTER TABLE habito DROP COLUMN clase; DROP TABLE cuidado; PRAGMA user_version=3;");
   const foto = (t) => JSON.stringify(b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`));
   const filas = () => b.getAllSync("SELECT * FROM habito ORDER BY rowid").map((h) => ({ ...h }));
   const antes = { habito: filas(), marca: foto("marca"), ficha: foto("ficha"), historial: cuenta(b, "historial") };
-  assert.deepEqual(preparar(b, a("08:00", dia(1))), { de: 3, a: 4 });
-  assert.equal(versionDe(b), 4);
+  assert.deepEqual(preparar(b, a("08:00", dia(1))), { de: 3, a: VERSION_DEL_ESQUEMA });
+  assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
   assert.deepEqual(filas(), antes.habito.map((h) => ({ ...h, dias: null, clase: null })));
   assert.equal(foto("marca"), antes.marca);
   assert.equal(foto("ficha"), antes.ficha);
-  assert.equal(cuenta(b, "historial"), antes.historial + 1);
-  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:4", "sistema"]]);
-  assert.deepEqual(preparar(b, a("08:05", dia(1))), { de: 4, a: 4 }, "repetirla no hace nada");
+  // Un renglón por paso: el de la 4 y, desde la 0.10.0, el de la 5 (que solo agrega la tabla de cuidados).
+  assert.equal(cuenta(b, "historial"), antes.historial + 2);
+  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:4", "sistema"], ["migracion:5", "sistema"]]);
+  assert.deepEqual(preparar(b, a("08:05", dia(1))), { de: VERSION_DEL_ESQUEMA, a: VERSION_DEL_ESQUEMA }, "repetirla no hace nada");
   // Lo de antes se porta igual que antes: el gym sin días sigue siendo «4 veces por semana».
   const gym = leer(b).habitos.find((h) => h.id === "gym");
   assert.equal(textoDeRitmo(gym), "4 veces por semana");
@@ -214,7 +215,7 @@ test("M266 un respaldo de la 0.8.0 (estructura 3) se restaura en esta versión, 
   guardarAjuste(origen, "sonidos", false, a("07:00"));
   guardarAjuste(origen, "repaso", "22:00", a("07:00"));
   const actual = exportar(origen, a("21:00"), ZONA, "0.9.0");
-  assert.equal(actual.esquema, 4);
+  assert.equal(actual.esquema, VERSION_DEL_ESQUEMA);
   // El de ahora vuelve idéntico: el compañero, su nombre, los sonidos y la hora del repaso viajan con el respaldo.
   const destino = base();
   restaurar(destino, leerContenido(JSON.stringify(actual)), a("21:10"));
@@ -225,6 +226,7 @@ test("M266 un respaldo de la 0.8.0 (estructura 3) se restaura en esta versión, 
   // Como lo escribía la 0.8.0: estructura 3 y hábitos sin las dos columnas.
   const viejo = JSON.parse(JSON.stringify({ ...actual, esquema: 3, app: "0.8.0" }));
   viejo.tablas.habito = viejo.tablas.habito.map(({ dias, clase, ...resto }) => resto);
+  delete viejo.tablas.cuidado; // la 0.8.0 no tenía cuidados
   const leido = leerContenido(JSON.stringify(viejo));
   assert.equal(leido.esquema, VERSION_DEL_ESQUEMA);
   assert.deepEqual(leido.tablas.habito.map((x) => [x.dias, x.clase]), [[null, null]]);
@@ -232,12 +234,15 @@ test("M266 un respaldo de la 0.8.0 (estructura 3) se restaura en esta versión, 
   restaurar(otro, leido, a("21:20"));
   assert.deepEqual(leer(otro).habitos.map((x) => [x.nombre, x.dias, x.clase]), [["Ir al gimnasio", null, null]]);
   assert.equal(leer(otro).marcas.length, 1);
-  assert.throws(() => leerContenido(JSON.stringify({ ...actual, esquema: 5 })), /más nueva/);
+  assert.throws(() => leerContenido(JSON.stringify({ ...actual, esquema: VERSION_DEL_ESQUEMA + 1 })), /más nueva/);
 });
 
-test("M267 el catálogo: catorce objetivos bien formados, cada uno con su premio, y la clase de un hábito viejo se deduce del nombre", () => {
-  assert.equal(OBJETIVOS.length, 14);
-  assert.equal(new Set(OBJETIVOS.map((o) => o.clave)).size, 14);
+test("M267 el catálogo: veinte objetivos bien formados, cada uno con su premio, y la clase de un hábito viejo se deduce del nombre", () => {
+  // Eran catorce en la 0.9.0. El dueño pidió más (piano, no refresco, ahorrar, tender la cama…): en la 0.10.0 son veinte.
+  assert.equal(OBJETIVOS.length, 20);
+  assert.equal(new Set(OBJETIVOS.map((o) => o.clave)).size, 20);
+  // Cada dibujo de premio cuida una sola cualidad: así, al dárselo al compañero, no hay duda de qué barra sube.
+  for (const o of [...OBJETIVOS, OBJETIVO_LIBRE]) assert.equal(CUALIDAD_DE_PREMIO[o.premio], o.atributo, `el premio ${o.premio} de ${o.clave} cuida otra cualidad`);
   const atributos = new Set(ATRIBUTOS.map((x) => x.clave));
   for (const o of [...OBJETIVOS, OBJETIVO_LIBRE]) {
     assert.match(o.clave, /^[a-z]{2,24}$/, o.clave);
@@ -252,12 +257,17 @@ test("M267 el catálogo: catorce objetivos bien formados, cada uno con su premio
   // Los hábitos que el dueño ya tenía caen en su clase sin que nadie los toque.
   const de = (nombre, clase = null) => objetivoDe({ nombre, clase }).clave;
   assert.equal(de("Ir al gym"), "gimnasio");
-  assert.equal(de("Practicar piano"), "musica");
+  assert.equal(de("Practicar piano"), "piano", "desde la 0.10.0 el piano tiene su propio objetivo (antes caía en «música»)");
+  assert.equal(de("Practicar guitarra"), "musica");
+  assert.equal(de("Tender la cama"), "cama");
+  assert.equal(de("No tomar refresco"), "refresco");
+  assert.equal(de("Ahorrar 200 pesos"), "ahorrar");
   assert.equal(de("Leer 30 minutos o 10 hojas"), "leer");
   assert.equal(de("Meditar 30 minutos"), "meditar");
   assert.equal(de("Ir al trabajo"), "trabajo");
   assert.equal(de("Comer saludable"), "comer");
-  assert.equal(de("Llamar a la abuela"), "otro");
+  assert.equal(de("Llamar a la abuela"), "familia", "desde la 0.10.0 hay un objetivo de familia");
+  assert.equal(de("Regar las plantas"), "otro");
   assert.equal(de("Releer mis notas"), "otro", "«releer» no es «leer»: se comparan palabras completas");
   assert.equal(de("Lo que sea", "agua"), "agua", "la clase elegida manda sobre el nombre");
   assert.equal(de("Ir al gym", "inventada"), "gimnasio", "una clase que ya no existe cae al nombre");
@@ -377,12 +387,14 @@ test("M270 «Deshacer» también deshace el premio: nada del compañero se guard
 
 // --- Los dibujos --------------------------------------------------------------------------------------------------------
 
-test("M271 dibujos: diez compañeros con tres etapas de 16×16, el huevo y un premio de 8×8 por cada premio del catálogo; cada cara tiene sus dos ojos", async () => {
+test("M271 dibujos: diez compañeros con tres etapas de 32×32, el huevo y un premio de 16×16 por cada premio del catálogo; cada cara tiene sus dos ojos", async () => {
+  // Hasta la 0.9.1 eran de 16×16 (premios de 8×8) y un ojo eran dos «E» en vertical. El dueño pidió más detalle:
+  // desde la 0.10.0 son de 32×32 (premios de 16×16) y un ojo es un bloque de 2 o 3 de ancho por 3 o 4 de alto.
   const { ESPECIES, HUEVO, PREMIOS, LADO, LADO_DE_PREMIO } = await import("../nucleo/criaturas.ts");
-  const { caraSegunAnimo, tramosDe } = await import("../nucleo/pixeles.ts");
+  const { caraSegunAnimo, coronillaDe, ojosDe, tramosDe } = await import("../nucleo/pixeles.ts");
   const { NOMBRE_DE_PREMIO } = await import("../nucleo/premios.ts");
-  assert.equal(LADO, 16);
-  assert.equal(LADO_DE_PREMIO, 8);
+  assert.equal(LADO, 32);
+  assert.equal(LADO_DE_PREMIO, 16);
   assert.deepEqual(ESPECIES.map((e) => e.clave), ["ajolote", "colibri", "xolo", "jaguar", "conejo", "tlacuache", "tortuga", "tecolote", "monarca", "nopal"]);
   assert.equal(new Set(ESPECIES.map((e) => e.nombre)).size, 10);
   const revisar = (dibujo, lado, quien) => {
@@ -395,12 +407,7 @@ test("M271 dibujos: diez compañeros con tres etapas de 16×16, el huevo y un pr
     const pintados = dibujo.filas.join("").replaceAll(".", "").length;
     assert.equal(tramosDe(dibujo.filas, dibujo.colores).reduce((n, t) => n + t.ancho, 0), pintados, `${quien}: los tramos no cubren el dibujo`);
   };
-  /** Los ojos son dos columnas de dos E, una encima de otra, en las mismas filas. */
-  const ojosDe = (filas) => {
-    const pares = [];
-    for (let y = 0; y < filas.length - 1; y++) for (let x = 0; x < filas[y].length; x++) if (filas[y][x] === "E" && filas[y + 1][x] === "E" && (y === 0 || filas[y - 1][x] !== "E")) pares.push([x, y]);
-    return pares;
-  };
+  const cuenta = (filas, letra) => filas.join("").split(letra).length - 1;
   for (const e of ESPECIES) {
     assert.ok(e.nombre && e.lema && e.lema.length <= 60, `${e.clave}: nombre y lema`);
     assert.equal(e.formas.length, 3, `${e.clave}: tres etapas`);
@@ -408,29 +415,58 @@ test("M271 dibujos: diez compañeros con tres etapas de 16×16, el huevo y un pr
     assert.ok(pintados[0] < pintados[1] && pintados[1] < pintados[2], `${e.clave}: cada etapa es más grande que la anterior (${pintados.join(", ")})`);
     e.formas.forEach((filas, i) => {
       const quien = `${e.clave} etapa ${i}`;
-      revisar({ filas, colores: e.colores }, 16, quien);
+      revisar({ filas, colores: e.colores }, 32, quien);
+      assert.equal(cuenta(filas, "T"), 0, `${quien}: la «T» es de la lágrima y no se dibuja`);
       const ojos = ojosDe(filas);
       assert.equal(ojos.length, 2, `${quien}: debe tener dos ojos y tiene ${ojos.length}`);
-      assert.equal(ojos[0][1], ojos[1][1], `${quien}: los ojos van a la misma altura`);
-      // Triste y dormido conservan el tamaño y cambian la cara; feliz y tranquilo son el dibujo tal cual.
-      for (const animo of ["triste", "dormido"]) {
-        const cara = caraSegunAnimo(filas, animo);
-        assert.equal(cara.length, 16);
-        assert.ok(cara.every((f) => f.length === 16));
-        assert.notDeepEqual(cara, filas, `${quien}: ${animo} se ve igual que contento`);
+      assert.equal(ojos[0].y0, ojos[1].y0, `${quien}: los ojos van a la misma altura`);
+      let deOjos = 0;
+      for (const o of ojos) {
+        const [ancho, alto] = [o.x1 - o.x0 + 1, o.y1 - o.y0 + 1];
+        assert.ok(ancho >= 2 && ancho <= 3 && alto >= 3 && alto <= 4, `${quien}: un ojo mide ${ancho}×${alto}`);
+        // El bloque del ojo está completo: todo es «E», salvo el brillo «W».
+        for (let y = o.y0; y <= o.y1; y++) for (let x = o.x0; x <= o.x1; x++) assert.ok("EW".includes(filas[y][x]), `${quien}: el ojo tiene un hueco en ${x},${y}`);
+        deOjos += ancho * alto;
+        // Bajo cada ojo hay piel: ahí cae la lágrima.
+        assert.ok(!".KEW".includes(filas[o.y1 + 1][o.x0]), `${quien}: bajo el ojo no hay piel`);
+      }
+      assert.equal(cuenta(filas, "E") + cuenta(filas, "W"), deOjos, `${quien}: «E» y «W» solo se usan en los ojos`);
+      // Cada cara conserva el tamaño y cambia el dibujo; feliz y tranquilo son el dibujo tal cual.
+      for (const cara of ["triste", "dormido", "cansado", "parpadeo"]) {
+        const otra = caraSegunAnimo(filas, cara);
+        assert.equal(otra.length, 32);
+        assert.ok(otra.every((f) => f.length === 32));
+        assert.notDeepEqual(otra, filas, `${quien}: ${cara} se ve igual que contento`);
+        revisar({ filas: otra, colores: { ...e.colores, T: "#6FB7E9" } }, 32, `${quien} ${cara}`);
       }
       assert.deepEqual(caraSegunAnimo(filas, "feliz"), filas);
-      assert.equal(ojosDe(caraSegunAnimo(filas, "dormido")).length, 0, `${quien}: dormido tiene los ojos cerrados`);
-      assert.ok(caraSegunAnimo(filas, "triste").join("").includes("T"), `${quien}: triste lleva su lágrima`);
+      assert.deepEqual(caraSegunAnimo(filas, "tranquilo"), filas);
+      // Dormido y parpadeo: de cada ojo queda solo la raya de abajo. Cansado: queda la mitad de abajo, sin brillo.
+      for (const cara of ["dormido", "parpadeo"]) assert.deepEqual(ojosDe(caraSegunAnimo(filas, cara)).map((o) => o.y1 - o.y0 + 1), [1, 1], `${quien}: ${cara} tiene los ojos cerrados`);
+      const cansado = caraSegunAnimo(filas, "cansado");
+      assert.ok(ojosDe(cansado).every((o, k) => o.y1 - o.y0 + 1 < ojos[k].y1 - ojos[k].y0 + 1 && o.y1 === ojos[k].y1), `${quien}: cansado entrecierra los ojos`);
+      assert.equal(cuenta(cansado, "W"), 0, `${quien}: un ojo entrecerrado no brilla`);
+      // El parpadeo no cambia nada más que los ojos (las chapitas se quedan); triste, dormido y cansado las pierden.
+      assert.equal(cuenta(caraSegunAnimo(filas, "parpadeo"), "P"), cuenta(filas, "P"), `${quien}: parpadear no quita las chapitas`);
+      for (const cara of ["triste", "dormido", "cansado"]) assert.equal(cuenta(caraSegunAnimo(filas, cara), "P"), 0, `${quien}: ${cara} no lleva chapitas`);
+      assert.equal(cuenta(caraSegunAnimo(filas, "triste"), "T"), 2, `${quien}: triste lleva su lágrima de dos cuadritos`);
+      // La corona se apoya a media cabeza, sobre cuadritos pintados y dentro del dibujo.
+      const cima = coronillaDe(filas);
+      assert.ok(cima.y >= 0 && cima.y < ojos[0].y0 && cima.x > ojos[0].x1 && cima.x <= ojos[1].x0, `${quien}: la corona quedaría en ${cima.x},${cima.y}`);
     });
   }
-  revisar(HUEVO, 16, "huevo");
+  revisar(HUEVO, 32, "huevo");
   for (const clave of PREMIOS_DEL_CATALOGO) {
     assert.ok(PREMIOS[clave], `falta el dibujo del premio ${clave}`);
     assert.ok(NOMBRE_DE_PREMIO[clave], `falta el nombre del premio ${clave}`);
   }
   for (const [clave, dibujo] of Object.entries(PREMIOS)) {
-    revisar(dibujo, 8, "premio " + clave);
+    revisar(dibujo, 16, "premio " + clave);
     assert.ok(NOMBRE_DE_PREMIO[clave], `el premio ${clave} no tiene nombre`);
   }
+  // La corona (nivel 10) es un premio que se lleva puesto: ancha, baja y con la base en el renglón 12.
+  const corona = PREMIOS.corona.filas;
+  const pintadas = corona.map((f, y) => (f.replaceAll(".", "").length ? y : -1)).filter((y) => y >= 0);
+  assert.equal(pintadas[pintadas.length - 1], 12, "la base de la corona");
+  assert.ok(pintadas.length <= 9, "la corona es baja");
 });

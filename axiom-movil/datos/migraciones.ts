@@ -2,9 +2,10 @@
 // 1 = el esquema de cuatro tablas del piloto 0.1.0. 2 = fichas corregibles, lecturas con modo, cola de avisos y ajustes.
 // 3 = hábitos con sus marcas diarias y apuntes (notas sueltas). Solo agrega: no toca ni una fila de lo que ya había.
 // 4 = dos columnas vacías en hábito: los días elegidos de la semana («1,3,5») y la clase del catálogo («gimnasio»).
+// 5 = la tabla de cuidados: cada vez que se le dan premios al compañero. Solo agrega una tabla vacía.
 import { ErrorDeAxiom, type Base } from "./base.ts";
 
-export const VERSION_DEL_ESQUEMA = 4;
+export const VERSION_DEL_ESQUEMA = 5;
 
 const ESQUEMA_DEL_PILOTO = `
  CREATE TABLE IF NOT EXISTS meta(id TEXT PRIMARY KEY,nombre TEXT NOT NULL,unidad TEXT NOT NULL,fin INTEGER NOT NULL CHECK(fin>0),corte TEXT NOT NULL);
@@ -195,11 +196,33 @@ function agregarDiasYClase(b: Base, ahora: string): void {
     b.runSync("INSERT INTO historial(orden,datos,instante,tipo,origen) VALUES(?,?,?,'migracion','sistema')", "migracion:4", JSON.stringify({ tipo: "migracion", de: 3, a: 4 }), ahora);
 }
 
+const CUIDADOS = `
+ CREATE TABLE cuidado(
+   id TEXT PRIMARY KEY,
+   dia TEXT NOT NULL,
+   premios TEXT NOT NULL,
+   instante TEXT NOT NULL,
+   anulado INTEGER NOT NULL DEFAULT 0,
+   origen TEXT);
+ CREATE INDEX cuidado_dia ON cuidado(dia);`;
+
+/** De la 4 a la 5 solo se agrega una tabla vacía. Se comprueba que ninguna fila de lo anterior cambió. */
+function agregarCuidados(b: Base, ahora: string): void {
+  const foto = (): string => JSON.stringify(["meta", "ficha", "lectura", "aviso", "ajuste", "habito", "marca", "apunte", "historial"].map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`)));
+  const antes = foto();
+  const habia = cuenta(b, "ficha") + cuenta(b, "meta") + cuenta(b, "habito") + cuenta(b, "apunte") + cuenta(b, "historial");
+  b.execSync(CUIDADOS);
+  if (antes !== foto()) throw new ErrorDeAxiom("esquema", "La actualización no conservó todos los datos. No se cambió nada.");
+  if (habia > 0)
+    b.runSync("INSERT INTO historial(orden,datos,instante,tipo,origen) VALUES(?,?,?,'migracion','sistema')", "migracion:5", JSON.stringify({ tipo: "migracion", de: 4, a: 5 }), ahora);
+}
+
 const MIGRACIONES: Record<number, (b: Base, ahora: string) => void> = {
   1: (b) => b.execSync(ESQUEMA_DEL_PILOTO),
   2: ampliar,
   3: agregarHabitos,
   4: agregarDiasYClase,
+  5: agregarCuidados,
 };
 
 export const versionDe = (b: Base): number => b.getAllSync<{ user_version: number }>("PRAGMA user_version")[0]?.user_version ?? 0;

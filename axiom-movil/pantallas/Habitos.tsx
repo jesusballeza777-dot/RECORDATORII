@@ -247,7 +247,7 @@ export function NuevoHabito({ inicial }: { inicial?: HabitoInicial }) {
   const { s } = useTema();
   const a = useAxiom();
   const [clave] = useClave();
-  const [f, ponerF] = useState<Forma>({ nombre: inicial?.nombre ?? "", ritmo: inicial?.ritmo ?? "diario", veces: inicial?.veces ?? 7, detalle: "", conAviso: !!inicial?.hora || !!inicial?.dosHoras?.length, hora: inicial?.hora ?? "", dias: [] });
+  const [f, ponerF] = useState<Forma>({ nombre: inicial?.nombre ?? "", ritmo: inicial?.ritmo ?? "diario", veces: inicial?.veces ?? 7, detalle: "", conAviso: !!inicial?.hora || !!inicial?.dosHoras?.length, hora: inicial?.hora ?? "", dias: inicial?.dias ?? [] });
   const [error, ponerError] = useState("");
   const repetido = a.datos.habitos.find((h) => textoPlano(h.nombre).trim() === textoPlano(f.nombre).replace(/\s+/g, " ").trim());
 
@@ -327,7 +327,7 @@ export function DetalleDeHabito({ id }: { id: string }) {
         {(!!falta || !!racha) && <Text style={s.txt}>{[racha, falta].filter(Boolean).join(" · ")}</Text>}
         <Text style={s.txt}>Toca un día para marcarlo o quitarle la marca. Los días que vienen no se pueden marcar.</Text>
         <View style={[s.linea, { gap: 8 }]}>
-          <Premio premio={objetivo.premio} lado={24} />
+          <Premio premio={objetivo.premio} lado={32} />
           <Text testID="habito-premio" style={[s.txt, { flex: 1 }]}>Cada día que lo marcas: {textoDePremio(objetivo)} para tu compañero.</Text>
         </View>
       </View>

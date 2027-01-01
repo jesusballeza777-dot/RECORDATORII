@@ -208,7 +208,7 @@ export function Voz() {
       }
       if (p.tipo === "habito_nuevo") {
         soltar();
-        x.abrir({ tipo: "habito_nuevo", inicial: { nombre: p.nombre, ritmo: p.ritmo, veces: p.veces, hora: p.hora, dosHoras: p.dosHoras, origen: s.origen } });
+        x.abrir({ tipo: "habito_nuevo", inicial: { nombre: p.nombre, ritmo: p.ritmo, veces: p.veces, hora: p.hora, dosHoras: p.dosHoras, dias: p.dias, origen: s.origen } });
         return;
       }
       if (p.tipo === "consulta" && p.cual !== "hoy" && p.cual !== "metas") {

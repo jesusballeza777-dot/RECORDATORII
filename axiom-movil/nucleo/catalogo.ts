@@ -42,17 +42,23 @@ export const OBJETIVOS: readonly Objetivo[] = [
   { clave: "gimnasio", nombre: "Ir al gimnasio", detalle: "Pesas o máquinas", atributo: "fuerza", premio: "pesa", uno: "una pesa", varios: "pesas", ritmo: "semanal", veces: 4, dias: [1, 2, 4, 5], hora: "07:00", pistas: ["gimnasio", "gym", "pesas", "entrenar"] },
   { clave: "correr", nombre: "Salir a correr", detalle: "O trotar un rato", atributo: "fuerza", premio: "tenis", uno: "un tenis", varios: "tenis", ritmo: "semanal", veces: 3, dias: [2, 4, 6], hora: "07:00", pistas: ["correr", "trotar", "bici", "nadar"] },
   { clave: "caminar", nombre: "Caminar 30 minutos", detalle: "A tu paso", atributo: "salud", premio: "huella", uno: "una huella", varios: "huellas", ritmo: "diario", veces: 7, dias: [], hora: "19:00", pistas: ["caminar", "caminata", "pasos"] },
-  { clave: "estirar", nombre: "Estirar o hacer yoga", detalle: "Soltar el cuerpo", atributo: "salud", premio: "loto", uno: "un loto", varios: "lotos", ritmo: "semanal", veces: 3, dias: [1, 3, 5], hora: "08:00", pistas: ["estirar", "yoga", "estiramiento"] },
+  { clave: "estirar", nombre: "Estirar o hacer yoga", detalle: "Soltar el cuerpo", atributo: "salud", premio: "hoja", uno: "una hoja", varios: "hojas", ritmo: "semanal", veces: 3, dias: [1, 3, 5], hora: "08:00", pistas: ["estirar", "yoga", "estiramiento"] },
   { clave: "meditar", nombre: "Meditar", detalle: "Unos minutos en calma", atributo: "mente", premio: "loto", uno: "un loto", varios: "lotos", ritmo: "diario", veces: 7, dias: [], hora: "21:30", pistas: ["meditar", "meditacion", "respirar"] },
   { clave: "leer", nombre: "Leer", detalle: "30 minutos o 10 hojas", atributo: "mente", premio: "libro", uno: "un libro", varios: "libros", ritmo: "diario", veces: 7, dias: [], hora: "21:00", pregunta: "¿Qué libro estás leyendo?", pistas: ["leer", "lectura", "libro", "hojas"] },
-  { clave: "musica", nombre: "Practicar música", detalle: "Piano, guitarra, voz…", atributo: "mente", premio: "nota", uno: "una nota", varios: "notas", ritmo: "semanal", veces: 3, dias: [1, 3, 5], hora: "18:00", pregunta: "¿Qué instrumento?", pistas: ["piano", "guitarra", "musica", "cantar", "violin", "instrumento"] },
+  { clave: "musica", nombre: "Practicar música", detalle: "Piano, guitarra, voz…", atributo: "mente", premio: "nota", uno: "una nota", varios: "notas", ritmo: "semanal", veces: 3, dias: [1, 3, 5], hora: "18:00", pregunta: "¿Qué instrumento?", pistas: ["guitarra", "musica", "cantar", "violin", "instrumento"] },
+  { clave: "piano", nombre: "Practicar piano", detalle: "Un rato al teclado", atributo: "mente", premio: "nota", uno: "una nota", varios: "notas", ritmo: "semanal", veces: 3, dias: [1, 3, 5], hora: "18:00", pregunta: "¿Qué pieza estás practicando?", pistas: ["piano", "teclado"] },
   { clave: "estudiar", nombre: "Estudiar", detalle: "Un curso, un idioma", atributo: "mente", premio: "lapiz", uno: "un lápiz", varios: "lápices", ritmo: "laborables", veces: 5, dias: [], hora: "18:00", pregunta: "¿Qué estás estudiando?", pistas: ["estudiar", "curso", "ingles", "idioma", "tarea", "aprender"] },
+  { clave: "diario", nombre: "Escribir mi diario", detalle: "Unas líneas del día", atributo: "mente", premio: "lapiz", uno: "un lápiz", varios: "lápices", ritmo: "diario", veces: 7, dias: [], hora: "21:00", pistas: ["diario", "escribir", "bitacora", "agradecer"] },
   { clave: "agua", nombre: "Tomar agua", detalle: "Dos litros al día", atributo: "salud", premio: "gota", uno: "una gota", varios: "gotas", ritmo: "diario", veces: 7, dias: [], hora: "11:00", pistas: ["agua", "hidratar"] },
   { clave: "comer", nombre: "Comer saludable", detalle: "Cuidar lo que comes", atributo: "salud", premio: "manzana", uno: "una manzana", varios: "manzanas", ritmo: "laborables", veces: 5, dias: [], hora: "14:00", pistas: ["comer", "saludable", "dieta", "fruta", "verdura", "desayunar"] },
+  { clave: "refresco", nombre: "No tomar refresco", detalle: "Un día sin azúcar de más", atributo: "salud", premio: "corazon", uno: "un corazón", varios: "corazones", ritmo: "diario", veces: 7, dias: [], hora: "20:00", pistas: ["refresco", "refrescos", "soda", "azucar", "coca"] },
   { clave: "dormir", nombre: "Dormir temprano", detalle: "Apagar pantallas a tiempo", atributo: "salud", premio: "luna", uno: "una luna", varios: "lunas", ritmo: "diario", veces: 7, dias: [], hora: "22:00", pistas: ["dormir", "acostar", "descansar"] },
+  { clave: "familia", nombre: "Llamar a la familia", detalle: "O a alguien que quieres", atributo: "salud", premio: "corazon", uno: "un corazón", varios: "corazones", ritmo: "semanal", veces: 2, dias: [3, 7], hora: "19:00", pistas: ["familia", "mama", "papa", "abuela", "abuelo", "amigos"] },
   { clave: "trabajo", nombre: "Ir al trabajo", detalle: "Llegar a tiempo", atributo: "orden", premio: "sol", uno: "un sol", varios: "soles", ritmo: "laborables", veces: 5, dias: [], hora: "08:30", pistas: ["trabajo", "trabajar", "oficina", "chamba"] },
-  { clave: "casa", nombre: "Ordenar la casa", detalle: "Un rato, no todo", atributo: "orden", premio: "brillo", uno: "un brillo", varios: "brillos", ritmo: "semanal", veces: 2, dias: [3, 6], hora: "18:00", pistas: ["ordenar", "limpiar", "casa", "cuarto", "lavar", "tender"] },
-  { clave: "gastos", nombre: "Revisar mis gastos", detalle: "Saber en qué se fue", atributo: "orden", premio: "moneda", uno: "una moneda", varios: "monedas", ritmo: "semanal", veces: 1, dias: [7], hora: "19:00", pistas: ["gastos", "dinero", "ahorro", "ahorrar", "presupuesto", "cuentas"] },
+  { clave: "casa", nombre: "Ordenar la casa", detalle: "Un rato, no todo", atributo: "orden", premio: "brillo", uno: "un brillo", varios: "brillos", ritmo: "semanal", veces: 2, dias: [3, 6], hora: "18:00", pistas: ["ordenar", "limpiar", "casa", "cuarto", "lavar"] },
+  { clave: "cama", nombre: "Tender la cama", detalle: "Empezar el día en orden", atributo: "orden", premio: "brillo", uno: "un brillo", varios: "brillos", ritmo: "diario", veces: 7, dias: [], hora: "08:00", pistas: ["cama", "tender"] },
+  { clave: "gastos", nombre: "Revisar mis gastos", detalle: "Saber en qué se fue", atributo: "orden", premio: "moneda", uno: "una moneda", varios: "monedas", ritmo: "semanal", veces: 1, dias: [7], hora: "19:00", pistas: ["gastos", "dinero", "presupuesto", "cuentas"] },
+  { clave: "ahorrar", nombre: "Ahorrar", detalle: "Apartar algo, aunque poco", atributo: "orden", premio: "moneda", uno: "una moneda", varios: "monedas", ritmo: "semanal", veces: 1, dias: [5], hora: "18:00", pistas: ["ahorro", "ahorrar", "alcancia", "guardadito"] },
 ];
 
 /** El objetivo «a tu manera»: lo que no está en el catálogo. Da una estrella y hace crecer el orden. */
@@ -81,5 +87,20 @@ export function objetivoDe(h: { clase?: string | null; nombre: string }): Objeti
 /** «+1 pesa» · «+3 pesas». */
 export const textoDePremio = (o: Pick<Objetivo, "uno" | "varios">, cuantos = 1): string => (cuantos === 1 ? `+1 ${o.uno.replace(/^una? /, "")}` : `+${cuantos} ${o.varios}`);
 
-/** Las claves de dibujo de premio que usa el catálogo (más la estrella libre y la chispa de los pendientes). */
-export const PREMIOS_DEL_CATALOGO: readonly string[] = [...new Set([...OBJETIVOS.map((o) => o.premio), OBJETIVO_LIBRE.premio, "chispa"])];
+/** Los premios raros: no salen de un objetivo sino de un reto cumplido (medalla) o de cuatro semanas cumplidas (trofeo). */
+export const PREMIOS_RAROS: readonly string[] = ["medalla", "trofeo"];
+
+/** Las claves de dibujo de premio que usa el catálogo (más la estrella libre, la chispa de los pendientes y los raros). */
+export const PREMIOS_DEL_CATALOGO: readonly string[] = [...new Set([...OBJETIVOS.map((o) => o.premio), OBJETIVO_LIBRE.premio, "chispa", ...PREMIOS_RAROS])];
+
+/**
+ * La cualidad que cuida cada premio cuando se le da al compañero. Cada dibujo pertenece a una sola cualidad
+ * (una prueba lo exige); los premios raros cuidan las cuatro.
+ */
+export const CUALIDAD_DE_PREMIO: Readonly<Record<string, Atributo | "todas">> = {
+  ...Object.fromEntries(OBJETIVOS.map((o) => [o.premio, o.atributo])),
+  [OBJETIVO_LIBRE.premio]: OBJETIVO_LIBRE.atributo,
+  chispa: "orden",
+  medalla: "todas",
+  trofeo: "todas",
+};
