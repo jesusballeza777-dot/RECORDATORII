@@ -8,10 +8,11 @@ import { permisoDeMicrofono, telefono, variante, vozEnEspanol } from "../nativo/
 import { renglonesDeDiagnostico, resumenDeDiagnostico, type Diagnostico as Datos, type Permiso } from "../nucleo/diagnostico";
 import { VERSION_DE_AXIOM } from "../nucleo/textos";
 import { Boton, Encabezado, Nota } from "../interfaz/piezas";
-import { color, s } from "../interfaz/tema";
+import { useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
 export function Diagnostico() {
+  const { color, s } = useTema();
   const a = useAxiom();
   const [avisos, ponerAvisos] = useState<Permiso>("desconocido");
   const [microfono, ponerMicrofono] = useState<Permiso>("desconocido");

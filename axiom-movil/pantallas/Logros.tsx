@@ -5,7 +5,7 @@ import { Check, Trophy } from "lucide-react-native";
 import { logrosDe, siguienteLogro, textoDeTramos, textoDeValor, avanceDe } from "../nucleo/avance";
 import { textoDeDiaCorto } from "../nucleo/textos";
 import { Boton, Seccion } from "../interfaz/piezas";
-import { color, s } from "../interfaz/tema";
+import { F, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 import { Glifo } from "../interfaz/vivo";
 
@@ -13,11 +13,12 @@ const VISIBLES = 30;
 
 /** Una casilla del resumen: una cifra grande y qué cuenta. */
 function Casilla({ cifra, de, que, alto = false }: { cifra: number; de?: number; que: string; alto?: boolean }) {
+  const { color, s } = useTema();
   return (
     <View accessible accessibilityLabel={`${que}: ${cifra}${de === undefined ? "" : ` de ${de}`}`} style={[s.panel, { flex: 1, gap: 2, padding: 14, justifyContent: "flex-end" }, alto && { minHeight: 148, backgroundColor: color.acento, borderColor: color.acento }]}>
       <View style={[s.linea, { gap: 4, alignItems: "baseline" }]}>
         <Text style={[s.cifra, { fontSize: alto ? 54 : 30, lineHeight: alto ? 58 : 34 }, alto && { color: color.sobre }]}>{cifra}</Text>
-        {de !== undefined && <Text style={{ color: alto ? color.acentoSuave : color.suave, fontSize: alto ? 18 : 15, fontWeight: "700" }}>de {de}</Text>}
+        {de !== undefined && <Text style={{ color: alto ? color.acentoSuave : color.suave, fontSize: alto ? 18 : 15, fontFamily: F.negrita }}>de {de}</Text>}
       </View>
       <Text style={[s.txt, { fontSize: 13, lineHeight: 17 }, alto && { color: color.acentoSuave }]}>{que}</Text>
     </View>
@@ -25,6 +26,7 @@ function Casilla({ cifra, de, que, alto = false }: { cifra: number; de?: number;
 }
 
 export function Logros() {
+  const { color, s } = useTema();
   const a = useAxiom();
   const todas = a.datos.fichas.filter((f) => f.hecha).sort((x, y) => ((x.cerrada ?? x.dia) < (y.cerrada ?? y.dia) ? 1 : -1));
   const terminadas = todas.slice(0, VISIBLES);
@@ -70,7 +72,7 @@ export function Logros() {
                       <Trophy size={20} color={l.logrado ? color.sobre : color.contorno} />
                     </View>
                     <Text style={[s.fuerte, { fontSize: 15 }]}>{l.tramo} %</Text>
-                    <Text style={{ fontSize: 12, fontWeight: "700", color: l.logrado ? color.acento : color.suave, textAlign: "center" }}>{l.logrado ? "Logrado" : `Faltan ${l.faltan}`}</Text>
+                    <Text style={{ fontSize: 12.5, fontFamily: F.negrita, color: l.logrado ? color.acento : color.suave, textAlign: "center" }}>{l.logrado ? "Logrado" : `Faltan ${l.faltan}`}</Text>
                   </View>
                 ))}
               </View>
@@ -82,7 +84,7 @@ export function Logros() {
           </Pressable>
         );
       })}
-      <Seccion t={`TAREAS TERMINADAS · ${todas.length}`} />
+      <Seccion t={`Tareas terminadas · ${todas.length}`} />
       {!todas.length && <Text style={s.txt}>Todavía no completas ninguna tarea.</Text>}
       {todas.length > VISIBLES && <Text style={s.txt}>Aquí van las {VISIBLES} más recientes. Las demás siguen guardadas: búscalas con la lupa.</Text>}
       {terminadas.map((f) => (

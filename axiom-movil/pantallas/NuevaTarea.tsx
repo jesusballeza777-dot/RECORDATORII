@@ -7,10 +7,11 @@ import { horaHabitual } from "../nucleo/patrones";
 import { textoDeDiaCorto } from "../nucleo/textos";
 import { Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeDia, SelectorDeHora } from "../interfaz/selectores";
-import { s } from "../interfaz/tema";
+import { useTema } from "../interfaz/tema";
 import { useAxiom, useClave } from "../interfaz/tienda";
 
 export function NuevaTarea({ meta: metaInicial = null, titulo: tituloInicial = "" }: { meta?: string | null; titulo?: string }) {
+  const { s } = useTema();
   const a = useAxiom();
   const [clave] = useClave();
   const [titulo, ponerTitulo] = useState(tituloInicial);
@@ -49,9 +50,9 @@ export function NuevaTarea({ meta: metaInicial = null, titulo: tituloInicial = "
     <>
       <Encabezado titulo="Nuevo pendiente" atras={a.cerrar} />
       <Campo nombre="Qué vas a hacer" testID="nueva-titulo" placeholder="Qué vas a hacer, por ejemplo llamar a mamá" value={titulo} maxLength={220} autoFocus multiline onChangeText={(t) => { ponerTitulo(t); ponerRepetida(false); }} />
-      <Seccion t="¿PARA QUÉ DÍA?" />
+      <Seccion t="¿Para qué día?" />
       <SelectorDeDia dia={dia} hoy={a.hoy} alCambiar={(d) => { ponerDia(d); ponerRepetida(false); }} />
-      <Seccion t="AVISO · OPCIONAL" />
+      <Seccion t="Aviso · opcional" />
       <View style={s.envuelve}>
         <Chip t="Sin alarma" activo={!conAviso} fn={() => ponerConAviso(false)} />
         <Chip t="Avisarme a una hora" prueba="nueva-con-aviso" activo={conAviso} fn={() => ponerConAviso(true)} />
@@ -60,7 +61,7 @@ export function NuevaTarea({ meta: metaInicial = null, titulo: tituloInicial = "
       {conAviso && <SelectorDeHora valor={hora} alCambiar={ponerHora} dia={dia} hoy={a.hoy} ahora={a.ahora} zona={a.zona} />}
       {!!a.datos.metas.length && (
         <>
-          <Seccion t="META · OPCIONAL" />
+          <Seccion t="Meta · opcional" />
           <Text style={s.txt}>Vincularlo solo lo relaciona. Completarlo no cambia el avance de la meta.</Text>
           <View style={s.envuelve}>
             {a.datos.metas.map((m) => (

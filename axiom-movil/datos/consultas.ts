@@ -130,9 +130,11 @@ export interface Ajustes {
   ultimoRespaldo: string | null;
   /** Sugerencias de «AXIOM nota» que la persona cerró, con el día en que lo hizo: {clave: "AAAA-MM-DD"} en JSON. */
   descartes: string;
+  /** Tema de la app: seguir al teléfono, siempre claro o siempre oscuro. */
+  tema: "automatico" | "claro" | "oscuro";
 }
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes" };
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema" };
 
 export function leerAjustes(b: Base): Ajustes {
   const v: Record<string, string> = {};
@@ -144,6 +146,7 @@ export function leerAjustes(b: Base): Ajustes {
     borrador: v[CLAVES.borrador] ?? "",
     ultimoRespaldo: v[CLAVES.ultimoRespaldo] || null,
     descartes: v[CLAVES.descartes] || "{}",
+    tema: v[CLAVES.tema] === "claro" ? "claro" : v[CLAVES.tema] === "oscuro" ? "oscuro" : "automatico",
   };
 }
 

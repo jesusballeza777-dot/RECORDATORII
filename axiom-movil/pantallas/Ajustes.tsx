@@ -1,27 +1,15 @@
 // Ajustes, búsqueda y pendientes cancelados.
 import React, { useEffect, useMemo, useState } from "react";
-import { Switch, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { buscar, canceladas, MAXIMO_DE_BUSQUEDA, MAXIMO_DE_CANCELADAS } from "../datos/consultas";
 import { versionDe } from "../datos/migraciones";
 import { permisoDeAvisos, type PermisoDeAvisos } from "../nativo/avisos";
 import { diasEntre } from "../dominio/fechas";
 import { estadoDeFicha, textoDeDiaCorto, VERSION_DE_AXIOM } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
-import { Boton, Campo, Encabezado, Fila, Nota, Seccion } from "../interfaz/piezas";
-import { color, s } from "../interfaz/tema";
+import { Boton, Campo, Encabezado, Fila, Interruptor, Nota, Opciones, Seccion } from "../interfaz/piezas";
+import { useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
-
-function Interruptor({ titulo, detalle, valor, alCambiar, prueba }: { titulo: string; detalle: string; valor: boolean; alCambiar: (v: boolean) => void; prueba: string }) {
-  return (
-    <View style={[s.panel, s.linea, { justifyContent: "space-between" }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={s.fuerte}>{titulo}</Text>
-        <Text style={s.txt}>{detalle}</Text>
-      </View>
-      <Switch accessibilityLabel={titulo} testID={prueba} value={valor} onValueChange={alCambiar} trackColor={{ true: color.acento, false: color.linea }} thumbColor={color.panel} />
-    </View>
-  );
-}
 
 /** Cada cuántos días se recuerda hacer un respaldo. Lo eligió la persona: una vez por semana. */
 export const DIAS_ENTRE_RESPALDOS = 7;
@@ -33,6 +21,7 @@ const PERMISO: Record<PermisoDeAvisos, string> = {
 };
 
 export function Ajustes() {
+  const { s } = useTema();
   const a = useAxiom();
   const [permiso, ponerPermiso] = useState<PermisoDeAvisos | null>(null);
   useEffect(() => {
@@ -45,9 +34,27 @@ export function Ajustes() {
   return (
     <>
       <Encabezado titulo="Ajustes" atras={a.cerrar} />
-      <Seccion t="VOZ" />
+      <Seccion t="Hábitos, notas y reportes" />
+      <Boton tono="linea" t="Mis hábitos" prueba="abrir-habitos" fn={() => a.abrir({ tipo: "habitos" })} />
+      <Boton tono="linea" t="Mis notas" prueba="abrir-notas" fn={() => a.abrir({ tipo: "notas" })} />
+      <Boton tono="linea" t="Reporte de la semana, el mes o el trimestre" prueba="abrir-reporte" fn={() => a.abrir({ tipo: "reporte" })} />
+      <Text style={s.txt}>Los reportes y las sugerencias de «AXIOM nota» se calculan en este teléfono con tus propios datos. No hay ningún servicio detrás y nada se decide solo.</Text>
+      <Seccion t="Apariencia" />
+      <Opciones
+        nombre="Tema de la app"
+        prueba="ajuste-tema"
+        valor={a.ajustes.tema}
+        alElegir={(v) => a.ajustar("tema", v)}
+        opciones={[
+          { v: "automatico", t: "Automático" },
+          { v: "claro", t: "Claro" },
+          { v: "oscuro", t: "Oscuro" },
+        ]}
+      />
+      <Text style={s.txt}>{a.ajustes.tema === "automatico" ? "Sigue al teléfono: claro de día y oscuro cuando el teléfono está en modo oscuro." : a.ajustes.tema === "claro" ? "Siempre claro, aunque el teléfono esté en modo oscuro." : "Siempre oscuro, aunque el teléfono esté en modo claro."}</Text>
+      <Seccion t="Voz" />
       <Interruptor prueba="ajuste-revisar" titulo="Revisar siempre antes de guardar" detalle="Si lo enciendes, ningún dictado se guarda sin tu confirmación." valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
-      <Seccion t="AVISOS" />
+      <Seccion t="Avisos" />
       <Interruptor prueba="ajuste-ocultar" titulo="Ocultar el contenido de los avisos" detalle={a.ajustes.ocultarContenido ? "El aviso solo dice «Tienes un recordatorio» o «Tienes un hábito por hoy». Nadie lee tu tarea en la pantalla bloqueada." : "El aviso muestra el título de la tarea, también con la pantalla bloqueada."} valor={a.ajustes.ocultarContenido} alCambiar={(v) => a.ajustar("ocultarContenido", v)} />
       {permiso && <Nota tono={permiso === "denegado" ? "alerta" : "info"} t={PERMISO[permiso]} />}
       {fallidos > 0 && (
@@ -55,12 +62,7 @@ export function Ajustes() {
           <Boton tono="linea" t="Reintentar ahora" fn={a.conciliar} />
         </Nota>
       )}
-      <Seccion t="HÁBITOS, NOTAS Y REPORTES" />
-      <Boton tono="linea" t="Mis hábitos" prueba="abrir-habitos" fn={() => a.abrir({ tipo: "habitos" })} />
-      <Boton tono="linea" t="Mis notas" prueba="abrir-notas" fn={() => a.abrir({ tipo: "notas" })} />
-      <Boton tono="linea" t="Reporte de la semana, el mes o el trimestre" prueba="abrir-reporte" fn={() => a.abrir({ tipo: "reporte" })} />
-      <Text style={s.txt}>Los reportes y las sugerencias de «AXIOM nota» se calculan en este teléfono con tus propios datos. No hay ningún servicio detrás y nada se decide solo.</Text>
-      <Seccion t="TUS DATOS" />
+      <Seccion t="Tus datos" />
       <Boton tono="linea" t="Buscar en todos mis pendientes" prueba="abrir-buscar" fn={() => a.abrir({ tipo: "buscar" })} />
       <Boton tono="linea" t="Ver pendientes cancelados" prueba="abrir-canceladas" fn={() => a.abrir({ tipo: "canceladas" })} />
       <Boton tono="claro" t="Respaldo en un archivo cifrado" prueba="abrir-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
@@ -74,6 +76,7 @@ export function Ajustes() {
 }
 
 function Lista({ fichas, vacio }: { fichas: Ficha[]; vacio: string }) {
+  const { s } = useTema();
   const a = useAxiom();
   return (
     <>
@@ -86,6 +89,7 @@ function Lista({ fichas, vacio }: { fichas: Ficha[]; vacio: string }) {
 }
 
 export function Buscar() {
+  const { s } = useTema();
   const a = useAxiom();
   const [texto, ponerTexto] = useState("");
   const hallados = useMemo(() => buscar(a.base, texto), [a.base, texto, a.datos]);
@@ -101,6 +105,7 @@ export function Buscar() {
 }
 
 export function Canceladas() {
+  const { s } = useTema();
   const a = useAxiom();
   const lista = useMemo(() => canceladas(a.base), [a.base, a.datos]);
   return (

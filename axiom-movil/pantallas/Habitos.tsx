@@ -12,7 +12,7 @@ import { cuando, textoDeMovimiento } from "../nucleo/textos";
 import { textoPlano } from "../dominio/texto";
 import { desmarcarHabito, habitosVivos, marcarHabito, type HabitoVivo } from "../interfaz/acciones";
 import { Boton, Campo, Chip, Encabezado, Fila, Nota, Seccion } from "../interfaz/piezas";
-import { color, s } from "../interfaz/tema";
+import { F, useTema } from "../interfaz/tema";
 import { useAxiom, useClave, type HabitoInicial } from "../interfaz/tienda";
 
 const LETRAS = ["L", "M", "M", "J", "V", "S", "D"];
@@ -21,6 +21,7 @@ const esDeLectura = (nombre: string): boolean => /\b(?:leer|lectura|libro|libros
 
 /** La semana de un hábito, de lunes a domingo. Con `alTocar`, cada día pasado o de hoy se puede marcar o desmarcar. */
 export function Semana({ e, alTocar, nombre }: { e: EstadoDeHabito; alTocar?: (dia: string, hecho: boolean) => void; nombre: string }) {
+  const { color } = useTema();
   const chica = !alTocar;
   const lado = chica ? 22 : 40;
   return (
@@ -40,7 +41,7 @@ export function Semana({ e, alTocar, nombre }: { e: EstadoDeHabito; alTocar?: (d
               borderStyle: d.toca ? "solid" : "dashed",
             }}
           >
-            {d.hecho ? <Check size={chica ? 13 : 20} color={color.sobre} strokeWidth={3} /> : <Text style={{ fontSize: chica ? 10 : 14, fontWeight: "700", color: d.futuro ? color.contorno : color.suave }}>{LETRAS[i]}</Text>}
+            {d.hecho ? <Check size={chica ? 13 : 20} color={color.sobre} strokeWidth={3} /> : <Text style={{ fontSize: chica ? 10 : 14, fontFamily: F.negrita, color: d.futuro ? color.contorno : color.suave }}>{LETRAS[i]}</Text>}
           </View>
         );
         if (chica) return <View key={d.dia}>{circulo}</View>;
@@ -91,7 +92,7 @@ export function HabitosDeHoy() {
   const hechos = deHoy.filter((v) => v.e.hechoHoy).length;
   return (
     <>
-      <Seccion t={`HÁBITOS · ${hechos} DE ${deHoy.length} HOY`}>
+      <Seccion t={`Hábitos · ${hechos} de ${deHoy.length} hoy`}>
         <Chip t="Ver todos" prueba="hoy-ver-habitos" nombre="Ver todos los hábitos" fn={() => a.abrir({ tipo: "habitos" })} />
       </Seccion>
       {deHoy.map((v) => (
@@ -102,6 +103,7 @@ export function HabitosDeHoy() {
 }
 
 export function Habitos() {
+  const { color, s } = useTema();
   const a = useAxiom();
   const vivos = useMemo(() => habitosVivos(a), [a.datos.habitos, a.datos.marcas, a.hoy, a.zona]);
   const archivados = useMemo(() => habitosArchivados(a.base), [a.base, a.datos]);
@@ -111,8 +113,8 @@ export function Habitos() {
       <Encabezado titulo="Hábitos" atras={a.cerrar} />
       {!!vivos.length && (
         <View style={s.heroe}>
-          <Text style={s.marca}>ESTA SEMANA</Text>
-          <Text testID="habitos-resumen" style={{ color: color.tinta, fontSize: 26, lineHeight: 31, fontWeight: "700", letterSpacing: -0.6 }}>
+          <Text style={s.marca}>Esta semana</Text>
+          <Text testID="habitos-resumen" style={{ color: color.tinta, fontSize: 26, lineHeight: 31, fontFamily: F.negrita, letterSpacing: -0.6 }}>
             {cumplidos === vivos.length ? "Todos tus hábitos van cumplidos" : `${cumplidos} de ${vivos.length} con la semana cumplida`}
           </Text>
           <Text style={s.txt}>La semana va de lunes a domingo. Un día sin marcar no rompe nada: lo que cuenta es llegar a tu meta de la semana.</Text>
@@ -133,7 +135,7 @@ export function Habitos() {
       {!!vivos.length && <Text style={s.txt}>También por voz: «ya fui al gym», «leí 10 hojas», «ayer practiqué piano», «¿cómo voy con mis hábitos?».</Text>}
       {!!archivados.length && (
         <>
-          <Seccion t={`ARCHIVADOS · ${archivados.length}`} />
+          <Seccion t={`Archivados · ${archivados.length}`} />
           {archivados.map((h) => (
             <View key={h.id} style={[s.panel, s.linea, { justifyContent: "space-between" }]}>
               <View style={{ flex: 1 }}>
@@ -160,11 +162,12 @@ interface Forma {
 
 /** Los campos de un hábito, iguales para crearlo y para cambiarlo. */
 function Campos({ f, poner, dosHoras }: { f: Forma; poner: (c: Partial<Forma>) => void; dosHoras?: string[] | null }) {
+  const { s } = useTema();
   const a = useAxiom();
   return (
     <>
       <Campo nombre="Nombre del hábito" testID="habito-nombre" placeholder="Qué quieres repetir, por ejemplo ir al gym" value={f.nombre} maxLength={64} onChangeText={(nombre) => poner({ nombre })} />
-      <Seccion t="¿CADA CUÁNDO?" />
+      <Seccion t="¿Cada cuándo?" />
       <View style={s.envuelve}>
         <Chip t="Todos los días" prueba="ritmo-diario" activo={f.ritmo === "diario"} fn={() => poner({ ritmo: "diario" })} />
         <Chip t="De lunes a viernes" prueba="ritmo-laborables" activo={f.ritmo === "laborables"} fn={() => poner({ ritmo: "laborables" })} />
@@ -180,7 +183,7 @@ function Campos({ f, poner, dosHoras }: { f: Forma; poner: (c: Partial<Forma>) =
           </View>
         </>
       )}
-      <Seccion t={esDeLectura(f.nombre) ? "LIBRO QUE ESTÁS LEYENDO" : "DETALLE · OPCIONAL"} />
+      <Seccion t={esDeLectura(f.nombre) ? "Libro que estás leyendo" : "Detalle · opcional"} />
       <Campo
         nombre={esDeLectura(f.nombre) ? "Libro que estás leyendo" : "Detalle del hábito"}
         testID="habito-detalle"
@@ -190,7 +193,7 @@ function Campos({ f, poner, dosHoras }: { f: Forma; poner: (c: Partial<Forma>) =
         onChangeText={(detalle) => poner({ detalle })}
       />
       {esDeLectura(f.nombre) && <Text style={s.txt}>Cada día que marques queda anotado con el libro que leías. Cuando cambies de libro, cámbialo aquí o di «estoy leyendo…».</Text>}
-      <Seccion t="AVISO · OPCIONAL" />
+      <Seccion t="Aviso · opcional" />
       <View style={s.envuelve}>
         <Chip t="Sin aviso" activo={!f.conAviso} fn={() => poner({ conAviso: false })} />
         <Chip t="Avisarme a una hora" prueba="habito-con-aviso" activo={f.conAviso} fn={() => poner({ conAviso: true })} />
@@ -228,6 +231,7 @@ function leerForma(f: Forma): { ok: true; nombre: string; ritmo: Ritmo; veces: n
 }
 
 export function NuevoHabito({ inicial }: { inicial?: HabitoInicial }) {
+  const { s } = useTema();
   const a = useAxiom();
   const [clave] = useClave();
   const [f, ponerF] = useState<Forma>({ nombre: inicial?.nombre ?? "", ritmo: inicial?.ritmo ?? "diario", veces: inicial?.veces ?? 7, detalle: "", conAviso: !!inicial?.hora || !!inicial?.dosHoras?.length, hora: inicial?.hora ?? "" });
@@ -256,6 +260,7 @@ export function NuevoHabito({ inicial }: { inicial?: HabitoInicial }) {
 }
 
 export function DetalleDeHabito({ id }: { id: string }) {
+  const { color, s } = useTema();
   const a = useAxiom();
   const vivo = useMemo(() => habitosVivos(a).find((v) => v.h.id === id) ?? null, [a.datos.habitos, a.datos.marcas, a.hoy, a.zona, id]);
   const historial = useMemo(() => historialDeHabito(a.base, id), [a.base, id, a.datos]);
@@ -296,8 +301,8 @@ export function DetalleDeHabito({ id }: { id: string }) {
     <>
       <Encabezado titulo="Hábito" atras={a.cerrar} />
       <View style={s.heroe}>
-        <Text style={s.marca}>{textoDeRitmo(h).toUpperCase()}</Text>
-        <Text testID="habito-titulo" style={{ color: color.tinta, fontSize: 28, lineHeight: 33, fontWeight: "700", letterSpacing: -0.7 }}>
+        <Text style={s.marca}>{textoDeRitmo(h)}</Text>
+        <Text testID="habito-titulo" style={{ color: color.tinta, fontSize: 28, lineHeight: 33, fontFamily: F.negrita, letterSpacing: -0.7 }}>
           {h.nombre}
         </Text>
         {!!h.detalle && <Text style={s.fuerte}>{esDeLectura(h.nombre) ? "Leyendo: " : ""}{h.detalle}</Text>}
@@ -349,7 +354,7 @@ export function DetalleDeHabito({ id }: { id: string }) {
         </>
       )}
 
-      <Seccion t={`HISTORIAL · ${historial.length}`} />
+      <Seccion t={`Historial · ${historial.length}`} />
       <View style={s.panel} testID="habito-historial">
         {historial.map((m) => (
           <View key={m.id} style={{ gap: 1, paddingVertical: 4 }}>

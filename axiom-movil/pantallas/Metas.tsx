@@ -10,12 +10,13 @@ import { cuentaDeMedicion, serieDe, TEXTO_DE_FALTA, type PasoDeSerie } from "../
 import { leerDia, leerEntero } from "../nucleo/entrada";
 import { cuando, detalleDeFicha } from "../nucleo/textos";
 import { Boton, Campo, Chip, Encabezado, Fila, Nota, Seccion } from "../interfaz/piezas";
-import { color, s } from "../interfaz/tema";
+import { F, useTema } from "../interfaz/tema";
 import { useAxiom, useClave } from "../interfaz/tienda";
 import { Anillo, Glifo } from "../interfaz/vivo";
 
 /** Registrar avance: «Sumar» añade a lo que llevas; «Fijar total» lo reemplaza. La cuenta se ve antes de confirmar. */
 export function RegistrarAvance({ meta, modoInicial, alTerminar }: { meta: Meta; modoInicial: "total" | "incremento"; alTerminar: () => void }) {
+  const { s } = useTema();
   const a = useAxiom();
   const [clave, renovar] = useClave();
   const [modo, ponerModo] = useState(modoInicial);
@@ -25,7 +26,7 @@ export function RegistrarAvance({ meta, modoInicial, alTerminar }: { meta: Meta;
   const cuenta = cantidad === null ? null : cuentaDeMedicion(modo, cantidad, meta.valor);
   return (
     <View style={s.propuesta} testID="registrar-avance">
-      <Text style={s.marca}>REGISTRAR AVANCE</Text>
+      <Text style={s.marca}>Registrar avance</Text>
       <View style={s.envuelve}>
         <Chip t="Sumar a lo que llevo" prueba="modo-sumar" activo={modo === "incremento"} fn={() => ponerModo("incremento")} />
         <Chip t="Fijar mi total" prueba="modo-total" activo={modo === "total"} fn={() => ponerModo("total")} />
@@ -59,19 +60,20 @@ export function RegistrarAvance({ meta, modoInicial, alTerminar }: { meta: Meta;
 }
 
 function Tarjeta({ m }: { m: Meta }) {
+  const { color, s } = useTema();
   const a = useAxiom();
   const [registrando, registrar] = useState<null | "total" | "incremento">(null);
   const av = avanceDe(m);
   const vinculados = a.datos.fichas.filter((f) => f.meta === m.id && !f.hecha).length;
-  const estado = av.lograda ? "LOGRADA" : m.corte < a.hoy ? "PASÓ SU FECHA" : "OBJETIVO";
+  const estado = av.lograda ? "Lograda" : m.corte < a.hoy ? "Pasó su fecha" : "Objetivo";
   return (
     <View style={s.panel} testID={"meta-" + m.nombre}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Abrir la meta ${m.nombre}. ${textoDeValor(m)}. ${textoDeAvance(m)}`} testID={"meta-abrir-" + m.nombre} onPress={() => a.abrir({ tipo: "meta", id: m.id })} style={{ gap: 8, minHeight: 48 }}>
         <View style={[s.linea, { gap: 12 }]}>
           <Glifo semilla={m.nombre} tamano={46} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[s.marca, estado === "PASÓ SU FECHA" ? { color: color.ambar } : estado === "OBJETIVO" ? { color: color.suave } : null]}>
-              {estado} · {textoDeDia(m.corte, a.hoy).toUpperCase()}
+            <Text style={[s.marca, estado === "Pasó su fecha" ? { color: color.ambar } : estado === "Objetivo" ? { color: color.suave } : null]}>
+              {estado} · {textoDeDia(m.corte, a.hoy)}
             </Text>
             <Text style={s.h}>{m.nombre}</Text>
           </View>
@@ -105,6 +107,7 @@ function Tarjeta({ m }: { m: Meta }) {
 }
 
 function NuevaMeta({ alTerminar }: { alTerminar: () => void }) {
+  const { s } = useTema();
   const a = useAxiom();
   const [clave] = useClave();
   const [nombre, ponerNombre] = useState("");
@@ -128,7 +131,7 @@ function NuevaMeta({ alTerminar }: { alTerminar: () => void }) {
   }
   return (
     <View style={s.panel} testID="nueva-meta">
-      <Text style={s.marca}>NUEVA META</Text>
+      <Text style={s.marca}>Nueva meta</Text>
       <Campo nombre="Nombre de la meta" testID="meta-nombre" placeholder="Nombre, por ejemplo Leer Pedro Páramo" maxLength={64} value={nombre} onChangeText={ponerNombre} />
       <Campo nombre="Unidad de medida" testID="meta-unidad" placeholder="¿En qué se mide? Por ejemplo páginas" maxLength={24} autoCapitalize="none" value={unidad} onChangeText={ponerUnidad} />
       <Campo nombre="Objetivo" testID="meta-fin" placeholder="Objetivo, por ejemplo 240" keyboardType="number-pad" value={fin} onChangeText={ponerFin} />
@@ -142,6 +145,7 @@ function NuevaMeta({ alTerminar }: { alTerminar: () => void }) {
 }
 
 export function Metas() {
+  const { s } = useTema();
   const a = useAxiom();
   const [creando, crear] = useState(false);
   return (
@@ -156,6 +160,7 @@ export function Metas() {
 }
 
 function Renglon({ p, meta, alCorregir }: { p: PasoDeSerie; meta: Meta; alCorregir: (l: Lectura) => void }) {
+  const { color, s } = useTema();
   const a = useAxiom();
   const marco = { hoy: a.hoy, zona: a.zona, ahora: a.ahora };
   const anulada = p.modo === "anulada";
@@ -176,6 +181,7 @@ function Renglon({ p, meta, alCorregir }: { p: PasoDeSerie; meta: Meta; alCorreg
 }
 
 export function DetalleDeMeta({ id }: { id: string }) {
+  const { color, s } = useTema();
   const a = useAxiom();
   const m = a.datos.metas.find((x) => x.id === id) ?? null;
   const lecturas = useMemo(() => lecturasDeMeta(a.base, id), [a.base, id, a.datos]);
@@ -218,7 +224,7 @@ export function DetalleDeMeta({ id }: { id: string }) {
             <Text style={[s.cifra, { fontSize: 26 }]}>{av.porcentaje === null ? "—" : `${av.porcentaje}%`}</Text>
           </Anillo>
           <View style={{ flex: 1, gap: 6 }}>
-            <Text testID="meta-valor" style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontWeight: "700", letterSpacing: -0.4 }}>
+            <Text testID="meta-valor" style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontFamily: F.negrita, letterSpacing: -0.4 }}>
               {textoDeValor(m)}
             </Text>
             <Text testID="meta-avance" style={[s.txt, { color: color.tintaSuave }]}>
@@ -226,7 +232,7 @@ export function DetalleDeMeta({ id }: { id: string }) {
             </Text>
           </View>
         </View>
-        <Text style={[s.txt, { color: color.acento, fontWeight: "600" }]}>
+        <Text style={[s.txt, { color: color.acento, fontFamily: F.semi }]}>
           {textoDeTramos(m)}
           {sigue ? "\n" + sigue : ""}
         </Text>
@@ -250,17 +256,17 @@ export function DetalleDeMeta({ id }: { id: string }) {
       )}
       {m.valor === null && <Text style={s.txt}>Aún no hay datos. Empieza con «Fijar total»: escribe cuánto llevas (puede ser 0).</Text>}
 
-      <Seccion t="SIGUIENTE PASO" />
+      <Seccion t="Siguiente paso" />
       <Text style={s.txt}>Un pendiente vinculado te recuerda avanzar. Completarlo no mueve la meta.</Text>
       <Boton tono="linea" t="Crear siguiente paso" prueba="crear-paso" fn={() => a.abrir({ tipo: "nueva", meta: m.id })} />
       {vinculadas.map((f) => (
         <Fila key={f.id} titulo={f.titulo} detalle={detalleDeFicha(f, a.avisos[f.id], marco)} hecha={!!f.hecha} alMarcar={() => a.orden({ tipo: f.hecha ? "abrir" : "cerrar", id: f.id })} alAbrir={() => a.abrir({ tipo: "ficha", id: f.id })} />
       ))}
 
-      <Seccion t={`LECTURAS · ${serie.length}`} />
+      <Seccion t={`Lecturas · ${serie.length}`} />
       {corrigiendo && (
         <View style={s.propuesta}>
-          <Text style={s.marca}>CORREGIR LECTURA</Text>
+          <Text style={s.marca}>Corregir lectura</Text>
           <Text style={s.txt}>La lectura original no se borra: queda marcada como corregida.</Text>
           <Campo nombre="Cantidad correcta" testID="corregir-cantidad" placeholder={corrigiendo.modo === "total" ? "Total correcto" : "Cantidad correcta"} keyboardType="number-pad" value={texto} onChangeText={ponerTexto} />
           {!!error && <Nota tono="error" t={error} />}

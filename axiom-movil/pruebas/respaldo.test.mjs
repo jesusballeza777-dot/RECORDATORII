@@ -202,13 +202,17 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
   guardarAjuste(origen, "borrador", "frase a medias del teléfono viejo", a("08:00"));
   guardarAjuste(origen, "calendario", "cal-del-viejo", a("08:00"));
   guardarAjuste(origen, "ultimoRespaldo", a("08:00"), a("08:00"));
+  // El tema elegido (0.8.0) sí es una preferencia de la persona: viaja con el respaldo.
+  guardarAjuste(origen, "tema", "oscuro", a("08:00"));
   const contenido = exportar(origen, a("09:00"), ZONA, VERSION_DE_AXIOM);
-  assert.deepEqual(contenido.tablas.ajuste.map((x) => x.clave).sort(), ["revisar_siempre"]);
+  assert.deepEqual(contenido.tablas.ajuste.map((x) => x.clave).sort(), ["revisar_siempre", "tema"]);
   const nuevo = base();
   guardarAjuste(nuevo, "calendario", "cal-del-nuevo", a("08:00"));
   guardarAjuste(nuevo, "borrador", "lo que escribía aquí", a("08:00"));
   restaurar(nuevo, contenido, a("10:00"));
-  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}" });
+  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}", tema: "oscuro" });
+  // Sin tema guardado (un respaldo de antes de la 0.8.0), la app sigue al teléfono.
+  assert.equal(leerAjustes(base()).tema, "automatico");
 });
 
 test("M169 después de restaurar, los avisos futuros se le encargan al teléfono nuevo y los pasados no", async () => {

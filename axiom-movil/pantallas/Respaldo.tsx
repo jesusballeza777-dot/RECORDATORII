@@ -9,7 +9,7 @@ import { abrir, cerrar, claveSuficiente, esErrorDeCofre, leerSobre, CLAVE_MINIMA
 import { azar, elegirArchivo, guardarArchivo, DONDE_QUEDA } from "../nativo/archivos";
 import { ahora as leerReloj } from "../nativo/reloj";
 import { Barra, Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
-import { s } from "../interfaz/tema";
+import { useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
 type Aviso = { t: string; tono: "info" | "alerta" | "error" } | null;
@@ -34,6 +34,7 @@ export function textoDeCuenta(c: Cuenta): string {
 const mensajeDe = (e: unknown, otro: string): string => (esErrorDeCofre(e) || esErrorDeAxiom(e) ? e.message : otro);
 
 export function Respaldo() {
+  const { s } = useTema();
   const a = useAxiom();
   // Se cuenta una vez por cambio en los datos, no en cada tecla de la contraseña.
   const aqui = useMemo(() => cuentaDe(a.exportar()), [a.datos]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -158,10 +159,10 @@ export function Respaldo() {
         {a.ajustes.ultimoRespaldo ? `Último respaldo creado aquí: ${textoDeInstanteCompleto(a.ajustes.ultimoRespaldo, a.zona)}.` : "Todavía no has creado ningún respaldo en este teléfono."}
       </Text>
 
-      <Seccion t="CREAR UN RESPALDO" />
+      <Seccion t="Crear un respaldo" />
       {paso === "listo" && archivo ? (
         <View style={s.propuesta} testID="respaldo-listo">
-          <Text style={s.marca}>GUARDADO Y COMPROBADO</Text>
+          <Text style={s.marca}>Guardado y comprobado</Text>
           <Text style={s.h}>{archivo.nombre}</Text>
           <Text style={s.txt}>
             Quedó {DONDE_QUEDA}. Antes de entregarlo se volvió a abrir con tu contraseña para comprobar que funciona.{"\n"}Para llevarlo a tu PC: conecta el teléfono con el cable, abre esa carpeta desde la PC y copia el archivo.
@@ -200,7 +201,7 @@ export function Respaldo() {
       )}
       {aviso && <Nota tono={aviso.tono} t={aviso.t} />}
 
-      <Seccion t="RESTAURAR DESDE UN RESPALDO" />
+      <Seccion t="Restaurar desde un respaldo" />
       <View style={s.panel}>
         <Text style={s.txt}>Sirve al cambiar de teléfono o si desinstalaste la app. Trae de vuelta pendientes, metas, avances e historial.</Text>
         {!elegido && <Boton tono="claro" t="Elegir el archivo de respaldo" prueba="respaldo-elegir" apagado={ocupado} fn={() => void elegir()} />}
@@ -222,7 +223,7 @@ export function Respaldo() {
         )}
         {elegido && abierto && (
           <View style={{ gap: 10 }} testID="respaldo-resumen">
-            <Text style={s.marca}>ANTES DE RESTAURAR</Text>
+            <Text style={s.marca}>Antes de restaurar</Text>
             <Text style={s.fuerte}>En el respaldo ({textoDeInstanteCompleto(abierto.creado, a.zona)}):</Text>
             <Text style={s.txt}>{textoDeCuenta(cuentaDe(abierto))}.</Text>
             <Text style={s.fuerte}>En este teléfono ahora:</Text>

@@ -8,7 +8,7 @@ import { hallazgos, type Hallazgo } from "../nucleo/patrones";
 import { armarReporte, DIAS, NOMBRE_DE_PERIODO, tramoDe, type Periodo, type Reporte as DatosDelReporte } from "../nucleo/reporte";
 import { textoDeDiaCorto } from "../nucleo/textos";
 import { Barra, Boton, Chip, Encabezado, Seccion } from "../interfaz/piezas";
-import { color, s } from "../interfaz/tema";
+import { F, useTema } from "../interfaz/tema";
 import { useAxiom, type Axiom } from "../interfaz/tienda";
 
 const PERIODOS: Periodo[] = ["semana", "mes", "trimestre", "anio"];
@@ -23,13 +23,14 @@ export function useHallazgos(a: Axiom): Hallazgo[] {
 
 /** Completados por día de la semana: siete barras de un solo color, cada una con su número. */
 function PorDia({ r }: { r: DatosDelReporte }) {
+  const { color, s } = useTema();
   const tope = Math.max(1, ...r.porDia);
   return (
     <View accessible accessibilityLabel={"Completados por día: " + r.porDia.map((n, i) => `${DIAS[i]} ${n}`).join(", ")} testID="reporte-por-dia" style={[s.panel, { gap: 6 }]}>
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6, height: 118 }}>
         {r.porDia.map((n, i) => (
           <View key={i} style={{ flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
-            <Text style={{ color: n ? color.tinta : color.contorno, fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] }}>{n}</Text>
+            <Text style={{ color: n ? color.tinta : color.contorno, fontSize: 13, fontFamily: F.negrita, fontVariant: ["tabular-nums"] }}>{n}</Text>
             <View style={{ width: "72%", height: Math.max(3, Math.round((n / tope) * 84)), borderTopLeftRadius: 5, borderTopRightRadius: 5, backgroundColor: n ? color.acento : color.linea }} />
           </View>
         ))}
@@ -37,7 +38,7 @@ function PorDia({ r }: { r: DatosDelReporte }) {
       <View style={{ height: 1, backgroundColor: color.linea }} />
       <View style={{ flexDirection: "row", gap: 6 }}>
         {DIAS.map((d, i) => (
-          <Text key={d} style={{ flex: 1, textAlign: "center", color: i === r.mejorDia ? color.tinta : color.suave, fontSize: 12, fontWeight: i === r.mejorDia ? "800" : "600" }}>
+          <Text key={d} style={{ flex: 1, textAlign: "center", color: i === r.mejorDia ? color.tinta : color.suave, fontSize: 12.5, fontFamily: i === r.mejorDia ? F.negrita : F.semi }}>
             {d.slice(0, 2)}
           </Text>
         ))}
@@ -47,12 +48,13 @@ function PorDia({ r }: { r: DatosDelReporte }) {
 }
 
 function Cifra({ n, t, prueba }: { n: string; t: string; prueba: string }) {
+  const { color, s } = useTema();
   return (
     <View style={{ flex: 1, gap: 2 }}>
       <Text testID={prueba} numberOfLines={1} adjustsFontSizeToFit style={[s.cifra, { fontSize: 30 }]}>
         {n}
       </Text>
-      <Text numberOfLines={1} style={{ color: color.suave, fontSize: 11, fontWeight: "700", letterSpacing: 0.4 }}>
+      <Text numberOfLines={1} style={{ color: color.suave, fontSize: 12.5, fontFamily: F.negrita, letterSpacing: 0.4 }}>
         {t}
       </Text>
     </View>
@@ -61,10 +63,11 @@ function Cifra({ n, t, prueba }: { n: string; t: string; prueba: string }) {
 
 /** Una tarjeta de «AXIOM nota». Si propone algo, lo hace la persona con un toque; AXIOM no lo hace solo. */
 export function TarjetaDeHallazgo({ x, alCerrar }: { x: Hallazgo; alCerrar?: () => void }) {
+  const { s } = useTema();
   const a = useAxiom();
   return (
     <View style={[s.panel, { gap: 8 }]} testID={"hallazgo-" + x.tipo}>
-      <Text style={s.marca}>AXIOM NOTA</Text>
+      <Text style={s.marca}>AXIOM nota</Text>
       <Text style={s.fuerte}>{x.titulo}</Text>
       <Text style={s.txt}>{x.detalle}</Text>
       <View style={s.envuelve}>
@@ -87,6 +90,7 @@ export function TarjetaDeHallazgo({ x, alCerrar }: { x: Hallazgo; alCerrar?: () 
 }
 
 export function Reporte({ periodo = "semana", atras = 0 }: { periodo?: Periodo; atras?: number }) {
+  const { color, s } = useTema();
   const a = useAxiom();
   const [p, ponerP] = React.useState<Periodo>(periodo);
   const [n, ponerN] = React.useState(atras);
@@ -112,15 +116,15 @@ export function Reporte({ periodo = "semana", atras = 0 }: { periodo?: Periodo; 
         ))}
       </View>
       <View style={s.heroe}>
-        <Text style={s.marca}>{r.enCurso ? "EN CURSO" : "CERRADO"}</Text>
-        <Text testID="reporte-titulo" style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontWeight: "700", letterSpacing: -0.5 }}>
+        <Text style={s.marca}>{r.enCurso ? "En curso" : "Cerrado"}</Text>
+        <Text testID="reporte-titulo" style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontFamily: F.negrita, letterSpacing: -0.5 }}>
           {r.tramo.titulo}
         </Text>
         {!r.vacio && (
           <View style={[s.linea, { gap: 12, alignItems: "flex-start" }]}>
-            <Cifra prueba="reporte-hechas" n={String(r.hechas)} t="HECHOS" />
-            <Cifra prueba="reporte-pendientes" n={String(r.pendientes)} t="POR HACER" />
-            <Cifra prueba="reporte-cumplimiento" n={r.cumplimiento === null ? "—" : `${r.cumplimiento}%`} t="CUMPLIDO" />
+            <Cifra prueba="reporte-hechas" n={String(r.hechas)} t="Hechos" />
+            <Cifra prueba="reporte-pendientes" n={String(r.pendientes)} t="Por hacer" />
+            <Cifra prueba="reporte-cumplimiento" n={r.cumplimiento === null ? "—" : `${r.cumplimiento}%`} t="Cumplido" />
           </View>
         )}
         <View style={{ gap: 6 }} testID="reporte-frases">
@@ -142,14 +146,14 @@ export function Reporte({ periodo = "semana", atras = 0 }: { periodo?: Periodo; 
 
       {r.hechas > 0 && (
         <>
-          <Seccion t="COMPLETADOS POR DÍA" />
+          <Seccion t="Completados por día" />
           <PorDia r={r} />
         </>
       )}
 
       {!!r.habitos.length && (
         <>
-          <Seccion t="HÁBITOS" />
+          <Seccion t="Hábitos" />
           {r.habitos.map((h) => (
             <View key={h.id} style={[s.panel, { gap: 6 }]} testID={"reporte-habito-" + h.nombre}>
               <Text style={s.fuerte}>{h.nombre}</Text>
@@ -165,7 +169,7 @@ export function Reporte({ periodo = "semana", atras = 0 }: { periodo?: Periodo; 
 
       {!!notados.length && n === 0 && (
         <>
-          <Seccion t={`AXIOM NOTA · ${notados.length}`} />
+          <Seccion t={`AXIOM nota · ${notados.length}`} />
           {notados.map((x) => (
             <TarjetaDeHallazgo key={x.clave} x={x} />
           ))}

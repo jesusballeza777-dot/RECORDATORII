@@ -7,12 +7,13 @@ import type { Apunte } from "../datos/base";
 import { textoPlano } from "../dominio/texto";
 import { cuando, mayuscula } from "../nucleo/textos";
 import { Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
-import { s } from "../interfaz/tema";
+import { useTema } from "../interfaz/tema";
 import { useAxiom, useClave } from "../interfaz/tienda";
 
 const ORIGEN: Record<string, string> = { voz: " · por voz", teclado: "" };
 
 export function Notas() {
+  const { s } = useTema();
   const a = useAxiom();
   const [clave, otraClave] = useClave();
   const [texto, ponerTexto] = useState("");
@@ -87,7 +88,7 @@ export function Notas() {
       <Boton t="Guardar nota" prueba="nota-guardar" apagado={!texto.trim()} fn={guardar} />
       <Text style={s.txt}>También por voz: di «Nota: …» o «Toma nota de que…». Una nota no es un pendiente: no tiene fecha ni se completa.</Text>
 
-      <Seccion t={`MIS NOTAS · ${a.datos.apuntes.length}`} />
+      <Seccion t={`Mis notas · ${a.datos.apuntes.length}`} />
       {a.datos.apuntes.length > 4 && <Campo nombre="Buscar en mis notas" testID="nota-buscar" placeholder="Buscar en mis notas" autoCapitalize="none" value={busca} onChangeText={ponerBusca} />}
       {visibles.map((p) => tarjeta(p, false))}
       {!a.datos.apuntes.length && <Text style={s.txt}>Aún no tienes notas.</Text>}

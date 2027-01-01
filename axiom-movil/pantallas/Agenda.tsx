@@ -9,7 +9,7 @@ import { detalleDeFicha, textoDeDiaCorto } from "../nucleo/textos";
 import { calendariosVisibles, eventosDelDia, hayPermisoDeCalendario, pedirPermisoDeCalendario, type CalendarioVisible } from "../nativo/calendario";
 import type { Ficha } from "../datos/base";
 import { Boton, Chip, Fila, Nota, Recorrido, Seccion } from "../interfaz/piezas";
-import { color, s } from "../interfaz/tema";
+import { F, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
 const VENTANA = { inicio: 7 * 60, fin: 22 * 60 };
@@ -27,6 +27,7 @@ const ancho = (t: { inicio: number; fin: number }): `${number}%` => `${Math.max(
 
 /** El día como una cinta: lo ocupado, el siguiente hueco y la hora actual. Es un dibujo de lo mismo que dice el texto de abajo. */
 function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
+  const { color, s } = useTema();
   const horas = [VENTANA.inicio, 12 * 60, 17 * 60, VENTANA.fin];
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ gap: 6, pointerEvents: "none" }}>
@@ -39,7 +40,7 @@ function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
       </View>
       <View style={[s.linea, { justifyContent: "space-between" }]}>
         {horas.map((h) => (
-          <Text key={h} style={{ color: color.suave, fontSize: 12, fontWeight: "600" }}>
+          <Text key={h} style={{ color: color.suave, fontSize: 12.5, fontFamily: F.semi }}>
             {aHora(h)}
           </Text>
         ))}
@@ -52,7 +53,7 @@ function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
         ].map((x) => (
           <View key={x.t} style={[s.linea, { gap: 6 }]}>
             <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: x.c, borderWidth: 1.5, borderColor: x.b }} />
-            <Text style={{ color: color.suave, fontSize: 12, fontWeight: "600" }}>{x.t}</Text>
+            <Text style={{ color: color.suave, fontSize: 12.5, fontFamily: F.semi }}>{x.t}</Text>
           </View>
         ))}
       </View>
@@ -61,6 +62,7 @@ function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
 }
 
 export function Agenda() {
+  const { s } = useTema();
   const a = useAxiom();
   const [estado, poner] = useState<Estado>({ tipo: "leyendo" });
   const { hoy, zona, ahora } = a;
@@ -99,7 +101,7 @@ export function Agenda() {
   return (
     <>
       <View style={s.panel} testID="calendario">
-        <Text style={s.marca}>TU TIEMPO DE HOY</Text>
+        <Text style={s.marca}>Tu tiempo de hoy</Text>
         {estado.tipo === "sin_permiso" && (
           <>
             <Nota tono="alerta" t="Sin permiso para leer tu calendario. No sé si tienes tiempo libre u ocupado: por eso no muestro nada aquí." />
@@ -151,16 +153,16 @@ export function Agenda() {
 
       {!!r.anteriores.length && (
         <>
-          <Seccion t={`DE DÍAS ANTERIORES · ${r.anteriores.length}`} />
+          <Seccion t={`De días anteriores · ${r.anteriores.length}`} />
           <Recorrido>{r.anteriores.map(fila)}</Recorrido>
         </>
       )}
-      <Seccion t={`HOY · ${r.porHacer.length}`} />
+      <Seccion t={`Hoy · ${r.porHacer.length}`} />
       {!!r.porHacer.length && <Recorrido>{r.porHacer.map(fila)}</Recorrido>}
       {!r.porHacer.length && <Text style={s.txt}>{r.total ? "Terminaste lo de hoy." : "Nada planeado para hoy."}</Text>}
       {[...porDia.entries()].map(([dia, fichas]) => (
         <React.Fragment key={dia}>
-          <Seccion t={`${textoDeDiaCorto(dia, hoy).toUpperCase()} · ${fichas.length}`} />
+          <Seccion t={`${textoDeDiaCorto(dia, hoy)} · ${fichas.length}`} />
           <Recorrido>{fichas.map(fila)}</Recorrido>
         </React.Fragment>
       ))}

@@ -1,4 +1,4 @@
-# AXIOM Personal · móvil 0.7.0
+# AXIOM Personal · móvil 0.8.0
 
 Aplicación para el teléfono (Android primero, compatible con iOS) hecha con React Native, Expo, TypeScript estricto y SQLite. Sirve para registrar pendientes personales por voz o teclado, ver qué sigue hoy y medir el avance de tus metas. Funciona sin cuenta y sin internet. **Solo datos ficticios en esta etapa.**
 
@@ -6,7 +6,7 @@ La prueba central: tocar el micrófono, decir **«Agrega a mis pendientes de hoy
 
 > Dónde vamos, qué se probó de verdad y qué falta: **[ESTADO_MOVIL.md](ESTADO_MOVIL.md)**. Léelo antes de continuar el trabajo.
 >
-> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** (diseño «Órbita» con la paleta «Agave», versión 0.4.0).
+> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** («el agave del día», versión 0.8.0: tema claro y oscuro, letras propias, Hoy con «Lo que sigue»).
 
 ## Probarla en cinco minutos, sin teléfono
 
@@ -19,17 +19,17 @@ npm run demo
 
 Abre con doble clic el archivo `dist-web/axiom-demo.html`. Trae pendientes, metas, hábitos y notas de ejemplo (tres semanas ficticias). Cada vez que tocas el micrófono «escucha» una frase de ejemplo distinta.
 
-1. Toca **Voz** y luego el micrófono: aparece «Guardado en Hoy · Llamar a mamá». Toca **Deshacer**.
-2. Toca otra vez el micrófono: «Mañana a las seis correr» te pregunta **06:00 o 18:00**. No adivina.
-3. Otra vez: «Leí 10 páginas más» te muestra **120 → 130 páginas** antes de sumar.
-4. En **Hoy**, toca el título de un pendiente: se abre su ficha con historial. El círculo es lo único que lo completa.
-5. En **Hoy**, mira «De días anteriores»: nada se pasa solo a hoy; tú decides.
-6. En **Voz**, escribe «El viernes a las 5 de la tarde ir al dentista» y toca **Entender**: propone viernes, 17:00. Debajo está **Corregir con voz**.
-7. Toca el engrane → **Respaldo en un archivo cifrado**: pon una contraseña dos veces y crea el archivo (en la vista previa se descarga).
-8. En **Hoy**, baja a **Hábitos**: toca el círculo de «Ir al gym». Dice «Hecho hoy · Ir al gym · … de 4 esta semana» con **Deshacer** (la cuenta depende del día en que la abras).
-9. En **Voz**, escribe «Ya practiqué piano» y toca **Entender**: propone marcar el hábito, con el botón **No, es un pendiente**.
-10. En **Voz**, escribe «Nota: el plomero cobra 500 pesos» → se guarda en **Notas**.
-11. En **Hoy**, toca **Reporte**: semana, mes, trimestre y año, y abajo lo que «AXIOM nota».
+1. Mira **Hoy**: arriba dice cuántas llevas («1 de 7») y el agave tiene una penca por cada cosa de hoy. La tarjeta **Lo que sigue** trae dos botones: **Hecho** y **Mover**.
+2. Toca **Hecho**: la penca se pinta, la tarjeta pasa a lo siguiente y abajo aparece **Deshacer**.
+3. Toca el círculo de un hábito («Ir al gym»): dice «Hecho hoy · Ir al gym · … de 4 esta semana» con **Deshacer** (la cuenta depende del día en que la abras).
+4. Si aparece **«Quedaron 2 de otros días»**, toca **Decidir**: nada se pasó solo a hoy; tú eliges «Pasar a hoy», «Mañana» o «Ya no».
+5. Toca el **micrófono** de abajo y otra vez el micrófono grande: aparece «Guardado en Hoy · Llamar a mamá». Toca **Deshacer**.
+6. Toca otra vez el micrófono: «Mañana a las seis correr» te pregunta **06:00 o 18:00**. No adivina.
+7. En **Voz**, escribe «El viernes a las 5 de la tarde ir al dentista» y toca **Revisar y guardar**: propone viernes, 17:00. Debajo está **Corregir con voz**.
+8. En **Voz**, escribe «Ya practiqué piano» y toca **Revisar y guardar**: propone marcar el hábito, con el botón **No, es un pendiente**.
+9. Toca el **engrane** (arriba a la derecha): ahí están **Mis hábitos**, **Mis notas** y el **Reporte**, y en **Apariencia** puedes elegir **Automático, Claro u Oscuro**.
+10. En el mismo engrane → **Respaldo en un archivo cifrado**: pon una contraseña dos veces y crea el archivo (en la vista previa se descarga).
+11. Para ver el tema oscuro sin tocar Ajustes, pon tu computadora en modo oscuro y vuelve a abrir el archivo.
 
 ## Instalarla en un teléfono Android
 
@@ -126,14 +126,15 @@ Hoy el repositorio es público. No trae datos reales ni llaves, pero cualquiera 
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 208 pruebas de reglas, datos, colores, gramática, respaldo, hábitos, frases, reportes y cimientos (Node, SQLite en memoria y sin cifrado). |
+| `npm test` | 226 pruebas de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos y el agave del día (Node, SQLite en memoria y sin cifrado). |
 | `npm run simular` | 21 simulaciones con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, y meses de hábitos, avisos y reportes. Tarda unos 4 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
-| `npm run pantallas` | 36 recorridos automáticos sobre la vista previa (el último mide siete tamaños de pantalla); deja capturas en `evidencia/pantallas/`. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
-| `npm run demo` | Vista previa en un solo archivo: `dist-web/axiom-demo.html`. |
+| `npm run pantallas` | 41 recorridos automáticos sobre la vista previa (P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run demo` | Vista previa en un solo archivo, con las letras dentro: `dist-web/axiom-demo.html`. |
+| `npm run iconos` | Vuelve a dibujar el icono, el icono de aviso y la pantalla de inicio (`assets/*.png`) con la geometría del agave y los colores de la paleta. Solo hace falta si cambia alguno de los dos. |
 | `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
 
 ## Cómo está hecha
@@ -142,13 +143,15 @@ Hoy el repositorio es público. No trae datos reales ni llaves, pero cualquiera 
 dominio/     9 archivos tomados del AXIOM de escritorio (fechas, cálculos). No se tocan.
 nucleo/      Reglas puras: no conocen reloj, pantalla ni base. Reciben la hora como dato.
              entender (frases) · correccion (corregir hablando) · captura (sesión de dictado) · medicion · avisos · dia · avance · libre · textos · entrada · pulso
+             agave (qué cuenta hoy, la frase y la geometría de las pencas) · diagnostico
              habitos (semana y meta) · dichos (notas, «ya lo hice», hábito nuevo, preguntas) · recordatorios (avisos de hábito) · reporte · patrones («AXIOM nota»)
              cofre (cifrado del respaldo: scrypt + AES-256-GCM)
 datos/       SQLite. migraciones (numeradas) · ordenes (la puerta para escribir) · consultas · capturar · conciliar · respaldo (exportar y restaurar)
 nativo/      Adaptadores del teléfono: base, voz, avisos, calendario, reloj, archivos. Los *.web.ts son dobles para la vista previa.
-interfaz/    Tema, piezas, vivo (fondo, orbe, anillo y movimiento), selectores y la tienda (estado de la app).
+interfaz/    paletas (los colores de día y de noche, el único lugar donde viven) · tema (letras, tamaños y estilos por tema) · piezas · vivo (agave, orbe de voz, anillo y movimiento) · selectores · tienda (estado de la app).
 pantallas/   Hoy · Agenda · Voz · Metas · Logros · DetalleDeFicha · NuevaTarea · Ajustes · Respaldo · Habitos · Notas · Reporte
-App.tsx      El marco: abre la base, fondo vivo, encabezado, barra flotante con el orbe de voz y el mensaje con «Deshacer».
+assets/      Letras (Bricolage Grotesque y Figtree, con su licencia) e iconos.
+App.tsx      El marco: carga las letras, abre la base, sigue el tema del teléfono, barra de abajo con el micrófono y el mensaje con «Deshacer».
 motor.ts     Fachada que conserva las 36 pruebas del piloto 0.1.0.
 pruebas/     *.test.mjs (reglas y datos) y pantallas/recorrido.cjs (recorridos de pantalla).
 ```
@@ -176,6 +179,16 @@ Reglas que no se rompen:
 - La base (`axiom.db`) va **cifrada con SQLCipher**. Su llave son 32 bytes al azar guardados en el almacén seguro del teléfono (Android Keystore), sin pedir huella: así los avisos se pueden conciliar con la pantalla bloqueada. Al abrir, la app comprueba que el cifrado de verdad esté activo; si no, no guarda nada. Si la base está pero la llave se perdió, no crea otra por su cuenta: enseña una pantalla de recuperación. La vista previa del navegador y las pruebas en Node **no cifran** (solo llevan datos ficticios). Desinstalar la app borra los datos, salvo que hayas creado un **respaldo**: un archivo cifrado con tu contraseña (scrypt + AES-256-GCM) que tú guardas donde quieras. La app no lo sube a ningún lado y no pide permiso de almacenamiento. Si olvidas la contraseña, no hay forma de abrirlo.
 - No importa nada del AXIOM de escritorio (ni `axiom.db`, ni proveedores, ni facturas).
 - Avisos a la hora exacta: se declara `USE_EXACT_ALARM`, que Android 13 o posterior concede solo. Aun así un Honor puede retrasarlos si no se ajusta el inicio de aplicaciones (paso 7 de la instalación). **Ojo si algún día se publica en Google Play:** ese permiso está reservado a apps cuya función central es alarma, temporizador o calendario, y Google pide declararlo; AXIOM no se publica en tiendas, así que hoy no aplica.
+
+## Dependencias y letras agregadas en 0.8.0
+
+| Qué | Para qué | Licencia |
+|---|---|---|
+| `expo-font` ~55.0.8 | Meter las letras dentro de la app (complemento de configuración) y cargarlas en la vista previa. | MIT |
+| **Bricolage Grotesque** 600 y 700 (`assets/fuentes/`) | Títulos y cifras. Archivos estáticos, uno por peso. | SIL Open Font License 1.1 (`LICENCIA-BricolageGrotesque-OFL.txt`) |
+| **Figtree** 400, 600 y 700 (`assets/fuentes/`) | Todo el texto. Archivos estáticos, uno por peso. | SIL Open Font License 1.1 (`LICENCIA-Figtree-OFL.txt`) |
+
+Las letras van dentro del APK: la app no descarga nada. No se agregó `expo-system-ui` ni `expo-splash-screen` (no están en la lista del plan): el tema automático usa el tema DayNight de Android y la pantalla de inicio se configura con lo que ya trae Expo.
 
 ## Dependencias agregadas en 0.7.0
 

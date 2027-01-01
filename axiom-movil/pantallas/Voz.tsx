@@ -1,6 +1,6 @@
 // Voz: dictar o escribir, ver qué se entendió y confirmar. Lo dictado es una propuesta hasta que queda guardado.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, Switch, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { AudioLines, Check, Mic } from "lucide-react-native";
 import { hoyLocal, horaLocal, sumarDias, textoDeDiaCompleto } from "../dominio/fechas";
 import { abrirSesion, cancelarSesion, claveDeTarea, proponer, recibir, textoRecuperable, type FalloDeVoz, type Propuesta, type Sesion } from "../nucleo/captura";
@@ -13,9 +13,9 @@ import { avanceDe, textoDeValor } from "../nucleo/avance";
 import { mayuscula, textoDeDiaCorto } from "../nucleo/textos";
 import { avisoDeVoz, useDictado } from "../nativo/voz";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
-import { Boton, Campo, Chip, Nota, Seccion } from "../interfaz/piezas";
+import { Boton, Campo, Chip, Interruptor, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeHora } from "../interfaz/selectores";
-import { color, s } from "../interfaz/tema";
+import { F, useTema } from "../interfaz/tema";
 import { Onda, Orbe } from "../interfaz/vivo";
 import { useAxiom } from "../interfaz/tienda";
 import { habitosVivos, marcarHabito } from "../interfaz/acciones";
@@ -44,6 +44,7 @@ const PASOS = ["Escucho", "Entiendo", "Tú confirmas"] as const;
 
 /** El plan a la vista: en qué va AXIOM con lo que dijiste. -1 = en espera. Nada se guarda sin pasar por aquí. */
 function Pasos({ paso }: { paso: number }) {
+  const { color } = useTema();
   return (
     <View accessible accessibilityLabel={paso < 0 ? "En espera" : `Paso ${paso + 1} de 3: ${PASOS[paso]}`} style={{ alignSelf: "stretch", paddingVertical: 4 }}>
       {/* Las dos uniones van detrás de los círculos; cada paso ocupa un tercio, así cabe en cualquier pantalla. */}
@@ -58,7 +59,7 @@ function Pasos({ paso }: { paso: number }) {
               <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 1.75, borderColor: hecho || actual ? color.acento : color.linea, backgroundColor: hecho ? color.acento : color.fondo }}>
                 {hecho ? <Check size={14} color={color.sobre} strokeWidth={3.5} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: actual ? color.acento : "transparent" }} />}
               </View>
-              <Text style={{ fontSize: 13, fontWeight: hecho || actual ? "700" : "600", textAlign: "center", color: hecho || actual ? color.tinta : color.suave }}>{t}</Text>
+              <Text style={{ fontSize: 13, fontFamily: hecho || actual ? F.negrita : F.semi, textAlign: "center", color: hecho || actual ? color.tinta : color.suave }}>{t}</Text>
             </View>
           );
         })}
@@ -68,6 +69,7 @@ function Pasos({ paso }: { paso: number }) {
 }
 
 export function Voz() {
+  const { color, s } = useTema();
   const a = useAxiom();
   const [sesion, ponerSesion] = useState<Sesion | null>(null);
   const [texto, ponerTexto] = useState(a.ajustes.borrador);
@@ -366,7 +368,7 @@ export function Voz() {
           style={({ pressed }) => ({ width: orbe + 8, height: orbe + 8, borderRadius: (orbe + 8) / 2, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
         >
           <Orbe tamano={orbe} estado={escuchando ? "escuchando" : "activo"}>
-            {escuchando ? <AudioLines size={orbe / 3} color="#FFFFFF" /> : <Mic size={orbe / 3} color="#FFFFFF" strokeWidth={2.2} />}
+            {escuchando ? <AudioLines size={orbe / 3} color={color.sobre} /> : <Mic size={orbe / 3} color={color.sobreHondo} strokeWidth={2.2} />}
           </Orbe>
         </Pressable>
         {!p && <Onda activa={escuchando} />}
@@ -390,7 +392,7 @@ export function Voz() {
 
       {p?.tipo === "revisar" && sesion && (
         <View style={s.propuesta} testID="vista-previa">
-          <Text style={s.marca}>REVISA ANTES DE GUARDAR</Text>
+          <Text style={s.marca}>Revisa antes de guardar</Text>
           <Campo nombre="Título del pendiente" testID="previa-titulo" value={titulo} maxLength={220} multiline onChangeText={ponerTitulo} />
           <Text style={s.fuerte}>{resumen(p)}</Text>
           {(() => {
@@ -431,7 +433,7 @@ export function Voz() {
 
       {p?.tipo === "elegir_hora" && (
         <View style={s.propuesta} testID="elegir-hora">
-          <Text style={s.marca}>¿A QUÉ HORA?</Text>
+          <Text style={s.marca}>¿A qué hora?</Text>
           <Text style={s.h}>{p.titulo}</Text>
           <Text style={s.txt}>{diaClaro(p.dia)} · No adivino si es de mañana o de tarde.</Text>
           <View style={s.envuelve}>
@@ -446,7 +448,7 @@ export function Voz() {
 
       {p?.tipo === "falta_hora" && (
         <View style={s.propuesta}>
-          <Text style={s.marca}>¿A QUÉ HORA TE AVISO?</Text>
+          <Text style={s.marca}>¿A qué hora te aviso?</Text>
           <Text style={s.h}>{p.titulo}</Text>
           <SelectorDeHora valor={hora} alCambiar={ponerHora} dia={p.dia} hoy={a.hoy} ahora={a.ahora} zona={a.zona} />
           <Boton
@@ -465,7 +467,7 @@ export function Voz() {
 
       {p?.tipo === "elegir_dia" && (
         <View style={s.propuesta} testID="elegir-dia">
-          <Text style={s.marca}>{p.motivo === "cambio" ? "CAMBIÓ EL DÍA MIENTRAS DICTABAS" : "¿QUÉ DÍA?"}</Text>
+          <Text style={s.marca}>{p.motivo === "cambio" ? "Cambió el día mientras dictabas" : "¿Qué día?"}</Text>
           <Text style={s.h}>{p.titulo}</Text>
           <Text style={s.txt}>{p.motivo === "cambio" ? "¿Para qué día lo guardo?" : "Eso se puede entender de dos maneras y no quiero adivinar. ¿Para qué día lo guardo?"}</Text>
           {p.opciones.map((o) => (
@@ -476,7 +478,7 @@ export function Voz() {
 
       {p?.tipo === "varias" && sesion && (
         <View style={s.propuesta} testID="varias">
-          <Text style={s.marca}>ENTENDÍ {p.partes.length} TAREAS</Text>
+          <Text style={s.marca}>Entendí {p.partes.length} tareas</Text>
           <Text style={s.txt}>Marca las que quieres guardar.</Text>
           {p.partes.map((b, i) => (
             <Pressable key={i} accessibilityRole="checkbox" accessibilityState={{ checked: !!elegidas[i] }} onPress={() => ponerElegidas(elegidas.map((v, j) => (j === i ? !v : v)))} style={[s.linea, { minHeight: 52, padding: 8, borderRadius: 12, backgroundColor: elegidas[i] ? color.acentoSuave : color.fondo }]}>
@@ -504,7 +506,7 @@ export function Voz() {
 
       {p?.tipo === "medicion" && sesion && (
         <View style={s.propuesta} testID="medicion">
-          <Text style={s.marca}>{p.modo === "total" ? "REGISTRAR TOTAL" : "SUMAR AVANCE"}</Text>
+          <Text style={s.marca}>{p.modo === "total" ? "Registrar total" : "Sumar avance"}</Text>
           {p.candidatas.length > 1 && (
             <>
               <Text style={s.txt}>Tienes varias metas en {p.unidad}. ¿A cuál va?</Text>
@@ -549,7 +551,7 @@ export function Voz() {
 
       {p?.tipo === "apunte" && sesion && (
         <View style={s.propuesta} testID="propuesta-nota">
-          <Text style={s.marca}>NOTA · REVISA ANTES DE GUARDAR</Text>
+          <Text style={s.marca}>Nota · revisa antes de guardar</Text>
           <Text style={s.h}>{p.texto}</Text>
           <Text style={s.txt}>Una nota no es un pendiente: no tiene fecha ni se completa.</Text>
           <Boton t="Guardar nota" prueba="nota-confirmar" fn={() => { if (guardarNota(sesion, p.texto)) { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); } }} />
@@ -560,7 +562,7 @@ export function Voz() {
 
       {(p?.tipo === "marca" || p?.tipo === "elegir_habito") && sesion && (
         <View style={s.propuesta} testID="propuesta-marca">
-          <Text style={s.marca}>{p.tipo === "marca" ? "¿LO MARCO COMO HECHO?" : "¿CUÁL HÁBITO?"}</Text>
+          <Text style={s.marca}>{p.tipo === "marca" ? "¿Lo marco como hecho?" : "¿Cuál hábito?"}</Text>
           <Text style={s.txt}>
             {p.dia === a.hoy ? "Hoy" : mayuscula(textoDeDiaCorto(p.dia, a.hoy))}
             {p.nota ? ` · ${p.nota}` : ""}
@@ -592,7 +594,7 @@ export function Voz() {
 
       {p?.tipo === "detalle" && (
         <View style={s.propuesta} testID="propuesta-detalle">
-          <Text style={s.marca}>¿LO ANOTO EN TU HÁBITO?</Text>
+          <Text style={s.marca}>¿Lo anoto en tu hábito?</Text>
           <Text style={s.h}>{p.detalle}</Text>
           <Text style={s.txt}>Queda en «{a.datos.habitos.find((y) => y.id === p.habito)?.nombre ?? "tu hábito"}». Cada día que marques llevará este nombre.</Text>
           <Boton t="Anotarlo" prueba="detalle-confirmar" fn={() => { if (anotarDetalle(p.habito, p.detalle)) { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); } }} />
@@ -608,19 +610,13 @@ export function Voz() {
         </Nota>
       )}
 
-      <Seccion t="O ESCRÍBELO" />
+      <Seccion t="O escríbelo" />
       <Campo nombre="Escribe tu pendiente o una pregunta" testID="voz-texto" style={{ minHeight: 84, textAlignVertical: "top" }} multiline placeholder="El viernes a las 5 de la tarde ir al dentista" value={texto} onChangeText={(t) => { ponerTexto(t); if (propuesta) limpiar(); }} onBlur={() => a.ajustar("borrador", texto)} />
       <Boton t="Revisar y guardar" prueba="voz-analizar" apagado={!texto.trim()} fn={() => analizar(texto)} />
 
-      <View style={[s.panel, s.linea, { justifyContent: "space-between" }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.fuerte}>Revisar siempre antes de guardar</Text>
-          <Text style={s.txt}>{a.ajustes.revisarSiempre ? "Nada se guarda sin que lo confirmes." : "«Agrega a mis pendientes de hoy…» se guarda al instante y puedes deshacerlo."}</Text>
-        </View>
-        <Switch accessibilityLabel="Revisar siempre antes de guardar" testID="revisar-siempre" value={a.ajustes.revisarSiempre} onValueChange={(v) => a.ajustar("revisarSiempre", v)} trackColor={{ true: color.acento, false: color.linea }} thumbColor={color.panel} />
-      </View>
+      <Interruptor prueba="revisar-siempre" titulo="Revisar siempre antes de guardar" detalle={a.ajustes.revisarSiempre ? "Nada se guarda sin que lo confirmes." : "«Agrega a mis pendientes de hoy…» se guarda al instante y puedes deshacerlo."} valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
 
-      <Seccion t="PRUEBA UNA FRASE" />
+      <Seccion t="Prueba una frase" />
       <View style={s.envuelve}>
         {EJEMPLOS.map((t) => (
           <Chip key={t} t={t} fn={() => analizar(t)} />

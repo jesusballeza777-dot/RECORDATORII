@@ -5,9 +5,10 @@ import { sumarDias, sumarMinutos, horaLocal, hoyLocal } from "../dominio/fechas"
 import { leerDia } from "../nucleo/entrada";
 import { textoDeDiaCorto } from "../nucleo/textos";
 import { Campo, Chip } from "./piezas";
-import { s } from "./tema";
+import { useTema } from "./tema";
 
 export function SelectorDeDia({ dia, hoy, alCambiar }: { dia: string; hoy: string; alCambiar: (d: string) => void }) {
+  const { s } = useTema();
   const rapidos = [hoy, sumarDias(hoy, 1), sumarDias(hoy, 2)];
   const [otra, ponerOtra] = useState(rapidos.includes(dia) ? "" : dia);
   const [abierto, abrir] = useState(!rapidos.includes(dia));
@@ -32,6 +33,7 @@ export function SelectorDeDia({ dia, hoy, alCambiar }: { dia: string; hoy: strin
 
 /** La hora del aviso como texto libre («18:30», «6 pm»). Los atajos solo aparecen cuando el día es hoy. */
 export function SelectorDeHora({ valor, alCambiar, dia, hoy, ahora, zona }: { valor: string; alCambiar: (t: string) => void; dia: string; hoy: string; ahora: string; zona: string }) {
+  const { s } = useTema();
   const atajos = dia === hoy ? [20, 60, 120].map((min) => ({ min, hora: horaLocal(sumarMinutos(ahora, min), zona), mismoDia: hoyLocal(sumarMinutos(ahora, min), zona) === hoy })).filter((x) => x.mismoDia) : [];
   return (
     <View style={{ gap: 8 }}>

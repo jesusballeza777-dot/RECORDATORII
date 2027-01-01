@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · AXIOM Personal
 
-Última actualización: 31 de diciembre de 2026 · versión 0.7.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 1 de enero de 2027 · versión 0.8.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -9,6 +9,8 @@ Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asist
 El piloto 0.1.0 se convirtió en una app con reglas probadas: dictar o escribir un pendiente, verlo en Hoy, deshacer, abrir su ficha, moverlo, cancelarlo, recuperarlo, ponerle aviso y medir metas, todo con historial. En la 0.3.0 se rediseñó por completo lo visual (diseño «Órbita», sección 4 ter) sin tocar las reglas ni los datos. **Funciona en pruebas y en una vista previa de navegador. Todavía no se ha instalado en ningún teléfono.**
 
 En la **0.5.0** (sección 4 quinquies) la voz entiende días de la semana, fechas dichas y horas naturales, y la propuesta se puede **corregir hablando**; además hay **respaldo en un archivo cifrado** que el dueño guarda donde quiera y que se puede restaurar en otro teléfono. Sigue sin probarse en un teléfono real.
+
+Desde la **0.7.0** el trabajo sigue el **plan 1.0** por fases. Fase 0 (sección 4 septies): variantes, firma propia, base cifrada y Diagnóstico. **Fase 1, versión 0.8.0 (sección 4 octies): lo visual** — tema de día y de noche, letras propias, el agave del día, Hoy con «Lo que sigue», icono nuevo. Siguen las fases 2 a 8. **Nadie ha instalado la app en un teléfono todavía.**
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -29,13 +31,13 @@ En la **0.6.0** (sección 4 sexies) llegaron los **hábitos** con meta semanal, 
 |---|---|
 | **Voz** | Micrófono con vista previa de lo que va oyendo. Frase directa y clara → se guarda sola con «Deshacer». Todo lo demás se revisa: hora ambigua (06:00 / 18:00), falta la hora, varias tareas, misma tarea repetida («Abrir la que ya existe» / «Crear otra igual»), cambio de día mientras dictabas (muestra las dos fechas), avance de meta («Leí 10 páginas más» → 120 → 130). Si el micrófono falla, lo dice y el texto queda en el teclado. Interruptor «Revisar siempre antes de guardar». Preguntas «¿Qué tengo hoy?» y «¿Cómo voy con mis metas?». |
 | **Voz · 0.5.0** | Entiende «el viernes», «el próximo lunes», «el 5 de abril», «en tres días», «a las 5 de la tarde», «a las siete y media», «al mediodía», «en dos horas». «En ocho días» pregunta cuál de los dos días. Hasta 10 tareas por dictado. En cada propuesta hay **«Corregir con voz»**: «mejor el sábado», «no, a las siete», «de la tarde», «sin alarma», «no, es ir al oculista», «quita la segunda», «también comprar pan», «guárdalo», «descarta». Lo que no se entiende como corrección deja la propuesta intacta. La app **solo escucha**: no habla. |
-| **Hoy** | Barra del día («Día por planear», «1 de 3 completados», «Plan del día completo»), «Lo que sigue», por hacer hoy, **De días anteriores** (conservan su fecha; botones Pasar a hoy / Mañana / Cancelar…), completadas. |
+| **Hoy** *(rehecha en 0.8.0)* | Encabezado con la fecha, la cifra del día («3 de 7»), la frase («Te quedan cuatro para hoy») y el **agave** (una penca por cada cosa de hoy). Tarjeta **«Lo que sigue»** con hora, cuánto falta, el estado real del aviso y los botones **Hecho** y **Mover**. Debajo: el resto de hoy en filas, los **hábitos de hoy** en círculos, una fila **«Quedaron N de otros días · Decidir»** (conservan su fecha; Pasar a hoy / Mañana / Ya no), un solo aviso (aviso sin programar → respaldo → «AXIOM nota») y «Cumplidas hoy». |
 | **Ficha** | Tocar el título la abre; solo el círculo completa. Editar título, siguiente paso y nota; cambiar de día (y decidir qué pasa con el aviso); poner, cambiar o quitar aviso; vincular a una meta; cancelar con motivo; recuperar; reabrir con siguiente paso; historial completo en palabras. |
 | **Avisos** | Se guarda la intención junto con el cambio; después se programa en el teléfono. Textos veraces: «Aviso programado · 18:00», «Aviso 18:00 · por programar», «Aviso sin programar · 18:00» (con Reintentar), «ya sonó». Se concilia al abrir, al volver al frente y si cambia el día, la zona o el reloj. Tocar un aviso abre su ficha, también con la app cerrada. Contenido oculto por defecto. |
 | **Metas** | Crear meta (nombre, unidad, objetivo, fecha). «Sumar» (incremento) y «Fijar total», siempre mostrando anterior → nuevo antes de confirmar. Lecturas con Corregir / Anular sin perder historial. «Crear siguiente paso» (pendiente vinculado). Completar el pendiente no mueve la meta. |
 | **Logros** | Cuatro tramos por meta (25, 50, 75, 100 %) con «Logrado» o «Faltan N», siguiente logro y tareas terminadas. Si corriges hacia abajo, el logro se apaga. |
 | **Agenda** | Pendientes por día. Tarjeta «Tu tiempo de hoy» con un calendario del teléfono en **solo lectura**: une eventos encimados, ignora libres y cancelados, dice de qué calendario sale. Sin permiso dice «Sin permiso», nunca «Tiempo libre». |
-| **Ajustes** | Revisar siempre, ocultar contenido de avisos, estado del permiso, reintentar avisos, Buscar (sin acentos, incluye hechas y canceladas), Cancelados, Respaldo. |
+| **Ajustes** | Mis hábitos, Mis notas y Reporte (arriba) · **Apariencia: Automático, Claro u Oscuro** (0.8.0) · revisar siempre · ocultar contenido de avisos · estado del permiso · reintentar avisos · Cancelados · Respaldo · Diagnóstico. Buscar está en la lupa de cada pantalla (sin acentos, incluye hechas y canceladas). |
 | **Respaldo · 0.5.0** | Crea un archivo `axiom-respaldo-AAAA-MM-DD-HHmm.axiom` cifrado con una contraseña (mínimo 8), lo vuelve a abrir para comprobarlo y lo guarda en la carpeta que se elija. Restaurar: elegir archivo → contraseña → comparar lo del respaldo con lo del teléfono → reemplazar (todo o nada) → «Deshacer» sin prisa. Los avisos futuros se vuelven a encargar al teléfono nuevo. Sin cuenta, sin nube, sin permiso de almacenamiento. |
 
 | **Hábitos · 0.6.0** | Un hábito tiene nombre, ritmo (todos los días, de lunes a viernes o N veces por semana), un detalle opcional (en los de lectura se llama «Libro que estás leyendo») y, si se quiere, **un solo aviso** a una hora. Se mide por **semana** (lunes a domingo): «3 de 4 esta semana», «Semana cumplida · 5 de 4». No hay rachas de días que se rompan: la racha cuenta semanas cumplidas. Marcar es un toque (o «ya fui al gym»), con «Deshacer»; se puede marcar un día olvidado y quitar una marca, nunca un día que todavía no llega. Archivar conserva todo. Cada hábito tiene su historial en palabras. En **Hoy** aparecen los que tocan hoy. |
@@ -356,6 +358,94 @@ No se pudo ejecutar aquí: el flujo de GitHub con las dos variantes (corre al su
 - Marca y modelo exactos que reporta el teléfono (el plan dice «HONOR 400, por confirmar»).
 - El menú de compartir de Diagnóstico.
 
+## 4 octies. Plan 1.0 · Fase 1: lo visual (1-ene-2027, versión 0.8.0)
+
+Segunda fase del plan (`referencias/AXIOM_Plan_1.0.md`, apartado «FASE 1»). **No cambió ninguna regla ni la estructura de datos** (sigue en la 3): cambió cómo se ve y cómo se ordena la pantalla. El detalle de diseño está en `DISENO.md`, reescrito.
+
+### Qué cambió
+
+| Punto del plan | Qué se hizo | Dónde |
+|---|---|---|
+| 1.1 Color | Paleta de **día y de noche** con los valores del plan, solo en `interfaz/paletas.ts`. El tema sigue al teléfono; en Ajustes → Apariencia se elige Automático, Claro u Oscuro (se guarda en ajustes y viaja con el respaldo). Estilos memorizados por tema (`useTema()`). `userInterfaceStyle: "automatic"`. | `interfaz/paletas.ts`, `interfaz/tema.tsx`, `App.tsx`, M130–M136 |
+| 1.2 Letra | Bricolage Grotesque 600 y 700 y Figtree 400, 600 y 700, **estáticas**, dentro de la app con el complemento `expo-font`, con sus licencias OFL. El peso se elige con el nombre de la letra, nunca con `fontWeight`. Escala 76 / 38 / 29 / 18 / 16 / 14.5; nada bajo 12.5; sin mayúsculas sostenidas. | `assets/fuentes/`, `interfaz/tema.tsx`, `nativo/letras*.ts`, M137–M139 |
+| 1.3 El agave del día | `Agave({ total, hechas, tamano, hayLaQueSigue, nombre })` sustituye al anillo. La cuenta, la frase y la geometría son funciones puras con pruebas. | `nucleo/agave.ts`, `interfaz/vivo.tsx`, M240–M251 |
+| 1.4 Hoy | Encabezado en agave hondo hasta el borde · tarjeta «Lo que sigue» con **Hecho** y **Mover** · filas finas · hábitos en círculos de 56 · una fila «Quedaron N de otros días» con **Decidir** · un solo aviso por prioridad. Se quitaron el Pulso, los tres atajos, Dictar/Escribir y el +. | `pantallas/Hoy.tsx`, P37 |
+| 1.5 Movimiento | Tope de 300 ms. Se quitaron la bruma animada y la órbita que giraba siempre. La penca se pinta al cumplir. Con «reducir movimiento» nada se anima desde el primer instante. | `interfaz/vivo.tsx`, M141, P41 |
+| 1.6 Icono | Icono adaptable (agave de cinco pencas en cempasúchil sobre agave hondo), versión de un color, icono blanco para avisos y pantalla de inicio a juego, todos dibujados por `npm run iconos` con la geometría y los colores de la app. | `herramientas/iconos.mjs`, `assets/*.png`, `app.config.ts`, M140 |
+| 1.7 Detalles | De borde a borde con márgenes seguros · zonas de toque de 48 o más · el mensaje con Deshacer flota sobre la barra y la página le deja su hueco · Metas, Hábitos, Notas, ficha, Ajustes, Respaldo, Reporte, Diagnóstico y Recuperar con el mismo sistema. | `App.tsx`, `interfaz/piezas.tsx`, `pantallas/*`, P39–P41 |
+
+### Decisiones de esta fase
+
+49. **La barra de abajo conserva cinco lugares** (Hoy, Agenda, Voz, Metas, Logros) hasta la fase 2, que es la que cambia la navegación a cuatro más micrófono. Ya tiene la forma nueva: plana, de orilla a orilla, con el micrófono levantado.
+50. **Hábitos, notas y reporte se abren desde Ajustes** (primera sección) mientras no exista el lugar «Notas» y «Progreso» de la fase 2. El plan pide quitar los tres atajos de Hoy; así no se pierde el acceso. El **+** quedó en Agenda, Metas y Logros.
+51. **«Decidir» despliega ahí mismo** los pendientes de otros días con «Pasar a hoy», «Mañana» y «Ya no». El repaso de un toque con su propia pantalla es la fase 3.
+52. **«Mover»**: si el pendiente tiene un aviso vivo abre su ficha (mover el día sin decidir la hora del aviso sería inventar); si no, ofrece «Mañana» y «Elegir otro día». Todo pasa por `ejecutar()` y se puede deshacer.
+53. **La tarjeta «Lo que sigue» dice el estado real del aviso** («Aviso programado · 18:00» solo si el teléfono lo confirmó). En las filas, la hora a la derecha aparece solo con aviso confirmado.
+54. **Qué es «lo que sigue»**: el pendiente de hoy con el aviso futuro más cercano; sin avisos, el primero; sin pendientes, el hábito de hoy que falta (con «Hecho hoy»). Un hábito de N por semana solo entra si hoy es indispensable.
+55. **No se instaló `expo-system-ui` ni `expo-splash-screen`**: no están en la lista de dependencias del plan. El proyecto nativo que genera Expo ya usa el tema `DayNight` y declara `uiMode`, así que el tema debería seguir al teléfono; `expo prebuild` avisa que recomienda `expo-system-ui`. **Por probar en el teléfono**; si no cambia solo, se pide permiso al dueño para agregarla.
+56. **El peso de la letra es el nombre del archivo.** Cinco archivos estáticos; M137 prohíbe `fontWeight` y M139 falla si alguna letra es variable.
+57. **Letra grande del sistema**: el texto crece con el teléfono; la cifra del día y los títulos grandes tienen tope para no romper el encabezado. En las pruebas se simula agrandando cada texto al 130 % (el navegador no tiene ese ajuste).
+58. **Lo único que late sin parar es el micrófono mientras escucha.** Es información («estoy oyendo»), no adorno; M141 falla si aparece otro ciclo.
+59. **El interruptor es toda la fila.** El de React Native medía 40×20; ahora se toca el renglón completo (64 de alto) y el lector de pantalla oye «interruptor, encendido».
+60. **Los iconos se dibujan con el código de la app** (`npm run iconos`), no a mano: si cambia la geometría del agave o un color, se regeneran y M140 comprueba que la configuración use esos archivos y esos colores.
+61. **Con el teléfono acostado** el encabezado se compacta (cifra más chica) para que «Lo que sigue» se vea entero sin deslizar.
+
+### Pruebas que cambiaron y por qué
+
+Ninguna se debilitó. Cambiaron las que describían el diseño anterior, porque el plan lo sustituye:
+
+- **M130–M135** (`pruebas/tema.test.mjs`) se reescribieron: antes revisaban un solo tema claro y dos paletas alternas («Salvia», «Obsidiana») que ya no existen. Ahora revisan **todas las parejas reales de letra y fondo en los dos temas** (4.5 para texto, 3 para contornos), los colores exactos del plan y la elección de tema.
+- **M168** (respaldo): los ajustes ahora incluyen `tema`. La prueba guarda «oscuro», lo exporta, lo restaura y comprueba que vuelve; también que una base nueva empieza en «automático».
+- **Recorridos P01, P06, P12, P13, P16, P20, P25, P31 y P36**: buscaban textos y botones del diseño viejo (letreros en mayúsculas, el anillo «3 de 7» dentro del Pulso, «De días anteriores» en Hoy, el botón + en Hoy, los atajos a hábitos y reporte). Ahora buscan lo mismo en su lugar nuevo. P20 pasó de siete a ocho tamaños y además exige pestañas, buscar y ajustes de 48 o más. P36 lee la versión de `package.json` en vez de tenerla escrita.
+- **Nuevas**: M136 (ningún color fuera de la paleta), M137 (tamaños y pesos), M138 (sin mayúsculas sostenidas), M139 (cinco letras estáticas con licencia), M140 (icono y arranque), M141 (tope de movimiento), M240–M251 (`pruebas/agave.test.mjs`) y recorridos **P37** (Hoy en 412×892), **P38** (tema), **P39** (cinco tamaños × dos temas × letra normal y 130 %), **P40** (zonas de toque en catorce pantallas) y **P41** (mensaje con Deshacer y «reducir movimiento»).
+
+### Lo que encontraron las pruebas nuevas (todo corregido)
+
+| Hallazgo | Corrección |
+|---|---|
+| El encabezado de Hoy entraba deslizándose 8 puntos: por un instante no tocaba el borde de arriba. | Hoy ya no usa la animación de entrada. |
+| Con «reducir movimiento», el primer dibujo todavía salía a medio animar (la app preguntaba al teléfono después de dibujar). | Se pregunta una sola vez al cargar y todas las piezas lo saben desde su primer dibujo. |
+| La opción de tema elegida no se anunciaba al lector de pantalla. | `Opciones` ahora marca `checked`. |
+| El nombre de un hábito (para abrirlo) medía 40 de alto; el interruptor, 40×20. | 48 de mínimo; el interruptor es la fila entera. |
+| Con el teléfono acostado, la tarjeta «Lo que sigue» quedaba cortada por la barra. | Encabezado compacto cuando la pantalla es baja; P39 ahora lo exige con letra normal. |
+| El icono, en su primer dibujo, tenía la base plana sin terminar y quedaba chico. | Se agregó la «piña» redonda y se agrandó dentro de la zona segura. |
+
+### Resultados reales (1-ene-2027, Linux, Node 24)
+
+| Qué se corrió (todo sobre el código final) | Resultado |
+|---|---|
+| `npm run revisar` (tipos + pruebas + paquete de Android) | Sin errores de tipos · **226 de 226** pruebas (208 de antes + 18 nuevas) · paquete de Android exportado (2,568 módulos) |
+| `npm run simular` | **21 de 21** simulaciones |
+| `npm run previa && npm run pantallas` | **41 de 41** recorridos en el navegador (36 de antes, adaptados + P37–P41) |
+| `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,838 toques · 537 dictados · 348 reaperturas · 0 fallas |
+| `expo prebuild` con la variante «local» | Cinco letras dentro del proyecto Android · icono adaptable con capa de un color · arranque `#0F4454` (noche `#12323D`) · icono y color de aviso · tema DayNight · sin INTERNET, con USE_EXACT_ALARM |
+| GitHub, fase 0 (`155cce8`) | «APK prueba» **compiló y pasó** todas sus revisiones. «APK local» compiló, pasó la revisión de permisos e identificador y **falló en «Revisar la firma»**, como debe mientras el dueño no cargue su llave. «Instalador de Windows»: pasó. |
+
+Detalle renglón por renglón: `evidencia/resultados-0.8.0.txt`.
+
+No se pudo ejecutar aquí: nada de lo que depende de un teléfono (lista de abajo) ni el APK con la llave del dueño.
+
+### Lista de salida de la fase 1
+
+| Punto | Estado |
+|---|---|
+| Los recorridos pasan en 320×568, 360×740, 412×892, 600×960 y acostado, en los dos temas y con letra al 130 % | Pasa en la vista previa (P39: 5 tamaños × 2 temas × letra normal y 130 % = 20 combinaciones; P20 suma ocho tamaños más en las cinco pestañas). Con letra normal, «Lo que sigue» se ve entera en los cinco, también acostado. |
+| En 412×892, «Lo que sigue» se ve completa con sus dos botones | Pasa (P37): encabezado desde el borde de arriba, tarjeta completa con Hecho y Mover del mismo tamaño, y «Quedaron 2 de otros días» a la vista, con 3 pendientes y 4 hábitos. |
+| Capturas nuevas en `evidencia/pantallas/` y `DISENO.md` reescrito | Hecho. Capturas 52 a 58 y las de todos los recorridos, regeneradas con el diseño nuevo. |
+| Abrir las capturas y corregir lo que se vea mal | Hecho: se abrieron Hoy (día, noche, cinco tamaños, letra 130 %), Agenda, Voz, Metas, Ajustes y el mensaje con Deshacer. De ahí salieron dos correcciones (teléfono acostado e icono). |
+| El dueño la vio en su teléfono | **No.** Nadie ha instalado ninguna versión todavía. |
+
+### Por probar en el teléfono (fase 1)
+
+- Que las dos letras se vean (si Android no encuentra un archivo, pone la letra del sistema: se nota porque los títulos pierden carácter).
+- Que el tema cambie solo al poner el teléfono en modo oscuro, **sin** `expo-system-ui` (decisión 55), y que la barra de estado y la de gestos no queden de otro color.
+- El icono en el lanzador de MagicOS, el icono temático (Android 13+) y el icono chico del aviso con su tinte.
+- La pantalla de inicio y el paso al encabezado de Hoy (que no parpadee en blanco).
+- De borde a borde: que el encabezado llegue hasta arriba y que la barra de abajo no quede debajo de los gestos.
+- La letra grande del sistema de verdad y TalkBack en el agave, los círculos de hábitos y los interruptores.
+- La fluidez: la penca que se pinta y la entrada de las pantallas en el Honor.
+- La sombra de la tarjeta «Lo que sigue».
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -375,7 +465,7 @@ No se pudo ejecutar aquí: el flujo de GitHub con las dos variantes (corre al su
 15. **Segundo candado en la puerta de escritura** (`datos/forma.ts`): forma, catálogos y topes se revisan antes de aplicar cualquier orden. Los topes son los mismos de las pantallas (título 220, paso 220, nota 2000, motivo 220, nombre de meta 64, unidad 24).
 16. **La agenda usa la hora del reloj local**, no minutos desde medianoche; los eventos de todo el día guardados en UTC se asignan a su fecha UTC.
 17. **Las simulaciones son parte del proyecto**: azar con semilla (la misma semilla repite la misma historia), revisor independiente (`pruebas/simulaciones/apoyo-sim.mjs`) y cada hallazgo convertido en prueba fija.
-18. **Tema claro único** (paleta «Agave», 0.4.0). Sustituye al tema oscuro con neones de la 0.3.0, que al dueño no le gustó. Quedan dibujadas y probadas dos alternativas («Salvia» y «Obsidiana», esta última oscura); cambiar es un renglón en `interfaz/paletas.ts`. La app todavía no cambia sola entre claro y oscuro: es pregunta para el dueño en `DISENO.md`.
+18. *(Sustituida en la 0.8.0 por el tema de día y de noche, decisión 55 y `DISENO.md`.)* **Tema claro único** (paleta «Agave», 0.4.0). Sustituye al tema oscuro con neones de la 0.3.0, que al dueño no le gustó. Quedan dibujadas y probadas dos alternativas («Salvia» y «Obsidiana», esta última oscura); cambiar es un renglón en `interfaz/paletas.ts`. La app todavía no cambia sola entre claro y oscuro: es pregunta para el dueño en `DISENO.md`.
 19. **Movimiento solo como adorno**: nada que se mueve recibe toques, los botones no cambian de lugar y con «reducir movimiento» todo queda quieto. Las animaciones usan la `Animated` de React Native; no se agregó biblioteca.
 20. **El Pulso solo resume**: no sugiere, no reprograma y dice la hora de la tarea, no que «sonará». Sus reglas están en `nucleo/` con pruebas, no en la pantalla.
 21. **Sin desenfoque real, sin vibración y sin gestos escondidos**: el desenfoque pide una dependencia; la vibración no se puede probar sin teléfono (el permiso ya viene con los avisos); los gestos se activan por accidente.
@@ -420,6 +510,7 @@ Nuevos:
 - `pantallas/` Hoy, Agenda, Voz, Metas, Logros, DetalleDeFicha, NuevaTarea, Ajustes
 - 0.5.0: `nucleo/correccion.ts`, `nucleo/cofre.ts`, `datos/respaldo.ts`, `nativo/archivos.ts` y `archivos.web.ts`, `pantallas/Respaldo.tsx`, `pruebas/gramatica.test.mjs`, `pruebas/respaldo.test.mjs`, `evidencia/resultados-0.5.0.txt`; `nucleo/entender.ts` reescrito en su parte de fechas y horas; dependencias `@noble/hashes` 2.5.1 y `@noble/ciphers` 2.5.0 (JavaScript puro) y `expo-file-system` declarada (ya venía con Expo)
 - 0.6.0: `nucleo/habitos.ts`, `nucleo/dichos.ts`, `nucleo/reporte.ts`, `nucleo/patrones.ts`, `nucleo/recordatorios.ts`, `interfaz/acciones.ts`, `pantallas/Habitos.tsx`, `pantallas/Notas.tsx`, `pantallas/Reporte.tsx`, `pruebas/habitos.test.mjs`, `pruebas/dichos.test.mjs`, `pruebas/reporte.test.mjs`, `pruebas/simulaciones/habitos.sim.mjs`, `evidencia/resultados-0.6.0.txt`, `../.github/workflows/apk-android.yml`. Sin dependencias nuevas. Cambiaron `datos/` (migración 3, órdenes, consultas, conciliar, respaldo, forma), `nucleo/captura.ts`, `nucleo/textos.ts`, `nativo/avisos*.ts`, `nativo/base.web.ts` (datos de ejemplo `?datos=completo`), `interfaz/tienda.tsx`, `App.tsx` y las pantallas Hoy, Voz, Ajustes, Respaldo y NuevaTarea
+- 0.8.0: `interfaz/tema.tsx` (sustituye a `interfaz/tema.ts`), `nucleo/agave.ts`, `nativo/letras.ts` y `letras.web.ts`, `assets/fuentes/*` (cinco letras y dos licencias), `assets/*.png` (iconos y arranque), `herramientas/iconos.mjs`, `pruebas/agave.test.mjs`, `evidencia/resultados-0.8.0.txt`; reescritos `App.tsx`, `pantallas/Hoy.tsx`, `interfaz/paletas.ts`, `pruebas/tema.test.mjs` y `DISENO.md`; todas las pantallas pasaron al tema nuevo
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
 - `evidencia/resultados-0.2.0.txt`, `evidencia/pantallas/*.png`, este archivo
@@ -428,6 +519,10 @@ Nuevos:
 
 | Riesgo | Estado |
 |---|---|
+| **El diseño nuevo (0.8.0) solo se ha visto en un navegador** | Abierto. Letras, tema automático, icono, pantalla de inicio y dibujo de borde a borde dependen de Android; la lista completa está en «Por probar en el teléfono (fase 1)». |
+| El tema no cambia solo sin `expo-system-ui` | Posible. Si pasa, el dueño puede fijarlo en Ajustes → Apariencia mientras decide si se agrega esa dependencia (decisión 55). |
+| Android no encuentra una letra y pone la del sistema | Posible. La app sigue funcionando y se lee bien; solo pierde carácter. Se corrige revisando los nombres en `assets/fuentes`. |
+| Hábitos, notas y reporte quedaron a dos toques (engrane) | A propósito y temporal: la fase 2 les da su lugar en la barra. |
 | El APK compila en GitHub pero **nadie lo ha instalado** | Abierto y es lo primero. Que compile no prueba que abra, que oiga ni que avise. |
 | Honor / MagicOS cierra la app y los avisos no suenan | Sin probar. Los pasos están en la sección 4 sexies; falta la pantalla «Que tus avisos sí suenen» con prueba a 1 minuto (mejora 1). |
 | Avisos de hábito: alcance de 14 días | Si la app no se abre en dos semanas, dejan de sonar hasta abrirla. Aceptado; se puede subir el tope si el teléfono lo aguanta. |
@@ -447,11 +542,11 @@ Nuevos:
 | Contraseña olvidada | Sin remedio, a propósito. La pantalla lo advierte antes de crear. |
 | La gramática no entiende repeticiones ni fechas vagas («cada lunes», «el fin de semana», «en abril», «pasado mañana en la tarde» sin hora) | Van a revisión con un mensaje que dice qué decir; no se guardan mal. Lo que se repite se resuelve con un hábito («nuevo hábito … 3 veces por semana») o con la sugerencia de «AXIOM nota»; un pendiente que se repita solo **no existe**. |
 | El reconocedor de voz real escribe los números y las horas a su manera («5:00 p. m.», «17 h», «las cinco») | Se cubrieron las formas conocidas, pero **nadie ha visto qué escribe el dictado de un Honor**. Lo primero a revisar con el APK. |
-| Texto muy grande del sistema y lector de pantalla | Se midieron siete tamaños de pantalla en la vista previa (P20), pero la letra grande del sistema solo por cálculo. Las piezas nuevas del diseño tienen etiquetas, pero nadie las ha escuchado con TalkBack. |
-| Animaciones del diseño nuevo en un teléfono real | Sin probar. En la vista previa van fluidas; en un Android de gama baja no se sabe. Si pesan, apagar la bruma del fondo es un cambio de una línea en `interfaz/vivo.tsx`. |
-| Color al abrir (`app.json`: `backgroundColor`, `splash`) | `npx expo prebuild` lo deja escrito en el proyecto Android (`#EFF4F6`). No se ha visto en un teléfono. |
+| Texto muy grande del sistema y lector de pantalla | Desde la 0.8.0 se prueban cinco tamaños × dos temas con cada texto agrandado al 130 % (P39) y zonas de toque (P40). La letra grande **del sistema** sigue sin verse en un teléfono. Las piezas nuevas del diseño tienen etiquetas, pero nadie las ha escuchado con TalkBack. |
+| Animaciones en un teléfono real | Sin probar. Desde la 0.8.0 ya no hay bruma ni órbita; quedan cuatro movimientos de 300 ms o menos (M141). |
+| Color al abrir (`app.config.ts`: `splash`, `android.splash`) | `npx expo prebuild` lo deja escrito en el proyecto Android (agave hondo `#0F4454`; de noche `#12323D`). No se ha visto en un teléfono. |
 | Los colores en una pantalla real | Sin probar. Cada pantalla muestra el color un poco distinto (sobre todo las AMOLED) y el blanco de cal no se ha visto bajo el sol ni de noche con poco brillo. |
-| La sombra de la barra flotante y de los mensajes (`boxShadow`) | Sin ver en teléfono. Si no se dibuja, la barra conserva su borde y sigue distinguiéndose. |
+| La sombra de la tarjeta «Lo que sigue» y del mensaje (`boxShadow`) | Sin ver en teléfono. Si no se dibuja, la tarjeta sigue distinguiéndose por su color y su borde. |
 | Más de 60 avisos futuros a la vez | Mitigado con el tope y la confirmación con el teléfono (decisión 14). El comportamiento real de iOS y Android con muchos avisos **no se ha visto en un teléfono**. |
 | Eventos de todo el día y cambio de horario en el calendario real | Corregido en reglas y simulado; falta verlo con un calendario real en Android e iPhone. |
 | Años de historia hacen más lenta cada lectura | Medido (94 ms con 20,000 tareas en esta máquina). Sin corregir; ver observaciones de la sección 4 bis. |
@@ -459,25 +554,25 @@ Nuevos:
 
 ## 8. Primer paso de la siguiente sesión
 
-1. **Que el dueño instale el APK en su Honor** (pasos en `README.md`) y cuente qué pasó con: la frase central por voz, «Ya fui al gym», el aviso de «Meditar 30 minutos» con la app cerrada, y crear y restaurar un respaldo.
-2. Con lo que reporte, corregir primero lo que el teléfono haga distinto de la vista previa (lo más probable: cómo escribe el dictado, permisos y ahorro de batería de MagicOS).
-3. Después, por orden de utilidad: mejora **1** (pantalla «Que tus avisos sí suenen» con prueba a 1 minuto), **6** (widgets de dictar y de hoy), **4** (repaso de días anteriores), **8** (metas con hora) y el resumen de la mañana de la **9** si el dueño lo quiere.
-4. No empezar: duración de tareas (retirada), asistente en la nube, conexiones, publicación en tiendas.
+1. **Lo que solo puede hacer el dueño** (pasos exactos en `README.md`): crear su llave de firma en su PC, cargar los cuatro secretos en GitHub, descargar el APK «local» e instalarlo en el Honor. Mientras tanto puede instalar el APK «prueba» (otro nombre, no estorba) para ver el diseño.
+2. Con lo que reporte del teléfono, corregir primero lo de las listas «Por probar en el teléfono» de las fases 0 y 1.
+3. **Fase 2 del plan (0.9.0): la estructura** — cuatro lugares (Hoy, Plan, Notas, Progreso) más el micrófono al centro, y lo que el plan detalla en su apartado «FASE 2». Leer ese apartado completo antes de empezar; una fase por sesión, con su punto de Git.
+4. No empezar la **fase 7** (IA en la nube, usa internet) sin que el dueño escriba que la autoriza. No publicar en tiendas.
 
-Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, punto de Git y este archivo actualizado. Cada cambio que se sube en `axiom-movil/` vuelve a compilar el APK en GitHub.
+Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Cada cambio que se sube en `axiom-movil/` vuelve a compilar los dos APK en GitHub.
 
-## 9. Diez preguntas para el dueño (28-dic-2026, tras la 0.6.0)
+## 9. Diez preguntas para el dueño (1-ene-2027, tras la 0.8.0)
 
-1. ¿Pudiste instalar el APK? ¿Qué modelo exacto de Honor es y qué versión de MagicOS dice Ajustes → Acerca del teléfono?
-2. Al dictar «Agrega a mis pendientes de hoy llamar a mamá», ¿qué texto apareció en pantalla, letra por letra? ¿Y con «Ya fui al gym»?
-3. ¿Sonó el aviso de «Meditar 30 minutos» a las 9:30 pm con la app cerrada? ¿Y al día siguiente sin haberla abierto?
-4. ¿Quieres que ese aviso muestre el texto «Meditar 30 minutos» en la pantalla bloqueada, o prefieres que diga solo «Tienes un hábito por hoy»?
-5. Reportes: ¿quieres un aviso el domingo en la noche que diga «tu reporte de la semana está listo», o prefieres abrirlo tú cuando quieras?
-6. De lo que «AXIOM nota» te mostró, ¿qué te sirvió, qué sobra y qué te gustaría que notara?
-7. ¿Quieres un resumen a las 8:30 am («hoy tienes 6 pendientes y 3 hábitos»), o eso ya sería sofocarte?
-8. Cuando dices «leí 10 hojas», ¿quieres que además sume a una meta de páginas del libro, o que hábito y meta sigan separados?
-9. ¿Qué sigue primero: widgets en la pantalla de inicio (dictar y ver hoy), la pantalla para que los avisos sí suenen en Honor, o el repaso rápido de pendientes de días anteriores?
-10. La inteligencia de ahora vive en el teléfono. ¿Te interesa más adelante un asistente con IA en la nube (necesita internet, una llave de pago y mandar tu texto a un servicio), o prefieres que todo se quede en el teléfono?
+1. ¿Pudiste crear tu llave de firma y cargar los cuatro secretos en GitHub? ¿En qué paso te atoraste, si te atoraste?
+2. ¿Instalaste la app en el Honor? ¿Qué modelo exacto y qué versión de MagicOS dice Ajustes → Acerca del teléfono?
+3. Al abrirla, ¿las letras se ven como en las capturas (títulos con carácter) o se ven como las del teléfono?
+4. Pon el teléfono en modo oscuro: ¿AXIOM cambió sola? Si no cambió, ¿me autorizas agregar `expo-system-ui` (un paquete de Expo, sin internet) para que lo haga?
+5. En Hoy, ¿«Lo que sigue» con **Hecho** y **Mover** te alcanza, o te hace falta otro botón ahí?
+6. ¿Extrañas algo que quité de Hoy (el resumen, los atajos a hábitos, notas y reporte, el botón +)? Hoy están en el engrane; en la fase 2 tendrán su lugar.
+7. ¿El agave se entiende (una penca por cada cosa de hoy), o prefieres otra forma de ver cuánto llevas?
+8. ¿El icono nuevo te gusta en tu pantalla de inicio? ¿Se distingue?
+9. En Ajustes → Diagnóstico, ¿qué dice «Cifrado de la base» y «Permiso de avisos»? (Puedes mandarme el resumen con «Compartir resumen»: no lleva nada de lo que guardaste.)
+10. ¿Sigo con la **fase 2** (cuatro lugares: Hoy, Plan, Notas, Progreso), o prefieres que primero corrija lo que veas en el teléfono?
 
 ## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
 

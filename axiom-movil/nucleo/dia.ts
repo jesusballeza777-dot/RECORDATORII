@@ -77,3 +77,17 @@ export function respuestaDeHoy(r: Pick<ResumenDelDia<FichaDelDia>, "total" | "co
   if (r.estado === "completo") return atras ? `Terminaste lo de hoy (${r.total} de ${r.total}). Te ${atras === 1 ? "queda" : "quedan"} ${plural(atras, "anterior", "anteriores")}.` : `Terminaste lo de hoy: ${r.total} de ${r.total}.`;
   return `${faltan === 1 ? "Queda" : "Quedan"} ${faltan} de ${r.total} para hoy${cola}.`;
 }
+
+/**
+ * Cuánto falta para un aviso, dicho corto: «en 10 horas», «en 25 minutos», «ahora», «hace 2 horas».
+ * Los dos instantes van en UTC. Sin aviso devuelve null: no se inventa una hora.
+ */
+export function cuantoFalta(aviso: string | null, ahora: string): string | null {
+  if (!aviso) return null;
+  const ms = Date.parse(aviso) - Date.parse(ahora);
+  if (!Number.isFinite(ms)) return null;
+  const minutos = Math.round(Math.abs(ms) / 60000);
+  if (minutos < 1) return "ahora";
+  const tramo = minutos < 60 ? (minutos === 1 ? "1 minuto" : `${minutos} minutos`) : minutos < 1440 ? (Math.round(minutos / 60) === 1 ? "1 hora" : `${Math.round(minutos / 60)} horas`) : Math.round(minutos / 1440) === 1 ? "1 día" : `${Math.round(minutos / 1440)} días`;
+  return ms > 0 ? `en ${tramo}` : `hace ${tramo}`;
+}

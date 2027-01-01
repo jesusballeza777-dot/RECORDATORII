@@ -10,7 +10,7 @@
 import type { ExpoConfig } from "expo/config";
 
 /** Debe coincidir con package.json y con nucleo/textos.ts (lo comprueba la prueba M220). */
-export const VERSION = "0.7.0";
+export const VERSION = "0.8.0";
 
 export const VARIANTES = ["desarrollo", "local", "nube"] as const;
 export type Variante = (typeof VARIANTES)[number];
@@ -43,6 +43,15 @@ const NOMBRE: Record<Variante, string> = {
   nube: "AXIOM Personal",
 };
 
+/** Las letras que van dentro de la app (SIL OFL; licencias en assets/fuentes). Un archivo estático por peso. */
+export const LETRAS = ["Figtree-Regular", "Figtree-SemiBold", "Figtree-Bold", "BricolageGrotesque-SemiBold", "BricolageGrotesque-Bold"] as const;
+
+/**
+ * Colores del icono y del arranque: los mismos de interfaz/paletas.ts (lo comprueba la prueba M140).
+ * Aquí van escritos porque este archivo lo lee Expo al compilar, antes de que exista la app.
+ */
+export const COLORES_DE_ARRANQUE = { hondo: "#0F4454", hondoDeNoche: "#12323D", fondoDeDia: "#EFF4F6", agave: "#1E6479" } as const;
+
 /** Permisos que nunca debe tener ninguna variante. */
 const BLOQUEADOS = [
   "android.permission.WRITE_CALENDAR",
@@ -60,7 +69,9 @@ export function configuracion(env: Entorno): ExpoConfig {
     // La base va cifrada con SQLCipher (nativo/base.ts comprueba al abrir que de verdad esté).
     ["expo-sqlite", { useSQLCipher: true }],
     "expo-secure-store",
-    "expo-notifications",
+    ["expo-font", { fonts: LETRAS.map((l) => `./assets/fuentes/${l}.ttf`) }],
+    // El icono chico del aviso: el agave en blanco sobre transparente; Android lo tiñe con el agave de la marca.
+    ["expo-notifications", { icon: "./assets/aviso.png", color: COLORES_DE_ARRANQUE.agave }],
     ["expo-calendar", { calendarPermission: "Consulta horarios de los calendarios que elijas para encontrar tiempo libre.", remindersPermission: false }],
     ["expo-speech-recognition", { microphonePermission: "Dicta pendientes al tocar el micrófono.", speechRecognitionPermission: "Convierte tu voz en un pendiente." }],
   ];
@@ -71,6 +82,9 @@ export function configuracion(env: Entorno): ExpoConfig {
     slug: "axiom-personal",
     version: VERSION,
     platforms: ["android", "ios", "web"],
+    // El tema sigue al teléfono (claro u oscuro); en Ajustes se puede dejar fijo.
+    userInterfaceStyle: "automatic",
+    icon: "./assets/icono.png",
     scheme: variante === "desarrollo" ? "axiompersonaldev" : "axiompersonal",
     android: {
       package: IDENTIFICADOR[variante],
@@ -80,12 +94,22 @@ export function configuracion(env: Entorno): ExpoConfig {
       // está limitado a apps de alarmas, temporizadores y calendarios (ver README).
       permissions: ["android.permission.USE_EXACT_ALARM"],
       blockedPermissions: conInternet ? BLOQUEADOS : [...BLOQUEADOS, "android.permission.INTERNET"],
+      // Icono adaptable: el agave de cinco pencas en cempasúchil sobre agave hondo, dentro de la zona segura,
+      // con su versión de un color para los iconos temáticos de Android 13 o posterior.
+      adaptiveIcon: { foregroundImage: "./assets/icono-frente.png", monochromeImage: "./assets/icono-un-color.png", backgroundColor: COLORES_DE_ARRANQUE.hondo },
+      // La pantalla de inicio, a juego con el icono y con el encabezado de Hoy.
+      splash: {
+        image: "./assets/arranque.png",
+        backgroundColor: COLORES_DE_ARRANQUE.hondo,
+        resizeMode: "contain",
+        dark: { image: "./assets/arranque-noche.png", backgroundColor: COLORES_DE_ARRANQUE.hondoDeNoche },
+      },
     },
     ios: { bundleIdentifier: IDENTIFICADOR[variante] },
     plugins,
-    web: { bundler: "metro", output: "single" },
-    backgroundColor: "#EFF4F6",
-    splash: { backgroundColor: "#EFF4F6" },
+    web: { bundler: "metro", output: "single", favicon: "./assets/favicon.png" },
+    backgroundColor: COLORES_DE_ARRANQUE.fondoDeDia,
+    splash: { image: "./assets/arranque.png", backgroundColor: COLORES_DE_ARRANQUE.hondo, resizeMode: "contain" },
     extra: { variante },
   };
 }

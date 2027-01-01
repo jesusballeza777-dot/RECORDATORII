@@ -67,12 +67,37 @@ async function dicta(pg, frase, opciones = {}) {
 }
 const telefono = (pg) => pg.evaluate(() => window.axiom.telefono());
 const cuantas = (pg, titulo) => pg.getByTestId(`ficha-${titulo}`).count();
+/** Espera a que la etiqueta (la que lee el lector de pantalla) de una pieza cumpla una condición. */
+async function etiqueta(pg, id, texto, modo = "igual") {
+  try {
+    await pg.waitForFunction(([i, t, m]) => { const e = document.querySelector(`[data-testid="${i}"]`); const l = e?.getAttribute("aria-label") ?? ""; return m === "empieza" ? l.startsWith(t) : l === t; }, [id, texto, modo], { timeout: 6000 });
+  } catch {
+    const hay = await pg.evaluate((i) => document.querySelector(`[data-testid="${i}"]`)?.getAttribute("aria-label") ?? "(no está en pantalla)", id);
+    throw new Error(`«${id}» debía decir «${texto}» y dice «${hay}»`);
+  }
+}
+/** La cifra del día en el encabezado de Hoy («1 de 3»). Desde la 0.8.0 cuenta los pendientes de hoy y los hábitos que tocan hoy. */
+const cuenta = (pg, texto) => etiqueta(pg, "plan-del-dia", `${texto} ${texto.endsWith(" de 1") ? "cumplida" : "cumplidas"} hoy.`, "empieza");
+/** Los hábitos de hoy, en sus círculos: «0 de 6». */
+const habitosDeHoy = (pg, texto) => etiqueta(pg, "habitos-de-hoy", "Hábitos de hoy: " + texto);
+/** Hábitos, notas y reportes se abren desde Ajustes: Hoy ya no trae atajos (0.8.0). */
+const abre = async (pg, cual) => {
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-" + cual);
+};
+/** Escribir un pendiente con el teclado: el botón + vive en Agenda, Metas y Logros; Hoy ya no lo trae (0.8.0). */
+const nuevoConTeclado = async (pg) => {
+  await toca(pg, "pestana-Agenda");
+  await toca(pg, "nuevo");
+};
+/** Lo que dice una pieza de la pantalla. */
+const textoDe = (pg, id) => pg.getByTestId(id).first().innerText();
 
 // ---------------------------------------------------------------------------------------------------------------------
 
 caso("P01 dictar «Agrega a mis pendientes de hoy llamar a mamá» → «Guardado en Hoy · Llamar a mamá» con Deshacer", async (abrir) => {
   const pg = await abrir();
-  await dice(pg, "Día por planear");
+  await dice(pg, "Planea tu día");
   await foto(pg, "01-hoy-vacio");
   await toca(pg, "pestana-Voz");
   await foto(pg, "02-voz");
@@ -84,8 +109,10 @@ caso("P01 dictar «Agrega a mis pendientes de hoy llamar a mamá» → «Guardad
   await pg.evaluate((f) => window.axiom.decir(f), FRASE);
   await dice(pg, "Guardado en Hoy · Llamar a mamá");
   await dice(pg, "Deshacer");
-  await dice(pg, "0 de 1 completados");
-  await dice(pg, "Hoy · Sin alarma");
+  await cuenta(pg, "0 de 1");
+  await dice(pg, "Te queda una para hoy");
+  // Es «lo que sigue», y no se le inventó ninguna hora.
+  if (/\d\d:\d\d/.test(await textoDe(pg, "lo-que-sigue"))) throw new Error("Se inventó una hora para un pendiente dictado sin hora");
   igual(await cuantas(pg, "Llamar a mamá"), 1, "una sola tarea");
   await foto(pg, "04-guardado-en-hoy");
 });
@@ -95,7 +122,7 @@ caso("P02 Deshacer quita la tarea de Hoy, queda en Cancelados con su motivo y se
   await dicta(pg, FRASE);
   await dice(pg, "Guardado en Hoy · Llamar a mamá");
   await toca(pg, "mensaje-accion");
-  await dice(pg, "Día por planear");
+  await dice(pg, "Planea tu día");
   igual(await cuantas(pg, "Llamar a mamá"), 0, "ya no está en Hoy");
   await toca(pg, "ajustes");
   await toca(pg, "abrir-canceladas");
@@ -122,7 +149,7 @@ caso("P03 parciales + dos finales + un resultado tardío de la sesión anterior:
   await toca(pg, "pestana-Voz");
   await pg.evaluate(([s]) => window.axiom.decir("Agrega a mis pendientes de hoy comprar pan", { sesion: s }), [vieja]);
   await toca(pg, "pestana-Hoy");
-  await dice(pg, "0 de 1 completados");
+  await cuenta(pg, "0 de 1");
   igual(await cuantas(pg, "Comprar pan"), 0, "el resultado tardío se ignoró");
 });
 
@@ -138,16 +165,16 @@ caso("P04 el mismo dictado en otra sesión avisa «Ya tienes…» y solo crea la
   await dicta(pg, FRASE);
   await dice(pg, "Crear otra igual");
   await toca(pg, "previa-guardar");
-  await dice(pg, "0 de 2 completados");
+  await cuenta(pg, "0 de 2");
   igual(await cuantas(pg, "Llamar a mamá"), 2, "ahora sí hay dos");
   await toca(pg, "mensaje-accion"); // Deshacer afecta solo a la segunda
-  await dice(pg, "0 de 1 completados");
+  await cuenta(pg, "0 de 1");
 });
 
 caso("P05 «Mañana a las seis correr» ofrece 06:00 y 18:00; el aviso queda «programado» solo cuando el teléfono lo confirma", async (abrir) => {
   const pg = await abrir();
   await dicta(pg, "Mañana a las seis correr");
-  await dice(pg, "¿A QUÉ HORA?");
+  await dice(pg, "¿A qué hora?");
   await dice(pg, "06:00");
   await dice(pg, "18:00");
   await foto(pg, "07-elegir-hora");
@@ -165,17 +192,19 @@ caso("P06 tocar el título abre la ficha; el círculo es lo único que completa"
   await dicta(pg, FRASE);
   await dice(pg, "Guardado en Hoy · Llamar a mamá");
   await toca(pg, "ficha-Llamar a mamá-abrir");
-  await dice(pg, "DÍA PLANEADO");
+  await dice(pg, "Día planeado");
   await dice(pg, "Se creó por voz");
   await foto(pg, "08-ficha");
   await toca(pg, "regresar");
-  await dice(pg, "0 de 1 completados"); // abrirla no la completó
+  await cuenta(pg, "0 de 1"); // abrirla no la completó
   await toca(pg, "ficha-Llamar a mamá-marcar");
   await dice(pg, "Completada · Llamar a mamá");
-  await dice(pg, "Plan del día completo · 1 de 1");
+  await cuenta(pg, "1 de 1");
+  await dice(pg, "Cumpliste todo lo de hoy");
+  await dice(pg, "Nada pendiente por hoy");
   await foto(pg, "09-dia-completo");
   await toca(pg, "mensaje-accion");
-  await dice(pg, "0 de 1 completados");
+  await cuenta(pg, "0 de 1");
 });
 
 caso("P07 en la ficha: editar, poner aviso, cambiar de día, cancelar con motivo; todo queda en el historial", async (abrir) => {
@@ -215,7 +244,7 @@ caso("P08 micrófono sin permiso: lo dice, el teclado sigue sirviendo y nada se 
   await foto(pg, "11-sin-microfono");
   await escribe(pg, "voz-texto", FRASE);
   await toca(pg, "voz-analizar");
-  await dice(pg, "REVISA ANTES DE GUARDAR");
+  await dice(pg, "Revisa antes de guardar");
   await toca(pg, "previa-guardar");
   await dice(pg, "Guardado en Hoy · Llamar a mamá");
   await toca(pg, "ficha-Llamar a mamá-abrir");
@@ -229,15 +258,15 @@ caso("P09 «Revisar siempre antes de guardar»: el dictado directo ya no se guar
   await dice(pg, "Nada se guarda sin que lo confirmes");
   await toca(pg, "microfono");
   await pg.evaluate((f) => window.axiom.decir(f), FRASE);
-  await dice(pg, "REVISA ANTES DE GUARDAR");
+  await dice(pg, "Revisa antes de guardar");
   await toca(pg, "pestana-Hoy");
-  await dice(pg, "Día por planear");
+  await dice(pg, "Planea tu día");
 });
 
 caso("P10 varias tareas en una frase: se revisan por separado", async (abrir) => {
   const pg = await abrir();
   await dicta(pg, FRASE + " y comprar café");
-  await dice(pg, "ENTENDÍ 2 TAREAS");
+  await dice(pg, "Entendí 2 tareas");
   await foto(pg, "12-varias");
   await toca(pg, "varias-guardar");
   await dice(pg, "Guardadas 2 tareas");
@@ -274,7 +303,7 @@ caso("P11 metas: 120 de 240 es 50 %; «Leí 10 páginas más» suma una sola vez
   await dice(pg, "50 % · Faltan 120 páginas");
   // Por voz: incremento.
   await dicta(pg, "Leí 10 páginas más");
-  await dice(pg, "SUMAR AVANCE");
+  await dice(pg, "Sumar avance");
   await dice(pg, "120 páginas → 130 páginas");
   await foto(pg, "14-sumar-por-voz");
   await pg.getByTestId("medicion-confirmar").dblclick(); // dos toques seguidos: se suma una sola vez
@@ -293,19 +322,23 @@ caso("P11 metas: 120 de 240 es 50 %; «Leí 10 páginas más» suma una sola vez
   await toca(pg, "avance-confirmar");
   await dice(pg, "45 % · Faltan 130 páginas");
   await dice(pg, "1 de 4 tramos logrados");
-  await dice(pg, "LECTURAS · 3"); // el historial se conserva
+  await dice(pg, "Lecturas · 3"); // el historial se conserva
   await foto(pg, "16-meta-corregida");
 });
 
 caso("P12 notificaciones denegadas: la tarea se guarda y el aviso dice la verdad", async (abrir) => {
   const pg = await abrir("avisos=denegado");
-  await toca(pg, "nuevo");
+  await nuevoConTeclado(pg);
   await escribe(pg, "nueva-titulo", "Ir al banco");
   await toca(pg, "nueva-con-aviso");
   await escribe(pg, "campo-hora", "18:00");
   await toca(pg, "nueva-guardar");
   await dice(pg, "Guardado en Hoy · Ir al banco");
   await dice(pg, "Hoy · Aviso sin programar · 18:00");
+  // En Hoy es «lo que sigue»: la tarjeta lo dice claro y aparece el único aviso de la pantalla, con «Reintentar ahora».
+  await toca(pg, "pestana-Hoy");
+  igual((await textoDe(pg, "sigue-aviso")).trim(), "Aviso sin programar · 18:00. Ábrelo para revisarlo.", "la tarjeta dice la verdad del aviso");
+  await dice(pg, "Hay 1 aviso sin programar.");
   await toca(pg, "ficha-Ir al banco-abrir");
   await dice(pg, "Sin permiso de notificaciones. La tarea sí quedó guardada.");
   await foto(pg, "17-aviso-sin-programar");
@@ -319,7 +352,7 @@ caso("P12 notificaciones denegadas: la tarea se guarda y el aviso dice la verdad
 
 caso("P13 cierre forzado entre guardar y programar: la tarea reaparece y queda exactamente un aviso", async (abrir, ir) => {
   const pg = await abrir("telefono=apagado");
-  await toca(pg, "nuevo");
+  await nuevoConTeclado(pg);
   await escribe(pg, "nueva-titulo", "Ir al banco");
   await toca(pg, "nueva-con-aviso");
   await escribe(pg, "campo-hora", "18:00");
@@ -328,21 +361,22 @@ caso("P13 cierre forzado entre guardar y programar: la tarea reaparece y queda e
   igual(await telefono(pg), {}, "la app «se cerró» antes de tocar el teléfono");
   await ir(pg, ""); // se vuelve a abrir
   await dice(pg, "Ir al banco");
-  await dice(pg, "Hoy · Aviso programado · 18:00");
+  await dice(pg, "Aviso programado · 18:00");
   const uno = Object.keys(await telefono(pg));
   await ir(pg, "");
-  await dice(pg, "Hoy · Aviso programado · 18:00");
+  await dice(pg, "Aviso programado · 18:00");
+  igual((await textoDe(pg, "sigue-aviso")).trim(), "Aviso programado · 18:00", "la tarjeta de lo que sigue lo confirma");
   igual(Object.keys(await telefono(pg)), uno, "abrir otra vez no duplica");
   igual(uno.length, 1, "exactamente un aviso");
   // Tocar el aviso abre su ficha y no cambia nada.
   await pg.evaluate((k) => window.axiom.tocarAviso(k), uno[0]);
-  await dice(pg, "DÍA PLANEADO");
-  await dice(pg, "HISTORIAL · 1");
+  await dice(pg, "Día planeado");
+  await dice(pg, "Historial · 1");
   // También con la app cerrada (arranque en frío).
   await ir(pg, "aviso=" + encodeURIComponent(uno[0]));
-  await dice(pg, "DÍA PLANEADO");
+  await dice(pg, "Día planeado");
   igual(await pg.getByTestId("ficha-titulo").innerText(), "Ir al banco", "abrió la ficha correcta");
-  await dice(pg, "HISTORIAL · 1");
+  await dice(pg, "Historial · 1");
 });
 
 caso("P14 agenda: sin permiso no dice «tiempo libre»; con permiso une los eventos que se enciman", async (abrir, ir) => {
@@ -367,7 +401,7 @@ caso("P14 agenda: sin permiso no dice «tiempo libre»; con permiso une los even
 caso("P15 actualizar desde la base del piloto: los datos siguen ahí", async (abrir) => {
   const pg = await abrir("datos=piloto");
   await dice(pg, "Llamar a mamá");
-  await dice(pg, "0 de 1 completados");
+  await cuenta(pg, "0 de 1");
   await toca(pg, "pestana-Metas");
   await dice(pg, "120 de 240 páginas");
   await dice(pg, "50 % · Faltan 120 páginas");
@@ -380,18 +414,23 @@ caso("P15 actualizar desde la base del piloto: los datos siguen ahí", async (ab
 
 caso("P16 Hoy con datos de ejemplo: lo de días anteriores conserva su fecha y se reprograma solo si se pide", async (abrir) => {
   const pg = await abrir("datos=demo");
-  await dice(pg, "1 de 3 completados");
-  await dice(pg, "Quedan 2 de 3 para hoy y 2 anteriores.");
-  await dice(pg, "DE DÍAS ANTERIORES · 2");
-  await dice(pg, "Sáb 2 ene · Sin alarma");
+  await cuenta(pg, "1 de 3");
+  await dice(pg, "Te quedan dos para hoy");
+  // Lo de otros días es UN renglón; no se cuenta en la cifra de hoy ni se pasa solo.
+  await dice(pg, "Quedaron 2 de otros días");
+  igual(await cuantas(pg, "Pagar la luz"), 0, "lo de otros días no se mezcla con lo de hoy");
   await foto(pg, "20-hoy-con-datos");
+  await toca(pg, "otros-dias");
+  await dice(pg, "Conservan su fecha.");
+  await dice(pg, "Sáb 2 ene");
+  await foto(pg, "20b-hoy-decidir");
   await pg.getByLabel("Pasar a hoy: Pagar la luz").click();
   await dice(pg, "Pagar la luz · pasó a hoy");
-  await dice(pg, "1 de 4 completados");
-  await dice(pg, "DE DÍAS ANTERIORES · 1");
+  await cuenta(pg, "1 de 4");
+  await dice(pg, "Quedó 1 de otro día");
   await toca(pg, "mensaje-accion");
-  await dice(pg, "1 de 3 completados");
-  await dice(pg, "DE DÍAS ANTERIORES · 2");
+  await cuenta(pg, "1 de 3");
+  await dice(pg, "Quedaron 2 de otros días");
 });
 
 caso("P18 «¿Qué tengo hoy?» y «¿Cómo voy con mis metas?» responden con los datos del momento, separando lo atrasado", async (abrir) => {
@@ -412,23 +451,23 @@ caso("P19 si el día cambia mientras se dicta (23:59 → 00:01), muestra las dos
   await dice(pg, "Escuchando");
   await pg.evaluate(() => (window.axiom.previa.ahora = "2027-01-05T06:01:00Z")); // martes 00:01
   await pg.evaluate((f) => window.axiom.decir(f), FRASE);
-  await dice(pg, "CAMBIÓ EL DÍA MIENTRAS DICTABAS");
+  await dice(pg, "Cambió el día mientras dictabas");
   await dice(pg, "lunes 4 de enero");
   await dice(pg, "martes 5 de enero");
   await foto(pg, "23-cambio-de-dia");
   await toca(pg, "dia-2027-01-04");
-  await dice(pg, "REVISA ANTES DE GUARDAR");
+  await dice(pg, "Revisa antes de guardar");
   await toca(pg, "previa-guardar");
   await dice(pg, "Llamar a mamá");
   await toca(pg, "pestana-Hoy");
-  await dice(pg, "DE DÍAS ANTERIORES · 1"); // se guardó en el lunes, que ya es ayer
+  await dice(pg, "Quedó 1 de otro día"); // se guardó en el lunes, que ya es ayer
 });
 
 caso(
   "P17 pantalla chica con letra grande: sigue siendo usable (revisión visual en las fotos)",
   async (abrir) => {
     const pg = await abrir("datos=demo");
-    await dice(pg, "1 de 3 completados");
+    await cuenta(pg, "1 de 3");
     await foto(pg, "21-chica-hoy");
     await toca(pg, "pestana-Voz");
     await foto(pg, "22-chica-voz");
@@ -448,15 +487,16 @@ const TAMANOS = [
   { nombre: "muy-chico", width: 320, height: 568 },
   { nombre: "chico", width: 360, height: 740 },
   { nombre: "mediano", width: 390, height: 844 },
+  { nombre: "honor", width: 412, height: 892 },
   { nombre: "grande", width: 430, height: 932 },
   { nombre: "plegable", width: 600, height: 960 },
   { nombre: "tableta", width: 820, height: 1180 },
   { nombre: "acostado", width: 844, height: 390 },
 ];
 
-caso("P20 en siete tamaños de pantalla nada se sale, la barra queda a la mano y el contenido no se estira", async (abrir) => {
+caso("P20 en ocho tamaños de pantalla nada se sale, la barra queda a la mano y el contenido no se estira", async (abrir) => {
   const pg = await abrir("datos=demo");
-  await dice(pg, "1 de 3 completados");
+  await cuenta(pg, "1 de 3");
   for (const t of TAMANOS) {
     await pg.setViewportSize({ width: t.width, height: t.height });
     for (const p of ["Hoy", "Agenda", "Voz", "Metas", "Logros"]) {
@@ -469,14 +509,14 @@ caso("P20 en siete tamaños de pantalla nada se sale, la barra queda a la mano y
           const r = e.getBoundingClientRect();
           return { x: r.left, y: r.top, d: r.right, b: r.bottom, w: r.width, h: r.height };
         };
-        return { ancho: document.documentElement.scrollWidth, pestanas: ["Hoy", "Agenda", "Voz", "Metas", "Logros"].map((x) => caja("pestana-" + x)), nuevo: caja("nuevo") };
+        return { ancho: document.documentElement.scrollWidth, pestanas: ["Hoy", "Agenda", "Voz", "Metas", "Logros"].map((x) => caja("pestana-" + x)), nuevo: caja("nuevo"), ajustes: caja("ajustes"), buscar: caja("buscar") };
       });
       const donde = `${p} en ${t.nombre} (${t.width}×${t.height})`;
       if (m.ancho > t.width + 1) throw new Error(`${donde}: se desborda a lo ancho (${m.ancho})`);
       for (const c of m.pestanas) {
         if (!c) throw new Error(`${donde}: falta una pestaña`);
         if (c.x < -0.5 || c.d > t.width + 0.5 || c.b > t.height + 0.5) throw new Error(`${donde}: una pestaña queda fuera de la pantalla`);
-        if (c.w < 44 || c.h < 44) throw new Error(`${donde}: una pestaña mide ${Math.round(c.w)}×${Math.round(c.h)} y debe medir al menos 44`);
+        if (c.w < 48 || c.h < 48) throw new Error(`${donde}: una pestaña mide ${Math.round(c.w)}×${Math.round(c.h)} y debe medir al menos 48`);
       }
       // Las cinco pestañas van en orden y sin encimarse.
       for (let i = 1; i < m.pestanas.length; i++) if (m.pestanas[i].x < m.pestanas[i - 1].d - 0.5) throw new Error(`${donde}: dos pestañas se enciman`);
@@ -485,7 +525,12 @@ caso("P20 en siete tamaños de pantalla nada se sale, la barra queda a la mano y
       if (barra > 560) throw new Error(`${donde}: la barra mide ${Math.round(barra)} de ancho y no debe pasar de 560`);
       const centro = (m.pestanas[0].x + m.pestanas[4].d) / 2;
       if (Math.abs(centro - t.width / 2) > 2) throw new Error(`${donde}: la barra no está centrada`);
-      if (!m.nuevo || m.nuevo.d > t.width + 0.5 || m.nuevo.x < 0) throw new Error(`${donde}: el botón de nuevo pendiente queda fuera`);
+      // Arriba a la derecha: buscar y ajustes en todas; el + en todas menos Hoy (0.8.0: en Hoy se captura con el micrófono).
+      for (const [que, b] of [["buscar", m.buscar], ["ajustes", m.ajustes], ...(p === "Hoy" ? [] : [["nuevo pendiente", m.nuevo]])]) {
+        if (!b || b.d > t.width + 0.5 || b.x < 0) throw new Error(`${donde}: el botón de ${que} queda fuera`);
+        if (b.w < 48 || b.h < 48) throw new Error(`${donde}: el botón de ${que} mide ${Math.round(b.w)}×${Math.round(b.h)} y debe medir al menos 48`);
+      }
+      if (p === "Hoy" && m.nuevo) throw new Error(`${donde}: Hoy ya no lleva el botón +`);
     }
     await toca(pg, "pestana-Hoy");
     await foto(pg, "25-tamano-" + t.nombre);
@@ -522,7 +567,7 @@ async function abreRespaldo(pg, archivo, clave = CLAVE) {
 caso("P21 «El viernes a las 5 de la tarde ir al dentista» se corrige hablando: el día, la hora, y «guárdalo»", async (abrir) => {
   const pg = await abrir();
   await dicta(pg, "El viernes a las 5 de la tarde ir al dentista");
-  await dice(pg, "REVISA ANTES DE GUARDAR");
+  await dice(pg, "Revisa antes de guardar");
   await dice(pg, "Viernes 8 de enero de 2027 · Aviso 17:00");
   await dice(pg, "Corregir con voz");
   await foto(pg, "26-voz-el-viernes");
@@ -531,7 +576,7 @@ caso("P21 «El viernes a las 5 de la tarde ir al dentista» se corrige hablando:
   await dice(pg, "Sábado 9 de enero de 2027 · Aviso 17:00");
   // Sin decir si es de mañana o de tarde, pregunta; y la pregunta también se contesta hablando.
   await corrige(pg, "no, mejor a las siete");
-  await dice(pg, "¿A QUÉ HORA?");
+  await dice(pg, "¿A qué hora?");
   await dice(pg, "¿De mañana o de tarde?");
   await corrige(pg, "de la tarde");
   await dice(pg, "Quedó a las 19:00.");
@@ -546,23 +591,23 @@ caso("P21 «El viernes a las 5 de la tarde ir al dentista» se corrige hablando:
   igual(await telefono(pg), {}, "antes de confirmar no hay ningún aviso en el teléfono");
   await corrige(pg, "guárdalo");
   await dice(pg, "· Ir al dentista");
-  await noDice(pg, "REVISA ANTES DE GUARDAR");
+  await noDice(pg, "Revisa antes de guardar");
   igual(Object.values(await telefono(pg)).map((x) => x.instante), ["2027-01-10T01:00:00Z"], "un solo aviso: sábado 19:00");
 });
 
 caso("P22 varias tareas se ajustan hablando («quita la segunda», «también…») y «en ocho días» pregunta qué día", async (abrir) => {
   const pg = await abrir();
   await dicta(pg, "Mañana lavar el coche y comprar pan y pagar la luz");
-  await dice(pg, "ENTENDÍ 3 TAREAS");
+  await dice(pg, "Entendí 3 tareas");
   await corrige(pg, "quita la segunda");
   await dice(pg, "Quité «Comprar pan».");
-  await dice(pg, "ENTENDÍ 2 TAREAS");
+  await dice(pg, "Entendí 2 tareas");
   await corrige(pg, "mejor a las siete");
   await dice(pg, "Con varias tareas puedo quitar una");
-  await dice(pg, "ENTENDÍ 2 TAREAS");
+  await dice(pg, "Entendí 2 tareas");
   await corrige(pg, "también llamar a Ana el viernes");
   await dice(pg, "Agregué «Llamar a Ana».");
-  await dice(pg, "ENTENDÍ 3 TAREAS");
+  await dice(pg, "Entendí 3 tareas");
   await dice(pg, "Viernes 8 de enero de 2027 · Sin alarma");
   await foto(pg, "28-voz-varias-corregidas");
   await corrige(pg, "guárdalas");
@@ -571,7 +616,7 @@ caso("P22 varias tareas se ajustan hablando («quita la segunda», «también…
   await toca(pg, "microfono");
   await dice(pg, "Escuchando");
   await pg.evaluate(() => window.axiom.decir("En ocho días ir al doctor"));
-  await dice(pg, "¿QUÉ DÍA?");
+  await dice(pg, "¿Qué día?");
   await dice(pg, "lunes 11 de enero");
   await dice(pg, "martes 12 de enero");
   await foto(pg, "29-voz-en-ocho-dias");
@@ -579,7 +624,7 @@ caso("P22 varias tareas se ajustan hablando («quita la segunda», «también…
   await dice(pg, "Lunes 11 de enero de 2027 · Sin alarma");
   await corrige(pg, "descarta");
   await dice(pg, "Descartado. No se guardó nada.");
-  await noDice(pg, "REVISA ANTES DE GUARDAR");
+  await noDice(pg, "Revisa antes de guardar");
 });
 
 caso("P23 respaldo: se crea el archivo cifrado, se empieza de cero en «otro teléfono» y al restaurar vuelve todo, avisos incluidos", async (abrir, ir) => {
@@ -601,7 +646,7 @@ caso("P23 respaldo: se crea el archivo cifrado, se empieza de cero en «otro tel
   await escribe(pg, "respaldo-clave2", CLAVE);
   await foto(pg, "30-respaldo-crear");
   await toca(pg, "respaldo-crear");
-  await dice(pg, "GUARDADO Y COMPROBADO");
+  await dice(pg, "Guardado y comprobado");
   await dice(pg, "axiom-respaldo-2027-01-04-0800.axiom");
   await dice(pg, "Último respaldo creado aquí: lunes 4 de enero de 2027, 08:00.");
   await foto(pg, "31-respaldo-listo");
@@ -619,17 +664,17 @@ caso("P23 respaldo: se crea el archivo cifrado, se empieza de cero en «otro tel
   await toca(pg, "abrir-respaldo");
   await abreRespaldo(pg, archivo, "otra contraseña");
   await dice(pg, "La contraseña no abre este respaldo, o el archivo está dañado.");
-  await noDice(pg, "ANTES DE RESTAURAR");
+  await noDice(pg, "Antes de restaurar");
   await escribe(pg, "respaldo-clave-abrir", CLAVE);
   await toca(pg, "respaldo-abrir");
-  await dice(pg, "ANTES DE RESTAURAR");
+  await dice(pg, "Antes de restaurar");
   await dice(pg, "En el respaldo (lunes 4 de enero de 2027, 08:00):");
   await dice(pg, "nada todavía");
   await foto(pg, "32-respaldo-antes-de-restaurar");
   await toca(pg, "respaldo-restaurar");
   await dice(pg, "Respaldo restaurado");
   await dice(pg, "Ir al banco");
-  await dice(pg, "DE DÍAS ANTERIORES · 2");
+  await dice(pg, "Quedaron 2 de otros días");
   await foto(pg, "33-respaldo-restaurado");
   // El aviso de las 18:00 se le encargó a este teléfono, a la misma hora.
   await pg.waitForFunction(() => Object.keys(window.axiom.telefono()).length === 1, null, { timeout: 6000 });
@@ -654,7 +699,7 @@ caso("P24 respaldo: sin carpeta no se da por guardado, un archivo ajeno se recha
   await dice(pg, "Todavía no has creado ningún respaldo en este teléfono.");
   await pg.evaluate(() => (window.axiom.archivos.alGuardar = "ok"));
   await toca(pg, "respaldo-guardar");
-  await dice(pg, "GUARDADO Y COMPROBADO");
+  await dice(pg, "Guardado y comprobado");
   const archivo = await pg.evaluate(() => window.axiom.archivos.guardado);
   await pg.evaluate(() => (window.axiom.archivos.aElegir = { nombre: "notas.txt", texto: "esto no es un respaldo" }));
   await toca(pg, "respaldo-elegir");
@@ -708,11 +753,15 @@ caso("P25 «Nuevo hábito ir al gym 4 o 5 veces por semana» abre su formulario 
   await toca(pg, "habito-guardar");
   await dice(pg, "Hábito creado · Ir al gym · 4 veces por semana");
   await toca(pg, "pestana-Hoy");
-  await dice(pg, "HÁBITOS · 0 DE 1 HOY");
-  await dice(pg, "0 de 4 esta semana");
+  await habitosDeHoy(pg, "0 de 1");
+  igual((await textoDe(pg, "habito-Ir al gym")).replace(/\s+/g, " "), "Ir al gym 0 de 4", "el círculo dice su semana");
+  // Un hábito de 4 veces por semana no cuenta en la cifra del lunes: todavía no es indispensable hoy.
+  await dice(pg, "Planea tu día");
   await dicta(pg, "Ya fui al gym");
   await dice(pg, "Hecho hoy · Ir al gym · 1 de 4 esta semana");
-  await dice(pg, "HÁBITOS · 1 DE 1 HOY");
+  await habitosDeHoy(pg, "1 de 1");
+  // Ya marcado hoy, sí cuenta en el día (y se pinta su penca).
+  await cuenta(pg, "1 de 1");
   await foto(pg, "36-habito-marcado-por-voz");
   // Decirlo dos veces no lo cuenta dos veces.
   await dicta(pg, "Fui al gym");
@@ -722,20 +771,23 @@ caso("P25 «Nuevo hábito ir al gym 4 o 5 veces por semana» abre su formulario 
   await toca(pg, "pestana-Hoy");
   await toca(pg, "habito-Ir al gym-marcar");
   await dice(pg, "Se quitó la marca de hoy · Ir al gym");
-  await dice(pg, "0 de 4 esta semana");
+  await dice(pg, "0 de 4");
+  await dice(pg, "Planea tu día");
   await toca(pg, "mensaje-accion");
-  await dice(pg, "1 de 4 esta semana");
-  // Completar un pendiente no marca el hábito ni al revés: son cosas distintas.
-  await dice(pg, "Día por planear");
+  await dice(pg, "1 de 4");
+  await cuenta(pg, "1 de 1");
+  // Completar un pendiente no marca el hábito ni al revés: marcar el hábito no creó ningún pendiente.
+  igual(await cuantas(pg, "Ir al gym"), 0, "un hábito no es un pendiente");
+  await dice(pg, "Nada pendiente por hoy");
 });
 
 caso("P26 el libro: «Estoy leyendo Pedro Páramo» queda en el hábito de lectura y «Leí 10 hojas» marca el día con ese libro", async (abrir) => {
   const pg = await abrir();
-  await toca(pg, "hoy-habitos");
+  await abre(pg, "habitos");
   await dice(pg, "Aún no tienes hábitos.");
   await toca(pg, "habito-nuevo");
   await escribe(pg, "habito-nombre", "Leer 30 minutos o 10 hojas");
-  await dice(pg, "LIBRO QUE ESTÁS LEYENDO");
+  await dice(pg, "Libro que estás leyendo");
   await toca(pg, "habito-guardar");
   await dice(pg, "Hábito creado · Leer 30 minutos o 10 hojas · todos los días");
   await dicta(pg, "Estoy leyendo Pedro Páramo");
@@ -753,7 +805,7 @@ caso("P26 el libro: «Estoy leyendo Pedro Páramo» queda en el hábito de lectu
   await dice(pg, "Anotado en «Leer 30 minutos o 10 hojas» · El llano en llamas");
   await toca(pg, "mensaje-accion");
   await toca(pg, "pestana-Hoy");
-  await toca(pg, "hoy-habitos");
+  await abre(pg, "habitos");
   await dice(pg, "Pedro Páramo");
   await noDice(pg, "El llano en llamas");
 });
@@ -807,14 +859,14 @@ caso("P29 «Nota: el plomero cobra 500 pesos» se guarda como nota (no como pend
   await dicta(pg, "Nota: el plomero cobra 500 pesos");
   await dice(pg, "Nota guardada · El plomero cobra 500 pesos");
   await toca(pg, "pestana-Hoy");
-  await dice(pg, "Día por planear");
+  await dice(pg, "Planea tu día");
   igual(await cuantas(pg, "El plomero cobra 500 pesos"), 0, "una nota no es un pendiente");
-  await toca(pg, "hoy-notas");
-  await dice(pg, "MIS NOTAS · 1");
+  await abre(pg, "notas");
+  await dice(pg, "Mis notas · 1");
   await dice(pg, "por voz");
   await escribe(pg, "nota-texto", "Idea: regalarle a Ana un libro de cocina");
   await toca(pg, "nota-guardar");
-  await dice(pg, "MIS NOTAS · 2");
+  await dice(pg, "Mis notas · 2");
   await foto(pg, "39-notas");
   await pg.getByTestId("nota-editar").last().click();
   await escribe(pg, "nota-editar-texto", "El plomero cobra 600 pesos");
@@ -822,56 +874,61 @@ caso("P29 «Nota: el plomero cobra 500 pesos» se guarda como nota (no como pend
   await dice(pg, "El plomero cobra 600 pesos");
   await pg.getByTestId("nota-archivar").last().click();
   await dice(pg, "Nota archivada. No se borra.");
-  await dice(pg, "MIS NOTAS · 1");
+  await dice(pg, "Mis notas · 1");
   await toca(pg, "mensaje-cerrar");
   await toca(pg, "notas-archivadas");
   await dice(pg, "El plomero cobra 600 pesos");
   await pg.getByText("Recuperar", { exact: true }).first().click();
-  await dice(pg, "MIS NOTAS · 2");
+  await dice(pg, "Mis notas · 2");
   // «Anota pagar la renta…» sigue siendo un pendiente: solo la palabra «nota» hace una nota.
   await dicta(pg, "Anota pagar la renta el 5 de abril");
-  await dice(pg, "REVISA ANTES DE GUARDAR");
+  await dice(pg, "Revisa antes de guardar");
   igual(await pg.getByTestId("previa-titulo").inputValue(), "Pagar la renta", "es un pendiente");
   // Y escrita con el teclado, la nota se revisa antes de guardarse.
   await teclea(pg, "Nota: la clave está en el recibo azul");
-  await dice(pg, "NOTA · REVISA ANTES DE GUARDAR");
+  await dice(pg, "Nota · revisa antes de guardar");
   await toca(pg, "nota-confirmar");
   await dice(pg, "Nota guardada · La clave está en el recibo azul");
 });
 
 caso("P30 «Leí el contrato y falta firmarlo» no se marca solo: pregunta, y «No, es un pendiente» lo guarda como pendiente", async (abrir) => {
   const pg = await abrir();
-  await toca(pg, "hoy-habitos");
+  await abre(pg, "habitos");
   await toca(pg, "habito-nuevo");
   await escribe(pg, "habito-nombre", "Leer 30 minutos");
   await toca(pg, "habito-guardar");
   await dicta(pg, "Leí el contrato y falta firmarlo");
-  await dice(pg, "¿LO MARCO COMO HECHO?");
+  await dice(pg, "¿Lo marco como hecho?");
   await foto(pg, "40-voz-marca-o-pendiente");
   await toca(pg, "marca-es-pendiente");
-  await dice(pg, "REVISA ANTES DE GUARDAR");
+  await dice(pg, "Revisa antes de guardar");
   await toca(pg, "previa-guardar");
   await dice(pg, "Guardado en Hoy · Leí el contrato y falta firmarlo");
-  await dice(pg, "HÁBITOS · 0 DE 1 HOY");
+  await habitosDeHoy(pg, "0 de 1");
   // Con «revisar siempre», ni una marca clara se guarda sola.
   await toca(pg, "ajustes");
   await toca(pg, "ajuste-revisar");
   await toca(pg, "regresar");
   await dicta(pg, "Leí 30 minutos");
-  await dice(pg, "¿LO MARCO COMO HECHO?");
+  await dice(pg, "¿Lo marco como hecho?");
   await toca(pg, "marcar-Leer 30 minutos");
   await dice(pg, "Hecho hoy · Leer 30 minutos · 1 de 7 esta semana");
 });
 
 caso("P31 con tres semanas de datos: hábitos del día, «AXIOM nota» propone lo que se repite y solo lo anota si se toca", async (abrir) => {
   const pg = await abrir("datos=completo", "2027-01-07T14:00:00Z"); // jueves 08:00 en Monterrey
-  await dice(pg, "HÁBITOS · 0 DE 6 HOY");
-  await dice(pg, "3 de 5 esta semana");
-  await dice(pg, "AXIOM NOTA");
+  await habitosDeHoy(pg, "0 de 6");
+  await dice(pg, "3 de 5");
+  // Un solo aviso a la vez: primero el respaldo pendiente; la sugerencia espera su turno.
+  await dice(pg, "Aún no tienes ningún respaldo.");
+  await noDice(pg, "suele volver cada semana");
+  await toca(pg, "hoy-respaldo-cerrar");
+  await noDice(pg, "Aún no tienes ningún respaldo.");
+  await dice(pg, "AXIOM nota");
   await dice(pg, "«Comprar despensa» suele volver cada semana");
   await dice(pg, "Lo has anotado 3 veces");
   igual(await cuantas(pg, "Comprar despensa"), 0, "no se anotó solo");
-  await pg.getByTestId("hoy-habitos").scrollIntoViewIfNeeded();
+  await pg.getByTestId("habitos-de-hoy").scrollIntoViewIfNeeded();
   await foto(pg, "41-hoy-con-habitos");
   await pg.getByTestId("hallazgo-anotar").scrollIntoViewIfNeeded();
   await foto(pg, "42-axiom-nota");
@@ -885,9 +942,9 @@ caso("P31 con tres semanas de datos: hábitos del día, «AXIOM nota» propone l
   await noDice(pg, "suele volver cada semana");
   await pg.reload();
   await pg.waitForSelector('[data-testid="pestana-Hoy"]');
-  await dice(pg, "HÁBITOS · 0 DE 6 HOY");
+  await habitosDeHoy(pg, "0 de 6");
   await noDice(pg, "suele volver cada semana");
-  await toca(pg, "hoy-habitos");
+  await abre(pg, "habitos");
   await dice(pg, "de 6 con la semana cumplida");
   await foto(pg, "43-habitos");
   await dicta(pg, "¿Cómo voy con mis hábitos?");
@@ -898,12 +955,12 @@ caso("P32 «Reporte de la semana» abre el reporte; mes, trimestre y el periodo 
   const pg = await abrir("datos=completo", "2027-01-07T14:00:00Z");
   await dicta(pg, "Reporte de la semana");
   await dice(pg, "Semana del 4 al 10 de enero de 2027");
-  await dice(pg, "EN CURSO");
+  await dice(pg, "En curso");
   await foto(pg, "44-reporte-semana");
   await toca(pg, "reporte-anterior");
   await dice(pg, "Semana del 28 de diciembre al 3 de enero de 2027");
-  await dice(pg, "CERRADO");
-  await dice(pg, "COMPLETADOS POR DÍA");
+  await dice(pg, "Cerrado");
+  await dice(pg, "Completados por día");
   await pg.getByTestId("reporte-por-dia").scrollIntoViewIfNeeded();
   await foto(pg, "45-reporte-semana-anterior");
   await toca(pg, "reporte-mes");
@@ -921,7 +978,7 @@ caso("P32 «Reporte de la semana» abre el reporte; mes, trimestre y el periodo 
   await dice(pg, "Diciembre de 2026");
   // Sin nada guardado, el reporte lo dice en vez de inventar.
   const limpio = await abrir("reiniciar");
-  await toca(limpio, "hoy-reporte");
+  await abre(limpio, "reporte");
   await dice(limpio, "Todavía no hay nada que contar en este tramo.");
 });
 
@@ -931,10 +988,10 @@ caso("P33 el respaldo lleva hábitos, marcas y notas: se restaura en un teléfon
   await toca(pg, "abrir-respaldo");
   await dice(pg, "6 hábitos y 3 notas");
   await creaRespaldo(pg);
-  await dice(pg, "GUARDADO Y COMPROBADO");
+  await dice(pg, "Guardado y comprobado");
   const archivo = await pg.evaluate(() => window.axiom.archivos.guardado);
   await ir(pg, "reiniciar");
-  await dice(pg, "Día por planear");
+  await dice(pg, "Planea tu día");
   await toca(pg, "ajustes");
   await toca(pg, "abrir-respaldo");
   await abreRespaldo(pg, archivo);
@@ -943,9 +1000,9 @@ caso("P33 el respaldo lleva hábitos, marcas y notas: se restaura en un teléfon
   await dice(pg, "Respaldo restaurado");
   await toca(pg, "mensaje-cerrar");
   await toca(pg, "pestana-Hoy");
-  await dice(pg, "HÁBITOS · 0 DE 6 HOY");
-  await toca(pg, "hoy-notas");
-  await dice(pg, "MIS NOTAS · 3");
+  await habitosDeHoy(pg, "0 de 6");
+  await abre(pg, "notas");
+  await dice(pg, "Mis notas · 3");
   await dice(pg, "El plomero cobra 500 pesos la visita");
 });
 
@@ -996,7 +1053,7 @@ caso("P36 Diagnóstico: teléfono, versión, cifrado, permisos y voz, sin nada d
   await toca(pg, "abrir-diagnostico");
   await dice(pg, "HONOR 400");
   await dice(pg, "Android 15 (nivel 35)");
-  await dice(pg, "0.7.0 (vista previa)");
+  await dice(pg, `${require("../../package.json").version} (vista previa)`);
   await dice(pg, "sin cifrado (vista previa)");
   await dice(pg, "instalada en el teléfono (es-MX)");
   await dice(pg, "ninguno todavía");
@@ -1005,6 +1062,266 @@ caso("P36 Diagnóstico: teléfono, versión, cifrado, permisos y voz, sin nada d
   for (const privado of ["plomero", "gym", "Leer", "Meditar"]) if (texto.includes(privado)) throw new Error("El diagnóstico enseña algo guardado: " + privado);
   await foto(pg, "51-diagnostico");
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Fase 1 del plan 1.0 (0.8.0): lo visual. Tamaños, los dos temas, letra grande, zonas de toque y el mensaje de Deshacer.
+
+/** La caja de una pieza en la pantalla (o null si no está). */
+const caja = (pg, id) =>
+  pg.evaluate((i) => {
+    const e = document.querySelector(`[data-testid="${i}"]`);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { x: r.left, y: r.top, d: r.right, b: r.bottom, w: r.width, h: r.height };
+  }, id);
+/** El color de fondo de una pieza, como lo pinta el navegador. */
+const fondoDe = (pg, id) => pg.evaluate((i) => getComputedStyle(document.querySelector(`[data-testid="${i}"]`)).backgroundColor, id);
+const DE_DIA = "rgb(255, 255, 255)"; // panel de día  (#FFFFFF)
+const DE_NOCHE = "rgb(22, 37, 43)"; // panel de noche (#16252B)
+/**
+ * Letra grande del sistema: agranda cada texto (y su interlínea) por un factor, como hace Android con la letra al 130 %.
+ * Es más duro que el teléfono, porque aquí no se respeta ningún tope por texto.
+ */
+const letraGrande = (pg, factor) =>
+  pg.evaluate((f) => {
+    const agranda = () => {
+      for (const e of document.querySelectorAll('[dir="auto"], input, textarea')) {
+        if (e.dataset.letra) continue;
+        const cs = getComputedStyle(e);
+        const alto = parseFloat(cs.lineHeight);
+        e.style.fontSize = parseFloat(cs.fontSize) * f + "px";
+        if (!Number.isNaN(alto)) e.style.lineHeight = alto * f + "px";
+        e.dataset.letra = "1";
+      }
+    };
+    agranda();
+    new MutationObserver(agranda).observe(document.body, { childList: true, subtree: true });
+  }, factor);
+/** Todo lo que se puede tocar y está a la vista, con su tamaño. */
+const tocables = (pg) =>
+  pg.evaluate(() =>
+    [...document.querySelectorAll('[role="button"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="link"]')]
+      .map((e) => ({ e, r: e.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 0 && r.height > 0)
+      .map(({ e, r }) => ({ que: e.getAttribute("data-testid") || e.getAttribute("aria-label") || e.innerText.slice(0, 30), w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 })),
+  );
+/** Cuatro hábitos diarios, para tener «3 pendientes y 4 hábitos» como pide el plan. */
+async function cuatroHabitos(pg) {
+  await abre(pg, "habitos");
+  for (const nombre of ["Leer", "Caminar", "Meditar", "Tomar agua"]) {
+    await toca(pg, "habito-nuevo");
+    await escribe(pg, "habito-nombre", nombre);
+    await toca(pg, "habito-guardar");
+    await dice(pg, `Hábito creado · ${nombre}`);
+    await toca(pg, "mensaje-cerrar");
+  }
+  await toca(pg, "pestana-Hoy");
+  await habitosDeHoy(pg, "0 de 4");
+}
+const PANTALLAS_F1 = [
+  { nombre: "muy-chico", width: 320, height: 568 },
+  { nombre: "chico", width: 360, height: 740 },
+  { nombre: "honor", width: 412, height: 892 },
+  { nombre: "plegable", width: 600, height: 960 },
+  { nombre: "acostado", width: 892, height: 412 },
+];
+
+caso("P37 Hoy en 412×892 con 3 pendientes y 4 hábitos: encabezado, «Lo que sigue» con sus dos botones y «Quedaron 2 de otros días» se ven sin deslizar", async (abrir) => {
+  const pg = await abrir("datos=demo");
+  await cuatroHabitos(pg);
+  await cuenta(pg, "1 de 7");
+  await dice(pg, "Te quedan seis para hoy");
+  igual(await pg.getByTestId("agave").getAttribute("aria-label"), "1 de 7 cumplidas hoy", "el agave dice la cifra al lector de pantalla");
+  const [encabezado, tarjeta, hecho, mover, otros, barra, habitos] = await Promise.all(["encabezado-de-hoy", "lo-que-sigue", "ficha-Ir al banco-marcar", "sigue-mover", "otros-dias", "pestana-Hoy", "habitos-de-hoy"].map((id) => caja(pg, id)));
+  igual(await pg.evaluate(() => document.querySelector('[data-testid="encabezado-de-hoy"]').closest("[class]").ownerDocument.scrollingElement.scrollTop), 0, "sin deslizar");
+  if (encabezado.y !== 0) throw new Error(`El encabezado debe llegar al borde de arriba y empieza en ${encabezado.y}`);
+  if (encabezado.h < 310 || encabezado.h > 380) throw new Error(`El encabezado mide ${Math.round(encabezado.h)} de alto y debe andar cerca de 350`);
+  // La tarjeta se monta sobre el encabezado y se ve completa, con Hecho y Mover enteros y del mismo tamaño.
+  if (!(tarjeta.y < encabezado.b && tarjeta.b > encabezado.b)) throw new Error("La tarjeta «Lo que sigue» no va montada sobre el encabezado");
+  for (const [que, c] of [["la tarjeta «Lo que sigue»", tarjeta], ["el botón Hecho", hecho], ["el botón Mover", mover], ["los hábitos de hoy", habitos], ["«Quedaron 2 de otros días»", otros]]) {
+    if (c.y < 0 || c.b > barra.y + 0.5 || c.x < 0 || c.d > 412.5) throw new Error(`En 412×892 ${que} no se ve completo sin deslizar (de ${Math.round(c.y)} a ${Math.round(c.b)}; la barra empieza en ${Math.round(barra.y)})`);
+  }
+  for (const [que, c] of [["Hecho", hecho], ["Mover", mover]]) {
+    if (c.y < tarjeta.y || c.b > tarjeta.b) throw new Error(`El botón ${que} se sale de la tarjeta`);
+    if (c.h < 48) throw new Error(`El botón ${que} mide ${c.h} de alto`);
+  }
+  if (Math.abs(hecho.w - mover.w) > 1) throw new Error("Hecho y Mover deben medir lo mismo");
+  // Hoy ya no trae Pulso, atajos, Dictar/Escribir ni el botón +.
+  for (const id of ["nuevo", "hoy-habitos", "hoy-notas", "hoy-reporte", "hoy-dictar", "hoy-escribir", "pulso"]) igual(await pg.getByTestId(id).count(), 0, `Hoy ya no lleva «${id}»`);
+  await foto(pg, "52-hoy-honor-dia");
+  // «Hecho» completa lo que sigue, pinta su penca y pasa al siguiente; Deshacer lo regresa.
+  await toca(pg, "ficha-Ir al banco-marcar");
+  await dice(pg, "Completada · Ir al banco");
+  await cuenta(pg, "2 de 7");
+  igual((await textoDe(pg, "sigue-titulo")).trim(), "Leer 10 páginas", "lo que sigue ahora");
+  await toca(pg, "mensaje-accion");
+  await cuenta(pg, "1 de 7");
+  // «Mover» de un pendiente con aviso abre su ficha (día y hora se deciden juntos); nada se mueve solo.
+  await toca(pg, "sigue-mover");
+  await dice(pg, "Día planeado");
+  await toca(pg, "regresar");
+  // Un hábito se marca en su círculo; no completa ningún pendiente.
+  await toca(pg, "habito-Leer-marcar");
+  await dice(pg, "Hecho hoy · Leer");
+  await habitosDeHoy(pg, "1 de 4");
+  await cuenta(pg, "2 de 7");
+  igual(await cuantas(pg, "Leer 10 páginas"), 1, "el pendiente «Leer 10 páginas» sigue sin completar");
+  await foto(pg, "53-hoy-honor-habito-marcado");
+}, { viewport: { width: 412, height: 892 } });
+
+caso("P38 el tema sigue al teléfono (claro u oscuro) y en Ajustes se puede dejar fijo; la elección se conserva al volver a abrir", async (abrir, ir) => {
+  const pg = await abrir("datos=completo", "2027-01-07T14:00:00Z");
+  igual(await fondoDe(pg, "lo-que-sigue"), DE_DIA, "teléfono en claro → de día");
+  await pg.emulateMedia({ colorScheme: "dark" });
+  await pg.waitForFunction((c) => getComputedStyle(document.querySelector('[data-testid="lo-que-sigue"]')).backgroundColor === c, DE_NOCHE);
+  await foto(pg, "54-hoy-honor-noche");
+  for (const p of ["Agenda", "Voz", "Metas", "Logros"]) {
+    await toca(pg, "pestana-" + p);
+    await foto(pg, "55-noche-" + p.toLowerCase());
+  }
+  // Fijo en claro aunque el teléfono esté oscuro.
+  await toca(pg, "ajustes");
+  await foto(pg, "56-noche-ajustes");
+  igual(await pg.getByTestId("ajuste-tema-automatico").getAttribute("aria-checked"), "true", "de fábrica: automático");
+  await toca(pg, "ajuste-tema-claro");
+  await dice(pg, "Siempre claro, aunque el teléfono esté en modo oscuro.");
+  igual(await pg.getByTestId("ajuste-tema-claro").getAttribute("aria-checked"), "true", "queda elegido «Claro»");
+  igual(await pg.getByTestId("ajuste-tema-automatico").getAttribute("aria-checked"), "false", "y ya no «Automático»");
+  await toca(pg, "regresar");
+  await toca(pg, "pestana-Hoy");
+  igual(await fondoDe(pg, "lo-que-sigue"), DE_DIA, "fijo en claro");
+  // Fijo en oscuro aunque el teléfono esté claro, y se conserva al volver a abrir.
+  await pg.emulateMedia({ colorScheme: "light" });
+  await toca(pg, "ajustes");
+  await toca(pg, "ajuste-tema-oscuro");
+  await toca(pg, "regresar");
+  await toca(pg, "pestana-Hoy");
+  igual(await fondoDe(pg, "lo-que-sigue"), DE_NOCHE, "fijo en oscuro");
+  await ir(pg, "");
+  await pg.waitForFunction((c) => getComputedStyle(document.querySelector('[data-testid="lo-que-sigue"]')).backgroundColor === c, DE_NOCHE);
+  // De vuelta a automático: sigue al teléfono otra vez.
+  await toca(pg, "ajustes");
+  await toca(pg, "ajuste-tema-automatico");
+  await toca(pg, "regresar");
+  await toca(pg, "pestana-Hoy");
+  igual(await fondoDe(pg, "lo-que-sigue"), DE_DIA, "automático con el teléfono en claro");
+}, { viewport: { width: 412, height: 892 } });
+
+caso("P39 cinco tamaños × dos temas × letra normal y al 130 %: nada se sale a lo ancho, la barra queda completa y «Lo que sigue» conserva sus dos botones", async (abrir) => {
+  const pg = await abrir("datos=demo");
+  await cuatroHabitos(pg);
+  for (const tema of ["light", "dark"]) {
+    await pg.emulateMedia({ colorScheme: tema });
+    for (const letra of [1, 1.3]) {
+      for (const t of PANTALLAS_F1) {
+        await pg.setViewportSize({ width: t.width, height: t.height });
+        // Se vuelve a cargar para que la letra agrandada empiece de cero en cada combinación.
+        await pg.reload();
+        await pg.waitForSelector('[data-testid="pestana-Hoy"]');
+        if (letra !== 1) await letraGrande(pg, letra);
+        const donde = (p) => `${p} en ${t.nombre} (${t.width}×${t.height}), ${tema === "dark" ? "de noche" : "de día"}, letra ${letra === 1 ? "normal" : "al 130 %"}`;
+        for (const p of ["Hoy", "Agenda", "Voz", "Metas", "Logros"]) {
+          await toca(pg, "pestana-" + p);
+          await pg.waitForTimeout(120);
+          const m = await pg.evaluate(() => {
+            const c = (id) => {
+              const r = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+              return r ? { x: r.left, y: r.top, d: r.right, b: r.bottom, w: r.width, h: r.height } : null;
+            };
+            // Textos cortados a lo ancho: un renglón de una sola línea cuyo contenido no cabe en su caja y no lleva puntos suspensivos.
+            const cortados = [...document.querySelectorAll('[dir="auto"]')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.innerText.slice(0, 40));
+            return { ancho: document.documentElement.scrollWidth, pestanas: ["Hoy", "Agenda", "Voz", "Metas", "Logros"].map((x) => c("pestana-" + x)), tarjeta: c("lo-que-sigue"), hecho: c("ficha-Ir al banco-marcar"), mover: c("sigue-mover"), cortados };
+          });
+          if (m.ancho > t.width + 1) throw new Error(`${donde(p)}: se desborda a lo ancho (${m.ancho})`);
+          if (m.cortados.length) throw new Error(`${donde(p)}: texto cortado sin puntos suspensivos: ${m.cortados.slice(0, 3).join(" · ")}`);
+          for (const c of m.pestanas) {
+            if (!c) throw new Error(`${donde(p)}: falta una pestaña`);
+            if (c.x < -0.5 || c.d > t.width + 0.5 || c.b > t.height + 0.5) throw new Error(`${donde(p)}: una pestaña queda fuera de la pantalla`);
+            if (c.w < 48 || c.h < 48) throw new Error(`${donde(p)}: una pestaña mide ${Math.round(c.w)}×${Math.round(c.h)}`);
+          }
+          if (p === "Hoy") {
+            for (const [que, c] of [["Hecho", m.hecho], ["Mover", m.mover]]) {
+              if (!c) throw new Error(`${donde(p)}: falta el botón ${que}`);
+              if (c.x < m.tarjeta.x || c.d > m.tarjeta.d + 0.5 || c.y < m.tarjeta.y || c.b > m.tarjeta.b + 0.5) throw new Error(`${donde(p)}: el botón ${que} se sale de la tarjeta`);
+              if (c.h < 48 || c.w < 96) throw new Error(`${donde(p)}: el botón ${que} mide ${Math.round(c.w)}×${Math.round(c.h)}`);
+            }
+            // Con letra normal, «Lo que sigue» se ve entero sin deslizar en todos los tamaños, también con el teléfono acostado.
+            if (letra === 1 && (m.tarjeta.y < 0 || m.tarjeta.b > m.pestanas[0].y + 0.5)) throw new Error(`${donde(p)}: «Lo que sigue» no se ve entero sin deslizar (termina en ${Math.round(m.tarjeta.b)} y la barra empieza en ${Math.round(m.pestanas[0].y)})`);
+          }
+        }
+        await toca(pg, "pestana-Hoy");
+        await foto(pg, `57-${t.nombre}-${tema === "dark" ? "noche" : "dia"}${letra === 1 ? "" : "-letra130"}`);
+      }
+    }
+  }
+});
+
+caso("P40 zonas de toque: todo lo que se toca mide 48 o más, en las pantallas principales y en las interiores", async (abrir) => {
+  const pg = await abrir("datos=completo", "2027-01-07T14:00:00Z");
+  const revisar = async (donde) => {
+    await pg.waitForTimeout(350);
+    const chicos = (await tocables(pg)).filter((x) => x.w < 48 || x.h < 48);
+    if (chicos.length) throw new Error(`${donde}: zonas de toque de menos de 48: ${chicos.slice(0, 6).map((x) => `«${x.que}» ${x.w}×${x.h}`).join(" · ")}`);
+  };
+  await toca(pg, "otros-dias");
+  await revisar("Hoy");
+  for (const p of ["Agenda", "Voz", "Metas", "Logros"]) {
+    await toca(pg, "pestana-" + p);
+    await revisar(p);
+  }
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "ficha-Ir al banco-abrir");
+  await revisar("la ficha de un pendiente");
+  await toca(pg, "regresar");
+  await toca(pg, "ajustes");
+  await revisar("Ajustes");
+  for (const [boton, nombre] of [["abrir-habitos", "Hábitos"], ["abrir-notas", "Notas"], ["abrir-reporte", "Reporte"], ["abrir-respaldo", "Respaldo"], ["abrir-diagnostico", "Diagnóstico"], ["abrir-buscar", "Buscar"]]) {
+    await toca(pg, boton);
+    await revisar(nombre);
+    await toca(pg, "regresar");
+  }
+  await toca(pg, "pestana-Metas");
+  await toca(pg, "meta-abrir-Caminar 100 km");
+  await revisar("el detalle de una meta");
+}, { viewport: { width: 412, height: 892 } });
+
+caso("P41 el mensaje con Deshacer no tapa la barra ni la última fila, y con «reducir movimiento» la pantalla entra sin animación", async (abrir) => {
+  const pg = await abrir("datos=completo", "2027-01-07T14:00:00Z");
+  await toca(pg, "hoy-ver-hechas");
+  await toca(pg, "ficha-Leer 10 páginas-marcar");
+  await dice(pg, "Completada · Leer 10 páginas");
+  // Hasta abajo: lo último de la lista queda por encima del mensaje, y el mensaje por encima de la barra.
+  await pg.evaluate(() => { for (const e of document.querySelectorAll("*")) if (e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).overflowY !== "visible") e.scrollTop = e.scrollHeight; });
+  await pg.waitForTimeout(250);
+  const m = await pg.evaluate(() => {
+    const c = (e) => { const r = e.getBoundingClientRect(); return { y: r.top, b: r.bottom }; };
+    const filas = [...document.querySelectorAll('[data-testid^="ficha-"][data-testid$="-abrir"]')];
+    return { mensaje: c(document.querySelector('[data-testid="mensaje"]')), deshacer: c(document.querySelector('[data-testid="mensaje-accion"]')), barra: c(document.querySelector('[data-testid="pestana-Hoy"]')), ultima: c(filas[filas.length - 1]), cuantas: filas.length };
+  });
+  if (m.cuantas < 2) throw new Error("No había filas para comprobar");
+  if (m.ultima.b > m.mensaje.y + 0.5) throw new Error(`El mensaje tapa la última fila (la fila termina en ${Math.round(m.ultima.b)} y el mensaje empieza en ${Math.round(m.mensaje.y)})`);
+  if (m.mensaje.b > m.barra.y + 0.5) throw new Error("El mensaje tapa la barra de abajo");
+  if (m.deshacer.b - m.deshacer.y < 48) throw new Error("Deshacer mide menos de 48 de alto");
+  await foto(pg, "58-mensaje-no-tapa");
+  await toca(pg, "mensaje-accion");
+  // Reducir movimiento: al cambiar de pantalla, el contenido ya está entero desde el primer instante.
+  await pg.emulateMedia({ reducedMotion: "reduce" });
+  await pg.reload();
+  await pg.waitForSelector('[data-testid="pestana-Hoy"]');
+  for (const p of ["Agenda", "Metas", "Hoy"]) {
+    const opacidades = await pg.evaluate(async (id) => {
+      document.querySelector(`[data-testid="${id}"]`).click();
+      const vistas = [];
+      for (let i = 0; i < 8; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const e = document.querySelector('[data-testid="entrada"]');
+        if (e) vistas.push(getComputedStyle(e).opacity + "|" + getComputedStyle(e).transform);
+      }
+      return [...new Set(vistas)];
+    }, "pestana-" + p);
+    if (opacidades.some((o) => !o.startsWith("1|") || !/none|matrix\(1, 0, 0, 1, 0, 0\)/.test(o))) throw new Error(`Con «reducir movimiento», ${p} entró animada: ${opacidades.join(" · ")}`);
+  }
+}, { viewport: { width: 412, height: 892 } });
 
 servidor.listen(0, async () => {
   const url = "http://localhost:" + servidor.address().port;

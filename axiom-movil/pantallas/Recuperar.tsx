@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import type { MotivoDeRecuperar } from "../datos/apertura";
 import { Boton, Nota } from "../interfaz/piezas";
-import { s } from "../interfaz/tema";
+import { useTema } from "../interfaz/tema";
 
 const TITULO: Record<MotivoDeRecuperar, string> = {
   falta_llave: "Tus datos están aquí, pero falta la llave que los abre",
@@ -20,6 +20,7 @@ const EXPLICACION: Record<MotivoDeRecuperar, string> = {
 };
 
 export function Recuperar({ motivo, alReintentar, alEmpezarDeNuevo }: { motivo: MotivoDeRecuperar; alReintentar: () => void; alEmpezarDeNuevo: () => void }) {
+  const { s } = useTema();
   const [confirmando, confirmar] = useState(false);
   return (
     <View style={{ gap: 14 }} testID={"recuperar-" + motivo}>

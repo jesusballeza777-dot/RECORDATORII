@@ -9,7 +9,7 @@ import { instanteDeAviso } from "../nucleo/entrada";
 import { avisoDeFicha, cuando, estadoDeFicha, textoDeDiaCorto, textoDeMovimiento } from "../nucleo/textos";
 import { Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeDia, SelectorDeHora } from "../interfaz/selectores";
-import { color, s } from "../interfaz/tema";
+import { F, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
 type Panel = null | "editar" | "dia" | "aviso" | "cancelar" | "reabrir";
@@ -21,6 +21,7 @@ interface Choque {
 const NOMBRE: Record<string, string> = { titulo: "Título", nota: "Nota", paso: "Siguiente paso" };
 
 export function DetalleDeFicha({ id }: { id: string }) {
+  const { color, s } = useTema();
   const a = useAxiom();
   // Se lee de la base cada vez que cambian los datos: también muestra fichas canceladas.
   const f = useMemo(() => fichaPorId(a.base, id), [a.base, id, a.datos]);
@@ -123,7 +124,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
 
       {panel === "reabrir" && (
         <View style={s.panel}>
-          <Text style={s.marca}>REABRIR</Text>
+          <Text style={s.marca}>Reabrir</Text>
           <Text style={s.txt}>El cierre anterior se queda en el historial.</Text>
           <Campo nombre="Siguiente paso" testID="reabrir-paso" placeholder="¿Cuál es el siguiente paso?" value={paso} maxLength={220} onChangeText={ponerPaso} />
           <SelectorDeDia dia={dia} hoy={a.hoy} alCambiar={ponerDia} />
@@ -136,7 +137,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
       {/* Título, siguiente paso y nota */}
       {panel === "editar" ? (
         <View style={s.panel}>
-          <Text style={s.marca}>EDITAR</Text>
+          <Text style={s.marca}>Editar</Text>
           <Campo nombre="Título" testID="editar-titulo" value={titulo} maxLength={220} multiline onChangeText={ponerTitulo} />
           <Campo nombre="Siguiente paso" testID="editar-paso" placeholder="Siguiente paso (opcional)" value={paso} maxLength={220} onChangeText={ponerPaso} />
           <Campo nombre="Nota" placeholder="Nota (opcional)" value={nota} maxLength={2000} multiline onChangeText={ponerNota} />
@@ -161,13 +162,13 @@ export function DetalleDeFicha({ id }: { id: string }) {
         <View style={s.panel}>
           {!!f.paso && (
             <>
-              <Text style={s.marca}>SIGUIENTE PASO</Text>
+              <Text style={s.marca}>Siguiente paso</Text>
               <Text style={s.fuerte}>{f.paso}</Text>
             </>
           )}
           {!!f.nota && (
             <>
-              <Text style={s.marca}>NOTA</Text>
+              <Text style={s.marca}>Nota</Text>
               <Text style={s.txt}>{f.nota}</Text>
             </>
           )}
@@ -177,11 +178,11 @@ export function DetalleDeFicha({ id }: { id: string }) {
 
       {/* Día planeado */}
       <View style={s.panel}>
-        <Text style={s.marca}>DÍA PLANEADO</Text>
+        <Text style={s.marca}>Día planeado</Text>
         <Text testID="ficha-dia" style={s.fuerte}>
           {textoDeDiaCorto(f.dia, a.hoy)} · {textoDeDiaCompleto(f.dia)}
         </Text>
-        {pendiente && f.dia < a.hoy && <Text style={[s.txt, { color: color.ambar, fontWeight: "700" }]}>Quedó de un día anterior. Sigue con su fecha hasta que tú la cambies.</Text>}
+        {pendiente && f.dia < a.hoy && <Text style={[s.txt, { color: color.ambar, fontFamily: F.negrita }]}>Quedó de un día anterior. Sigue con su fecha hasta que tú la cambies.</Text>}
         {pendiente && panel !== "dia" && <Boton tono="linea" t="Cambiar de día" prueba="ficha-cambiar-dia" fn={() => { ponerDia(f.dia < a.hoy ? a.hoy : sumarDias(f.dia, 1)); ponerQueAviso(avisoVivo ? "mover" : f.aviso ? "quitar" : "conservar"); abrirPanel("dia"); }} />}
         {panel === "dia" && (
           <>
@@ -206,7 +207,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
       {/* Aviso personal */}
       {pendiente && (
         <View style={s.panel}>
-          <Text style={s.marca}>AVISO</Text>
+          <Text style={s.marca}>Aviso</Text>
           <Text testID="ficha-aviso" style={[s.fuerte, aviso.clase === "fallo" && { color: color.rojo }]}>
             {aviso.texto}
             {f.aviso && hoyLocal(f.aviso, a.zona) !== a.hoy ? " · " + textoDeDiaCorto(hoyLocal(f.aviso, a.zona), a.hoy) : ""}
@@ -245,7 +246,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
       {/* Meta vinculada */}
       {estado !== "Cancelada" && !!a.datos.metas.length && (
         <View style={s.panel}>
-          <Text style={s.marca}>META</Text>
+          <Text style={s.marca}>Meta</Text>
           <Text style={s.txt}>{f.meta ? "Vinculada. Completar la tarea no cambia el avance: eso se registra en la meta." : "Sin meta. Puedes vincularla a una."}</Text>
           <View style={s.envuelve}>
             {a.datos.metas.map((m) => (
@@ -260,7 +261,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
       {estado !== "Cancelada" &&
         (panel === "cancelar" ? (
           <View style={s.panel}>
-            <Text style={s.marca}>CANCELAR</Text>
+            <Text style={s.marca}>Cancelar</Text>
             <Text style={s.txt}>No se borra: sale de tus listas y la puedes recuperar después.</Text>
             <Campo nombre="Motivo de la cancelación" testID="cancelar-motivo" placeholder="¿Por qué la cancelas?" value={motivo} maxLength={220} onChangeText={ponerMotivo} />
             {!!error && <Nota tono="error" t={error} />}
@@ -272,7 +273,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
         ))}
 
       {/* Historial */}
-      <Seccion t={`HISTORIAL · ${historial.length}`} />
+      <Seccion t={`Historial · ${historial.length}`} />
       <View style={s.panel} testID="ficha-historial">
         {historial.map((h) => (
           <View key={h.id} style={{ gap: 2, paddingVertical: 4 }}>

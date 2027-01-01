@@ -1,92 +1,152 @@
-// Hoy: lo que sigue, el plan del día y lo que quedó de días anteriores (con su fecha, sin moverse solo).
+// Hoy, de arriba abajo: (a) encabezado en agave hondo con la cifra del día y el agave; (b) la tarjeta «Lo que sigue»
+// montada sobre el encabezado; (c) lo demás de hoy en filas finas; (d) los hábitos de hoy en círculos;
+// (e) una sola fila para lo que quedó de otros días; (f) como mucho UN aviso. Nada se mueve solo: tú decides.
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import { ArrowUpRight, BarChart3, Mic, NotebookPen, Plus, Repeat } from "lucide-react-native";
-import { horaLocal, sumarDias, textoDeDiaHablado } from "../dominio/fechas";
-import { pulsoDelDia, type Latido } from "../nucleo/pulso";
-import { resumenDelDia, respuestaDeHoy, textoDelPlan } from "../nucleo/dia";
-import { avisoDeFicha, detalleDeFicha, mayuscula } from "../nucleo/textos";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Apple, Bell, BellOff, Bike, BookOpen, Briefcase, Check, Clock, Droplets, Dumbbell, Flower2, Footprints, Languages, Moon, Music, Search, Settings, Sprout } from "lucide-react-native";
+import { diasEntre, horaLocal, hoyLocal, sumarDias, textoDeDiaHablado } from "../dominio/fechas";
+import { textoPlano } from "../dominio/texto";
+import { cuentaDelDia, etiquetaDelAgave, fraseDelDia, habitoCuentaHoy } from "../nucleo/agave";
+import { cuantoFalta, resumenDelDia } from "../nucleo/dia";
+import { diasMarcados, textoDeSemana } from "../nucleo/habitos";
+import { avisoDeFicha, mayuscula, textoDeDiaCorto } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
-import { Boton, Chip, Fila, Recorrido, Seccion } from "../interfaz/piezas";
-import { ANCHO_MAXIMO, color, faseDe, s, SALUDO } from "../interfaz/tema";
+import { desmarcarHabito, habitosVivos, marcarHabito, type HabitoVivo } from "../interfaz/acciones";
+import { Boton, Chip, Fila, Nota, Seccion } from "../interfaz/piezas";
+import { ANCHO_MAXIMO, F, letra, MARGEN, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
-import { Anillo } from "../interfaz/vivo";
-import { HabitosDeHoy } from "./Habitos";
+import { Agave, Salto } from "../interfaz/vivo";
+import { lienzoDelAgave } from "../nucleo/agave";
 import { TarjetaDeHallazgo, useHallazgos } from "./Reporte";
 import { DIAS_ENTRE_RESPALDOS } from "./Ajustes";
-import { diasEntre } from "../dominio/fechas";
-import { Nota } from "../interfaz/piezas";
 
-/** Un atajo a una de las tres pantallas que no viven en la barra de abajo. */
-function Atajo({ t, icono, prueba, fn }: { t: string; icono: React.ReactNode; prueba: string; fn: () => void }) {
+/** Cuánto se monta la tarjeta «Lo que sigue» sobre el encabezado. */
+const MONTADA = 78;
+
+/** Un dibujo para el círculo del hábito, según su nombre. Es adorno: el nombre siempre va escrito debajo. */
+function iconoDeHabito(nombre: string): typeof Sprout {
+  const t = textoPlano(nombre);
+  if (/\b(leer|lectura|libro|libros|hojas|paginas)\b/.test(t)) return BookOpen;
+  if (/\b(gym|gimnasio|pesas|ejercicio|entrenar|entrenamiento)\b/.test(t)) return Dumbbell;
+  if (/\b(piano|guitarra|musica|cantar|violin|tocar)\b/.test(t)) return Music;
+  if (/\b(meditar|meditacion|respirar|yoga|orar)\b/.test(t)) return Flower2;
+  if (/\b(trabajo|trabajar|oficina)\b/.test(t)) return Briefcase;
+  if (/\b(comer|comida|saludable|dieta|fruta|verdura|desayunar)\b/.test(t)) return Apple;
+  if (/\b(agua|hidratar|tomar)\b/.test(t)) return Droplets;
+  if (/\b(dormir|acostarme|sueno)\b/.test(t)) return Moon;
+  if (/\b(caminar|correr|pasos|trotar)\b/.test(t)) return Footprints;
+  if (/\b(bici|bicicleta|pedalear)\b/.test(t)) return Bike;
+  if (/\b(ingles|idioma|frances|estudiar)\b/.test(t)) return Languages;
+  return Sprout;
+}
+
+/** Un hábito de hoy: el círculo lo marca (o quita la marca); el nombre abre su detalle. */
+function CirculoDeHabito({ v, ancho }: { v: HabitoVivo; ancho: `${number}%` }) {
+  const a = useAxiom();
+  const { color } = useTema();
+  const Icono = iconoDeHabito(v.h.nombre);
+  const hecho = v.e.hechoHoy;
+  const semana = `${v.e.hechas} de ${v.e.meta}`;
+  const abajo = !hecho && v.h.hora ? v.h.hora : semana;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t} testID={prueba} onPress={fn} style={({ pressed }) => [s.panel, { flex: 1, minHeight: 56, padding: 10, gap: 4, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 }]}>
-      {icono}
-      <Text numberOfLines={1} style={{ color: color.tinta, fontSize: 13, fontWeight: "700" }}>
-        {t}
-      </Text>
-    </Pressable>
+    <View style={{ width: ancho, alignItems: "center", paddingVertical: 4 }} testID={"habito-" + v.h.nombre}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: hecho }}
+        accessibilityLabel={`${hecho ? "Quitar la marca de hoy" : "Marcar hoy"}: ${v.h.nombre}. ${textoDeSemana(v.e)}`}
+        testID={"habito-" + v.h.nombre + "-marcar"}
+        onPress={() => (hecho ? desmarcarHabito(a, v.h, a.hoy) : marcarHabito(a, v.h, a.hoy, "teclado"))}
+        hitSlop={4}
+        style={({ pressed }) => ({ width: 64, height: 64, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+      >
+        <Salto senal={hecho}>
+          <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: hecho ? color.acento : "transparent", borderWidth: hecho ? 0 : 1.75, borderColor: color.contorno }}>
+            <Icono size={25} color={hecho ? color.sobre : color.acento} strokeWidth={2} />
+          </View>
+        </Salto>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Abrir el hábito ${v.h.nombre}`} testID={"habito-" + v.h.nombre + "-abrir"} onPress={() => a.abrir({ tipo: "habito", id: v.h.id })} hitSlop={{ top: 0, bottom: 8, left: 4, right: 4 }} style={({ pressed }) => ({ alignItems: "center", alignSelf: "stretch", paddingHorizontal: 2, minHeight: 48, opacity: pressed ? 0.5 : 1 })}>
+        <Text numberOfLines={2} style={{ fontSize: letra.apoyo, lineHeight: 18, fontFamily: F.semi, color: color.tinta, textAlign: "center" }}>
+          {v.h.nombre}
+        </Text>
+        <Text numberOfLines={1} style={{ fontSize: letra.minima, lineHeight: 17, fontFamily: F.regular, color: color.suave, fontVariant: ["tabular-nums"] }}>
+          {abajo}
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 
-/** Atención en ámbar, lo que tiene hora o medida en el acento y lo que viene después en gris. Siempre con su palabra. */
-const TONO_DE_LATIDO: Record<Latido["clase"], string> = { revisar: color.ambar, hora: color.acento, fecha: color.ambar, meta: color.acento, manana: color.suave };
-
 export function Hoy() {
   const a = useAxiom();
-  const [verHechas, ponerVerHechas] = useState(false);
+  const { color, s, sombra } = useTema();
+  const margen = useSafeAreaInsets();
   const ventana = useWindowDimensions();
-  const r = useMemo(() => resumenDelDia(a.datos.fichas, a.hoy, a.ahora), [a.datos.fichas, a.hoy, a.ahora]);
-  const nombreDeMeta = (id: string | null): string | null => (id ? (a.datos.metas.find((m) => m.id === id)?.nombre ?? null) : null);
+  const [verHechas, ponerVerHechas] = useState(false);
+  const [moviendo, ponerMoviendo] = useState<string | null>(null);
+  const [decidiendo, ponerDecidiendo] = useState(false);
   const marco = { hoy: a.hoy, zona: a.zona, ahora: a.ahora };
+
+  const r = useMemo(() => resumenDelDia(a.datos.fichas, a.hoy, a.ahora), [a.datos.fichas, a.hoy, a.ahora]);
+  const vivos = useMemo(() => habitosVivos(a), [a.datos.habitos, a.datos.marcas, a.hoy, a.zona]);
+  const marcados = useMemo(() => diasMarcados(a.datos.marcas), [a.datos.marcas]);
+  const cuenta = useMemo(
+    () => cuentaDelDia(a.datos.fichas, a.datos.habitos.map((h) => ({ id: h.id, ritmo: h.ritmo, veces: h.veces, creadoEl: hoyLocal(h.creado, a.zona) })), marcados, a.hoy),
+    [a.datos.fichas, a.datos.habitos, marcados, a.hoy, a.zona],
+  );
+  const habitosDeHoy = vivos.filter((v) => v.e.tocaHoy || v.e.hechoHoy);
+  // Lo que sigue: el pendiente con el aviso más cercano; si ya no quedan pendientes, el hábito de hoy que falta (el de hora más temprana).
+  const sigue = r.siguiente;
+  const habitoQueSigue = sigue
+    ? null
+    : (vivos
+        .filter((v) => !v.e.hechoHoy && habitoCuentaHoy(v.h, marcados.get(v.h.id) ?? new Set(), a.hoy, hoyLocal(v.h.creado, a.zona)))
+        .sort((x, y) => (x.h.hora ?? "99").localeCompare(y.h.hora ?? "99"))[0] ?? null);
+  const hayLaQueSigue = !!sigue || !!habitoQueSigue;
+  const resto = r.porHacer.filter((f) => f.id !== sigue?.id);
+  const avisoDeSigue = avisoDeFicha(sigue ?? { aviso: null }, sigue ? a.avisos[sigue.id] : null, marco);
 
   function marcar(f: Ficha) {
     const hecho = a.orden({ tipo: f.hecha ? "abrir" : "cerrar", id: f.id });
     if (hecho && !f.hecha) a.decir({ texto: `Completada · ${f.titulo}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "abrir", id: f.id }) } });
     else if (hecho) a.decir(null);
+    ponerMoviendo(null);
   }
 
-  /** Reprogramar un pendiente atrasado es una decisión de la persona, y se puede deshacer. */
+  /** Cambiar de día es una decisión de la persona, y se puede deshacer. Con un aviso vivo se decide en la ficha (día y hora juntos). */
   function pasar(f: Ficha, dia: string, texto: string) {
-    if (f.aviso && f.aviso > a.ahora) return a.abrir({ tipo: "ficha", id: f.id }); // con aviso vivo se decide en el detalle
+    ponerMoviendo(null);
+    if (f.aviso && f.aviso > a.ahora) return a.abrir({ tipo: "ficha", id: f.id });
     const hecho = a.orden({ tipo: "mover", id: f.id, version: f.version, dia, aviso: f.aviso ? "quitar" : "conservar" });
     if (hecho) a.decir({ texto: `${f.titulo} · pasó a ${texto}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "mover", id: f.id, dia: f.dia, aviso: "conservar" }) } });
   }
+  const mover = (f: Ficha) => (f.aviso && f.aviso > a.ahora ? a.abrir({ tipo: "ficha", id: f.id }) : ponerMoviendo(moviendo === f.id ? null : f.id));
 
-  const fila = (f: Ficha, extra?: React.ReactNode, etiqueta?: string) => {
+  const nombreDeMeta = (id: string | null): string | null => (id ? (a.datos.metas.find((m) => m.id === id)?.nombre ?? null) : null);
+  const fila = (f: Ficha, extra?: React.ReactNode, conDia = false) => {
     const aviso = avisoDeFicha(f, a.avisos[f.id], marco);
+    // La hora va a la derecha solo si el teléfono confirmó el aviso; si no, el renglón dice qué pasa con él.
+    const confirmado = aviso.clase === "programado";
+    const detalle = [conDia ? textoDeDiaCorto(f.dia, a.hoy) : null, f.aviso && !f.hecha && !confirmado ? aviso.texto : null, nombreDeMeta(f.meta), f.paso && !f.hecha ? "Sigue: " + f.paso : null].filter(Boolean).join(" · ");
     return (
       <Fila
         key={f.id}
         prueba={"ficha-" + f.titulo}
         titulo={f.titulo}
-        detalle={detalleDeFicha(f, a.avisos[f.id], marco, nombreDeMeta(f.meta))}
+        detalle={detalle || undefined}
+        derecha={f.aviso && !f.hecha && confirmado ? horaLocal(f.aviso, a.zona) : null}
         alerta={!f.hecha && aviso.clase === "fallo" ? "Toca para revisar el aviso" : null}
         hecha={!!f.hecha}
         alMarcar={() => marcar(f)}
         alAbrir={() => a.abrir({ tipo: "ficha", id: f.id })}
-        etiqueta={etiqueta}
       >
         {extra}
       </Fila>
     );
   };
 
-  const sigue = r.siguiente;
-  const fallidos = new Set([...r.porHacer, ...r.anteriores, ...r.proximas].filter((f) => avisoDeFicha(f, a.avisos[f.id], marco).clase === "fallo").map((f) => f.id));
-  const pulso = pulsoDelDia({ resumen: r, metas: a.datos.metas, hoy: a.hoy, ahora: a.ahora, zona: a.zona, fallidos });
-  const resto = r.porHacer.filter((f) => f.id !== sigue?.id);
-  // La frase del plan va junto al anillo solo si cabe la palabra más larga («completados», unos 200 puntos con letra normal).
-  // En pantalla angosta o con letra grande baja a todo lo ancho: nunca se parte a media palabra.
-  const libre = Math.min(ventana.width, ANCHO_MAXIMO) - 36 - 40 - 112 - 14;
-  const estrecha = libre < 200 * ventana.fontScale;
-  const plan = (
-    <Text testID="plan-del-dia" style={{ color: color.tinta, fontSize: 28, lineHeight: 32, fontWeight: "700", letterSpacing: -0.7 }}>
-      {textoDelPlan(r)}
-    </Text>
-  );
-  const alTocar = (l: Latido) => (l.destino.tipo === "agenda" ? a.ir("Agenda") : a.abrir(l.destino));
-  // «AXIOM nota»: en Hoy solo lo que pide una decisión, dos como mucho, y sin lo que la persona cerró en los últimos 7 días.
+  // (f) Un solo aviso, por prioridad: aviso sin programar → respaldo pendiente → sugerencia de «AXIOM nota».
   const descartes = useMemo(() => {
     try {
       return JSON.parse(a.ajustes.descartes) as Record<string, string>;
@@ -94,124 +154,248 @@ export function Hoy() {
       return {};
     }
   }, [a.ajustes.descartes]);
-  const notados = useHallazgos(a)
-    .filter((x) => x.tipo === "repetido" || x.tipo === "habito_hoy" || x.tipo === "aplazado" || x.tipo === "carga")
-    .filter((x) => !descartes[x.clave] || descartes[x.clave]! <= sumarDias(a.hoy, -7))
-    .slice(0, 2);
-  // El respaldo se recuerda una vez por semana, y solo cuando ya hay algo que perder.
+  const cerrarHallazgo = (clave: string) => {
+    const vivosAun = Object.fromEntries(Object.entries(descartes).filter(([, dia]) => dia > sumarDias(a.hoy, -7)));
+    a.ajustar("descartes", JSON.stringify({ ...vivosAun, [clave]: a.hoy }));
+  };
+  const sinProgramar = Object.values(a.avisos).filter((x) => x.estado === "fallo").length;
   const diasSinRespaldo = a.ajustes.ultimoRespaldo ? diasEntre(a.ajustes.ultimoRespaldo, a.ahora) : null;
   const guardado = a.datos.fichas.length + a.datos.metas.length + a.datos.habitos.length + a.datos.apuntes.length;
   const tocaRespaldar = guardado >= 5 && (diasSinRespaldo === null || diasSinRespaldo >= DIAS_ENTRE_RESPALDOS) && (!descartes.respaldo || descartes.respaldo <= sumarDias(a.hoy, -7));
-  const cerrarHallazgo = (clave: string) => {
-    const vivos = Object.fromEntries(Object.entries(descartes).filter(([, dia]) => dia > sumarDias(a.hoy, -7)));
-    a.ajustar("descartes", JSON.stringify({ ...vivos, [clave]: a.hoy }));
-  };
+  const sugerencia = useHallazgos(a)
+    .filter((x) => x.tipo === "repetido" || x.tipo === "habito_hoy" || x.tipo === "aplazado" || x.tipo === "carga")
+    .filter((x) => !descartes[x.clave] || descartes[x.clave]! <= sumarDias(a.hoy, -7))[0];
+
+  // Medidas del encabezado: el agave crece con la pantalla y la cifra se achica en pantallas angostas.
+  const ancho = Math.min(ventana.width, ANCHO_MAXIMO);
+  const tamano = Math.round(Math.max(92, Math.min(150, (ancho - 150) * 0.58)));
+  const lienzo = lienzoDelAgave(tamano);
+  const centroDelAgave = ancho - Math.round(tamano * 0.9);
+  const dosCifras = cuenta.total >= 10;
+  // La cifra se achica en pantallas angostas y también con el teléfono acostado, para que «Lo que sigue» quepa entero.
+  const cifra = Math.round(Math.min(letra.cifra, ancho * (dosCifras ? 0.15 : 0.185), ventana.height * 0.14));
+  const vacio = cuenta.total === 0;
+  const etiqueta = etiquetaDelAgave(cuenta);
+  const fecha = mayuscula(textoDeDiaHablado(a.hoy));
+  // Hasta cuatro hábitos se reparten el ancho; con más, van de cuatro en cuatro (de tres en pantallas angostas).
+  const porFila = ancho < 350 ? 3 : 4;
+  const anchoDeCirculo: `${number}%` = `${100 / (habitosDeHoy.length <= porFila ? Math.max(habitosDeHoy.length, 3) : porFila)}%`;
+  // El encabezado mide unos 350 en un teléfono alto y se encoge en pantallas bajas para no comerse la lista.
+  // Con el teléfono acostado («bajo») la frase va en el mismo renglón que la cifra: así «Lo que sigue» se ve entero.
+  const bajo = ventana.height < 500;
+  const altoDeCifra = ventana.height >= 800 ? 186 : ventana.height >= 700 ? 156 : bajo ? 0 : 122;
+  const holgura = bajo ? 12 : 22;
+  const frase = (
+    <Text testID="resumen-del-dia" maxFontSizeMultiplier={1.5} style={{ flexShrink: 1, color: color.suaveEnHondo, fontSize: letra.cuerpo, lineHeight: 21, fontFamily: F.regular, marginTop: bajo ? 0 : 4, marginLeft: bajo ? 8 : 0 }}>
+      {fraseDelDia(cuenta)}
+    </Text>
+  );
+
   return (
-    <>
-      <View style={s.heroe}>
-        <View style={[s.linea, { gap: 14, alignItems: estrecha ? "center" : "flex-start" }]}>
-          <View style={{ flex: 1, gap: 8 }}>
-            <Text style={s.marca}>{mayuscula(textoDeDiaHablado(a.hoy)).toUpperCase()}</Text>
-            <Text style={[s.txt, { color: color.tintaSuave }]}>{SALUDO[faseDe(horaLocal(a.ahora, a.zona))]}</Text>
-            {!estrecha && plan}
+    <View>
+      {/* (a) Encabezado: llega hasta el borde de arriba, detrás de la barra de estado. */}
+      <View testID="encabezado-de-hoy" style={{ backgroundColor: color.hondo, paddingTop: margen.top + 4, paddingBottom: MONTADA + holgura, overflow: "hidden" }}>
+        <View style={{ width: "100%", maxWidth: ANCHO_MAXIMO, alignSelf: "center", paddingHorizontal: MARGEN }}>
+          <View style={{ position: "absolute", left: centroDelAgave - lienzo.cx, bottom: -holgura - 8 - (lienzo.alto - lienzo.cy) }}>
+            <Agave total={cuenta.total} hechas={cuenta.hechas} tamano={tamano} hayLaQueSigue={hayLaQueSigue} nombre={etiqueta} />
           </View>
-          <Anillo p={r.porcentaje} tamano={estrecha ? 88 : 112} grosor={estrecha ? 9 : 11} nombre={"Plan del día: " + textoDelPlan(r)}>
-            <Text style={[s.cifra, { fontSize: estrecha ? 26 : r.porcentaje === null ? 30 : 34 }]}>{r.porcentaje === null ? "—" : r.completadas}</Text>
-            <Text style={{ color: color.suave, fontSize: estrecha ? 10 : 12, fontWeight: "700", letterSpacing: 1 }}>{r.porcentaje === null ? "SIN PLAN" : `DE ${r.total}`}</Text>
-          </Anillo>
-        </View>
-        {estrecha && plan}
-        <Text testID="resumen-del-dia" style={[s.txt, { color: color.tintaSuave }]}>
-          {respuestaDeHoy(r)}
-        </Text>
-        <View style={[s.linea, { gap: 8 }]}>
-          <View style={{ flex: 1 }}>
-            <Boton t="Dictar" prueba="hoy-dictar" icono={<Mic size={20} color={color.sobre} />} fn={() => a.ir("Voz")} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Boton tono="linea" t="Escribir" prueba="hoy-escribir" icono={<Plus size={20} color={color.tinta} />} fn={() => a.abrir({ tipo: "nueva" })} />
-          </View>
-        </View>
-      </View>
-
-      <View style={[s.linea, { gap: 8 }]}>
-        <Atajo t="Hábitos" prueba="hoy-habitos" icono={<Repeat size={20} color={color.acento} />} fn={() => a.abrir({ tipo: "habitos" })} />
-        <Atajo t="Notas" prueba="hoy-notas" icono={<NotebookPen size={20} color={color.acento} />} fn={() => a.abrir({ tipo: "notas" })} />
-        <Atajo t="Reporte" prueba="hoy-reporte" icono={<BarChart3 size={20} color={color.acento} />} fn={() => a.abrir({ tipo: "reporte" })} />
-      </View>
-
-      {!!pulso.length && (
-        <>
-          <Seccion t="PULSO" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="pulso" style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 18, gap: 10 }}>
-            {pulso.map((l) => (
-              <Pressable key={l.clave} accessibilityRole="button" accessibilityLabel={`${l.rotulo}. ${l.texto}. ${l.detalle}`} testID={"latido-" + l.clase} onPress={() => alTocar(l)} style={({ pressed }) => [s.panel, { width: 214, gap: 6, padding: 14, opacity: pressed ? 0.6 : 1 }]}>
-                <View style={[s.linea, { justifyContent: "space-between" }]}>
-                  <View style={[s.linea, { gap: 6 }]}>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: TONO_DE_LATIDO[l.clase] }} />
-                    <Text style={[s.marca, { color: TONO_DE_LATIDO[l.clase] }]}>{l.rotulo}</Text>
-                  </View>
-                  <ArrowUpRight size={18} color={color.contorno} />
-                </View>
-                <Text numberOfLines={2} style={s.fuerte}>
-                  {l.texto}
-                </Text>
-                <Text numberOfLines={2} style={s.txt}>
-                  {l.detalle}
-                </Text>
+          <View style={[s.linea, { justifyContent: "space-between", minHeight: 48 }]}>
+            <Text numberOfLines={1} testID="fecha-de-hoy" style={{ flexShrink: 1, color: color.sobreHondo, fontSize: letra.cuerpo, fontFamily: F.semi }}>
+              {fecha}
+            </Text>
+            <View style={[s.linea, { gap: 0, marginRight: -12 }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Buscar" testID="buscar" onPress={() => a.abrir({ tipo: "buscar" })} style={({ pressed }) => [s.redondo, { opacity: pressed ? 0.5 : 1 }]}>
+                <Search size={22} color={color.sobreHondo} />
               </Pressable>
-            ))}
-          </ScrollView>
-        </>
-      )}
-
-      {!!r.porHacer.length && <Seccion t={`POR HACER HOY · ${r.porHacer.length}`} />}
-      {sigue && fila(sigue, undefined, "LO QUE SIGUE")}
-      {!!resto.length && <Recorrido>{resto.map((f) => fila(f))}</Recorrido>}
-
-      {r.estado === "por_planear" && !r.anteriores.length && <Text style={s.txt}>Aún no planeas nada para hoy. Di «Agrega a mis pendientes de hoy llamar a mamá» o escribe tu primer pendiente.</Text>}
-      {r.estado === "completo" && <Text style={[s.txt, { color: color.acento, fontWeight: "700" }]}>Terminaste todo lo que planeaste para hoy.</Text>}
-
-      <HabitosDeHoy />
-
-      {notados.map((x) => (
-        <TarjetaDeHallazgo key={x.clave} x={x} alCerrar={() => cerrarHallazgo(x.clave)} />
-      ))}
-
-      {tocaRespaldar && (
-        <Nota tono="alerta" t={diasSinRespaldo === null ? "Aún no tienes ningún respaldo. Si el teléfono se pierde o se daña, se pierde todo." : `Tu último respaldo tiene ${diasSinRespaldo} días.`}>
-          <View style={s.envuelve}>
-            <Chip t="Hacer respaldo" prueba="hoy-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
-            <Chip t="Ahora no" prueba="hoy-respaldo-cerrar" nombre="Recordármelo en una semana" fn={() => cerrarHallazgo("respaldo")} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Ajustes" testID="ajustes" onPress={() => a.abrir({ tipo: "ajustes" })} style={({ pressed }) => [s.redondo, { opacity: pressed ? 0.5 : 1 }]}>
+                <Settings size={22} color={color.sobreHondo} />
+              </Pressable>
+            </View>
           </View>
-        </Nota>
-      )}
+          <View accessible accessibilityRole="header" accessibilityLabel={`${etiqueta}. ${fraseDelDia(cuenta)}`} testID="plan-del-dia" style={{ marginTop: bajo ? 0 : 6, minHeight: altoDeCifra, maxWidth: Math.max(150, centroDelAgave - tamano * 0.42 - MARGEN), justifyContent: "flex-start" }}>
+            {vacio ? (
+              <Text maxFontSizeMultiplier={1.3} style={{ color: color.sobreHondo, fontSize: letra.titulo, lineHeight: 42, fontFamily: F.titulo, letterSpacing: -0.6, marginTop: 10 }}>
+                Planea tu día
+              </Text>
+            ) : (
+              <>
+                <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}>
+                  <Text testID="cifra-del-dia" maxFontSizeMultiplier={1.3} style={{ color: color.sobreHondo, fontSize: cifra, lineHeight: Math.round(cifra * 1.04), fontFamily: F.titulo, letterSpacing: -2, fontVariant: ["tabular-nums"] }}>
+                    {cuenta.hechas}
+                  </Text>
+                  <Text maxFontSizeMultiplier={1.3} style={{ color: color.suaveEnHondo, fontSize: letra.sigue, fontFamily: F.tituloSemi, letterSpacing: -0.5 }}>
+                    de {cuenta.total}
+                  </Text>
+                  {bajo && frase}
+                </View>
+                {!bajo && frase}
+              </>
+            )}
+            {vacio && (
+              <Text testID="resumen-del-dia" maxFontSizeMultiplier={1.5} style={{ color: color.suaveEnHondo, fontSize: letra.cuerpo, lineHeight: 21, fontFamily: F.regular, marginTop: 6 }}>
+                Toca el micrófono y dilo
+              </Text>
+            )}
+          </View>
+        </View>
+      </View>
 
-      {!!r.anteriores.length && (
-        <>
-          <Seccion t={`DE DÍAS ANTERIORES · ${r.anteriores.length}`} />
-          <Text style={s.txt}>Conservan su fecha. Nada se pasa solo a hoy: tú decides qué hacer con cada uno.</Text>
-          {r.anteriores.map((f) =>
-            fila(
-              f,
-              <View style={[s.envuelve, { paddingLeft: 52, paddingBottom: 6 }]}>
-                <Chip t="Pasar a hoy" nombre={`Pasar a hoy: ${f.titulo}`} fn={() => pasar(f, a.hoy, "hoy")} />
-                <Chip t="Mañana" nombre={`Pasar a mañana: ${f.titulo}`} fn={() => pasar(f, sumarDias(a.hoy, 1), "mañana")} />
-                <Chip t="Cancelar…" nombre={`Cancelar: ${f.titulo}`} fn={() => a.abrir({ tipo: "ficha", id: f.id })} />
-              </View>,
-            ),
+      <View style={[s.pagina, { marginTop: -MONTADA, gap: 0 }]}>
+        {/* (b) Lo que sigue. */}
+        <View testID="lo-que-sigue" style={{ backgroundColor: color.panel, borderRadius: 24, padding: 18, gap: 12, borderWidth: color.oscura ? 1 : 0, borderColor: color.linea, boxShadow: sombra }}>
+          {sigue ? (
+            <View testID={"ficha-" + sigue.titulo} style={{ gap: 12 }}>
+              <View style={[s.linea, { justifyContent: "space-between" }]}>
+                <View style={[s.linea, { gap: 8 }]}>
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.calido }} />
+                  <Text style={s.marca}>Lo que sigue</Text>
+                </View>
+                {!!sigue.aviso && <Text style={s.txt}>{cuantoFalta(sigue.aviso, a.ahora)}</Text>}
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${sigue.titulo}`} testID={"ficha-" + sigue.titulo + "-abrir"} onPress={() => a.abrir({ tipo: "ficha", id: sigue.id })} style={({ pressed }) => [s.linea, { alignItems: "flex-end", justifyContent: "space-between", gap: 12, minHeight: 48, opacity: pressed ? 0.6 : 1 }]}>
+                <Text numberOfLines={2} testID="sigue-titulo" maxFontSizeMultiplier={1.4} style={{ flex: 1, color: color.tinta, fontSize: letra.sigue, lineHeight: 33, fontFamily: F.titulo, letterSpacing: -0.5 }}>
+                  {sigue.titulo}
+                </Text>
+                {!!sigue.aviso && (
+                  <Text maxFontSizeMultiplier={1.4} style={{ color: color.acento, fontSize: 24, lineHeight: 33, fontFamily: F.tituloSemi, fontVariant: ["tabular-nums"] }}>
+                    {horaLocal(sigue.aviso, a.zona)}
+                  </Text>
+                )}
+              </Pressable>
+              {!!sigue.aviso && (
+                // «Aviso programado» solo se dice cuando el teléfono lo confirmó; si no, se dice lo que de verdad pasa.
+                <View style={[s.linea, { gap: 6, marginTop: -6 }]} testID="sigue-aviso">
+                  {avisoDeSigue.clase === "programado" ? <Bell size={15} color={color.suave} /> : <BellOff size={15} color={avisoDeSigue.clase === "fallo" ? color.ambar : color.suave} />}
+                  <Text style={[s.txt, { flex: 1 }, avisoDeSigue.clase === "fallo" && { color: color.ambar, fontFamily: F.negrita }]}>{avisoDeSigue.texto}{avisoDeSigue.clase === "fallo" ? ". Ábrelo para revisarlo." : ""}</Text>
+                </View>
+              )}
+              <View style={[s.linea, { gap: 10 }]}>
+                <View style={{ flex: 1 }}>
+                  <Boton t="Hecho" nombre={`Hecho: ${sigue.titulo}`} prueba={"ficha-" + sigue.titulo + "-marcar"} icono={<Check size={20} color={color.sobre} strokeWidth={2.6} />} fn={() => marcar(sigue)} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Boton tono="claro" t="Mover" nombre={`Mover a otro día: ${sigue.titulo}`} prueba="sigue-mover" icono={<Clock size={20} color={color.acento} />} fn={() => mover(sigue)} />
+                </View>
+              </View>
+              {moviendo === sigue.id && (
+                <View style={s.envuelve}>
+                  <Chip t="Mañana" prueba="sigue-manana" nombre={`Pasar a mañana: ${sigue.titulo}`} fn={() => pasar(sigue, sumarDias(a.hoy, 1), "mañana")} />
+                  <Chip t="Elegir otro día" prueba="sigue-otro-dia" nombre={`Elegir otro día para ${sigue.titulo}`} fn={() => a.abrir({ tipo: "ficha", id: sigue.id })} />
+                  <Chip t="No mover" prueba="sigue-no-mover" fn={() => ponerMoviendo(null)} />
+                </View>
+              )}
+            </View>
+          ) : habitoQueSigue ? (
+            <>
+              <View style={[s.linea, { justifyContent: "space-between" }]}>
+                <View style={[s.linea, { gap: 8 }]}>
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.calido }} />
+                  <Text style={s.marca}>Lo que sigue</Text>
+                </View>
+                <Text style={s.txt}>{textoDeSemana(habitoQueSigue.e)}</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Abrir el hábito ${habitoQueSigue.h.nombre}`} onPress={() => a.abrir({ tipo: "habito", id: habitoQueSigue.h.id })} style={({ pressed }) => [s.linea, { alignItems: "flex-end", justifyContent: "space-between", gap: 12, minHeight: 48, opacity: pressed ? 0.6 : 1 }]}>
+                <Text numberOfLines={2} testID="sigue-titulo" maxFontSizeMultiplier={1.4} style={{ flex: 1, color: color.tinta, fontSize: letra.sigue, lineHeight: 33, fontFamily: F.titulo, letterSpacing: -0.5 }}>
+                  {habitoQueSigue.h.nombre}
+                </Text>
+                {!!habitoQueSigue.h.hora && (
+                  <Text maxFontSizeMultiplier={1.4} style={{ color: color.acento, fontSize: 24, lineHeight: 33, fontFamily: F.tituloSemi, fontVariant: ["tabular-nums"] }}>
+                    {habitoQueSigue.h.hora}
+                  </Text>
+                )}
+              </Pressable>
+              <Boton t="Hecho hoy" nombre={`Marcar hoy: ${habitoQueSigue.h.nombre}`} prueba="sigue-hecho" icono={<Check size={20} color={color.sobre} strokeWidth={2.6} />} fn={() => marcarHabito(a, habitoQueSigue.h, a.hoy, "teclado")} />
+            </>
+          ) : vacio ? (
+            <>
+              <Text style={s.marca}>{habitosDeHoy.length ? "Aún no hay pendientes para hoy" : "Aún no hay nada para hoy"}</Text>
+              <Text style={[s.fuerte, { fontFamily: F.regular }]}>Di «Agrega a mis pendientes de hoy llamar a mamá» o escribe tu primer pendiente.</Text>
+            </>
+          ) : (
+            <>
+              <Text style={s.marca}>Lo que sigue</Text>
+              <Text numberOfLines={2} testID="sigue-titulo" style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontFamily: F.titulo, letterSpacing: -0.4 }}>
+                Nada pendiente por hoy
+              </Text>
+              <Text style={s.txt}>Si se te ocurre algo más, toca el micrófono y dilo: se suma al día.</Text>
+            </>
           )}
-        </>
-      )}
+        </View>
 
-      {!!r.hechas.length && (
-        <>
-          <Seccion t={`COMPLETADAS HOY · ${r.hechas.length}`}>
-            <Chip t={verHechas ? "Ocultar" : "Ver"} nombre={verHechas ? "Ocultar completadas" : "Ver completadas"} fn={() => ponerVerHechas(!verHechas)} />
-          </Seccion>
-          {verHechas && r.hechas.map((f) => fila(f))}
-        </>
-      )}
-    </>
+        {/* (c) Lo demás de hoy. */}
+        {!!resto.length && <View style={{ marginTop: 8 }}>{resto.map((f) => fila(f))}</View>}
+
+        {/* (d) Hábitos de hoy. */}
+        {!!habitosDeHoy.length && (
+          <View accessibilityLabel={`Hábitos de hoy: ${habitosDeHoy.filter((v) => v.e.hechoHoy).length} de ${habitosDeHoy.length}`} testID="habitos-de-hoy" style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 14 }}>
+            {habitosDeHoy.map((v) => (
+              <CirculoDeHabito key={v.h.id} v={v} ancho={anchoDeCirculo} />
+            ))}
+          </View>
+        )}
+
+        {/* (e) Lo que quedó de otros días: una sola fila. Conservan su fecha; nada se pasa solo. */}
+        {!!r.anteriores.length && (
+          <View style={{ marginTop: 12 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: decidiendo }}
+              accessibilityLabel={`${r.anteriores.length === 1 ? "Quedó 1 de otro día" : `Quedaron ${r.anteriores.length} de otros días`}. ${decidiendo ? "Ocultar" : "Decidir"}`}
+              testID="otros-dias"
+              onPress={() => ponerDecidiendo(!decidiendo)}
+              style={({ pressed }) => [s.linea, { justifyContent: "space-between", minHeight: 56, borderRadius: 16, paddingHorizontal: 16, backgroundColor: color.acentoSuave, opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Text style={[s.fuerte, { flexShrink: 1 }]}>{r.anteriores.length === 1 ? "Quedó 1 de otro día" : `Quedaron ${r.anteriores.length} de otros días`}</Text>
+              <Text style={{ color: color.acento, fontSize: letra.cuerpo, fontFamily: F.negrita }}>{decidiendo ? "Ocultar" : "Decidir"}</Text>
+            </Pressable>
+            {decidiendo && (
+              <View testID="otros-dias-lista">
+                <Text style={[s.txt, { marginTop: 10 }]}>Conservan su fecha. Nada se pasa solo a hoy: tú decides qué hacer con cada uno.</Text>
+                {r.anteriores.map((f) =>
+                  fila(
+                    f,
+                    <View style={[s.envuelve, { paddingLeft: 46, paddingBottom: 10 }]}>
+                      <Chip t="Pasar a hoy" nombre={`Pasar a hoy: ${f.titulo}`} fn={() => pasar(f, a.hoy, "hoy")} />
+                      <Chip t="Mañana" nombre={`Pasar a mañana: ${f.titulo}`} fn={() => pasar(f, sumarDias(a.hoy, 1), "mañana")} />
+                      <Chip t="Ya no" nombre={`Cancelar: ${f.titulo}`} fn={() => a.abrir({ tipo: "ficha", id: f.id })} />
+                    </View>,
+                    true,
+                  ),
+                )}
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* (f) Como mucho un aviso. */}
+        <View style={{ marginTop: 14 }}>
+          {sinProgramar > 0 ? (
+            <Nota tono="error" t={sinProgramar === 1 ? "Hay 1 aviso sin programar." : `Hay ${sinProgramar} avisos sin programar.`}>
+              <View style={s.envuelve}>
+                <Chip t="Reintentar ahora" prueba="hoy-reintentar" fn={a.conciliar} />
+              </View>
+            </Nota>
+          ) : tocaRespaldar ? (
+            <Nota tono="alerta" t={diasSinRespaldo === null ? "Aún no tienes ningún respaldo. Si el teléfono se pierde o se daña, se pierde todo." : `Tu último respaldo tiene ${diasSinRespaldo} días.`}>
+              <View style={s.envuelve}>
+                <Chip t="Hacer respaldo" prueba="hoy-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
+                <Chip t="Ahora no" prueba="hoy-respaldo-cerrar" nombre="Recordármelo en una semana" fn={() => cerrarHallazgo("respaldo")} />
+              </View>
+            </Nota>
+          ) : sugerencia ? (
+            <TarjetaDeHallazgo x={sugerencia} alCerrar={() => cerrarHallazgo(sugerencia.clave)} />
+          ) : null}
+        </View>
+
+        {!!r.hechas.length && (
+          <>
+            <Seccion t={`Cumplidas hoy · ${r.hechas.length}`}>
+              <Chip t={verHechas ? "Ocultar" : "Ver"} nombre={verHechas ? "Ocultar cumplidas" : "Ver cumplidas"} prueba="hoy-ver-hechas" fn={() => ponerVerHechas(!verHechas)} />
+            </Seccion>
+            {verHechas && r.hechas.map((f) => fila(f))}
+          </>
+        )}
+      </View>
+    </View>
   );
 }
