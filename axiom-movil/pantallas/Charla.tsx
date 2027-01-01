@@ -5,6 +5,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Pressable, Text, View } from "react-native";
 import { BadgeCheck, CircleHelp, FileText, Mic, SendHorizontal, ShieldAlert, Sparkles, Square } from "lucide-react-native";
 import { leerPlatica, propuestasVistas, type EstadoDePropuesta, type RenglonDePlatica, type RespuestaAnotada } from "../datos/platica";
+import { saberDe } from "../datos/saber";
+import { saludoDelDia } from "../nucleo/habilidades";
 import type { OrdenConClave } from "../datos/aprobar";
 import type { EventoDeVoz } from "../nucleo/captura";
 import type { Propuesta } from "../nucleo/guardian";
@@ -213,6 +215,9 @@ export function Charla() {
     [a, pensando],
   );
 
+  // Al abrir, el compañero saluda y cuenta cómo va el día. Se calcula aquí mismo con lo guardado; no se escribe nada.
+  const saludo = useMemo(() => saludoDelDia(saberDe(a.base, a.ahora, a.zona, nombre)), [a.base, a.datos, a.hoy, a.zona, nombre]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Lo que se pidió preguntar desde otra pantalla (una sugerencia, «Datos clave» de un papel) se pregunta al llegar.
   const atendido = useRef(0);
   useEffect(() => {
@@ -264,6 +269,18 @@ export function Charla() {
             {a.claudeListo ? "Contesto con lo tuyo; si hace falta, le pregunto a Claude." : "Contesto dentro de tu teléfono. Nada sale a internet."}
           </Text>
         </View>
+      </View>
+
+      <View testID="charla-saludo" style={[s.panel, { gap: 8 }]}>
+        <Text style={s.fuerte}>{saludo.saludo}.</Text>
+        <Text style={s.txt} testID="charla-resumen">{saludo.texto}</Text>
+        {!!turnos.length && !!saludo.sugerencias.length && (
+          <View style={s.envuelve}>
+            {saludo.sugerencias.map((x) => (
+              <Chip key={x} t={x} prueba="saludo-sugerencia" fn={() => void enviar(x)} />
+            ))}
+          </View>
+        )}
       </View>
 
       <Campo nombre={`Escríbele a ${nombre}`} testID="charla-texto" style={{ minHeight: 64, textAlignVertical: "top" }} multiline maxLength={2000} placeholder="Pregunta por lo que guardaste o pídeme algo" value={texto} onChangeText={ponerTexto} />

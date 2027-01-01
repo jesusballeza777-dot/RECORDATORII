@@ -6,6 +6,7 @@ import type { Ritmo } from "./habitos.ts";
 import { hoyLocal, horaLocal, sumarDias } from "../dominio/fechas.ts";
 import { entender, esDirecta, leerOrden, mismoTitulo, MENSAJES, type Borrador, type OpcionDeHora } from "./entender.ts";
 import { leerMedicion, type MetaMedible } from "./medicion.ts";
+import { leerMetaNueva, type MetaDicha } from "./metaDicha.ts";
 import { afinar } from "./oido.ts";
 
 export type OrigenDeCaptura = "voz" | "teclado";
@@ -124,6 +125,8 @@ export type Propuesta =
   | { tipo: "apunte"; texto: string; directa: boolean }
   /** Un hábito nuevo siempre se revisa en su formulario antes de guardarse. */
   | { tipo: "habito_nuevo"; nombre: string; ritmo: Ritmo; veces: number; hora: string | null; dosHoras: string[] | null; dias: number[] | null }
+  /** Una meta nueva dicha de corrido. Siempre se revisa en su formulario; lo que faltó se pregunta ahí. */
+  | MetaDicha
   /** «Ya lo hice». `directa`: toda la frase habla de ese hábito y se marca sin preguntar (se puede deshacer). */
   | { tipo: "marca"; habito: string; dia: string; nota: string | null; directa: boolean }
   | { tipo: "elegir_habito"; candidatos: string[]; dia: string; nota: string | null }
@@ -142,6 +145,9 @@ export const coincidencia = (fichas: readonly FichaVisible[], titulo: string, di
 export function proponer(s: Sesion, dictado: string, c: Contexto, completo = s.origen === "voz" && s.final !== null && dictado.trim() === s.final): Propuesta {
   // Primero el oído: «gym 6:30» y «dentista mañana 10 am» se acomodan a la forma que la gramática entiende.
   const texto = afinar(dictado);
+  // «Nueva meta…» se lee con las palabras tal como se dijeron y antes que un avance: «meta leer 240 páginas» no es sumar.
+  const metaNueva = c.soloPendiente ? null : leerMetaNueva(dictado, s.dia);
+  if (metaNueva) return metaNueva;
   const medida = leerMedicion(texto, c.metas);
   if (medida) {
     if (medida.tipo === "no_entera") return { tipo: "duda", mensaje: "Por ahora las metas se miden con números enteros. Dilo sin decimales." };

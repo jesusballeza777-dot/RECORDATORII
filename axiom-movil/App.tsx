@@ -16,7 +16,7 @@ import { DISCO_DE_BURBUJA, ORILLA_DE_BURBUJA, leerLugar } from "./nucleo/burbuja
 import { Hoy } from "./pantallas/Hoy";
 import { Agenda } from "./pantallas/Agenda";
 import { Voz } from "./pantallas/Voz";
-import { Metas, DetalleDeMeta } from "./pantallas/Metas";
+import { Metas, DetalleDeMeta, MetaNueva } from "./pantallas/Metas";
 import { Logros } from "./pantallas/Logros";
 import { DetalleDeFicha } from "./pantallas/DetalleDeFicha";
 import { NuevaTarea } from "./pantallas/NuevaTarea";
@@ -73,6 +73,7 @@ function Contenido() {
   if (v?.tipo === "habitos") return <Habitos />;
   if (v?.tipo === "habito") return <DetalleDeHabito key={v.id} id={v.id} />;
   if (v?.tipo === "habito_nuevo") return <NuevoHabito inicial={v.inicial} />;
+  if (v?.tipo === "meta_nueva") return <MetaNueva inicial={v.inicial} />;
   if (v?.tipo === "notas") return <Notas />;
   if (v?.tipo === "aprendido") return <Aprendido />;
   if (v?.tipo === "companero") return <Companero />;

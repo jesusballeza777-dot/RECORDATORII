@@ -56,6 +56,7 @@ export type Vista =
   | { tipo: "habitos" }
   | { tipo: "habito"; id: string }
   | { tipo: "habito_nuevo"; inicial?: HabitoInicial }
+  | { tipo: "meta_nueva"; inicial?: MetaInicial }
   | { tipo: "notas" }
   | { tipo: "aprendido" }
   | { tipo: "companero" }
@@ -71,6 +72,15 @@ export type Vista =
   | { tipo: "actividad" }
   | { tipo: "claude" }
   | { tipo: "funciones" };
+
+/** Lo que ya se sabe de una meta nueva cuando se dictó. Lo que faltó llega en null y se pregunta en el formulario. */
+export interface MetaInicial {
+  nombre: string;
+  unidad: string | null;
+  fin: number | null;
+  corte: string | null;
+  anioSupuesto: boolean;
+}
 
 /** Lo que ya se sabe de un hábito nuevo cuando se dictó: el formulario se abre con eso puesto. */
 export interface HabitoInicial {

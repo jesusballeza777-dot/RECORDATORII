@@ -377,6 +377,8 @@ function capturar(s: Saber, frase: string, plano: string, clave: string): { resp
     case "elegir_habito":
     case "detalle":
       return aGuardar("Eso es de un hábito. Se marca desde Guardar o desde Hoy, con un toque.");
+    case "meta_nueva":
+      return aGuardar("Eso es una meta nueva. Se crea desde Guardar, para que revises el número y la fecha antes de que quede.");
     case "habito_nuevo":
       return aGuardar("Eso es un hábito nuevo. Se crea desde Guardar, para que revises sus días antes de que quede.");
     case "duda":

@@ -1,6 +1,6 @@
 // La única puerta de escritura de negocio. Cada orden lleva un identificador: repetirla no repite su efecto.
 // Todo ocurre en una transacción: el cambio, la intención de aviso y el renglón de historial se guardan juntos o no se guarda nada.
-import { aMilisegundos, diaValido, horaLocal, instanteDe, localAUTC, sumarDias, zonaValida } from "../dominio/fechas.ts";
+import { aMilisegundos, diaValido, horaLocal, instanteDe, localAUTC, lunesDe, sumarDias, zonaValida } from "../dominio/fechas.ts";
 import { LIMITES, revisarForma } from "./forma.ts";
 import { cuentaDeMedicion, serieDe, TEXTO_DE_FALTA, valorVigente, MAXIMO_DE_MEDICION } from "../nucleo/medicion.ts";
 import { TITULO_MAXIMO } from "../nucleo/entender.ts";
@@ -9,7 +9,8 @@ import { esClase } from "../nucleo/clases.ts";
 import { CUALIDAD_DE_PREMIO } from "../nucleo/catalogo.ts";
 import { estadoDelCompanero } from "../nucleo/companero.ts";
 import { entradaDelCompanero } from "./companero.ts";
-import { leer, premiosDe } from "./consultas.ts";
+import { leer, premiosDe, retosElegidos } from "./consultas.ts";
+import { CLAVES_DE_RETO, type ClaveDeReto } from "../nucleo/retos.ts";
 import { huellaDe } from "../nucleo/huella.ts";
 import { letrasDe, limpiarPagina, MAXIMO_DE_LETRAS, MAXIMO_DE_PAGINAS, trocear } from "../nucleo/trozos.ts";
 import { CERTEZA_MINIMA, secretoEn, NOMBRE_DE_SECRETO } from "../nucleo/memoria.ts";
@@ -61,6 +62,8 @@ export type Orden =
   | { tipo: "cuidar"; premios: Record<string, number>; dia: string; zona: string; origen?: Origen }
   /** Deshace un cuidado: los premios vuelven a estar guardados. El renglón no se borra: queda anulado. */
   | { tipo: "descuidar"; id: string }
+  /** Elige el reto de una semana (por su lunes) entre los dos que hay. Con null vuelve al de siempre. Queda en el historial. */
+  | { tipo: "reto"; semana: string; clave: ClaveDeReto | null }
   /** Un papel nuevo en la biblioteca. Su clave es la de la orden. Cada página es un texto; aquí se parte en trozos. */
   | { tipo: "papel"; titulo: string; clase: Papel["clase"]; lector: Papel["lector"]; paginas: string[]; certeza: number; dia: string; origen?: Origen }
   | { tipo: "papel_titulo"; id: string; version?: number; titulo: string }
@@ -575,6 +578,18 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       if (c.anulado) return null;
       b.runSync("UPDATE cuidado SET anulado=1 WHERE id=?", c.id);
       return { antes: { dia: c.dia, premios: premiosDe(c.premios) }, despues: { anulado: 1 } };
+    }
+
+    case "reto": {
+      const semana = diaDe(o.semana);
+      if (lunesDe(semana) !== semana) falla("invalida", "El reto se elige por semana, empezando en lunes.");
+      // Solo la semana que corre (con un día de holgura por la zona horaria): lo ya pasado no se reescribe.
+      const hoy = ahora.slice(0, 10);
+      if (semana > sumarDias(hoy, 1) || semana < sumarDias(hoy, -8)) falla("invalida", "Solo se puede elegir el reto de esta semana.");
+      if (o.clave !== null && !CLAVES_DE_RETO.includes(o.clave)) falla("invalida", "No reconozco ese reto.");
+      const antes = retosElegidos(b)[semana] ?? null;
+      if (antes === o.clave) return null;
+      return { antes: { semana, clave: antes }, despues: { semana, clave: o.clave } };
     }
 
     case "papel": {

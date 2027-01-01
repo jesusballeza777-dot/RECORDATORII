@@ -669,6 +669,20 @@ const H21: Habilidad = {
   },
 };
 
+/**
+ * Lo que dice el compañero al abrir «Platicar»: saluda según la hora y cuenta cómo va el día (0.13.0, a pedido del
+ * dueño: «Saludando y mi resumen»). Es lo mismo que contesta «¿Cómo viene mi día?», más la fecha más cercana de lo
+ * guardado si cae en los próximos cuatro días. No guarda nada.
+ */
+export function saludoDelDia(s: Saber): { saludo: string; texto: string; sugerencias: string[] } {
+  const hora = horaLocal(s.ahora, s.zona);
+  const saludo = hora < "12:00" ? "Buenos días" : hora < "19:00" ? "Buenas tardes" : "Buenas noches";
+  const r = H01.hacer(s, "mi día", "mi dia", "saludo");
+  const plazo = plazosGuardados(s, 4)[0];
+  const ojo = plazo ? ` Ojo: ${diaDicho(plazo.dia, s.hoy)} hay una fecha en lo que guardaste: ${cortar(plazo.frase, 80).replace(/[.\s]+$/, "")}.` : "";
+  return { saludo, texto: `${r?.texto ?? ""}${ojo}`.trim(), sugerencias: (r?.sugerencias ?? []).slice(0, 3) };
+}
+
 /** Todas, en el orden en que se prueban: primero las que piden algo muy concreto. */
 export const HABILIDADES: readonly Habilidad[] = [H16, H15, H14, H13, H12, H11, H10, H09, H08, H07, H06, H04, H05, H03, H20, H21, H01, H17, H18, H19, H02];
 

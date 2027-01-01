@@ -228,6 +228,11 @@ export function Voz() {
         else mostrar({ ...p, directa: false });
         return;
       }
+      if (p.tipo === "meta_nueva") {
+        soltar();
+        x.abrir({ tipo: "meta_nueva", inicial: { nombre: p.nombre, unidad: p.unidad, fin: p.fin, corte: p.corte, anioSupuesto: p.anioSupuesto } });
+        return;
+      }
       if (p.tipo === "habito_nuevo") {
         soltar();
         x.abrir({ tipo: "habito_nuevo", inicial: { nombre: p.nombre, ritmo: p.ritmo, veces: p.veces, hora: p.hora, dosHoras: p.dosHoras, dias: p.dias, origen: s.origen } });

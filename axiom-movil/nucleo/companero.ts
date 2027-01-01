@@ -11,7 +11,7 @@ import { diasDeUnDiaAOtro, lunesDe, sumarDias } from "../dominio/fechas.ts";
 import { habitoCuentaHoy } from "./agave.ts";
 import { ATRIBUTOS, objetivoDe, type Atributo } from "./catalogo.ts";
 import { metaDeSemana, type HabitoMedible } from "./habitos.ts";
-import { avanceDelReto, retoCumplido, retoDe, SEMANAS_POR_TROFEO, type Reto, type SemanaDeReto } from "./retos.ts";
+import { avanceDelReto, retoCumplido, retoElegido, retosPosibles, SEMANAS_POR_TROFEO, type Reto, type SemanaDeReto } from "./retos.ts";
 
 export const ENERGIA_POR_MARCA = 2;
 export const ENERGIA_POR_PENDIENTE = 1;
@@ -37,6 +37,8 @@ export interface EntradaDelCompanero {
   /** El día local en que se cerró cada pendiente hecho. */
   cerrados: readonly string[];
   hoy: string;
+  /** El reto elegido en cada semana (por su lunes). Las semanas sin elección usan el de siempre. */
+  retos?: Readonly<Record<string, string>>;
 }
 
 export type Animo = "feliz" | "tranquilo" | "triste" | "dormido";
@@ -56,7 +58,7 @@ export interface EstadoDelCompanero {
   /** Semanas de hábito cumplidas, en total. */
   semanas: number;
   /** El reto de esta semana y cuánto lleva. */
-  reto: Reto & { lleva: number; cumplido: boolean };
+  reto: Reto & { lleva: number; cumplido: boolean; /** El lunes de la semana que corre. */ semana: string; /** Los retos de esta semana para elegir (uno o dos), con lo que lleva cada uno. */ opciones: (Reto & { lleva: number })[]; /** Si la persona eligió el suyo esta semana. */ elegido: boolean };
   /** Retos cumplidos en total: cada uno dio una medalla. */
   medallas: number;
   /** Uno por cada cuatro semanas de objetivo cumplidas. */
@@ -147,12 +149,14 @@ export function estadoDelCompanero(x: EntradaDelCompanero): EstadoDelCompanero {
     return v ? { dias: v.dias.size, marcas: v.marcas, pendientes: v.pendientes, redondas: v.redondas } : { dias: 0, marcas: 0, pendientes: 0, redondas: 0 };
   };
   let medallas = 0;
-  for (const lunes of porLunes.keys()) if (retoCumplido(retoDe(lunes, esperadasEn(lunes)), cuentaDe(lunes))) medallas++;
+  const retoEn = (lunes: string): Reto => retoElegido(lunes, esperadasEn(lunes), x.retos?.[lunes]);
+  for (const lunes of porLunes.keys()) if (retoCumplido(retoEn(lunes), cuentaDe(lunes))) medallas++;
   const trofeos = Math.floor(semanas / SEMANAS_POR_TROFEO);
   if (medallas) sumar("medalla", medallas);
   if (trofeos) sumar("trofeo", trofeos);
-  const retoDeHoy = retoDe(esteLunes, esperadasEn(esteLunes));
+  const retoDeHoy = retoEn(esteLunes);
   const lleva = avanceDelReto(retoDeHoy, cuentaDe(esteLunes));
+  const opciones = retosPosibles(esteLunes, esperadasEn(esteLunes)).map((r) => ({ ...r, lleva: avanceDelReto(r, cuentaDe(esteLunes)) }));
   const energia = ATRIBUTOS.reduce((t, a) => t + atributos[a.clave], 0);
   const nivel = nivelDe(energia);
   const piso = energiaDelNivel(nivel);
@@ -165,7 +169,7 @@ export function estadoDelCompanero(x: EntradaDelCompanero): EstadoDelCompanero {
     premios: [...premios].map(([premio, cuantos]) => ({ premio, cuantos })).sort((a, b) => b.cuantos - a.cuantos || (a.premio < b.premio ? -1 : 1)),
     atributos,
     semanas,
-    reto: { ...retoDeHoy, lleva, cumplido: lleva >= retoDeHoy.meta },
+    reto: { ...retoDeHoy, lleva, cumplido: lleva >= retoDeHoy.meta, semana: esteLunes, opciones, elegido: opciones.some((r) => r.clave === x.retos?.[esteLunes]) },
     medallas,
     trofeos,
   };

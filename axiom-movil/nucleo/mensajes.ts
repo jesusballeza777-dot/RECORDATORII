@@ -91,6 +91,8 @@ export function mensajesPosibles(c: ContextoDeMensaje): Record<Exclude<ClaseDeMe
   const r = c.companero.reto;
   if (r.cumplido) felicita.push({ clase: "felicita", clave: "reto:ok", texto: "¡Reto de la semana cumplido! Ganaste una medalla.", accion: { t: "Verla", ir: "companero" } });
   else if (c.objetivos > 0 || c.pendientes.length > 0 || c.hechasHoy > 0) felicita.push({ clase: "felicita", clave: "reto", texto: `Reto de la semana: ${r.titulo.charAt(0).toLowerCase() + r.titulo.slice(1)}. Llevas ${r.lleva} de ${r.meta}. ¡Dale!`, accion: { t: "Ver reto", ir: "companero" } });
+  // Dos retos para elegir (0.13.0): se invita una vez por rotación, sin insistir. Si no elige, queda el primero.
+  if (!r.cumplido && !r.elegido && (r.opciones?.length ?? 0) > 1) felicita.push({ clase: "felicita", clave: "reto:elegir", texto: "Esta semana hay dos retos. ¿Cuál se te antoja?", accion: { t: "Elegir", ir: "companero" } });
   const falta = c.companero.avance.pide - c.companero.avance.tiene;
   if (c.elegido && falta <= 6) felicita.push({ clase: "felicita", clave: "nivel", texto: `Me ${falta === 1 ? "falta 1" : `faltan ${falta}`} de energía para el nivel ${c.companero.nivel + 1}. ¡Ya merito!`, accion: { t: "Ver avance", ir: "avance" } });
 

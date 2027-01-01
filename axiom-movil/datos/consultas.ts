@@ -18,6 +18,8 @@ export interface Todo {
   habitosDeAntes: HabitoDeAntes[];
   /** Las veces que se le dieron premios al compañero (sin las deshechas), de la más vieja a la más nueva. */
   cuidados: CuidadoLeido[];
+  /** El reto elegido en cada semana, por su lunes. Sale del historial: la última elección de cada semana manda. */
+  retos: Record<string, string>;
   /** Papeles vigentes de la biblioteca (sin los archivados ni los borrados), del más nuevo al más viejo. Sin su texto. */
   papeles: Papel[];
   /** Lo que Nemi recuerda (sin lo olvidado ni lo borrado), de lo más nuevo a lo más viejo. */
@@ -53,6 +55,25 @@ export const cuidadosVigentes = (b: Base): CuidadoLeido[] =>
 /** Todos los cuidados, también los deshechos, del más nuevo al más viejo: el registro de lo que se le ha dado. */
 export const registroDeCuidados = (b: Base, maximo = 200): CuidadoGuardado[] => b.getAllSync<CuidadoGuardado>(`SELECT * FROM cuidado ORDER BY instante DESC, rowid DESC LIMIT ${Math.max(1, Math.floor(maximo))}`);
 
+/**
+ * El reto que se eligió cada semana. No tiene tabla propia: cada elección es un renglón del historial (tipo «reto») y
+ * aquí se lee la última de cada semana. Volver al de siempre deja la clave en null.
+ */
+export function retosElegidos(b: Base): Record<string, string> {
+  const salida: Record<string, string> = {};
+  for (const f of b.getAllSync<{ despues: string | null }>("SELECT despues FROM historial WHERE tipo='reto' ORDER BY id")) {
+    try {
+      const d = JSON.parse(f.despues ?? "null") as { semana?: unknown; clave?: unknown } | null;
+      if (!d || typeof d.semana !== "string") continue;
+      if (typeof d.clave === "string") salida[d.semana] = d.clave;
+      else delete salida[d.semana];
+    } catch {
+      // Un renglón ilegible no cambia nada: esa semana se queda con el reto de siempre.
+    }
+  }
+  return salida;
+}
+
 export function leer(b: Base): Todo {
   const lecturas = b.getAllSync<Lectura>("SELECT * FROM lectura ORDER BY id");
   return {
@@ -66,6 +87,7 @@ export function leer(b: Base): Todo {
     apuntes: b.getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=0 ORDER BY creado DESC, rowid DESC"),
     habitosDeAntes: habitosArchivados(b),
     cuidados: cuidadosVigentes(b),
+    retos: retosElegidos(b),
     papeles: b.getAllSync<Papel>("SELECT * FROM papel WHERE archivado=0 AND borrado=0 ORDER BY creado DESC, rowid DESC"),
     recuerdos: b.getAllSync<Recuerdo>("SELECT * FROM recuerdo WHERE archivado=0 AND borrado=0 ORDER BY creado DESC, rowid DESC"),
     olvidos: b.getAllSync<Olvido>("SELECT * FROM olvido WHERE quitado=0 ORDER BY rowid"),

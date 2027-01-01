@@ -3100,6 +3100,113 @@ caso("P81 desde el micrófono: «Tomar una foto» lleva la foto leída a revisar
 });
 
 
+caso("P82 una meta dicha de corrido abre su formulario con lo que se entendió; lo que falta se pregunta y nada se guarda antes de «Guardar meta»", async (abrir) => {
+  const pg = await abrir();
+  await teclea(pg, "nueva meta leer 240 páginas de Pedro Páramo para el 15 de marzo");
+  await dice(pg, "Esto entendí. Revísalo y guárdalo; todavía no se ha guardado nada.");
+  await dice(pg, "No dijiste el año: puse");
+  igual(await pg.getByTestId("meta-nombre").inputValue(), "Leer 240 páginas de Pedro Páramo", "el nombre");
+  igual(await pg.getByTestId("meta-unidad").inputValue(), "páginas", "la unidad");
+  igual(await pg.getByTestId("meta-fin").inputValue(), "240", "el objetivo");
+  igual(await pg.getByTestId("meta-corte").inputValue(), "2027-03-15", "la fecha límite");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM meta WHERE nombre LIKE 'Leer 240%'"), [{ n: 0 }], "hasta aquí no se guardó nada");
+  await cabeYSeToca(pg, "La meta dictada");
+  await foto(pg, "139-meta-por-voz");
+  await toca(pg, "meta-guardar");
+  await dice(pg, "Meta creada · Leer 240 páginas de Pedro Páramo");
+  igual(await cuenta12(pg, "SELECT nombre, unidad, fin, corte FROM meta WHERE nombre LIKE 'Leer 240%'"), [{ nombre: "Leer 240 páginas de Pedro Páramo", unidad: "páginas", fin: 240, corte: "2027-03-15" }], "la meta quedó con la orden de siempre");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM historial WHERE tipo='meta'"), [{ n: 1 }], "y quedó en el historial");
+
+  // Sin número ni fecha: se abre igual, dice qué falta y no deja guardar a medias.
+  await teclea(pg, "nueva meta aprender piano");
+  await dice(pg, "Esto entendí. Falta cuánto quieres lograr y en qué se mide y la fecha límite.");
+  igual(await pg.getByTestId("meta-nombre").inputValue(), "Aprender piano", "el nombre de la segunda");
+  igual(await pg.getByTestId("meta-corte").inputValue(), "", "no se inventa la fecha");
+  await toca(pg, "meta-guardar");
+  await dice(pg, "Escribe el nombre y en qué se mide");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM meta"), [{ n: 1 }], "la segunda no se guardó");
+  await toca(pg, "regresar");
+
+  // Un pendiente que trae la palabra «meta» sigue siendo un pendiente.
+  await teclea(pg, "junta de metas mañana a las 10 am");
+  await dice(pg, "Guardar para mañana");
+  igual(await pg.getByTestId("meta-nombre").count(), 0, "no abrió el formulario de meta");
+  await pg.close();
+});
+
+caso("P83 Platicar abre saludando y con el resumen del día; el saludo cambia con la hora y no guarda nada", async (abrir) => {
+  const pg = await abrir("datos=kora");
+  await irA(pg, "Platicar");
+  await dice(pg, "Buenos días.");
+  const resumen = await pg.getByTestId("charla-resumen").innerText();
+  if (!/^Hoy (llevas \d+ de \d+|no tienes nada planeado|ya cumpliste todo)/.test(resumen)) throw new Error("El resumen no empieza diciendo cómo va hoy: " + resumen);
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM actividad"), [{ n: 0 }], "saludar no guarda nada en la plática");
+  await cabeYSeToca(pg, "Platicar con saludo");
+  await foto(pg, "140-platicar-saluda");
+  // Lo mismo contesta si se le pregunta.
+  await pregunta(pg, "¿Cómo viene mi día?", resumen.split(". ")[0]);
+  await pg.close();
+
+  const tarde = await abrir("datos=kora", "2027-01-04T22:00:00Z");
+  await irA(tarde, "Platicar");
+  await dice(tarde, "Buenas tardes.");
+  await tarde.close();
+  const noche = await abrir("datos=vacio&reiniciar", "2027-01-05T03:30:00Z");
+  await irA(noche, "Platicar");
+  await dice(noche, "Buenas noches.");
+  await dice(noche, "Hoy no tienes nada planeado.");
+  await noche.close();
+});
+
+caso("P84 el reto de la semana se elige entre dos: sin elegir queda el primero; elegir se guarda con su orden, se puede deshacer y el otro sigue a un toque", async (abrir) => {
+  const alCompanero = async (p) => {
+    await toca(p, "pestana-Hoy");
+    await toca(p, "ajustes");
+    await toca(p, "abrir-companero");
+  };
+  const pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "tortuga");
+  await alCompanero(pg);
+  await pg.getByTestId("reto-elegir").scrollIntoViewIfNeeded();
+  await dice(pg, "Esta semana hay dos. Elige el que más se te antoje; si no eliges, queda el primero.");
+  const opciones = await pg.locator('[data-testid^="reto-opcion-"]').evaluateAll((v) => v.map((e) => ({ id: e.getAttribute("data-testid"), texto: e.innerText.replace(/^✓\s*/, "") })));
+  igual(opciones.length, 2, "dos retos para elegir");
+  const primero = await pg.getByTestId("reto-titulo").innerText();
+  if (!opciones[0].texto.startsWith(primero)) throw new Error("Sin elegir no quedó el primero: " + primero + " / " + opciones[0].texto);
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM historial WHERE tipo='reto'"), [{ n: 0 }], "mirar no guarda nada");
+  await cabeYSeToca(pg, "El reto a elegir");
+  await foto(pg, "141-reto-a-elegir");
+
+  await toca(pg, opciones[1].id);
+  await dice(pg, "Reto de la semana: " + opciones[1].texto.split(" · ")[0]);
+  await dice(pg, "Este elegiste. Puedes cambiarlo mientras no lo cumplas.");
+  igual(await pg.getByTestId("reto-titulo").innerText(), opciones[1].texto.split(" · ")[0], "el título cambió al elegido");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM historial WHERE tipo='reto'"), [{ n: 1 }], "la elección quedó en el historial");
+
+  // Deshacer: vuelve al de siempre; las dos órdenes quedan en el historial.
+  await pg.getByText("Deshacer", { exact: true }).click();
+  await dice(pg, "Esta semana hay dos. Elige el que más se te antoje; si no eliges, queda el primero.");
+  igual(await pg.getByTestId("reto-titulo").innerText(), primero, "volvió el primero");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM historial WHERE tipo='reto'"), [{ n: 2 }], "deshacer también queda anotado");
+
+  // Se elige otra vez y sobrevive a cerrar y abrir.
+  await toca(pg, opciones[1].id);
+  await dice(pg, "Este elegiste.");
+  await pg.reload();
+  await pg.waitForSelector('[data-testid="pestana-Hoy"]');
+  await alCompanero(pg);
+  igual(await pg.getByTestId("reto-titulo").innerText(), opciones[1].texto.split(" · ")[0], "al volver a abrir sigue el elegido");
+  await pg.close();
+
+  // Sin objetivos solo hay un reto: no se ofrece elegir.
+  const vacio = await abrir("datos=vacio&reiniciar");
+  await eligeDesdeElGlobo(vacio, "tortuga");
+  await alCompanero(vacio);
+  await dice(vacio, "Reto de la semana");
+  igual(await vacio.getByTestId("reto-elegir").count(), 0, "sin objetivos no hay elección");
+  await vacio.close();
+});
+
 servidor.listen(0, async () => {
   const url = "http://localhost:" + servidor.address().port;
   // Si hay un Chromium ya instalado en la máquina (variable CHROMIUM o la ruta habitual de este entorno), se usa ese.

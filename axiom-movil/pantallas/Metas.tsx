@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import { textoDeDia } from "../dominio/fechas";
+import { textoDeDia, textoDeDiaCompleto } from "../dominio/fechas";
 import type { Lectura, Meta } from "../datos/base";
 import { lecturasDeMeta } from "../datos/consultas";
 import { avanceDe, siguienteLogro, textoDeAvance, textoDeTramos, textoDeValor } from "../nucleo/avance";
@@ -11,7 +11,7 @@ import { leerDia, leerEntero } from "../nucleo/entrada";
 import { cuando, detalleDeFicha } from "../nucleo/textos";
 import { Boton, Campo, Chip, Encabezado, Fila, Nota, Seccion } from "../interfaz/piezas";
 import { F, useTema } from "../interfaz/tema";
-import { useAxiom, useClave } from "../interfaz/tienda";
+import { useAxiom, useClave, type MetaInicial } from "../interfaz/tienda";
 import { Anillo, Glifo } from "../interfaz/vivo";
 
 /** Registrar avance: «Sumar» añade a lo que llevas; «Fijar total» lo reemplaza. La cuenta se ve antes de confirmar. */
@@ -106,15 +106,17 @@ function Tarjeta({ m }: { m: Meta }) {
   );
 }
 
-function NuevaMeta({ alTerminar }: { alTerminar: () => void }) {
+function NuevaMeta({ alTerminar, inicial }: { alTerminar: () => void; inicial?: MetaInicial }) {
   const { s } = useTema();
   const a = useAxiom();
   const [clave] = useClave();
-  const [nombre, ponerNombre] = useState("");
-  const [unidad, ponerUnidad] = useState("");
-  const [fin, ponerFin] = useState("");
+  const [nombre, ponerNombre] = useState(inicial?.nombre ?? "");
+  const [unidad, ponerUnidad] = useState(inicial?.unidad ?? "");
+  const [fin, ponerFin] = useState(inicial?.fin ? String(inicial.fin) : "");
   const [base, ponerBase] = useState("");
-  const [corte, ponerCorte] = useState("");
+  const [corte, ponerCorte] = useState(inicial?.corte ?? "");
+  // Lo que no se dijo al dictar se pide aquí, con sus palabras: nunca se inventa un número ni una fecha.
+  const falto = inicial ? [...(inicial.fin === null ? ["cuánto quieres lograr y en qué se mide"] : []), ...(inicial.corte === null ? ["la fecha límite"] : [])] : [];
   const [error, ponerError] = useState("");
   function guardar() {
     const objetivo = leerEntero(fin);
@@ -132,6 +134,8 @@ function NuevaMeta({ alTerminar }: { alTerminar: () => void }) {
   return (
     <View style={s.panel} testID="nueva-meta">
       <Text style={s.marca}>Nueva meta</Text>
+      {!!inicial && <Nota t={falto.length ? `Esto entendí. Falta ${falto.join(" y ")}.` : "Esto entendí. Revísalo y guárdalo; todavía no se ha guardado nada."} />}
+      {!!inicial?.corte && inicial.anioSupuesto && corte === inicial.corte && <Nota t={`No dijiste el año: puse ${textoDeDiaCompleto(inicial.corte)}. Cámbialo si es otro.`} />}
       <Campo nombre="Nombre de la meta" testID="meta-nombre" placeholder="Nombre, por ejemplo Leer Pedro Páramo" maxLength={64} value={nombre} onChangeText={ponerNombre} />
       <Campo nombre="Unidad de medida" testID="meta-unidad" placeholder="¿En qué se mide? Por ejemplo páginas" maxLength={24} autoCapitalize="none" value={unidad} onChangeText={ponerUnidad} />
       <Campo nombre="Objetivo" testID="meta-fin" placeholder="Objetivo, por ejemplo 240" keyboardType="number-pad" value={fin} onChangeText={ponerFin} />
@@ -141,6 +145,17 @@ function NuevaMeta({ alTerminar }: { alTerminar: () => void }) {
       <Boton t="Guardar meta" prueba="meta-guardar" fn={guardar} />
       <Boton tono="linea" t="No crear" fn={alTerminar} />
     </View>
+  );
+}
+
+/** La meta que se dictó («nueva meta…»), en su propia hoja: se revisa y se guarda con la misma orden de siempre. */
+export function MetaNueva({ inicial }: { inicial?: MetaInicial }) {
+  const a = useAxiom();
+  return (
+    <>
+      <Encabezado titulo="Nueva meta" atras={a.cerrar} />
+      <NuevaMeta inicial={inicial} alTerminar={a.cerrar} />
+    </>
   );
 }
 

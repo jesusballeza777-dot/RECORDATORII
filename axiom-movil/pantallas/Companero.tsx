@@ -18,7 +18,8 @@ import { nuevaClave } from "../nativo/reloj";
 import { Cuarto, Prenda } from "../interfaz/atuendo";
 import { entradaDeAtuendo, especieDe, nombreDelCompanero, planDeCuidado, ropaDe } from "../interfaz/companero";
 import { Criatura, Premio } from "../interfaz/criatura";
-import { Barra, Boton, Campo, Encabezado, Nota, Seccion } from "../interfaz/piezas";
+import { Barra, Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
+import type { ClaveDeReto } from "../nucleo/retos";
 import { F, letra, radio, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
@@ -186,6 +187,16 @@ export function Companero() {
     a.decir({ texto: lista.length === 1 ? `Le diste ${cuantosDe(lista[0]![0], lista[0]![1])} a ${nombre}` : `Le diste ${total} premios a ${nombre}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "descuidar", id: clave }) } });
   }
 
+  /** Elegir el reto de la semana entre los dos. Se guarda con una orden y se puede deshacer. */
+  function elegirReto(clave: ClaveDeReto) {
+    if (clave === c.reto.clave && c.reto.elegido) return;
+    const antes = c.reto.elegido ? c.reto.clave : null;
+    const semana = c.reto.semana;
+    if (!a.orden({ tipo: "reto", semana, clave }, nuevaClave())) return;
+    const titulo = c.reto.opciones.find((r) => r.clave === clave)?.titulo ?? "";
+    a.decir({ texto: `Reto de la semana: ${titulo}`, tono: "ok", accion: { t: "Deshacer", fn: () => void a.orden({ tipo: "reto", semana, clave: antes }, nuevaClave()) } });
+  }
+
   return (
     <>
       <Encabezado titulo="Tu compañero" atras={salir} />
@@ -278,6 +289,14 @@ export function Companero() {
           </View>
         </View>
         <Barra p={Math.round((100 * c.reto.lleva) / c.reto.meta)} nombre={`Reto de la semana: ${c.reto.lleva} de ${c.reto.meta}`} />
+        {c.reto.opciones.length > 1 && !c.reto.cumplido && (
+          <View testID="reto-elegir" style={{ gap: 8 }}>
+            <Text style={s.txt}>{c.reto.elegido ? "Este elegiste. Puedes cambiarlo mientras no lo cumplas." : "Esta semana hay dos. Elige el que más se te antoje; si no eliges, queda el primero."}</Text>
+            {c.reto.opciones.map((r) => (
+              <Chip key={r.clave} t={`${r.titulo} · llevas ${r.lleva} de ${r.meta}`} prueba={"reto-opcion-" + r.clave} activo={r.clave === c.reto.clave} fn={() => elegirReto(r.clave)} />
+            ))}
+          </View>
+        )}
         <Text style={s.txt}>Cambia cada lunes. Si una semana no sale, no pasa nada: el lunes hay otro.</Text>
       </View>
 
