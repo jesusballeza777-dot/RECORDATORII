@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ejecutar } from "../../datos/ordenes.ts";
-import { leer, cambiosDeDia, movimientosEntre } from "../../datos/consultas.ts";
+import { leer, cambiosDeDia, movimientosEntre, REPASO_DE_FABRICA } from "../../datos/consultas.ts";
 import { conciliar, conciliarHabitos } from "../../datos/conciliar.ts";
 import { exportar, restaurar, leerContenido } from "../../datos/respaldo.ts";
 import { estadoDeHabito } from "../../nucleo/habitos.ts";
@@ -156,7 +156,7 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
       assert.deepEqual([...estado.confirmados].sort(), [...estado.pedidos].sort());
       assert.equal(estado.error, null);
       // Desde la 0.9.0 la misma vuelta lleva el repaso del día («¿Cumpliste hoy?»): uno por día como mucho, siete días,
-      // siempre en el futuro, a las 21:30 locales, y nunca en un día en que ya está todo marcado.
+      // siempre en el futuro, a la hora de fábrica (22:00 locales), y nunca en un día en que ya está todo marcado.
       const losDeRepaso = todosLosDeHabito.filter(esDeRepaso);
       const enTelefono = todosLosDeHabito.filter((id) => !esDeRepaso(id));
       assert.ok(losDeRepaso.length <= DIAS_DE_REPASO);
@@ -165,7 +165,7 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
         const x = t.guardados.get(id);
         const l = local(x.instante, zona);
         assert.ok(x.instante > noche, "ningún repaso en el pasado");
-        assert.equal(l.hora, "21:30");
+        assert.equal(l.hora, REPASO_DE_FABRICA);
         assert.equal(x.titulo, "¿Cumpliste hoy?");
         assert.ok([...modelo.habitos.values()].some((h) => !h.archivado && !h.dias.has(l.dia)), `repaso en un día sin nada por marcar: ${id}`);
         repasosVistos++;

@@ -1,4 +1,4 @@
-# Nemi · móvil 0.9.0
+# Nemi · móvil 0.9.1
 
 > Hasta la 0.8.0 esta app se llamó «AXIOM Personal». El dueño pidió un nombre más tranquilo y amigable: desde la 0.9.0 es **Nemi** (del náhuatl *nemi*, «vivir»). La carpeta se sigue llamando `axiom-movil/` y por dentro quedan nombres como `axiom.db` o `AXIOM_VARIANTE`: cambiarlos no le sirve a nadie y rompería respaldos y compilaciones. El programa de escritorio de la carpeta de arriba **sigue siendo AXIOM** y no se tocó.
 
@@ -29,7 +29,7 @@ Abre con doble clic el archivo `dist-web/nemi-demo.html`. Trae pendientes, metas
 6. Toca **Hecho** en la tarjeta «Lo que sigue»: la penca del agave se pinta y el compañero gana una chispa.
 7. Si aparece **«Quedaron 2 de otros días»**, toca **Decidir**: nada se pasó solo a hoy; tú eliges.
 8. Toca el **micrófono** de abajo y otra vez el micrófono grande: aparece «Guardado en Hoy · Llamar a mamá». Toca **Deshacer**.
-9. Toca el **engrane** (arriba a la derecha): en **Compañero y objetivos** están el interruptor de **sonidos** y la hora del **repaso del día** («¿Cumpliste hoy?», 9:30 pm de fábrica).
+9. Toca el **engrane** (arriba a la derecha): en **Compañero y objetivos** están el interruptor de **sonidos** y la hora del **repaso del día** («¿Cumpliste hoy?», 10:00 pm de fábrica).
 10. En el mismo engrane → **Respaldo en un archivo cifrado**: pon una contraseña dos veces y crea el archivo (en la vista previa se descarga).
 11. Para ver el tema oscuro, en el engrane → **Apariencia** → **Oscuro**.
 

@@ -108,7 +108,7 @@ El dueño pidió que cumplir se sienta «casi como un juego», con personajes de
 
 ### El repaso del día
 
-- A las **9:30 pm** (se cambia o se apaga en Ajustes) llega un solo aviso: **«¿Cumpliste hoy?»**. No suena si ya marcaste todo.
+- A las **10:00 pm** (se cambia o se apaga en Ajustes; era 9:30 pm y el dueño la recorrió para que no llegue junto con su aviso de meditar) llega un solo aviso: **«¿Cumpliste hoy?»**. No suena si ya marcaste todo.
 - Al tocarlo se abre el repaso: tus objetivos de hoy con su círculo y, debajo, los pendientes de hoy. **Un toque por cada uno que sí hiciste.** Lo que no marques se queda así, sin regaños.
 
 ### Sonido
@@ -197,9 +197,11 @@ El mismo sistema, para que no parezcan dos apps:
 - TalkBack leyendo el agave, los círculos de hábitos y los interruptores.
 - **Los cuadritos del compañero en la pantalla del Honor:** que se vean nítidos (no borrosos) y que respire suave.
 - **Los dos sonidos:** volumen, que con multimedia en cero no se oigan y que no corten la música.
-- **El aviso «¿Cumpliste hoy?»** a las 9:30 pm y que al tocarlo abra el repaso.
+- **El aviso «¿Cumpliste hoy?»** a las 10:00 pm y que al tocarlo abra el repaso.
 
 ## 12. Diez preguntas para el dueño (sobre lo nuevo de la 0.9.0)
+
+El dueño ya contestó varias en tarjetas (tamaño, detalle del dibujo, premios, tono, repaso). Sus respuestas y lo que cambian están en `ESTADO_MOVIL.md`, sección 4 decies.
 
 1. De los diez compañeros, ¿cuál elegiste y por qué? ¿Hay alguno que no te guste o que cambiarías por otro animal?
 2. ¿El estilo de cuadritos es lo que imaginabas, o lo quieres más detallado (dibujos más grandes, más colores)?
@@ -208,6 +210,6 @@ El mismo sistema, para que no parezcan dos apps:
 5. Cuando se pone triste, ¿se siente como un empujoncito amable o como regaño?
 6. ¿Los premios (pesa, libro, gota…) te dicen algo, o prefieres que además sirvan para algo: darle de comer, vestirlo, decorar su cuarto?
 7. ¿Los dos sonidos te gustan? ¿Más fuertes, más suaves, otro tipo de sonido?
-8. El repaso llega a las 9:30 pm, la misma hora que tu aviso de «Meditar 30 minutos». ¿Lo recorro a las 9:45 o 10:00?
+8. El repaso llegaba a las 9:30 pm, la misma hora que tu aviso de «Meditar 30 minutos». **Contestado: pasa a las 10:00 pm (0.9.1).**
 9. ¿Faltan objetivos en la lista? Dime cuáles usarías tú (por ejemplo: piano, tender la cama, no refresco, ahorrar).
 10. ¿El nombre «Nemi» se queda, o después de verlo en tu teléfono quieres probar otro?

@@ -141,12 +141,13 @@ export interface Ajustes {
   nombreDelCompanero: string;
   /** Sonidos cortos al ganar un premio o crecer. Encendidos de fábrica; se apagan en Ajustes. */
   sonidos: boolean;
-  /** Hora del repaso «¿Cumpliste hoy?» («21:30»). Vacío = sin aviso de repaso. */
+  /** Hora del repaso «¿Cumpliste hoy?» («22:00»). Vacío = sin aviso de repaso. */
   repaso: string;
 }
 
 /** La hora de fábrica del repaso del día. La eligió el dueño. */
-export const REPASO_DE_FABRICA = "21:30";
+/** 22:00 desde la 0.9.1: a las 21:30 el dueño ya tiene su aviso de «Meditar 30 minutos» y pidió no juntarlos. */
+export const REPASO_DE_FABRICA = "22:00";
 
 const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso" };
 

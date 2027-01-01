@@ -1417,12 +1417,12 @@ caso("P43 «¿Qué quieres lograr?»: gimnasio con sus días y su hora; queda en
   // Queda en Hoy (es lunes) y el catálogo ya se cerró.
   await habitosDeHoy(pg, "0 de 1");
   await cuenta(pg, "0 de 1");
-  // El teléfono: diez avisos del gimnasio (cinco días por dos semanas) a las 18:00 y cinco repasos a las 21:30.
+  // El teléfono: diez avisos del gimnasio (cinco días por dos semanas) a las 18:00 y cinco repasos a las 22:00.
   await pg.waitForFunction(() => Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:") && !id.startsWith("habito:@repaso:")).length === 10);
   const avisos = await avisosDeHabito(pg);
   igual(avisos.map(([, x]) => x.instante).sort()[0], "2027-01-05T00:00:00Z", "el primero suena hoy a las 18:00 de Monterrey");
   igual((await repasos(pg)).map((id) => id.split(":")[2]), ["2027-01-04", "2027-01-05", "2027-01-07", "2027-01-08", "2027-01-09"], "repaso solo los días elegidos");
-  igual((await telefono(pg))["habito:@repaso:2027-01-04:2130-0"].titulo, "¿Cumpliste hoy?", "el texto del repaso");
+  igual((await telefono(pg))["habito:@repaso:2027-01-04:2200-0"].titulo, "¿Cumpliste hoy?", "el texto del repaso");
   // En su detalle se leen los días y el premio; el catálogo ya dice «Ya lo tienes».
   await toca(pg, "habito-Ir al gimnasio-abrir");
   await dice(pg, "Lun, mar, jue, vie y sáb · cumple con 4");
@@ -1542,9 +1542,9 @@ caso("P46 repaso del día: tocar el aviso «¿Cumpliste hoy?» abre el repaso, a
   await escribe(pg, "nueva-titulo", "Pagar la luz");
   await toca(pg, "nueva-guardar");
   await pg.waitForFunction(() => Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:@repaso:")).length === 7);
-  igual((await repasos(pg))[0], "habito:@repaso:2027-01-04:2130-0", "el repaso de hoy a las 9:30 pm");
+  igual((await repasos(pg))[0], "habito:@repaso:2027-01-04:2200-0", "el repaso de hoy a las 10:00 pm");
   // Tocar el aviso abre el repaso; no marca nada por sí solo.
-  await pg.evaluate(() => window.axiom.tocarAviso("habito:@repaso:2027-01-04:2130-0"));
+  await pg.evaluate(() => window.axiom.tocarAviso("habito:@repaso:2027-01-04:2200-0"));
   await dice(pg, "¿Cumpliste hoy?");
   igual((await textoDe(pg, "repaso-cuenta")).trim(), "0 de 2 objetivos de hoy", "nada se marcó solo");
   await dice(pg, "Pendientes de hoy · 1");
@@ -1552,10 +1552,10 @@ caso("P46 repaso del día: tocar el aviso «¿Cumpliste hoy?» abre el repaso, a
   await toca(pg, "habito-Meditar-marcar");
   await dice(pg, "Hecho hoy · Meditar");
   igual((await textoDe(pg, "repaso-cuenta")).trim(), "1 de 2 objetivos de hoy", "uno marcado");
-  igual((await repasos(pg))[0], "habito:@repaso:2027-01-04:2130-0", "todavía falta uno: el repaso de hoy sigue");
+  igual((await repasos(pg))[0], "habito:@repaso:2027-01-04:2200-0", "todavía falta uno: el repaso de hoy sigue");
   await toca(pg, "habito-Tomar agua-marcar");
   igual((await textoDe(pg, "repaso-cuenta")).trim(), "Cumpliste todos tus objetivos de hoy", "todo marcado");
-  await pg.waitForFunction(() => !Object.keys(window.axiom.telefono()).includes("habito:@repaso:2027-01-04:2130-0"));
+  await pg.waitForFunction(() => !Object.keys(window.axiom.telefono()).includes("habito:@repaso:2027-01-04:2200-0"));
   igual((await repasos(pg)).length, 6, "hoy ya no hace falta; los demás días siguen");
   // El pendiente también se puede completar desde aquí, y conserva su Deshacer.
   await toca(pg, "repaso-ficha-Pagar la luz-marcar");
@@ -1565,9 +1565,9 @@ caso("P46 repaso del día: tocar el aviso «¿Cumpliste hoy?» abre el repaso, a
   await cuenta(pg, "3 de 3");
   // La hora se cambia en Ajustes y el teléfono se entera; apagado, no queda ninguno.
   await toca(pg, "ajustes");
-  igual(await pg.getByTestId("ajuste-repaso-21:30").getAttribute("aria-checked"), "true", "9:30 pm de fábrica");
-  await toca(pg, "ajuste-repaso-22:00");
-  await pg.waitForFunction(() => { const r = Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:@repaso:")); return r.length === 6 && r.every((id) => id.endsWith(":2200-0")); });
+  igual(await pg.getByTestId("ajuste-repaso-22:00").getAttribute("aria-checked"), "true", "10:00 pm de fábrica (0.9.1)");
+  await toca(pg, "ajuste-repaso-21:00");
+  await pg.waitForFunction(() => { const r = Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:@repaso:")); return r.length === 6 && r.every((id) => id.endsWith(":2100-0")); });
   await toca(pg, "ajuste-repaso-");
   await dice(pg, "Sin aviso de repaso.");
   await pg.waitForFunction(() => Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:@repaso:")).length === 0);
@@ -1601,7 +1601,7 @@ caso("P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nem
   await revisar("Ajustes");
   await dice(pg, "«Nemi nota»");
   await toca(pg, "abrir-diagnostico");
-  await dice(pg, "0.9.0 (vista previa)");
+  await dice(pg, "0.9.1 (vista previa)");
   await revisar("Diagnóstico");
   await toca(pg, "regresar");
   await toca(pg, "abrir-respaldo");

@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · Nemi (antes «AXIOM Personal»)
 
-Última actualización: 1 de enero de 2027 · versión 0.9.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 1 de enero de 2027 · versión 0.9.1 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -559,6 +559,75 @@ Detalle: `evidencia/resultados-0.9.0.txt`. Hoja visual: `evidencia/pantallas/00-
 - Que una versión nueva se instale **encima** de la anterior sin perder datos (misma llave abierta).
 - La letra grande del sistema en las pantallas nuevas y TalkBack leyendo al compañero («Balam, nivel 2. Balam está feliz…»).
 
+## 4 decies. 0.9.1 y lo que el dueño contestó: así queda especificada la 0.10.0 (1-ene-2027)
+
+Después de ver **solo la demo** (todavía no instala el APK), el dueño pidió «10 preguntas dinámicas para ver qué mejorar» y las contestó en tarjetas. Esta sección es la memoria de esas respuestas: **léela antes de empezar la 0.10.0.**
+
+### 0.9.1 (hecho)
+
+- **El repaso «¿Cumpliste hoy?» pasa de las 9:30 pm a las 10:00 pm de fábrica** («Pasarlo a las 10:00 pm»): a las 9:30 ya tiene su aviso de «Meditar 30 minutos». Se sigue pudiendo cambiar (9:00, 9:30, 10:00) o apagar en Ajustes. Nadie había instalado la app, así que no hay instalaciones con la hora vieja.
+- Pruebas que cambiaron por eso (ninguna se debilitó): M263 y M168 esperan «22:00»; S60 lee la hora de fábrica en vez de tenerla escrita; P43 y P46 esperan el repaso a las 22:00 y P46 cambia a las 9:00 pm para comprobar que el teléfono se entera; P47 espera la versión 0.9.1.
+- Corrido sobre este código: `npm run revisar` (**238 de 238** y paquete de Android), las simulaciones S60, S61 y S62, y los recorridos P27, P28, P36, P43, P46 y P47 (**6 de 6**). **No se repitieron** los otros 41 recorridos, los monos ni las otras 19 simulaciones: el cambio es una constante y sus pruebas.
+
+### Lo que contestó (en sus palabras, cuando escribió)
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Hasta dónde llegaste? | **Solo vi la demo.** |
+| ¿Cómo quieres ver al compañero? | «Flotando en la aplicación, quiero que tenga gestos dinámicos y te de mensajes sobre algo a mejorar o un pendiente» |
+| ¿Cómo sientes el dibujo? | **Más detalle** (cuadritos más finos, 32×32; sigue pixelado) |
+| ¿Qué hacer con los premios? | «Usarlo para mi personaje y mantenerlo saludable en diversos aspectos y que queden de registro de mi avance» |
+| ¿Dónde debe flotar? | **En todas las pantallas de Nemi** (no fuera de la app) |
+| ¿Qué mensajes? | «Todo eso igual con datos curiosos o aspectos a mejorar»: lo que sigue, algo a mejorar, felicitaciones, cómo se siente él, y datos curiosos |
+| Si lo descuidas unos días, ¿qué pasa con sus barras? | **Bajan poco a poco** (le da hambre, se ve cansado y lo dice; se recupera al volver; nunca pierde nivel ni se muere) |
+| ¿Con qué tono te habla? | **Motivador** |
+| ¿Cada cuánto? | **Cada vez que abro la app** (y al cumplir algo) |
+| Repaso a la misma hora que «Meditar» | **Pasarlo a las 10:00 pm** (hecho en la 0.9.1) |
+| ¿Qué construyo primero? | «Todo» |
+| ¿Qué más falta? | «Todos los puntos»: más objetivos, dictar objetivos con días, retos y sorpresas, ver mi avance |
+
+### La 0.10.0, parte por parte
+
+**A. Cuidar al compañero (los premios sirven para algo).**
+- Cuatro barras, una por cualidad: **fuerza, salud, mente y orden**. Suben al darle premios de esa cualidad (la pesa alimenta fuerza; la manzana y la gota, salud; el libro, mente; la chispa, orden).
+- **Bajan poco a poco** con los días sin cuidarlo. Con una barra baja se ve distinto (cansado, con hambre) y lo dice. Se recupera al volver.
+- **Lo que nunca baja:** energía, nivel, etapa y la cuenta de premios ganados. No se muere y no hay rojo ni «fallaste». Esto **afina la decisión 67** («nunca pierde»): el avance no se pierde; lo que sube y baja es cómo está hoy.
+- **Registro del avance:** queda escrito qué se le dio y cuándo, y se puede ver.
+- Regla de datos: dar un premio es una decisión de la persona, así que **sí se guarda** (una orden nueva por `ejecutar()`, con historial y Deshacer, y una migración 5). Es el primer dato del compañero que no se calcula solo; la energía y el nivel siguen calculándose de las marcas.
+
+**B. Compañero flotante con gestos.**
+- Una burbuja con el compañero en **todas las pantallas de Nemi**, que se puede arrastrar y recuerda dónde la dejaste. Nunca tapa el micrófono, la barra de abajo ni el mensaje con Deshacer.
+- **Gestos:** parpadea, saluda al abrir, brinca al cumplir, come cuando le das un premio, bosteza de noche, festeja al subir de nivel. Con «reducir movimiento» se queda quieto.
+- Sustituye al compañero del encabezado de Hoy (decisión 72) y obliga a actualizar M141 (más de un movimiento que se repite) y el apartado «Movimiento» de `DISENO.md`.
+
+**C. Mensajes del compañero.**
+- **Uno nuevo cada vez que se abre la app** y otro al cumplir algo. Globo de texto junto a la burbuja; se cierra con un toque.
+- **Tono motivador**, de tú, corto. Nunca regaña.
+- Cinco clases: **lo que sigue** («En una hora toca ir al banco»), **algo a mejorar** (sale de `nucleo/patrones.ts`, con su evidencia), **felicitaciones**, **cómo se siente él** (según sus barras) y **datos curiosos**.
+- Todo se arma **en el teléfono**, con plantillas y los datos de la propia app. **No usa IA en la nube** (la fase 7 sigue sin autorizar). Los datos curiosos son una lista fija escrita en el proyecto: solo entran datos comprobables, con su fuente anotada; nada inventado.
+- «La app escucha y no habla» sigue: los mensajes se **leen**, no se oyen.
+
+**D. Dibujos con más detalle.**
+- Los diez compañeros a **32×32**, en sus tres etapas, con más expresión y los cuadros de cada gesto. Premios a 16×16. Se conserva cada especie y su personalidad.
+- Es la parte más larga: son 30 dibujos base más sus gestos.
+
+**E. Lo demás que pidió.**
+- **Más objetivos:** piano, no tomar refresco, ahorrar, tender la cama, y los que él diga.
+- **Dictar un objetivo con sus días:** «nuevo objetivo gimnasio lunes, miércoles y viernes a las 7».
+- **Retos y sorpresas:** reto de la semana, premios raros, formas especiales por constancia. Sin castigo por no hacer el reto.
+- **Ver mi avance:** una pantalla con su historia (semanas cumplidas, cómo ha crecido el compañero, récords).
+
+### Orden recomendado dentro de la 0.10.0
+
+Contestó «todo», así que va en una sola versión, pero se construye y se prueba en este orden, con punto de Git en cada paso: **1)** cuidado y barras (reglas puras primero, con simulación), **2)** burbuja flotante y mensajes, **3)** dibujos de 32×32 y gestos, **4)** objetivos nuevos, dictado con días, retos y «mi avance». Si algo de esto compite con la sencillez de Hoy, gana la sencillez: la burbuja se puede guardar.
+
+### Lo que hay que cuidar al construirla
+
+- **Que bajar las barras no se sienta castigo.** La investigación de la 0.9.0 (Habitica, efecto Tamagotchi) dice que la culpa hace abandonar. Por eso bajan despacio, con piso (nunca a cero en un día), y un solo premio ya se nota.
+- **Que la burbuja no estorbe.** Debe pasar los recorridos de zonas de toque (P40) en cinco tamaños y poderse esconder.
+- **Que un mensaje nunca prometa algo falso.** «Aviso programado» solo si el teléfono lo confirmó (regla 2 del plan).
+- Sigue pendiente lo primero de todo: **instalar `Nemi-apk` en el Honor 400**. Nada de esto se ha visto en un teléfono.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -674,25 +743,22 @@ Nuevos:
 
 1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar `Nemi-apk` de GitHub → Actions → «APK de Android», instalarlo en el Honor 400 y dar los permisos de MagicOS. **Ya no hace falta crear llaves ni secretos.**
 2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0, 0.8.0 y 0.9.0).
-3. Con sus respuestas a las diez preguntas de abajo, ajustar el juego: tamaño del compañero, ritmo de niveles, sonidos, qué hacer con los premios, objetivos que falten.
-4. Pendiente chico de esta versión: que la voz entienda «nuevo objetivo… lunes, miércoles y viernes».
-5. Después, la **fase 2 del plan** (cuatro lugares: Hoy, Plan, Notas, Progreso), si el dueño la sigue queriendo con el compañero ya en la app.
-6. No empezar la **fase 7** (IA en la nube, usa internet) sin que el dueño escriba que la autoriza. No publicar en tiendas.
+3. **Construir la 0.10.0** tal como quedó especificada en la sección **4 decies** (cuidar al compañero, burbuja flotante con mensajes, dibujos de 32×32 y lo demás), en el orden que ahí se recomienda. El dueño ya contestó qué quiere; falta su «adelante» para empezar.
+4. Después, la **fase 2 del plan** (cuatro lugares: Hoy, Plan, Notas, Progreso), si el dueño la sigue queriendo con el compañero flotante ya en la app.
+5. No empezar la **fase 7** (IA en la nube, usa internet) sin que el dueño escriba que la autoriza. No publicar en tiendas.
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Cada cambio que se sube en `axiom-movil/` vuelve a compilar los dos APK en GitHub.
 
-## 9. Diez preguntas para el dueño (1-ene-2027, tras la 0.9.0)
+## 9. Preguntas para el dueño
+
+Las diez de la 0.9.0 sobre el juego ya se contestaron (sección 4 decies). Quedan abiertas, para cuando instale:
 
 1. ¿Pudiste bajar `Nemi-apk` e instalarlo en tu Honor 400? Si te atoraste, ¿en qué paso y qué decía la pantalla?
-2. ¿Qué compañero elegiste y cómo le pusiste? ¿Hay alguno de los diez que cambiarías por otro animal?
-3. En tu teléfono, ¿los cuadritos se ven nítidos y bonitos, o los quieres con más detalle?
-4. ¿Lo quieres más grande en Hoy, o así chiquito en la esquina está bien?
-5. ¿El ritmo de crecer te gusta (joven en unas dos semanas, grande en unas seis), o lo quieres más rápido o más lento?
-6. Cuando se puso triste, ¿te animó o te molestó?
-7. ¿Quieres que los premios sirvan para algo (darle de comer, vestirlo, decorar su cuarto), o así solo coleccionarlos está bien?
-8. El repaso de las 9:30 pm cae junto con tu aviso de «Meditar 30 minutos». ¿Lo paso a las 9:45 o 10:00?
-9. ¿Los dos sonidos te gustan? ¿Y qué objetivos faltan en la lista?
-10. ¿Hago privado el tema de la llave (repositorio privado, lo haces tú en GitHub → Settings) o lo dejas abierto como pediste? ¿Y sigo con la fase 2 (cuatro lugares) o primero pulimos el juego?
+2. ¿Qué compañero elegiste y cómo le pusiste?
+3. En tu teléfono, ¿los cuadritos se ven nítidos? ¿Sonaron los dos sonidos?
+4. ¿Llegó el aviso «¿Cumpliste hoy?» a las 10:00 pm y abrió el repaso al tocarlo?
+5. ¿Qué objetivos tuyos faltan en la lista, además de piano, no refresco, ahorrar y tender la cama?
+6. ¿Dejas abierta la llave de firma como pediste, o haces privado el repositorio?
 
 ## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
 

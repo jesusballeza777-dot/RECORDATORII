@@ -101,13 +101,14 @@ test("M263 la vuelta de avisos encarga el repaso, lo retira al marcar todo y lo 
   const b = base();
   const t = telefono();
   assert.equal(leerAjustes(b).repaso, REPASO_DE_FABRICA);
-  assert.equal(REPASO_DE_FABRICA, "21:30", "la hora que eligió el dueño");
+  // 0.9.1: el dueño la pasó de las 21:30 a las 22:00 para que no llegue junto con su aviso de «Meditar 30 minutos».
+  assert.equal(REPASO_DE_FABRICA, "22:00", "la hora que eligió el dueño");
   habito(b, "leer", "Leer"); // sin aviso propio
   ejecutar(b, "f1", { tipo: "alta", titulo: "Ir al dentista", dia: DIA, aviso: a("18:00"), meta: null, origen: "voz", zona: ZONA }, a("07:00"));
   await conciliar(b, t, a("08:00"));
   const r = await conciliarHabitos(b, t, a("08:00"));
   assert.deepEqual([r.pedidos.length, r.confirmados.length, r.error], [7, 7, null]);
-  const clave = `habito:${ID_DE_REPASO}:${DIA}:2130-0`;
+  const clave = `habito:${ID_DE_REPASO}:${DIA}:2200-0`;
   assert.deepEqual(t.guardados.get(clave).titulo, "¿Cumpliste hoy?");
   // La vuelta de los pendientes no se mete con el repaso.
   await conciliar(b, t, a("08:01"));
