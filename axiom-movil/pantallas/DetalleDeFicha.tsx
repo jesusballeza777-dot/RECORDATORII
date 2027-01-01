@@ -11,6 +11,8 @@ import { Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/pieza
 import { SelectorDeDia, SelectorDeHora } from "../interfaz/selectores";
 import { F, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
+import { aprendidasDe, claseDe, claseDeFicha, nombreDeClase } from "../nucleo/clases";
+import { SelectorDeClase } from "../interfaz/clases";
 
 type Panel = null | "editar" | "dia" | "aviso" | "cancelar" | "reabrir";
 interface Choque {
@@ -48,6 +50,9 @@ export function DetalleDeFicha({ id }: { id: string }) {
   }
   const marco = { hoy: a.hoy, zona: a.zona, ahora: a.ahora };
   const estado = estadoDeFicha(f);
+  // Se aprende de los demás pendientes, no de este: así «por qué» no se explica con él mismo.
+  const aprendidas = aprendidasDe(a.datos.fichas.filter((x) => x.id !== f.id));
+  const deducida = claseDe(f.titulo, aprendidas);
   const pendiente = estado === "Pendiente";
   const aviso = avisoDeFicha(f, a.avisos[f.id], marco);
   const avisoVivo = pendiente && f.aviso !== null && f.aviso > a.ahora;
@@ -240,6 +245,17 @@ export function DetalleDeFicha({ id }: { id: string }) {
               <Boton tono="linea" t="No cambiar" fn={() => abrirPanel(null)} />
             </>
           )}
+        </View>
+      )}
+
+      {/* Tipo: Nemi lo deduce del título; aquí se acomoda a mano y de eso aprende. */}
+      {estado !== "Cancelada" && (
+        <View style={s.panel} testID="panel-tipo">
+          <Text style={s.marca}>Tipo</Text>
+          <Text style={s.txt}>
+            {f.clase ? "Tú lo acomodaste aquí. Nemi lo recuerda para los que se parezcan." : deducida.porque ? `Nemi lo puso en ${nombreDeClase(deducida.clase)} por «${deducida.porque}». Cámbialo si no es.` : "Nemi no reconoció de qué tipo es. Elige uno si quieres."}
+          </Text>
+          <SelectorDeClase valor={claseDeFicha(f, aprendidas)} alElegir={(c) => hacer({ tipo: "editar", id: f.id, visto: { clase: f.clase ?? null }, cambios: { clase: c === claseDe(f.titulo).clase ? null : c } })} />
         </View>
       )}
 

@@ -86,7 +86,7 @@ export function leerContenido(texto: string): Contenido {
   const c = x as Record<string, unknown>;
   if (typeof c.app !== "string" || typeof c.creado !== "string" || typeof c.zona !== "string" || typeof c.esquema !== "number" || !Number.isInteger(c.esquema)) return noSirve();
   if (c.esquema > VERSION_DEL_ESQUEMA) throw new ErrorDeAxiom("esquema", "Este respaldo es de una versión más nueva de Nemi. Actualiza la app para restaurarlo.");
-  // Los respaldos nacieron con la estructura 2 (0.5.0). Uno de la 2, la 3 o la 4 se sube aquí a la vigente: lo nuevo llega vacío.
+  // Los respaldos nacieron con la estructura 2 (0.5.0). Uno de la 2, la 3, la 4 o la 5 se sube aquí a la vigente: lo nuevo llega vacío.
   if (c.esquema < 2) return noSirve();
   const esperadas: readonly Tabla[] = c.esquema === 2 ? TABLAS_DE_LA_2 : c.esquema < 5 ? TABLAS_DE_LA_4 : TABLAS;
   const t = c.tablas;
@@ -110,6 +110,8 @@ export function leerContenido(texto: string): Contenido {
   if (c.esquema === 2) tablas.historial = tablas.historial.map((h) => ("habito" in h || "apunte" in h ? h : { ...h, habito: null, apunte: null }));
   // Hasta la 3 el hábito no tenía días elegidos ni clase: se agregan vacíos.
   if (c.esquema < 4) tablas.habito = tablas.habito.map((h) => ("dias" in h || "clase" in h ? h : { ...h, dias: null, clase: null }));
+  // Hasta la 5 el pendiente no guardaba su tipo elegido: llega vacío, y se sigue deduciendo del título.
+  if (c.esquema < 6) tablas.ficha = tablas.ficha.map((f) => ("clase" in f ? f : { ...f, clase: null }));
   return { app: c.app, esquema: VERSION_DEL_ESQUEMA, creado: c.creado, zona: c.zona, tablas };
 }
 

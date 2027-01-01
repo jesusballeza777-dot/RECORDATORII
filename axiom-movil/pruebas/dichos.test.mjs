@@ -57,7 +57,10 @@ test("M201 un hábito nuevo: el nombre queda limpio y el ritmo y la hora salen d
   assert.equal(h("Nuevo hábito correr").ritmoDicho, false, "sin ritmo dicho se propone diario y se revisa");
   assert.equal(h("Nuevo hábito correr 9 veces por semana").tipo, "duda");
   assert.equal(h("Nuevo hábito").tipo, "duda");
-  assert.equal(h("Ir al gym 4 veces por semana"), null, "sin la palabra «hábito» es un pendiente");
+  // Hasta la 0.10.0 esto era un pendiente (y la gramática lo rechazaba por «repetición»). Desde la 0.11.0 lo que dice con
+  // claridad que se repite se propone como objetivo aunque no se diga «nuevo objetivo»; igual pasa por su formulario.
+  assert.deepEqual([h("Ir al gym 4 veces por semana").tipo, h("Ir al gym 4 veces por semana").nombre, h("Ir al gym 4 veces por semana").veces], ["habito_nuevo", "Ir al gym", 4]);
+  assert.equal(h("Ir al gym"), null, "sin nada que diga que se repite, es un pendiente");
   // Un hábito nuevo nunca se guarda sin pasar por su formulario, ni dictado completo.
   assert.equal(dictada("Nuevo hábito ir al gym 4 veces por semana").tipo, "habito_nuevo");
 });

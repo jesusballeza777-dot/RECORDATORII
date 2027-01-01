@@ -2,9 +2,10 @@
 // Reglas puras. El borrador vive aquí; la operación confirmada vive en datos/ordenes.ts.
 import { leerDicho, type HabitoNombrado, type Periodo } from "./dichos.ts";
 import type { Ritmo } from "./habitos.ts";
-import { hoyLocal } from "../dominio/fechas.ts";
-import { entender, esDirecta, leerOrden, mismoTitulo, type Borrador, type OpcionDeHora } from "./entender.ts";
+import { hoyLocal, horaLocal, sumarDias } from "../dominio/fechas.ts";
+import { entender, esDirecta, leerOrden, mismoTitulo, MENSAJES, type Borrador, type OpcionDeHora } from "./entender.ts";
 import { leerMedicion, type MetaMedible } from "./medicion.ts";
+import { afinar } from "./oido.ts";
 
 export type OrigenDeCaptura = "voz" | "teclado";
 
@@ -101,7 +102,11 @@ export type Propuesta =
   /** Orden directa, completa y reversible: se guarda sin revisar. */
   | { tipo: "guardar"; titulo: string; dia: string; aviso: null }
   | { tipo: "revisar"; titulo: string; dia: string; aviso: string | null; coincide: FichaVisible | null }
-  | { tipo: "elegir_hora"; titulo: string; dia: string; opciones: OpcionDeHora[] }
+  /**
+   * `otroDia`: la misma hora pero mañana, cuando no se dijo el día y hoy ya pasó («gym 6:30» dicho a las 2 de la tarde).
+   * `yaPaso`: hoy ya no queda ninguna de esas horas; lo único que se ofrece es mañana. Nunca se elige sola.
+   */
+  | { tipo: "elegir_hora"; titulo: string; dia: string; opciones: OpcionDeHora[]; otroDia?: (OpcionDeHora & { dia: string })[]; yaPaso?: boolean }
   | { tipo: "falta_hora"; titulo: string; dia: string }
   /** `motivo`: el día cambió mientras se dictaba, o la frase se presta a dos lecturas («en ocho días»). */
   | { tipo: "elegir_dia"; titulo: string; opciones: [OpcionDeDia, OpcionDeDia]; motivo: "cambio" | "dos_lecturas" }
@@ -129,7 +134,9 @@ export const coincidencia = (fichas: readonly FichaVisible[], titulo: string, di
  * Convierte el texto de una sesión en una propuesta. No guarda nada.
  * `completo` solo es cierto para el resultado final del micrófono: un parcial o un texto escrito nunca se guarda solo.
  */
-export function proponer(s: Sesion, texto: string, c: Contexto, completo = s.origen === "voz" && s.final !== null && texto.trim() === s.final): Propuesta {
+export function proponer(s: Sesion, dictado: string, c: Contexto, completo = s.origen === "voz" && s.final !== null && dictado.trim() === s.final): Propuesta {
+  // Primero el oído: «gym 6:30» y «dentista mañana 10 am» se acomodan a la forma que la gramática entiende.
+  const texto = afinar(dictado);
   const medida = leerMedicion(texto, c.metas);
   if (medida) {
     if (medida.tipo === "no_entera") return { tipo: "duda", mensaje: "Por ahora las metas se miden con números enteros. Dilo sin decimales." };
@@ -142,7 +149,7 @@ export function proponer(s: Sesion, texto: string, c: Contexto, completo = s.ori
     const directa = completo && !c.revisarSiempre && hoyLocal(c.ahora, c.zona) === s.dia;
     switch (dicho.tipo) {
       case "apunte":
-        return { tipo: "apunte", texto: dicho.texto, directa };
+        return { tipo: "apunte", texto: dicho.texto, directa: directa && !dicho.dudosa };
       case "habito_nuevo":
         return { tipo: "habito_nuevo", nombre: dicho.nombre, ritmo: dicho.ritmo, veces: dicho.veces, hora: dicho.hora, dosHoras: dicho.dosHoras, dias: dicho.dias };
       case "marca":
@@ -158,12 +165,24 @@ export function proponer(s: Sesion, texto: string, c: Contexto, completo = s.ori
     case "hoy":
     case "metas":
       return { tipo: "consulta", cual: e.tipo };
-    case "duda":
+    case "duda": {
+      // «Gym 6:30» dicho a las 8 de la noche: hoy ya pasó. En vez de rechazarlo se pregunta si es para mañana.
+      if (e.mensaje === MENSAJES.yaPaso) {
+        const manana = leerOrden(texto, s.inicio, s.zona, sumarDias(s.dia, 1));
+        if (manana.tipo === "elegir_hora" && manana.diaDicho === false) return { tipo: "elegir_hora", titulo: manana.titulo, dia: manana.dia, opciones: manana.opciones, yaPaso: true };
+        if (manana.tipo === "alta" && manana.aviso && !manana.diaDicho)
+          return { tipo: "elegir_hora", titulo: manana.titulo, dia: manana.dia, opciones: [{ hora: horaLocal(manana.aviso, s.zona), aviso: manana.aviso }], yaPaso: true };
+      }
       return { tipo: "duda", mensaje: e.mensaje };
+    }
     case "varias":
       return { tipo: "varias", partes: e.partes, unida: e.unida };
-    case "elegir_hora":
-      return { tipo: "elegir_hora", titulo: e.titulo, dia: e.dia, opciones: e.opciones };
+    case "elegir_hora": {
+      // Sin día dicho, la hora que hoy ya pasó se ofrece para mañana: «gym 6:30» puede ser hoy en la tarde o mañana temprano.
+      const manana = e.diaDicho ? null : leerOrden(texto, s.inicio, s.zona, sumarDias(e.dia, 1));
+      const otroDia = manana?.tipo === "elegir_hora" ? manana.opciones.filter((o) => !e.opciones.some((x) => x.hora === o.hora)).map((o) => ({ ...o, dia: manana.dia })) : [];
+      return { tipo: "elegir_hora", titulo: e.titulo, dia: e.dia, opciones: e.opciones, ...(otroDia.length ? { otroDia } : {}) };
+    }
     case "falta_hora":
       return { tipo: "falta_hora", titulo: e.titulo, dia: e.dia };
     case "elegir_dia":

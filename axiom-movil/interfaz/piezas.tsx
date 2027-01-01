@@ -127,7 +127,7 @@ export function Seccion({ t, children }: { t: string; children?: ReactNode }) {
  * tocar el texto abre el detalle. Son dos botones distintos a propósito: abrir una tarea nunca la completa por accidente.
  * `derecha` es un dato corto al final de la fila (la hora, por ejemplo).
  */
-export function Fila({ titulo, detalle, hecha, alMarcar, alAbrir, alerta, children, prueba, etiqueta, derecha }: { titulo: string; detalle?: string; hecha: boolean; alMarcar: () => void; alAbrir: () => void; alerta?: string | null; children?: ReactNode; prueba?: string; etiqueta?: string; derecha?: string | null }) {
+export function Fila({ titulo, detalle, hecha, alMarcar, alAbrir, alerta, children, prueba, etiqueta, derecha, tipo }: { titulo: string; detalle?: string; hecha: boolean; alMarcar: () => void; alAbrir: () => void; alerta?: string | null; children?: ReactNode; prueba?: string; etiqueta?: string; derecha?: string | null; /** El tipo del pendiente, ya dibujado (un icono chico con su nombre). */ tipo?: ReactNode }) {
   const { color, s } = useTema();
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: color.linea }} testID={prueba}>
@@ -143,6 +143,7 @@ export function Fila({ titulo, detalle, hecha, alMarcar, alAbrir, alerta, childr
           <View style={{ flex: 1, gap: 2 }}>
             {!!etiqueta && <Text style={[s.marca, { fontSize: letra.minima }]}>{etiqueta}</Text>}
             <Text style={[s.fuerte, hecha && { textDecorationLine: "line-through", color: color.suave, fontFamily: F.regular }]}>{titulo}</Text>
+            {!!tipo && <View testID={prueba ? prueba + "-tipo" : undefined}>{tipo}</View>}
             {!!detalle && <Text style={s.txt}>{detalle}</Text>}
             {!!alerta && <Text style={[s.txt, { color: color.ambar, fontFamily: F.negrita }]}>{alerta}</Text>}
           </View>

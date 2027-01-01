@@ -350,7 +350,8 @@ test("M229 un respaldo hecho con la 0.6.0 se restaura completo en esta versión"
     } else {
       // La estructura 4 agregó dos columnas al hábito (días elegidos y clase): en un respaldo viejo llegan vacías.
       // Y la estructura 5 (0.10.0) agregó la tabla de cuidados del compañero: un respaldo viejo no la trae y llega vacía.
-      const esperadas = tabla === "habito" ? esperado.filas[tabla].map((f) => ({ ...f, dias: null, clase: null })) : tabla === "cuidado" ? [] : esperado.filas[tabla];
+      // La estructura 6 (0.11.0) agregó el tipo del pendiente: en un respaldo viejo llega vacío.
+      const esperadas = tabla === "habito" ? esperado.filas[tabla].map((f) => ({ ...f, dias: null, clase: null })) : tabla === "ficha" ? esperado.filas[tabla].map((f) => ({ ...f, clase: null })) : tabla === "cuidado" ? [] : esperado.filas[tabla];
       assert.deepEqual(filas, esperadas, tabla);
     }
   }

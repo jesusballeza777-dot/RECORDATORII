@@ -23,7 +23,7 @@ const version = (v: unknown): boolean => opcional(v, (x) => Number.isSafeInteger
 
 const REGLAS: Record<string, (o: Campos) => boolean> = {
   alta: (o) =>
-    esTexto(o.titulo) && esTexto(o.dia) && textoONulo(o.aviso) && textoONulo(o.meta) && opcional(o.origen, uno(ORIGENES)) && opcional(o.zona, esTexto) && opcional(o.paso, textoONulo),
+    esTexto(o.titulo) && esTexto(o.dia) && textoONulo(o.aviso) && textoONulo(o.meta) && opcional(o.origen, uno(ORIGENES)) && opcional(o.zona, esTexto) && opcional(o.paso, textoONulo) && opcional(o.clase, textoONulo),
   cerrar: (o) => esTexto(o.id),
   abrir: (o) => esTexto(o.id),
   deshacer: (o) => esTexto(o.id),
@@ -33,7 +33,7 @@ const REGLAS: Record<string, (o: Campos) => boolean> = {
   editar: (o) => {
     if (!esTexto(o.id) || !esObjeto(o.visto) || !esObjeto(o.cambios)) return false;
     for (const lado of [o.visto, o.cambios])
-      for (const campo of ["titulo", "nota", "paso", "meta"]) if (campo in lado && !opcional(lado[campo], textoONulo)) return false;
+      for (const campo of ["titulo", "nota", "paso", "meta", "clase"]) if (campo in lado && !opcional(lado[campo], textoONulo)) return false;
     return !("titulo" in o.cambios) || esTexto(o.cambios.titulo);
   },
   mover: (o) => esTexto(o.id) && version(o.version) && esTexto(o.dia) && uno(["conservar", "mover", "quitar"])(o.aviso) && opcional(o.zona, esTexto),

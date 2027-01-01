@@ -145,7 +145,8 @@ test("M264 la estructura 4 agrega días y clase al hábito sin tocar una sola fi
   ejecutar(b, "f1", { tipo: "alta", titulo: "Llamar a mamá", dia: DIA, aviso: null, meta: null, origen: "teclado", zona: ZONA }, a("07:00"));
   // Se deja la base como la escribía la 0.8.0 (estructura 3): sin las dos columnas.
   // (Desde la 0.10.0 también se quita la tabla de cuidados, que la 0.8.0 no tenía; aquí se prueba solo el paso a la 4.)
-  b.execSync("ALTER TABLE habito DROP COLUMN dias; ALTER TABLE habito DROP COLUMN clase; DROP TABLE cuidado; PRAGMA user_version=3;");
+  // (Y desde la 0.11.0 se quita también el tipo del pendiente, que llegó con la estructura 6.)
+  b.execSync("ALTER TABLE habito DROP COLUMN dias; ALTER TABLE habito DROP COLUMN clase; ALTER TABLE ficha DROP COLUMN clase; DROP TABLE cuidado; PRAGMA user_version=3;");
   const foto = (t) => JSON.stringify(b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`));
   const filas = () => b.getAllSync("SELECT * FROM habito ORDER BY rowid").map((h) => ({ ...h }));
   const antes = { habito: filas(), marca: foto("marca"), ficha: foto("ficha"), historial: cuenta(b, "historial") };
@@ -153,10 +154,10 @@ test("M264 la estructura 4 agrega días y clase al hábito sin tocar una sola fi
   assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
   assert.deepEqual(filas(), antes.habito.map((h) => ({ ...h, dias: null, clase: null })));
   assert.equal(foto("marca"), antes.marca);
-  assert.equal(foto("ficha"), antes.ficha);
-  // Un renglón por paso: el de la 4 y, desde la 0.10.0, el de la 5 (que solo agrega la tabla de cuidados).
-  assert.equal(cuenta(b, "historial"), antes.historial + 2);
-  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:4", "sistema"], ["migracion:5", "sistema"]]);
+  assert.equal(JSON.stringify(b.getAllSync("SELECT * FROM ficha ORDER BY rowid").map(({ clase, ...f }) => f)), antes.ficha, "el pendiente llega igual; solo gana una columna vacía");
+  // Un renglón por paso: el de la 4, desde la 0.10.0 el de la 5 (la tabla de cuidados) y desde la 0.11.0 el de la 6 (el tipo del pendiente).
+  assert.equal(cuenta(b, "historial"), antes.historial + 3);
+  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:4", "sistema"], ["migracion:5", "sistema"], ["migracion:6", "sistema"]]);
   assert.deepEqual(preparar(b, a("08:05", dia(1))), { de: VERSION_DEL_ESQUEMA, a: VERSION_DEL_ESQUEMA }, "repetirla no hace nada");
   // Lo de antes se porta igual que antes: el gym sin días sigue siendo «4 veces por semana».
   const gym = leer(b).habitos.find((h) => h.id === "gym");

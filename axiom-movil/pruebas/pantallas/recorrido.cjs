@@ -1942,6 +1942,154 @@ caso("P52 «Nuevo objetivo gimnasio lunes, miércoles y viernes a las 7 de la ma
   await dice(pg, "Hábito creado · Gimnasio · lun, mié y vie");
 });
 
+// --- 0.11.0: la voz que entiende ---------------------------------------------------------------------------------------
+
+caso("P53 «gym 6:30»: pregunta hoy en la tarde o mañana temprano, lo pone en Ejercicio y cada ficha de «Entendí» se corrige con un toque", async (abrir) => {
+  const pg = await abrir();
+  await dicta(pg, "gym 6:30");
+  await dice(pg, "¿A qué hora?");
+  await dice(pg, "Hoy 18:30");
+  await dice(pg, "Mañana 06:30");
+  igual(await cuantas(pg, "Gym"), 0, "preguntar no guarda nada");
+  await foto(pg, "87-gym-630-pregunta");
+  await toca(pg, "hora-18:30");
+  await dice(pg, "Entendí esto. Toca una ficha para cambiarla.");
+  igual([await textoDe(pg, "entendi-dia"), await textoDe(pg, "entendi-hora"), await textoDe(pg, "entendi-tipo")], ["Hoy", "Aviso 18:30", "Ejercicio"], "lo que entendió, en tres fichas");
+  await foto(pg, "88-entendi-fichas");
+  // El tipo: dice por qué lo dedujo y se cambia con un toque.
+  await toca(pg, "entendi-tipo");
+  await dice(pg, "Lo puse en Ejercicio por «gym».");
+  await foto(pg, "89-entendi-tipo");
+  await toca(pg, "clase-salud");
+  igual(await textoDe(pg, "entendi-tipo"), "Salud", "el tipo elegido a mano");
+  // El día: mañana conserva la hora del aviso.
+  await toca(pg, "entendi-dia");
+  await toca(pg, "otro-dia-2027-01-05");
+  igual([await textoDe(pg, "entendi-dia"), await textoDe(pg, "entendi-hora")], ["Mañana", "Aviso 18:30"], "cambió el día y la hora se quedó");
+  // La hora: se escribe otra, o se quita.
+  await toca(pg, "entendi-hora");
+  await escribe(pg, "campo-hora", "19:15");
+  await toca(pg, "otra-hora-poner");
+  igual(await textoDe(pg, "entendi-hora"), "Aviso 19:15", "la hora corregida");
+  igual(await textoDe(pg, "entendi-tipo"), "Salud", "corregir la hora no pierde el tipo elegido");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Mañana · Gym");
+  // En la Agenda se ve con su tipo; en su detalle se explica y se puede cambiar.
+  igual(await textoDe(pg, "agenda-Gym-tipo"), "Salud", "el renglón lleva su tipo");
+  await toca(pg, "agenda-Gym-abrir");
+  await dice(pg, "Tú lo acomodaste aquí.");
+  await foto(pg, "90-detalle-con-tipo");
+  await toca(pg, "regresar");
+  // Y de eso aprende: el siguiente «gym» ya llega como Salud, y lo dice.
+  await dicta(pg, "gym a las 8 de la noche");
+  await dice(pg, "Entendí esto.");
+  igual(await textoDe(pg, "entendi-tipo"), "Salud", "aprendió de la corrección");
+  await toca(pg, "entendi-tipo");
+  await dice(pg, "como tú lo acomodaste antes");
+});
+
+caso("P54 «Salida con mis amigos a las 7pm» se entiende de una: hoy, aviso 19:00 y tipo Personas; en Hoy se ve con su tipo", async (abrir) => {
+  const pg = await abrir();
+  await dicta(pg, "Salida con mis amigos a las 7pm");
+  await dice(pg, "Entendí esto.");
+  igual(await pg.getByTestId("previa-titulo").inputValue(), "Salida con mis amigos", "el título, sin la hora");
+  igual([await textoDe(pg, "entendi-dia"), await textoDe(pg, "entendi-hora"), await textoDe(pg, "entendi-tipo")], ["Hoy", "Aviso 19:00", "Personas"], "día, hora y tipo");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Hoy · Salida con mis amigos");
+  igual(await textoDe(pg, "ficha-Salida con mis amigos-tipo"), "Personas", "en Hoy se ve su tipo");
+  await foto(pg, "91-hoy-con-tipos");
+  // Otras maneras de decir la hora de prisa.
+  await dicta(pg, "dentista mañana 10 am");
+  await dice(pg, "Entendí esto.");
+  igual([await pg.getByTestId("previa-titulo").inputValue(), await textoDe(pg, "entendi-dia"), await textoDe(pg, "entendi-hora"), await textoDe(pg, "entendi-tipo")], ["Dentista", "Mañana", "Aviso 10:00", "Salud"], "«dentista mañana 10 am»");
+  // Sin hora dicha no hay alarma: nunca se inventa.
+  await dicta(pg, "tengo que llevar el carro al taller");
+  await dice(pg, "Entendí esto.");
+  igual([await pg.getByTestId("previa-titulo").inputValue(), await textoDe(pg, "entendi-hora"), await textoDe(pg, "entendi-tipo")], ["Llevar el carro al taller", "Sin alarma", "Casa"], "sin «tengo que» y sin hora inventada");
+  // Y desde ahí mismo se puede volver nota.
+  await toca(pg, "previa-como-nota");
+  await dice(pg, "Nota · revisa antes de guardar");
+});
+
+caso("P55 lo que se repite va a Objetivos sin decir «nuevo objetivo»: «cada martes y jueves clase de inglés a las 7 de la tarde»", async (abrir) => {
+  const pg = await abrir();
+  await dicta(pg, "cada martes y jueves clase de inglés a las 7 de la tarde");
+  await dice(pg, "Esto fue lo que entendí. Revísalo y guárdalo.");
+  igual(await pg.getByTestId("habito-nombre").inputValue(), "Clase de inglés", "el nombre, sin los días ni la hora");
+  igual(await Promise.all([1, 2, 3, 4, 5, 6, 7].map((d) => pg.getByTestId("dia-" + d).getAttribute("aria-checked"))), ["false", "true", "false", "true", "false", "false", "false"], "martes y jueves");
+  await foto(pg, "92-repetido-a-objetivos");
+  await toca(pg, "habito-guardar");
+  await dice(pg, "Hábito creado · Clase de inglés · mar y jue");
+  igual(await cuantas(pg, "Clase de inglés"), 0, "no se creó ningún pendiente suelto");
+  // Dos fechas sueltas no son un ritmo: eso sigue siendo una duda, no un objetivo.
+  await dicta(pg, "el lunes y el martes junta");
+  await dice(pg, "Di un solo día claro");
+});
+
+caso("P56 nunca se pierde lo dicho: «idea: …» es nota, un dato se propone como nota, y lo que no se entiende se puede guardar tal cual", async (abrir) => {
+  const pg = await abrir();
+  await dicta(pg, "idea: regalo para mamá");
+  await dice(pg, "Nota guardada · Regalo para mamá");
+  await dicta(pg, "el wifi de la oficina es casa123");
+  await dice(pg, "Nota · revisa antes de guardar");
+  await dice(pg, "El wifi de la oficina es casa123");
+  await dice(pg, "Mejor como pendiente");
+  await toca(pg, "nota-confirmar");
+  await dice(pg, "Nota guardada · El wifi de la oficina es casa123");
+  // No se entendió: primero la pregunta corta y la salida de guardarlo como nota.
+  await dicta(pg, "el viernes");
+  await dice(pg, "Escribe la acción y una sola fecha clara.");
+  await dice(pg, "Guardarlo como nota");
+  await noDice(pg, "Así sí te entiendo");
+  // A la segunda, ejemplos que sí funcionan.
+  await dicta(pg, "el sábado");
+  await dice(pg, "Así sí te entiendo. Toca una para probar:");
+  await foto(pg, "93-no-entendi-con-salida");
+  await toca(pg, "duda-como-nota");
+  await dice(pg, "Nota guardada · el sábado");
+  await abre(pg, "notas");
+  await dice(pg, "Regalo para mamá");
+  await dice(pg, "El wifi de la oficina es casa123");
+  await dice(pg, "el sábado");
+});
+
+caso("P57 «gym 6:30» y ya existe el objetivo «Ir al gym»: ofrece poner el aviso en el objetivo en vez de crear un pendiente, con Deshacer", async (abrir) => {
+  const pg = await abrir("datos=completo", "2027-01-07T14:00:00Z"); // jueves 08:00 en Monterrey
+  await dicta(pg, "gym 6:30");
+  await toca(pg, "hora-18:30");
+  await dice(pg, "Se parece a tu objetivo «Ir al gym»");
+  await foto(pg, "94-gym-es-tu-objetivo");
+  await toca(pg, "aviso-al-objetivo");
+  await dice(pg, "«Ir al gym» ahora avisa a las 18:30. No se creó ningún pendiente.");
+  igual(await cuantas(pg, "Gym"), 0, "no quedó un pendiente suelto");
+  await toca(pg, "mensaje-accion");
+  await abre(pg, "habitos");
+  await dice(pg, "Ir al gym");
+});
+
+caso("P58 «Prueba decir…» enseña tres frases que sí se entienden; de noche, «gym 6:30» pregunta si es para mañana", async (abrir) => {
+  const pg = await abrir("", "2027-01-05T02:00:00Z"); // lunes 20:00 en Monterrey
+  await toca(pg, "pestana-Voz");
+  await dice(pg, "Prueba decir:");
+  igual(await pg.getByTestId("prueba-decir").getByRole("button").count(), 3, "tres sugerencias");
+  await foto(pg, "95-prueba-decir");
+  // Tocar una sugerencia es lo mismo que decirla: llega a revisar, no se guarda sola.
+  await pg.getByTestId("prueba-decir").getByRole("button").first().click();
+  await dice(pg, "Tú confirmas");
+  await toca(pg, "pestana-Hoy");
+  await dice(pg, "Planea tu día"); // sigue vacío: una sugerencia tocada no guarda nada
+  await dicta(pg, "gym 6:30");
+  await dice(pg, "Hoy ya pasó esa hora");
+  await dice(pg, "¿Lo dejo para mañana? No lo cambio sin que me digas.");
+  await dice(pg, "Mañana 06:30");
+  await dice(pg, "Mañana 18:30");
+  await foto(pg, "96-ya-paso-manana");
+  await toca(pg, "hora-06:30");
+  igual([await textoDe(pg, "entendi-dia"), await textoDe(pg, "entendi-hora"), await textoDe(pg, "entendi-tipo")], ["Mañana", "Aviso 06:30", "Ejercicio"], "mañana a las 6:30, elegido por la persona");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Mañana · Gym");
+});
+
 
 servidor.listen(0, async () => {
   const url = "http://localhost:" + servidor.address().port;

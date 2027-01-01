@@ -99,7 +99,8 @@ test("M144 plazos: «en dos horas», «en tres días» y la pregunta de «en och
 
 test("M145 no inventa: sin hora dicha no hay alarma, y lo que se repite o es vago se dice", () => {
   // «en la tarde» sin hora se queda escrito en el título: no se pierde y no se convierte en una hora inventada.
-  assert.deepEqual(t("Mañana en la tarde ir al banco"), alta("En la tarde ir al banco", "2027-01-05"));
+  // (Desde la 0.11.0 la parte del día va al final del título, que se lee mejor: «Ir al banco en la tarde».)
+  assert.deepEqual(t("Mañana en la tarde ir al banco"), alta("Ir al banco en la tarde", "2027-01-05"));
   assert.deepEqual(t("Esta noche llamar a Ana"), alta("Esta noche llamar a Ana", DIA));
   assert.deepEqual(t("Recuérdame el viernes ir al dentista"), { tipo: "falta_hora", titulo: "Ir al dentista", dia: "2027-01-08", diaDicho: true });
   for (const f of ["Cada martes salir a correr", "Leer todos los días", "Los viernes ir al gym", "Practicar piano diario"]) duda(f, MENSAJES.repeticion);

@@ -5,6 +5,7 @@ import { LIMITES, revisarForma } from "./forma.ts";
 import { cuentaDeMedicion, serieDe, TEXTO_DE_FALTA, valorVigente, MAXIMO_DE_MEDICION } from "../nucleo/medicion.ts";
 import { TITULO_MAXIMO } from "../nucleo/entender.ts";
 import { escribirDias } from "../nucleo/habitos.ts";
+import { esClase } from "../nucleo/clases.ts";
 import { CUALIDAD_DE_PREMIO } from "../nucleo/catalogo.ts";
 import { estadoDelCompanero } from "../nucleo/companero.ts";
 import { entradaDelCompanero } from "./companero.ts";
@@ -19,10 +20,12 @@ export interface CamposEditables {
   nota?: string | null;
   paso?: string | null;
   meta?: string | null;
+  /** El tipo del pendiente. null = que se deduzca del título. */
+  clase?: string | null;
 }
 
 export type Orden =
-  | { tipo: "alta"; titulo: string; dia: string; aviso: string | null; meta: string | null; origen?: Origen; zona?: string; paso?: string | null }
+  | { tipo: "alta"; titulo: string; dia: string; aviso: string | null; meta: string | null; origen?: Origen; zona?: string; paso?: string | null; clase?: string | null }
   | { tipo: "cerrar" | "abrir" | "deshacer"; id: string }
   | { tipo: "canal"; id: string; valor: "programado" | "falló" | "pendiente" }
   | { tipo: "meta"; nombre: string; unidad: string; fin: number; corte: string; base?: number }
@@ -106,6 +109,13 @@ function corto(t: string | null | undefined, maximo: number, nombre: string): st
   const v = limpio(t);
   if (v && v.length > maximo) return falla("invalida", `${nombre} es demasiado largo (máximo ${maximo} letras).`);
   return v;
+}
+
+/** El tipo elegido a mano. Vacío o nulo = que se deduzca del título. */
+function claseValida(c: unknown): string | null {
+  if (c === null || c === undefined || c === "") return null;
+  if (!esClase(c)) falla("invalida", "No reconozco ese tipo de pendiente.");
+  return c as string;
 }
 
 function tituloValido(t: string): string {
@@ -215,9 +225,10 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       if (o.meta !== null) metaDe(b, o.meta);
       if (o.zona !== undefined && !zonaValida(o.zona)) falla("invalida", "No reconozco la zona horaria.");
       const paso = corto(o.paso, LIMITES.paso, "El siguiente paso");
+      const clase = claseValida(o.clase);
       if (b.getAllSync("SELECT 1 FROM ficha WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
       b.runSync(
-        "INSERT INTO ficha(id,titulo,dia,aviso,meta,canal,origen,zona,paso,creada) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO ficha(id,titulo,dia,aviso,meta,canal,origen,zona,paso,creada,clase) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
         orden,
         titulo,
         dia,
@@ -228,12 +239,13 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
         o.zona ?? null,
         paso,
         ahora,
+        clase,
       );
       if (o.aviso) {
         const n = pedirAviso(b, { id: orden, aviso_n: 0 }, o.aviso, ahora);
         b.runSync("UPDATE ficha SET aviso_n=? WHERE id=?", n, orden);
       }
-      return { ficha: orden, meta: o.meta, despues: { titulo, dia, aviso: o.aviso, meta: o.meta }, origen: o.origen ?? null };
+      return { ficha: orden, meta: o.meta, despues: { titulo, dia, aviso: o.aviso, meta: o.meta, ...(clase ? { clase } : {}) }, origen: o.origen ?? null };
     }
 
     case "deshacer": {
@@ -307,11 +319,11 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
     case "editar": {
       const f = fichaDe(b, o.id);
       if (f.cancelada) falla("cambio", "Esta tarea está cancelada. Recupérala para editarla.", { actual: f });
-      const actual: Required<CamposEditables> = { titulo: f.titulo, nota: f.nota, paso: f.paso, meta: f.meta };
+      const actual: Required<CamposEditables> = { titulo: f.titulo, nota: f.nota, paso: f.paso, meta: f.meta, clase: f.clase ?? null };
       const nuevos: Record<string, Param> = {};
       const antes: Record<string, unknown> = {};
       const choques: { campo: string; tuyo: unknown; guardado: unknown }[] = [];
-      for (const campo of ["titulo", "nota", "paso", "meta"] as const) {
+      for (const campo of ["titulo", "nota", "paso", "meta", "clase"] as const) {
         if (!(campo in o.cambios)) continue;
         const crudo = o.cambios[campo];
         const valor =
@@ -319,7 +331,9 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
             ? tituloValido(String(crudo ?? ""))
             : campo === "meta"
               ? (crudo ?? null)
-              : campo === "nota"
+              : campo === "clase"
+                ? claseValida(crudo)
+                : campo === "nota"
                 ? corto(crudo, LIMITES.nota, "La nota")
                 : corto(crudo, LIMITES.paso, "El siguiente paso");
         if (valor === actual[campo]) continue;

@@ -1,9 +1,12 @@
 // Voz: dictar o escribir, ver qué se entendió y confirmar. Lo dictado es una propuesta hasta que queda guardado.
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { AudioLines, Check, Mic } from "lucide-react-native";
 import { hoyLocal, horaLocal, sumarDias, textoDeDiaCompleto } from "../dominio/fechas";
-import { abrirSesion, cancelarSesion, claveDeTarea, proponer, recibir, textoRecuperable, type FalloDeVoz, type Propuesta, type Sesion } from "../nucleo/captura";
+import { abrirSesion, cancelarSesion, claveDeTarea, coincidencia, proponer, recibir, textoRecuperable, type FalloDeVoz, type Propuesta, type Sesion } from "../nucleo/captura";
+import { aprendidasDe, claseDe, nombreDeClase, type Clase } from "../nucleo/clases";
+import { objetivoParecido } from "../nucleo/dichos";
+import { FRASES_DE_EJEMPLO, sugerenciasDeVoz } from "../nucleo/sugerencias";
 import { corregir, esCorregible, type Corregible } from "../nucleo/correccion";
 import type { Borrador } from "../nucleo/entender";
 import { cuentaDeMedicion, TEXTO_DE_FALTA } from "../nucleo/medicion";
@@ -15,6 +18,7 @@ import { avisoDeVoz, useDictado } from "../nativo/voz";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
 import { Boton, Campo, Chip, Interruptor, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeHora } from "../interfaz/selectores";
+import { FichaEntendida, SelectorDeClase } from "../interfaz/clases";
 import { F, useTema } from "../interfaz/tema";
 import { Onda, Orbe } from "../interfaz/vivo";
 import { useAxiom } from "../interfaz/tienda";
@@ -30,7 +34,8 @@ const FALLO: Record<FalloDeVoz, string> = {
   otro: "El dictado no funcionó esta vez. Lo que se alcanzó a oír quedó aquí abajo.",
 };
 
-const EJEMPLOS = ["Agrega a mis pendientes de hoy llamar a mamá", "Nota: el plomero cobra 500 pesos", "Nuevo hábito ir al gym 4 veces por semana", "Reporte de la semana", "El viernes a las 5 de la tarde ir al dentista", "Mañana a las seis correr", "Anota pagar la renta el 5 de abril", "Recuérdame en 20 minutos leer", "¿Qué tengo hoy?", "¿Cómo voy con mis metas?"];
+/** La lista completa de frases de ejemplo: las de siempre y las que entiende desde la 0.11.0. */
+const EJEMPLOS = ["Agrega a mis pendientes de hoy llamar a mamá", ...FRASES_DE_EJEMPLO, "Nota: el plomero cobra 500 pesos", "Nuevo objetivo ir al gym 4 veces por semana", "El viernes a las 5 de la tarde ir al dentista", "¿Cómo voy con mis metas?"];
 
 /** Qué se puede decir para corregir cada propuesta. Se enseña junto al botón: nadie tiene que adivinarlo. */
 const AYUDA_PARA_CORREGIR: Record<Corregible["tipo"], string> = {
@@ -80,6 +85,12 @@ export function Voz() {
   const [hora, ponerHora] = useState("");
   const [elegidas, ponerElegidas] = useState<boolean[]>([]);
   const [metaMedida, ponerMetaMedida] = useState<string | null>(null);
+  /** Qué ficha de «Entendí» está abierta para corregirla con un toque. */
+  const [editando, ponerEditando] = useState<null | "dia" | "hora" | "tipo">(null);
+  /** El tipo que la persona eligió a mano para esta propuesta. null = el que Nemi dedujo. */
+  const [claseElegida, ponerClaseElegida] = useState<Clase | null>(null);
+  /** Cuántas veces seguidas no se entendió: a la segunda se enseñan ejemplos. */
+  const [tropiezos, ponerTropiezos] = useState(0);
   const atendida = useRef<string | null>(null);
   /** La propuesta que se está corrigiendo con la voz. Mientras exista, lo que se oiga es una corrección, no un pendiente nuevo. */
   const corrigiendo = useRef<Corregible | null>(null);
@@ -88,8 +99,11 @@ export function Voz() {
   const comoPendiente = useRef(false);
   const datos = useRef(a);
   datos.current = a;
-  const elegido = useRef({ elegidas, meta });
-  elegido.current = { elegidas, meta };
+  const elegido = useRef({ elegidas, meta, claseElegida });
+  elegido.current = { elegidas, meta, claseElegida };
+  // Lo que la persona ya acomodó a mano enseña a Nemi: esas palabras ganan a la lista de fábrica.
+  const aprendidas = useMemo(() => aprendidasDe(a.datos.fichas), [a.datos.fichas]);
+  const objetivosVivos = useMemo(() => a.datos.habitos.filter((h) => !h.archivado), [a.datos.habitos]);
 
   const dictado = useDictado(useCallback((e) => ponerSesion((previa) => recibir(previa, e)), []));
   const { abortar } = dictado;
@@ -101,10 +115,14 @@ export function Voz() {
     ponerMeta(null);
     ponerHora("");
     ponerMetaMedida(null);
+    ponerEditando(null);
+    ponerClaseElegida(null);
   }, []);
 
   const mostrar = useCallback((p: Propuesta) => {
     ponerPropuesta(p);
+    ponerEditando(null);
+    ponerTropiezos((n) => (p.tipo === "duda" ? n + 1 : 0));
     if ("titulo" in p) ponerTitulo(p.titulo);
     if (p.tipo === "varias") ponerElegidas(p.partes.map(() => true));
     if (p.tipo === "medicion") ponerMetaMedida(p.candidatas.length === 1 ? p.candidatas[0]! : null);
@@ -112,10 +130,11 @@ export function Voz() {
 
   /** Guarda una tarea de la sesión con su clave estable y solo entonces confirma en pantalla. */
   const guardar = useCallback(
-    (s: Sesion, t: { titulo: string; dia: string; aviso: string | null; meta?: string | null }, n = 0): boolean => {
+    (s: Sesion, t: { titulo: string; dia: string; aviso: string | null; meta?: string | null; clase?: Clase | null }, n = 0): boolean => {
       const x = datos.current;
       const id = claveDeTarea(s, n);
-      const i = x.intentar({ tipo: "alta", titulo: t.titulo, dia: t.dia, aviso: t.aviso, meta: t.meta ?? null, origen: s.origen, zona: s.zona }, id);
+      // El tipo solo se guarda cuando la persona lo eligió a mano; si no, se deduce del título cada vez que se muestra.
+      const i = x.intentar({ tipo: "alta", titulo: t.titulo, dia: t.dia, aviso: t.aviso, meta: t.meta ?? null, origen: s.origen, zona: s.zona, ...(t.clase ? { clase: t.clase } : {}) }, id);
       if (!i.ok) {
         ponerAviso({ t: i.error.message + " Lo que dijiste sigue aquí abajo.", tono: "error" });
         return false;
@@ -268,7 +287,7 @@ export function Voz() {
           return ponerAviso({ t: r.dice, tono: "info" });
         case "confirmar": {
           if (base.tipo === "revisar") {
-            const t = { titulo: base.titulo, dia: base.dia, aviso: base.aviso, meta: elegido.current.meta };
+            const t = { titulo: base.titulo, dia: base.dia, aviso: base.aviso, meta: elegido.current.meta, clase: elegido.current.claseElegida };
             if (guardar(s, t)) terminar(s, t);
           } else if (base.tipo === "varias") {
             const hechas = base.partes.filter((b, i) => elegido.current.elegidas[i] && guardar(s, b, i));
@@ -354,7 +373,24 @@ export function Voz() {
       <Text style={s.txt}>{AYUDA_PARA_CORREGIR[p.tipo]}</Text>
     </View>
   );
-  const aRevisar = (b: Pick<Borrador, "titulo" | "dia" | "aviso">) => mostrar({ tipo: "revisar", titulo: b.titulo, dia: b.dia, aviso: b.aviso, coincide: null });
+  const aRevisar = (b: Pick<Borrador, "titulo" | "dia" | "aviso">) => mostrar({ tipo: "revisar", titulo: b.titulo, dia: b.dia, aviso: b.aviso, coincide: coincidencia(a.datos.fichas, b.titulo, b.dia, sesion?.id) });
+  // «Prueba decir…»: primero lo que todavía no se ha usado; rota con el día.
+  const sugeridas = sugerenciasDeVoz(
+    { pendientes: a.datos.fichas.length, conAviso: a.datos.fichas.filter((f) => f.aviso).length, notas: a.datos.apuntes.length, objetivos: objetivosVivos.length, marcas: a.datos.marcas.length, metas: a.datos.metas.length },
+    Number(a.hoy.slice(8, 10)),
+  );
+  /** Cambia el día de lo que se está revisando. El aviso conserva su hora; si en ese día ya pasó, se dice y no se cambia nada. */
+  const cambiarDia = (p: Extract<Propuesta, { tipo: "revisar" }>, dia: string) => {
+    const limpio = titulo.replace(/\s+/g, " ").trim() || p.titulo;
+    let avisoNuevo = p.aviso;
+    if (p.aviso) {
+      const leido = instanteDeAviso(dia, horaLocal(p.aviso, a.zona), a.zona, leerReloj());
+      if (!leido.ok) return ponerAviso({ t: `${leido.mensaje} El día no se cambió.`, tono: "alerta" });
+      avisoNuevo = leido.aviso;
+    }
+    ponerAviso(null);
+    mostrar({ tipo: "revisar", titulo: limpio, dia, aviso: avisoNuevo, coincide: coincidencia(a.datos.fichas, limpio, dia, sesion?.id) });
+  };
 
   return (
     <>
@@ -381,20 +417,122 @@ export function Voz() {
           </Text>
         )}
         {!escuchando && !p && <Text style={[s.txt, { textAlign: "center" }]}>La voz se entiende en tu teléfono. No se graba ni se envía.</Text>}
-        {!escuchando && !p && <Text style={[s.txt, { textAlign: "center" }]}>También: «Nota: …», «Ya fui al gym», «Nuevo hábito…» o «Reporte de la semana».</Text>}
+        {!escuchando && !p && (
+          <View style={{ alignSelf: "stretch", gap: 6 }} testID="prueba-decir">
+            <Text style={[s.txt, { textAlign: "center" }]}>Prueba decir:</Text>
+            <View style={[s.envuelve, { justifyContent: "center" }]}>
+              {sugeridas.map((t) => (
+                <Chip key={t} t={`«${t}»`} nombre={t} prueba={"sugerida-" + t} fn={() => analizar(t)} />
+              ))}
+            </View>
+          </View>
+        )}
         <Pasos paso={escuchando ? 0 : p ? (p.tipo === "duda" || p.tipo === "sin_meta" ? 1 : 2) : -1} />
         {!!avisoDeVoz && <Nota tono="info" t={avisoDeVoz} />}
       </View>
 
       {aviso && <Nota tono={aviso.tono} t={aviso.t} />}
 
-      {p?.tipo === "duda" && <Nota tono="alerta" t={p.mensaje} />}
+      {p?.tipo === "duda" && (
+        <View style={{ gap: 8 }} testID="duda">
+          {/* Nunca se pierde lo dicho: si no se entendió como pendiente, se puede guardar tal cual como nota. */}
+          <Nota tono="alerta" t={p.mensaje}>
+            {!!sesion && !!texto.trim() && <Boton tono="linea" t="Guardarlo como nota" prueba="duda-como-nota" fn={() => { if (guardarNota(sesion, texto.trim().slice(0, 2000))) { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); } }} />}
+          </Nota>
+          {tropiezos >= 2 && (
+            <>
+              <Text style={s.txt}>Así sí te entiendo. Toca una para probar:</Text>
+              <View style={s.envuelve}>
+                {sugeridas.map((t) => (
+                  <Chip key={t} t={t} fn={() => analizar(t)} />
+                ))}
+              </View>
+            </>
+          )}
+        </View>
+      )}
 
       {p?.tipo === "revisar" && sesion && (
         <View style={s.propuesta} testID="vista-previa">
           <Text style={s.marca}>Revisa antes de guardar</Text>
           <Campo nombre="Título del pendiente" testID="previa-titulo" value={titulo} maxLength={220} multiline onChangeText={ponerTitulo} />
-          <Text style={s.fuerte}>{resumen(p)}</Text>
+          {(() => {
+            // «Entendí»: lo que Nemi leyó, en fichas. Cada una se corrige con un toque; nada se guarda hasta confirmar.
+            const deducida = claseDe(titulo, aprendidas);
+            const clase = claseElegida ?? deducida.clase;
+            const dias = [0, 1, 2, 3, 4, 5, 6].map((n) => sumarDias(a.hoy, n));
+            return (
+              <View style={{ gap: 8 }} testID="entendi">
+                <Text style={s.txt} accessibilityLabel={`Entendí: ${resumen(p)}. Tipo: ${nombreDeClase(clase)}.`}>
+                  Entendí esto. Toca una ficha para cambiarla.
+                </Text>
+                <View style={s.envuelve}>
+                  <FichaEntendida cual="dia" t={diaClaro(p.dia)} abierta={editando === "dia"} prueba="entendi-dia" fn={() => ponerEditando(editando === "dia" ? null : "dia")} />
+                  <FichaEntendida cual="hora" t={p.aviso ? "Aviso " + horaLocal(p.aviso, a.zona) : "Sin alarma"} abierta={editando === "hora"} prueba="entendi-hora" fn={() => { ponerHora(p.aviso ? horaLocal(p.aviso, a.zona) : ""); ponerEditando(editando === "hora" ? null : "hora"); }} />
+                  <FichaEntendida cual="tipo" clase={clase} t={nombreDeClase(clase)} abierta={editando === "tipo"} prueba="entendi-tipo" fn={() => ponerEditando(editando === "tipo" ? null : "tipo")} />
+                </View>
+                {editando === "dia" && (
+                  <View style={s.envuelve} testID="elegir-otro-dia">
+                    {dias.map((d) => (
+                      <Chip key={d} t={mayuscula(textoDeDiaCorto(d, a.hoy))} activo={d === p.dia} prueba={"otro-dia-" + d} fn={() => cambiarDia(p, d)} />
+                    ))}
+                  </View>
+                )}
+                {editando === "hora" && (
+                  <View style={{ gap: 8 }} testID="elegir-otra-hora">
+                    <SelectorDeHora valor={hora} alCambiar={ponerHora} dia={p.dia} hoy={a.hoy} ahora={a.ahora} zona={a.zona} />
+                    <View style={s.envuelve}>
+                      <Boton
+                        tono="claro"
+                        t="Poner esa hora"
+                        prueba="otra-hora-poner"
+                        fn={() => {
+                          const leido = instanteDeAviso(p.dia, hora, a.zona, leerReloj());
+                          if (!leido.ok) return ponerAviso({ t: leido.mensaje, tono: "error" });
+                          ponerAviso(null);
+                          mostrar({ ...p, titulo, aviso: leido.aviso });
+                        }}
+                      />
+                      {p.aviso && <Boton tono="linea" t="Sin alarma" prueba="otra-hora-quitar" fn={() => mostrar({ ...p, titulo, aviso: null })} />}
+                    </View>
+                  </View>
+                )}
+                {editando === "tipo" && (
+                  <View style={{ gap: 6 }} testID="elegir-tipo">
+                    <SelectorDeClase valor={clase} alElegir={(c) => { ponerClaseElegida(c === deducida.clase ? null : c); ponerEditando(null); }} />
+                    <Text style={s.txt}>
+                      {deducida.porque ? `Lo puse en ${nombreDeClase(deducida.clase)} por «${deducida.porque}»${deducida.aprendida ? ", como tú lo acomodaste antes" : ""}.` : "No reconocí de qué tipo es; quedó en General."} Si lo cambias, lo recuerdo para la próxima.
+                    </Text>
+                  </View>
+                )}
+              </View>
+            );
+          })()}
+          {(() => {
+            // «Gym 6:30» y ya existe el objetivo «Ir al gym»: en vez de un pendiente suelto, su aviso puede ir en el objetivo.
+            const id = p.aviso ? objetivoParecido(titulo, objetivosVivos) : null;
+            const h = id ? objetivosVivos.find((y) => y.id === id) : null;
+            const nueva = p.aviso ? horaLocal(p.aviso, a.zona) : "";
+            if (!h || h.hora === nueva) return null;
+            return (
+              <Nota tono="info" t={`Se parece a tu objetivo «${h.nombre}»${h.hora ? `, que avisa a las ${h.hora}` : ", que no tiene aviso"}.`}>
+                <Boton
+                  tono="linea"
+                  t={`Mejor avisarme a las ${nueva} cada día que toca`}
+                  prueba="aviso-al-objetivo"
+                  fn={() => {
+                    const i = a.intentar({ tipo: "habito_editar", id: h.id, cambios: { hora: nueva } });
+                    if (!i.ok) return ponerAviso({ t: i.error.message, tono: "error" });
+                    a.ajustar("borrador", "");
+                    ponerTexto("");
+                    ponerSesion(null);
+                    limpiar();
+                    a.decir({ texto: `«${h.nombre}» ahora avisa a las ${nueva}. No se creó ningún pendiente.`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "habito_editar", id: h.id, cambios: { hora: h.hora } }) } });
+                  }}
+                />
+              </Nota>
+            );
+          })()}
           {(() => {
             // Si a este mismo pendiente casi siempre le pones aviso a la misma hora, se ofrece; nunca se pone solo.
             const usual = p.aviso ? null : horaHabitual(titulo, a.datos.fichas, a.zona);
@@ -421,24 +559,28 @@ export function Voz() {
             t={p.coincide ? "Crear otra igual" : dondeSeGuarda(p.dia)}
             prueba="previa-guardar"
             fn={() => {
-              const t = { titulo: titulo.replace(/\s+/g, " ").trim(), dia: p.dia, aviso: p.aviso, meta };
+              const t = { titulo: titulo.replace(/\s+/g, " ").trim(), dia: p.dia, aviso: p.aviso, meta, clase: claseElegida };
               if (!t.titulo) return ponerAviso({ t: "Escribe qué vas a hacer.", tono: "error" });
               if (guardar(sesion, t)) terminar(sesion, t);
             }}
           />
           {corrector}
+          <Boton tono="linea" t="Mejor como nota" prueba="previa-como-nota" fn={() => mostrar({ tipo: "apunte", texto: titulo.replace(/\s+/g, " ").trim() || p.titulo, directa: false })} />
           <Boton tono="linea" t="Descartar" fn={limpiar} />
         </View>
       )}
 
       {p?.tipo === "elegir_hora" && (
         <View style={s.propuesta} testID="elegir-hora">
-          <Text style={s.marca}>¿A qué hora?</Text>
+          <Text style={s.marca}>{p.yaPaso ? "Hoy ya pasó esa hora" : "¿A qué hora?"}</Text>
           <Text style={s.h}>{p.titulo}</Text>
-          <Text style={s.txt}>{diaClaro(p.dia)} · No adivino si es de mañana o de tarde.</Text>
+          <Text style={s.txt}>{p.yaPaso ? "¿Lo dejo para mañana? No lo cambio sin que me digas." : `${diaClaro(p.dia)} · ${p.opciones.length > 1 || p.otroDia?.length ? "No adivino cuál es: elige." : "No adivino si es de mañana o de tarde."}`}</Text>
           <View style={s.envuelve}>
             {p.opciones.map((o) => (
-              <Boton key={o.hora} tono="claro" t={o.hora} prueba={"hora-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: o.aviso })} />
+              <Boton key={o.hora} tono="claro" t={p.yaPaso ? `Mañana ${o.hora}` : p.otroDia?.length ? `Hoy ${o.hora}` : o.hora} prueba={"hora-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: o.aviso })} />
+            ))}
+            {(p.otroDia ?? []).map((o) => (
+              <Boton key={"m" + o.hora} tono="claro" t={`Mañana ${o.hora}`} prueba={"manana-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
             ))}
             <Boton tono="linea" t="Sin alarma" fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: null })} />
           </View>

@@ -2,6 +2,7 @@
 // Reglas puras. Una corrección solo cambia la propuesta que está en pantalla; nunca toca algo ya guardado.
 import { horaLocal, localAUTC, textoDeDiaHablado } from "../dominio/fechas.ts";
 import { coincidencia, type FichaVisible, type Propuesta } from "./captura.ts";
+import { afinar } from "./oido.ts";
 import { leerCuando, leerOrden, limpiar, planoAlineado, MAXIMO_DE_PARTES, type Borrador, type OpcionDeHora } from "./entender.ts";
 
 /** Las propuestas que se pueden corregir con la voz. */
@@ -61,7 +62,9 @@ const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
  * ¿Lo que se dijo corrige la propuesta que está en pantalla? Si sí, devuelve la propuesta corregida y qué cambió.
  * No guarda nada. `fichas` sirve para volver a avisar si el pendiente corregido ya existe ese día.
  */
-export function corregir(p: Corregible, frase: string, ahora: string, zona: string, fichas: readonly FichaVisible[] = []): Correccion {
+export function corregir(p: Corregible, dicho: string, ahora: string, zona: string, fichas: readonly FichaVisible[] = []): Correccion {
+  // «Mejor 7 pm», «a las seis treinta»: las horas se acomodan igual que en un dictado nuevo.
+  const frase = afinar(dicho);
   const original = limpiar(frase);
   const t = planoAlineado(original);
   if (!t) return { tipo: "no_es" };

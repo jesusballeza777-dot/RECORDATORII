@@ -51,6 +51,8 @@ export interface Ficha {
   cancelada_en: string | null;
   motivo: string | null;
   aviso_n: number;
+  /** El tipo que la persona eligió a mano («ejercicio»…). null = se deduce del título. Desde la 0.11.0. */
+  clase: string | null;
 }
 
 export interface Meta {

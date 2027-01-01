@@ -17,6 +17,8 @@ import { Boton, Chip, Fila, Nota, Seccion } from "../interfaz/piezas";
 import { ANCHO_MAXIMO, F, letra, MARGEN, useTema } from "../interfaz/tema";
 import { CompaneroDeHoy } from "./Companero";
 import { useAxiom } from "../interfaz/tienda";
+import { aprendidasDe, claseDeFicha } from "../nucleo/clases";
+import { EtiquetaDeClase } from "../interfaz/clases";
 import { Agave, Salto } from "../interfaz/vivo";
 import { lienzoDelAgave } from "../nucleo/agave";
 import { TarjetaDeHallazgo, useHallazgos } from "./Reporte";
@@ -83,6 +85,7 @@ function CirculoDeHabito({ v, ancho }: { v: HabitoVivo; ancho: `${number}%` }) {
 
 export function Hoy() {
   const a = useAxiom();
+  const aprendidas = useMemo(() => aprendidasDe(a.datos.fichas), [a.datos.fichas]);
   const { color, s, sombra } = useTema();
   const margen = useSafeAreaInsets();
   const ventana = useWindowDimensions();
@@ -138,6 +141,7 @@ export function Hoy() {
         key={f.id}
         prueba={"ficha-" + f.titulo}
         titulo={f.titulo}
+        tipo={f.hecha ? undefined : <EtiquetaDeClase clase={claseDeFicha(f, aprendidas)} />}
         detalle={detalle || undefined}
         derecha={f.aviso && !f.hecha && confirmado ? horaLocal(f.aviso, a.zona) : null}
         alerta={!f.hecha && aviso.clase === "fallo" ? "Toca para revisar el aviso" : null}
@@ -279,6 +283,11 @@ export function Hoy() {
                   </Text>
                 )}
               </Pressable>
+              {claseDeFicha(sigue, aprendidas) !== "otro" && (
+                <View testID={"ficha-" + sigue.titulo + "-tipo"} style={{ marginTop: -6 }}>
+                  <EtiquetaDeClase clase={claseDeFicha(sigue, aprendidas)} />
+                </View>
+              )}
               {!!sigue.aviso && (
                 // «Aviso programado» solo se dice cuando el teléfono lo confirmó; si no, se dice lo que de verdad pasa.
                 <View style={[s.linea, { gap: 6, marginTop: -6 }]} testID="sigue-aviso">

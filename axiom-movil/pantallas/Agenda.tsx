@@ -1,5 +1,5 @@
 // Agenda: lo que viene por día y, si se da permiso, el tiempo ocupado de un calendario del teléfono (solo lectura).
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { horaLocal } from "../dominio/fechas";
 import { aHora, aMinutosDelDia } from "../dominio/calculos";
@@ -11,6 +11,8 @@ import type { Ficha } from "../datos/base";
 import { Boton, Chip, Fila, Nota, Recorrido, Seccion } from "../interfaz/piezas";
 import { F, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
+import { aprendidasDe, claseDeFicha } from "../nucleo/clases";
+import { EtiquetaDeClase } from "../interfaz/clases";
 
 const VENTANA = { inicio: 7 * 60, fin: 22 * 60 };
 const MINUTOS = 30;
@@ -64,6 +66,7 @@ function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
 export function Agenda() {
   const { s } = useTema();
   const a = useAxiom();
+  const aprendidas = useMemo(() => aprendidasDe(a.datos.fichas), [a.datos.fichas]);
   const [estado, poner] = useState<Estado>({ tipo: "leyendo" });
   const { hoy, zona, ahora } = a;
   const elegido = a.ajustes.calendario;
@@ -95,7 +98,7 @@ export function Agenda() {
   const porDia = new Map<string, Ficha[]>();
   for (const f of r.proximas) porDia.set(f.dia, [...(porDia.get(f.dia) ?? []), f]);
   const fila = (f: Ficha) => (
-    <Fila key={f.id} titulo={f.titulo} detalle={detalleDeFicha(f, a.avisos[f.id], marco)} hecha={!!f.hecha} alMarcar={() => a.orden({ tipo: f.hecha ? "abrir" : "cerrar", id: f.id })} alAbrir={() => a.abrir({ tipo: "ficha", id: f.id })} />
+    <Fila key={f.id} prueba={"agenda-" + f.titulo} titulo={f.titulo} tipo={f.hecha ? undefined : <EtiquetaDeClase clase={claseDeFicha(f, aprendidas)} />} detalle={detalleDeFicha(f, a.avisos[f.id], marco)} hecha={!!f.hecha} alMarcar={() => a.orden({ tipo: f.hecha ? "abrir" : "cerrar", id: f.id })} alAbrir={() => a.abrir({ tipo: "ficha", id: f.id })} />
   );
 
   return (

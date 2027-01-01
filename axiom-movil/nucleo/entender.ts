@@ -78,10 +78,14 @@ const EN_DIAS = new RegExp(`\\b(?:en|dentro de) (${CUANTOS}) (dias?|semanas?)\\b
 const VERBO = "(?:agrega(?:r)?|anade|anota|pon|apunta|recuerdame|avisame)(?:me)?";
 const PREFIJO = new RegExp(`^(?:${VERBO}\\b\\s*)(?:(?:a |en )?(?:mis |los )?pendientes?\\b(?: de| para)?\\s*)?`);
 
+/** Maneras de decir «esto lo tengo que hacer» que no forman parte del título. */
+const INTENCION =
+  /^(?:(?:y |oye |ah |bueno |tambien )?(?:tengo que|tengo|hay que|debo de|debo|necesito|me toca|me falta|no olvidar|no olvides|no olvidarme de|no se me olvide|que no se me olvide|no se me puede olvidar|acordarme de|acuerdame de|acuerdame|voy a|tenemos que|toca) )(?=\S)/;
+
 export const MENSAJES = {
   noSoportada: "Puedo agregar pendientes o consultar Hoy y Metas. Reformula la instrucción.",
   fecha: "Di un solo día claro: hoy, mañana, «el viernes» o «el 5 de abril». Si quieres aviso, una hora como 18:30.",
-  repeticion: "Todavía no manejo repeticiones. Por ahora guarda solo el de un día.",
+  repeticion: "Lo que se repite va como objetivo: di «nuevo objetivo…» con sus días. Como pendiente, di un solo día.",
   vaga: "Dime el día exacto, por ejemplo «el viernes» o «el 5 de abril».",
   noExisteFecha: "Esa fecha no existe. Revísala.",
   fechaPasada: "Esa fecha ya pasó. Indica otra.",
@@ -361,7 +365,7 @@ export function leerOrden(frase: string, ahora: string, zona: string, diaBase?: 
   if (/^(que (tengo|me falta|pendientes tengo|hay)( para)? hoy|mis pendientes( de hoy)?|que sigue|que me falta)$/.test(t)) return { tipo: "hoy" };
   if (/^(como voy( con mis metas)?|como van mis metas|mis (metas|avances)|ver mis metas)$/.test(t)) return { tipo: "metas" };
   // Órdenes que Nemi no ejecuta («paga la luz», «borra todo»). El infinitivo es una tarea: «pagar la luz», «enviar fotos».
-  if (/^(?:(?:borra|elimina|cancela|mueve|cambia|envia|paga|manda|quita)(?:me|le|lo|la|los|las|selo|sela)?\b|no |mejor |cuanto|que |cuando |como )/.test(t))
+  if (!INTENCION.test(t) && /^(?:(?:borra|elimina|cancela|mueve|cambia|envia|paga|manda|quita)(?:me|le|lo|la|los|las|selo|sela)?\b|no |mejor |cuanto|que |cuando |como )/.test(t))
     return duda("no_soportada", MENSAJES.noSoportada);
 
   const c = leerCuando(t, ahora, zona, diaBase);
@@ -388,6 +392,12 @@ export function leerOrden(frase: string, ahora: string, zona: string, diaBase?: 
     .trim()
     .replace(/^(?:que (?:tengo que|hay que|debo) |que |de |para |: )/i, "")
     .trim();
+  // «Tengo que llevar el carro», «no olvidar el cargador», «me toca piano»: la intención no es parte del título.
+  const intencion = planoAlineado(titulo).match(INTENCION);
+  if (intencion && titulo.length > intencion[0].length) titulo = titulo.slice(intencion[0].length).trim();
+  // «Mañana en la mañana correr»: la parte del día no es una hora, así que se queda en el título, pero al final.
+  const parte = planoAlineado(titulo).match(/^((?:en|por) la (?:manana|tarde|noche)|temprano) (?=\S)/);
+  if (parte) titulo = `${titulo.slice(parte[0].length).trim()} ${titulo.slice(0, parte[1]!.length).toLowerCase()}`;
   if (!titulo || titulo.length > TITULO_MAXIMO || /\b(?:a las|a la una|[ap] m|en \d+ (dias?|horas?|minutos?))\b/i.test(titulo))
     return duda(faltaHora && !titulo ? "hora" : "titulo", faltaHora && !titulo ? MENSAJES.aQueHora : MENSAJES.titulo);
   titulo = titulo.charAt(0).toUpperCase() + titulo.slice(1);

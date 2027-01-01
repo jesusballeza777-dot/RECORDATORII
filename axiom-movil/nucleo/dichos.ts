@@ -15,7 +15,8 @@ export interface HabitoNombrado {
 }
 
 export type Dicho =
-  | { tipo: "apunte"; texto: string }
+  /** `dudosa`: no dijo «nota»; suena a un dato. Nunca se guarda sin revisar. */
+  | { tipo: "apunte"; texto: string; dudosa?: boolean }
   /** `hora` null y `dosHoras` con dos opciones = dijo «a las 9» sin mañana ni noche: se pregunta en el formulario. */
   | { tipo: "habito_nuevo"; nombre: string; ritmo: Ritmo; veces: number; hora: string | null; dosHoras: string[] | null; ritmoDicho: boolean; /** Días de la semana que se dijeron (1 = lunes). */ dias: number[] | null }
   /** `limpia` = toda la frase habla de ese hábito; si no, se confirma antes de marcar. */
@@ -42,11 +43,23 @@ const original = (frase: string, desde: number): string =>
 
 const NOTA = /^\s*(?:(?:toma|tomar|tomame|guarda|guardar|guardame|agrega|agregar|crea|crear|haz|hazme|escribe|escribir|anota|anotar|apunta|apuntar|pon|poner|nueva)\s+)?(?:(?:una|la|esta|otra|como)\s+)?nota(?:\s+nueva|\s+mental|\s+rapida)?(?=[\s:,.-])(?:\s+de\s+que|\s+que|\s+para\s+recordar\s+que)?[\s:,.-]*/;
 
+// «Idea: …», «dato: …», «ojo: …», «para recordar …»: también son notas aunque no digan «nota».
+const COMO_NOTA = /^\s*(?:(?:una|otra|la|mi)\s+)?(?:idea|dato|ojo|apunte|recordatorio mental|para recordar|para acordarme|recuerda que|acuerdate que|apunta que|anota que)(?=[\s:,.-])(?:\s+de\s+que|\s+que)?[\s:,.-]*/;
+// «El wifi de la oficina es casa123», «la clave del portón es 4521», «el plomero cobra 500»: un dato, no algo por hacer.
+const DATO = /^(?:el|la|los|las|mi|mis|su|sus|nuestro|nuestra)\s+[a-zñ0-9 ]{2,60}?\s(?:es|son|esta en|estan en|cobra|cuesta|cuestan|vive en|queda en|se llama|mide|pesa|vence|cumple anos)\s+\S/;
+const CON_FECHA = /\b(?:hoy|manana|pasado manana|a las? \d|a la una|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/;
+
 export function leerApunte(frase: string): Extract<Dicho, { tipo: "apunte" }> | null {
-  const m = NOTA.exec(planoAlineado(frase));
-  if (!m) return null;
-  const texto = original(frase, m[0].length);
-  return texto ? { tipo: "apunte", texto } : null;
+  const plano = planoAlineado(frase);
+  const m = NOTA.exec(plano) ?? COMO_NOTA.exec(plano);
+  if (m) {
+    const texto = original(frase, m[0].length);
+    return texto ? { tipo: "apunte", texto } : null;
+  }
+  // Un dato suelto se propone como nota, pero siempre se revisa: ahí mismo se puede volver pendiente.
+  const limpio = plano.replace(/[¿?¡!.,;:]+/g, " ").replace(/\s+/g, " ").trim();
+  if (limpio.length <= 200 && DATO.test(limpio) && !CON_FECHA.test(limpio)) return { tipo: "apunte", texto: mayuscula(frase.trim()), dudosa: true };
+  return null;
 }
 
 // --- Parecido entre lo dicho y el nombre de un hábito ----------------------------------------------------------------
@@ -97,6 +110,12 @@ function parecidos(plano: string, habitos: readonly HabitoNombrado[]): { ids: st
     limpia = comunes === dichas.length;
   }
   return { ids, limpia: ids.length === 1 && limpia };
+}
+
+/** El objetivo vigente del que habla un título entero («Gym» ↔ «Ir al gym»). null = ninguno, o más de uno: no se adivina. */
+export function objetivoParecido(titulo: string, habitos: readonly HabitoNombrado[]): string | null {
+  const { ids, limpia } = parecidos(textoPlano(titulo), habitos);
+  return limpia && ids.length === 1 ? ids[0]! : null;
 }
 
 // --- «Ya lo hice» ----------------------------------------------------------------------------------------------------
@@ -157,22 +176,44 @@ const HABITO = /^\s*(?:(?:nuevo|crea|crear|creame|agrega|agregar|quiero|anota|re
 const NUMERO: Record<string, number> = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7 };
 const N = "(\\d|un|una|uno|dos|tres|cuatro|cinco|seis|siete)";
 const SEMANAL = new RegExp(`(?:^|\\s)${N}(?:\\s+(?:o|a|u)\\s+${N})?\\s+(?:veces|vez|dias|dia)\\s+(?:por|a\\s+la|a|cada|en\\s+la|de\\s+la)\\s+semana`);
-const DIARIO = /(?:^|\s)(?:todos\s+los\s+dias|diario|diariamente|a\s+diario|cada\s+dia|diaria)(?=\s|$)/;
+// «Mi diario» es un cuaderno, no un ritmo.
+const DIARIO = /(?:^|\s)(?:todos\s+los\s+dias|(?<!(?:mi|el|un|su|tu|del|al)\s)diario|diariamente|a\s+diario|cada\s+dia|diarias?|diarios|(?:todas\s+las|cada)\s+(?:mananas?|tardes?|noches?))(?=\s|$)/;
+const CADA_SEMANA = /(?:^|\s)(?:cada\s+semana|semanalmente|semanal)(?=\s|$)/;
 const LABORABLES = /(?:^|\s)(?:de\s+lunes\s+a\s+viernes|entre\s+semana|(?:los\s+)?dias\s+habiles|(?:los\s+)?dias\s+de\s+trabajo)(?=\s|$)/;
 
 // «Lunes, miércoles y viernes», «los martes y jueves», «cada sábado». Desde la 0.10.0.
 const NUMERO_DE_DIA: Record<string, number> = { lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6, sabados: 6, domingo: 7, domingos: 7 };
-const UN_DIA = "(?:(?:los|el|cada)\\s+)?(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)";
+const UN_DIA = "(?:(?:todos\\s+los|los|el|cada)\\s+)?(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)";
 const LISTA_DE_DIAS = new RegExp(`(?:^|\\s)${UN_DIA}(?:(?:\\s*,\\s*y\\s+|\\s*,\\s*|\\s+[ye]\\s+|\\s+)${UN_DIA})*(?=[\\s,.]|$)`);
 
-/** «Nuevo hábito ir al gym 4 veces por semana», «nuevo objetivo gimnasio lunes, miércoles y viernes a las 7». */
+const CADA_DIA_DICHO = /(?:^|\s)(?:cada|todos\s+los)\s+(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)(?=[\s,.]|$)|(?:^|\s)los\s+(?:lunes|martes|miercoles|jueves|viernes|sabados|domingos)(?=[\s,.]|$)/;
+/** Con lo que a veces empieza la frase y no es parte del nombre. */
+const QUIERO = /^\s*(?:(?:quiero|quisiera|tengo que|hay que|debo|necesito|voy a|me toca|recuerdame|avisame|agrega|anota|pon|empezar a|empiezo a)\s+)+/;
+
+/**
+ * ¿La frase dice con claridad que algo se repite? «Cada martes y jueves», «todos los días», «4 veces por semana»,
+ * «de lunes a viernes», «los sábados», o dos o más días seguidos sin «el» («lunes, miércoles y viernes»).
+ * «El lunes y el martes» son dos fechas, no un ritmo: eso no cuenta.
+ */
+export function seRepite(plano: string): boolean {
+  if (SEMANAL.test(plano) || LABORABLES.test(plano) || DIARIO.test(plano) || CADA_SEMANA.test(plano) || CADA_DIA_DICHO.test(plano)) return true;
+  for (const lista of plano.matchAll(new RegExp(LISTA_DE_DIAS.source, "g"))) {
+    if (/(?:^|\s)el\s/.test(lista[0])) continue;
+    const dichos = new Set(lista[0].match(/lunes|martes|miercoles|jueves|viernes|sabado|domingo/g) ?? []);
+    if (dichos.size >= 2) return true;
+  }
+  return false;
+}
+
+/** «Nuevo hábito ir al gym 4 veces por semana», «cada martes y jueves clase de inglés a las 7 de la tarde». */
 export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" | "zona">): Extract<Dicho, { tipo: "habito_nuevo" | "duda" }> | null {
   const plano = planoAlineado(frase);
   const m = HABITO.exec(plano);
-  if (!m) return null;
+  // Sin decir «nuevo objetivo» también vale, pero solo si la frase dice con claridad que se repite.
+  if (!m && !seRepite(plano)) return null;
   // Se trabaja sobre el texto plano del resto, tachando con espacios lo que habla del ritmo y de la hora: lo que queda es el nombre.
-  let resto = plano.slice(m[0].length);
-  const inicio = m[0].length;
+  const inicio = m ? m[0].length : (QUIERO.exec(plano)?.[0].length ?? 0);
+  let resto = plano.slice(inicio);
   const tachar = (desde: number, largo: number): void => {
     resto = resto.slice(0, desde) + " ".repeat(largo) + resto.slice(desde + largo);
   };
@@ -182,6 +223,8 @@ export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" 
   const semanal = SEMANAL.exec(resto);
   const laborables = LABORABLES.exec(resto);
   const diario = DIARIO.exec(resto);
+  const cadaSemana = CADA_SEMANA.exec(resto);
+  if (cadaSemana) tachar(cadaSemana.index, cadaSemana[0].length);
   if (semanal) {
     const a = NUMERO[semanal[1]!] ?? Number(semanal[1]);
     const b = semanal[2] ? (NUMERO[semanal[2]] ?? Number(semanal[2])) : a;
@@ -199,6 +242,10 @@ export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" 
   } else if (diario) {
     ritmoDicho = true;
     tachar(diario.index, diario[0].length);
+  } else if (cadaSemana) {
+    ritmo = "semanal";
+    veces = 1;
+    ritmoDicho = true;
   }
   // Días de la semana dichos por su nombre. «De lunes a viernes» ya se tachó arriba, así que aquí no estorba.
   let dias: number[] | null = null;
@@ -232,7 +279,7 @@ export function leerHabitoNuevo(frase: string, c: Pick<ContextoDeDicho, "ahora" 
   const completo = frase.slice(inicio);
   let nombre = "";
   for (let i = 0; i < completo.length; i++) nombre += i < resto.length && resto[i] === " " ? " " : completo[i];
-  nombre = nombre.replace(/[\s,.;:]+/g, " ").replace(/\s+(?:y|a|de|con|por)\s*$/i, "").trim();
+  nombre = nombre.replace(/[\s,.;:]+/g, " ").replace(/\s+(?:y|a|de|con|por)\s*$/i, "").replace(/^(?:y|a|de|que)\s+/i, "").trim();
   if (!nombre) return { tipo: "duda", mensaje: "¿Qué objetivo? Di, por ejemplo, «nuevo objetivo gimnasio lunes, miércoles y viernes»." };
   if (nombre.length > 64) return { tipo: "duda", mensaje: "El nombre del hábito es muy largo. Dilo más corto." };
   return { tipo: "habito_nuevo", nombre: mayuscula(nombre), ritmo, veces, hora, dosHoras, ritmoDicho, dias };

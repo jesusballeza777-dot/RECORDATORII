@@ -174,8 +174,8 @@ test("M186 actualizar una base de la versión anterior agrega hábitos y notas s
   assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
   assert.deepEqual(leer(b).fichas.map((f) => f.titulo), ["Llamar a mamá"]);
   assert.deepEqual([leer(b).habitos, leer(b).marcas, leer(b).apuntes], [[], [], []]);
-  // Desde la 0.9.0 hay un paso más (la estructura 4: días elegidos y clase del hábito) y desde la 0.10.0 otro (la 5: cuidados).
-  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => m.orden), ["migracion:2", "migracion:3", "migracion:4", "migracion:5"]);
+  // Desde la 0.9.0 hay un paso más (la estructura 4: días elegidos y clase del hábito) desde la 0.10.0 otro (la 5: cuidados) y desde la 0.11.0 otro (la 6: el tipo del pendiente).
+  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => m.orden), ["migracion:2", "migracion:3", "migracion:4", "migracion:5", "migracion:6"]);
   // …y lo nuevo funciona sobre esa base.
   habito(b, "gym", "Ir al gym", { ritmo: "semanal", veces: 4 }, a("08:10"));
   marcar(b, "m1", "gym", DIA, a("20:00"));

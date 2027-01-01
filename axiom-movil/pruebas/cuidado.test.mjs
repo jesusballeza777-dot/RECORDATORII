@@ -164,21 +164,24 @@ test("M275 «cuidar» pasa por la puerta de escritura: solo da lo que hay, no se
 
 test("M276 la estructura 5 agrega la tabla de cuidados sin tocar una sola fila, y deja constancia", () => {
   const b = base();
-  assert.equal(VERSION_DEL_ESQUEMA, 5);
+  // Desde la 0.11.0 la estructura vigente es la 6 (el tipo del pendiente); aquí se prueba el paso de la 4 a la 5, y que el 6 no estorba.
+  assert.equal(VERSION_DEL_ESQUEMA, 6);
   habito(b, "gym", "Ir al gimnasio", { ritmo: "semanal", veces: 4, dias: "1,2,4,5", clase: "gimnasio" });
   marcar(b, "m1", "gym", DIA);
   ejecutar(b, "f1", { tipo: "alta", titulo: "Llamar a mamá", dia: DIA, aviso: null, meta: null, origen: "teclado", zona: ZONA }, a("07:00"));
   // Se deja la base como la escribía la 0.9.1 (estructura 4): sin la tabla de cuidados.
-  b.execSync("DROP TABLE cuidado; PRAGMA user_version=4;");
+  b.execSync("ALTER TABLE ficha DROP COLUMN clase; DROP TABLE cuidado; PRAGMA user_version=4;");
   const TABLAS_DE_ANTES = ["meta", "ficha", "lectura", "aviso", "ajuste", "habito", "marca", "apunte"];
-  const foto = () => JSON.stringify(TABLAS_DE_ANTES.map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`)));
+  // La columna nueva del pendiente (estructura 6) llega vacía: se compara todo lo demás, letra por letra.
+  const foto = () => JSON.stringify(TABLAS_DE_ANTES.map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`).map(({ clase, ...f }) => (t === "ficha" ? f : { ...f, ...(clase === undefined ? {} : { clase }) }))));
   const antes = { foto: foto(), historial: JSON.stringify(historial(b)) };
-  assert.deepEqual(preparar(b, a("08:00", dia(1))), { de: 4, a: 5 });
-  assert.equal(versionDe(b), 5);
+  assert.deepEqual(preparar(b, a("08:00", dia(1))), { de: 4, a: VERSION_DEL_ESQUEMA });
+  assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
   assert.equal(foto(), antes.foto);
-  assert.equal(JSON.stringify(historial(b).slice(0, -1)), antes.historial, "el historial de antes sigue letra por letra");
-  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:5", "sistema"]]);
-  assert.deepEqual(preparar(b, a("08:05", dia(1))), { de: 5, a: 5 }, "repetirla no hace nada");
+  assert.deepEqual(b.getAllSync("SELECT clase FROM ficha").map((f) => f.clase), [null], "el tipo llega vacío: se deduce del título");
+  assert.equal(JSON.stringify(historial(b).slice(0, -2)), antes.historial, "el historial de antes sigue letra por letra");
+  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:5", "sistema"], ["migracion:6", "sistema"]]);
+  assert.deepEqual(preparar(b, a("08:05", dia(1))), { de: VERSION_DEL_ESQUEMA, a: VERSION_DEL_ESQUEMA }, "repetirla no hace nada");
   assert.deepEqual(leer(b).cuidados, []);
   // Y lo nuevo funciona sobre esa base: lo que ya había ganado se le puede dar.
   cuidar(b, "c1", { pesa: 1 }, dia(1), a("09:00", dia(1)));
@@ -371,7 +374,7 @@ test("M283 un respaldo de la 0.9.1 (estructura 4) se restaura en esta versión, 
   cuidar(origen, "c2", { pesa: 1 }, dia(1));
   ejecutar(origen, "u1", { tipo: "descuidar", id: "c2" }, a("22:00", dia(1)));
   const actual = exportar(origen, a("23:00", dia(1)), ZONA, "0.10.0");
-  assert.equal(actual.esquema, 5);
+  assert.equal(actual.esquema, VERSION_DEL_ESQUEMA);
   assert.equal(actual.tablas.cuidado.length, 2);
   const destino = base();
   restaurar(destino, leerContenido(JSON.stringify(actual)), a("23:10", dia(1)));
@@ -381,6 +384,7 @@ test("M283 un respaldo de la 0.9.1 (estructura 4) se restaura en esta versión, 
   // Como lo escribía la 0.9.1: estructura 4 y sin la tabla de cuidados. Lo nuevo llega vacío.
   const viejo = JSON.parse(JSON.stringify({ ...actual, esquema: 4, app: "0.9.1" }));
   delete viejo.tablas.cuidado;
+  for (const f of viejo.tablas.ficha) delete f.clase; // la 0.9.1 tampoco guardaba el tipo del pendiente
   viejo.tablas.historial = viejo.tablas.historial.filter((h) => h.tipo !== "cuidar" && h.tipo !== "descuidar");
   const leido = leerContenido(JSON.stringify(viejo));
   assert.equal(leido.esquema, VERSION_DEL_ESQUEMA);

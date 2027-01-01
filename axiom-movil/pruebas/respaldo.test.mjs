@@ -271,11 +271,12 @@ test("M170 de punta a punta: datos → archivo cifrado → otra base, y restaura
   assert.deepEqual(destino.getAllSync("SELECT orden FROM historial WHERE tipo='restauracion' ORDER BY id").map((x) => x.orden), [`restauracion:${a("10:01")}`, `restauracion:${a("10:01")}#2`]);
 });
 
-test("M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 5", () => {
+test("M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 6", () => {
   const paquete = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   // Desde la 0.7.0 la configuración vive en app.config.ts (antes app.json); la versión se compara ahí.
   assert.equal(VERSION_DE_AXIOM, paquete.version);
   assert.equal(VERSION_DE_AXIOM, configuracion({}).version);
-  // La 4 llegó en la 0.9.0 y la 5 en la 0.10.0 (cuidados del compañero). datos/respaldo.ts ya sube los respaldos de la 2, la 3 y la 4 (M187, M229, M266 y M283).
-  assert.equal(VERSION_DEL_ESQUEMA, 5, "Si la estructura cambia, datos/respaldo.ts debe aprender a restaurar respaldos de la estructura anterior antes de publicar (ver M187, M266 y M283).");
+  // La 4 llegó en la 0.9.0, la 5 en la 0.10.0 (cuidados del compañero) y la 6 en la 0.11.0 (el tipo del pendiente).
+  // datos/respaldo.ts ya sube los respaldos de la 2, la 3, la 4 y la 5 (M187, M229, M266, M283 y M290).
+  assert.equal(VERSION_DEL_ESQUEMA, 6, "Si la estructura cambia, datos/respaldo.ts debe aprender a restaurar respaldos de la estructura anterior antes de publicar (ver M187, M266, M283 y M290).");
 });
