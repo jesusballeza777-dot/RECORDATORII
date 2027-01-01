@@ -1,14 +1,16 @@
-# Compila el APK de AXIOM Personal (carpeta axiom-movil) en una maquina de GitHub.
+# Compila el APK de Nemi (antes AXIOM Personal; carpeta axiom-movil) en una maquina de GitHub.
 # Autorizado por el dueno el 28-dic-2026. No publica nada: el APK queda como archivo descargable 14 dias.
 #
 # Hace dos trabajos en cada cambio:
-#   local    El APK del dueno: variante «local» (sin permiso de internet), firmado con SU llave.
-#            La llave llega por cuatro secretos del repositorio (ver axiom-movil/README.md):
-#              ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-#            Si falta alguno, o el APK saliera firmado con la llave publica de pruebas, este trabajo FALLA.
-#            No hay salida silenciosa a la llave de pruebas: sin secretos el APK queda sin firmar y no se entrega.
-#   prueba   Un APK aparte para mirar y probar: variante «desarrollo», otro identificador (mx.axiom.personal.dev),
-#            otro nombre («AXIOM desarrollo») y la llave publica de pruebas. No sirve para datos reales.
+#   local    El APK del dueno: variante «local» (sin permiso de internet).
+#            Se firma con la LLAVE ABIERTA DEL PROYECTO (axiom-movil/firma/nemi-abierta.jks), que vive en el
+#            repositorio a proposito: asi no hay que crear llaves ni secretos, y cada version nueva se instala
+#            encima de la anterior conservando los datos. Ver axiom-movil/firma/LEEME.md.
+#            Si el dueno carga sus cuatro secretos (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+#            ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), se usa SU llave en lugar de la abierta.
+#            Nunca sale firmado con la llave publica de pruebas de Android: si pasara, este trabajo FALLA.
+#   prueba   Un APK aparte para mirar y probar: variante «desarrollo», otro identificador (mx.nemi.personal.dev),
+#            otro nombre («Nemi prueba») y la llave publica de pruebas. No sirve para datos reales.
 name: APK de Android
 
 on:
@@ -37,12 +39,12 @@ jobs:
         include:
           - trabajo: local
             variante: local
-            identificador: mx.axiom.personal
-            artefacto: AXIOM-Personal-apk
+            identificador: mx.nemi.personal
+            artefacto: Nemi-apk
           - trabajo: prueba
             variante: desarrollo
-            identificador: mx.axiom.personal.dev
-            artefacto: AXIOM-desarrollo-PRUEBA-apk
+            identificador: mx.nemi.personal.dev
+            artefacto: Nemi-PRUEBA-apk
     defaults:
       run:
         working-directory: axiom-movil
@@ -66,8 +68,9 @@ jobs:
       - name: Numero de version (siempre sube)
         run: echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 1000))" >> "$GITHUB_ENV"
 
-      # La llave se reconstruye en una carpeta temporal, fuera del repositorio, y se borra al final pase lo que pase.
-      - name: Llave de firma del dueno
+      # La llave: la del dueno si cargo sus cuatro secretos; si no, la llave abierta del proyecto.
+      # La del dueno se reconstruye en una carpeta temporal, fuera del repositorio, y se borra al final pase lo que pase.
+      - name: Llave de firma
         id: llave
         if: matrix.trabajo == 'local'
         env:
@@ -76,26 +79,36 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          faltan=""
-          [ -n "$ANDROID_KEYSTORE_BASE64" ] || faltan="$faltan ANDROID_KEYSTORE_BASE64"
-          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || faltan="$faltan ANDROID_KEYSTORE_PASSWORD"
-          [ -n "$ANDROID_KEY_ALIAS" ] || faltan="$faltan ANDROID_KEY_ALIAS"
-          [ -n "$ANDROID_KEY_PASSWORD" ] || faltan="$faltan ANDROID_KEY_PASSWORD"
-          if [ -n "$faltan" ]; then
-            echo "::warning::Faltan secretos de firma:$faltan. Se compila para revisar, pero el APK quedara sin firmar y este trabajo fallara."
-            echo "hay=no" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            umask 077
+            mkdir -p "$RUNNER_TEMP/axiom-firma"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/axiom-firma/axiom-release.jks"
+            export AXIOM_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+            if ! "$JAVA_HOME/bin/keytool" -list -keystore "$RUNNER_TEMP/axiom-firma/axiom-release.jks" -storepass:env AXIOM_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null 2>&1; then
+              echo "::error::La llave del dueno no abre con esos secretos: revisa el archivo en base64, la contrasena del almacen y el alias."
+              exit 1
+            fi
+            {
+              echo "AXIOM_KEYSTORE_FILE=$RUNNER_TEMP/axiom-firma/axiom-release.jks"
+              echo "AXIOM_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+              echo "AXIOM_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+              echo "AXIOM_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "cual=del dueno" >> "$GITHUB_OUTPUT"
+            echo "Se firma con la llave del dueno."
+          else
+            # La llave abierta y su contrasena estan en el repositorio a proposito (axiom-movil/firma/LEEME.md).
+            abierta="$GITHUB_WORKSPACE/axiom-movil/firma/nemi-abierta.jks"
+            "$JAVA_HOME/bin/keytool" -list -keystore "$abierta" -storepass nemi-abierta -alias nemi > /dev/null 2>&1 || { echo "::error::La llave abierta del proyecto no abre. No la cambies: sin ella no se puede actualizar encima."; exit 1; }
+            {
+              echo "AXIOM_KEYSTORE_FILE=$abierta"
+              echo "AXIOM_KEYSTORE_PASSWORD=nemi-abierta"
+              echo "AXIOM_KEY_ALIAS=nemi"
+              echo "AXIOM_KEY_PASSWORD=nemi-abierta"
+            } >> "$GITHUB_ENV"
+            echo "cual=abierta del proyecto" >> "$GITHUB_OUTPUT"
+            echo "Se firma con la llave abierta del proyecto."
           fi
-          umask 077
-          mkdir -p "$RUNNER_TEMP/axiom-firma"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/axiom-firma/axiom-release.jks"
-          export AXIOM_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
-          if ! "$JAVA_HOME/bin/keytool" -list -keystore "$RUNNER_TEMP/axiom-firma/axiom-release.jks" -storepass:env AXIOM_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null 2>&1; then
-            echo "::error::La llave no abre con esos secretos: revisa el archivo en base64, la contrasena del almacen y el alias."
-            exit 1
-          fi
-          echo "AXIOM_KEYSTORE_FILE=$RUNNER_TEMP/axiom-firma/axiom-release.jks" >> "$GITHUB_ENV"
-          echo "hay=si" >> "$GITHUB_OUTPUT"
 
       - name: Proyecto nativo
         run: npx expo prebuild --platform android --no-install
@@ -109,13 +122,9 @@ jobs:
 
       - name: Compilar (variante release, con el codigo dentro; solo telefonos de 64 bits)
         working-directory: axiom-movil/android
-        env:
-          AXIOM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          AXIOM_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          AXIOM_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
 
-      - name: Borrar la llave de la maquina
+      - name: Borrar la llave del dueno de la maquina (si se uso)
         if: always()
         run: rm -rf "$RUNNER_TEMP/axiom-firma"
 
@@ -140,15 +149,15 @@ jobs:
 
       - name: Revisar la firma
         run: |
-          if [ "${{ matrix.trabajo }}" = "local" ] && [ "${{ steps.llave.outputs.hay }}" != "si" ]; then
-            echo "::error::No hay llave de firma. El APK del dueno no se entrega sin su llave. Crea la llave y carga los cuatro secretos (pasos en axiom-movil/README.md)."
-            exit 1
-          fi
           "$HERRAMIENTAS/apksigner" verify --print-certs "$APK" | tee firma.txt
           if [ "${{ matrix.trabajo }}" = "local" ]; then
-            if grep -qi "Android Debug" firma.txt; then echo "::error::El APK quedo firmado con la llave publica de pruebas."; exit 1; fi
+            if grep -qi "Android Debug" firma.txt; then echo "::error::El APK quedo firmado con la llave publica de pruebas de Android."; exit 1; fi
             grep -q "certificate DN" firma.txt || { echo "::error::El APK no quedo firmado."; exit 1; }
-            echo "Firmado con la llave del dueno."
+            if [ "${{ steps.llave.outputs.cual }}" = "abierta del proyecto" ]; then
+              # La huella de la llave abierta, para que un cambio accidental de llave no pase sin verse.
+              grep -qi "95e6877aff66254fc41b77254f32bc5d033ce2150f3943820e8871b0f6275062" firma.txt || { echo "::error::El APK no quedo firmado con la llave abierta del proyecto."; exit 1; }
+            fi
+            echo "Firmado con la llave ${{ steps.llave.outputs.cual }}."
           else
             echo "APK de prueba: firmado con la llave publica de pruebas, a proposito. No es el del dueno."
           fi
@@ -157,7 +166,7 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           mkdir -p salida
-          if [ "${{ matrix.trabajo }}" = "local" ]; then nombre="AXIOM-Personal-$version-$VERSION_CODE.apk"; else nombre="AXIOM-desarrollo-PRUEBA-$version-$VERSION_CODE.apk"; fi
+          if [ "${{ matrix.trabajo }}" = "local" ]; then nombre="Nemi-$version-$VERSION_CODE.apk"; else nombre="Nemi-PRUEBA-$version-$VERSION_CODE.apk"; fi
           cp "$APK" "salida/$nombre"
           ls -la salida
           sha256sum salida/*.apk

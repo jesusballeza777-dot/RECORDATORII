@@ -1,7 +1,8 @@
 // Firma propia del APK. Cambia el proyecto de Android que genera `expo prebuild` para que la variante release
 // se firme con la llave del dueño y NUNCA con la llave pública de pruebas (debug.keystore).
 //
-// La llave no vive en el repositorio. Gradle la recibe por variables de entorno:
+// Gradle recibe la llave por variables de entorno. Desde la 0.9.0 el flujo de GitHub pone ahí la llave abierta del
+// proyecto (firma/nemi-abierta.jks) o, si el dueño cargó sus secretos, la suya:
 //   AXIOM_KEYSTORE_FILE      ruta del archivo .jks (en GitHub, una carpeta temporal)
 //   AXIOM_KEYSTORE_PASSWORD  contraseña del almacén
 //   AXIOM_KEY_ALIAS          nombre de la llave dentro del almacén

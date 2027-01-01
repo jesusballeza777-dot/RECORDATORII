@@ -171,15 +171,16 @@ test("M186 actualizar una base de la versión anterior agrega hábitos y notas s
   db.exec(`INSERT INTO historial(orden,datos,instante) VALUES('f1','{"tipo":"alta","titulo":"Llamar a mamá","dia":"${DIA}","aviso":null,"meta":null}','${a("07:00")}')`);
   const b = adaptar(db);
   assert.deepEqual(preparar(b, a("08:00")), { de: 1, a: VERSION_DEL_ESQUEMA });
-  assert.equal(versionDe(b), 3);
+  assert.equal(versionDe(b), 4);
   assert.deepEqual(leer(b).fichas.map((f) => f.titulo), ["Llamar a mamá"]);
   assert.deepEqual([leer(b).habitos, leer(b).marcas, leer(b).apuntes], [[], [], []]);
-  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => m.orden), ["migracion:2", "migracion:3"]);
+  // Desde la 0.9.0 hay un paso más (la estructura 4: días elegidos y clase del hábito).
+  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => m.orden), ["migracion:2", "migracion:3", "migracion:4"]);
   // …y lo nuevo funciona sobre esa base.
   habito(b, "gym", "Ir al gym", { ritmo: "semanal", veces: 4 }, a("08:10"));
   marcar(b, "m1", "gym", DIA, a("20:00"));
   assert.equal(leer(b).marcas.length, 1);
-  assert.deepEqual(preparar(b, a("21:00")), { de: 3, a: 3 }, "repetir la actualización no hace nada");
+  assert.deepEqual(preparar(b, a("21:00")), { de: VERSION_DEL_ESQUEMA, a: VERSION_DEL_ESQUEMA }, "repetir la actualización no hace nada");
   // Una base nueva y vacía no anota ninguna actualización: no había nada que actualizar.
   assert.equal(cuenta(base(), "historial", "tipo='migracion'"), 0);
 });
@@ -210,7 +211,7 @@ test("M187 un respaldo hecho con la versión 0.5.0 (estructura 2) se restaura: l
   delete cojo.tablas.marca;
   assert.throws(() => leerContenido(JSON.stringify(cojo)), /no se reconoce/);
   assert.throws(() => leerContenido(JSON.stringify({ ...actual, esquema: 1 })), /no se reconoce/);
-  assert.throws(() => leerContenido(JSON.stringify({ ...actual, esquema: 4 })), /más nueva/);
+  assert.throws(() => leerContenido(JSON.stringify({ ...actual, esquema: VERSION_DEL_ESQUEMA + 1 })), /más nueva/);
 });
 
 test("M188 el respaldo de ahora lleva hábitos, marcas (también las anuladas) y notas, y vuelven idénticos", () => {
@@ -274,15 +275,18 @@ test("M189 los avisos de hábito son «inteligentes»: no suenan el día ya marc
   assert.equal(muchos.length, TOPE_DE_RECORDATORIOS);
   assert.deepEqual(muchos.slice(0, 3).map((r) => r.habito), ["c", "a", "b"], "13:00 y 21:30 de hoy, y 07:00 de mañana (el de hoy ya pasó)");
   assert.equal(recordatoriosDe([H("med", { version: 3 })], [], ahora, ZONA, true)[0].id, `habito:med:${DIA}:2130-3o`);
-  assert.deepEqual(textoDeRecordatorio({ nombre: "Meditar 30 minutos", detalle: null }, false), { titulo: "Meditar 30 minutos", cuerpo: "Hábito de AXIOM. Toca para marcarlo." });
-  assert.equal(textoDeRecordatorio({ nombre: "Leer", detalle: "Pedro Páramo" }, false).cuerpo, "Pedro Páramo · Hábito de AXIOM. Toca para marcarlo.");
-  assert.deepEqual(textoDeRecordatorio({ nombre: "Meditar 30 minutos", detalle: null }, true), { titulo: "AXIOM", cuerpo: "Tienes un hábito por hoy. Toca para verlo." });
+  assert.deepEqual(textoDeRecordatorio({ nombre: "Meditar 30 minutos", detalle: null }, false), { titulo: "Meditar 30 minutos", cuerpo: "Hábito de Nemi. Toca para marcarlo." });
+  assert.equal(textoDeRecordatorio({ nombre: "Leer", detalle: "Pedro Páramo" }, false).cuerpo, "Pedro Páramo · Hábito de Nemi. Toca para marcarlo.");
+  assert.deepEqual(textoDeRecordatorio({ nombre: "Meditar 30 minutos", detalle: null }, true), { titulo: "Nemi", cuerpo: "Tienes un hábito por hoy. Toca para verlo." });
 });
 
 test("M190 la vuelta de avisos de hábito deja el teléfono como debe y no se mete con los avisos de los pendientes", async () => {
   const b = base();
   const t = telefono();
   guardarAjuste(b, "ocultarContenido", false, a("07:00"));
+  // Desde la 0.9.0 la misma vuelta encarga el repaso del día («¿Cumpliste hoy?»). Aquí se apaga para contar solo los
+  // avisos del hábito, que es lo que esta prueba mide; el repaso tiene sus propias pruebas (M262 y M263).
+  guardarAjuste(b, "repaso", "", a("07:00"));
   ejecutar(b, "f1", { tipo: "alta", titulo: "Ir al dentista", dia: DIA, aviso: a("18:00"), meta: null, origen: "voz", zona: ZONA }, a("07:00"));
   habito(b, "med", "Meditar 30 minutos", { hora: "21:30" });
   await conciliar(b, t, a("08:00"));
@@ -313,7 +317,7 @@ test("M190 la vuelta de avisos de hábito deja el teléfono como debe y no se me
   await conciliarHabitos(b, t, a("09:20"));
   const ocultos = [...t.guardados].filter(([id]) => id.startsWith("habito:"));
   assert.equal(ocultos.length, 14);
-  assert.ok(ocultos.every(([id, x]) => id.endsWith("o") && x.titulo === "AXIOM" && !x.cuerpo.includes("Meditar")));
+  assert.ok(ocultos.every(([id, x]) => id.endsWith("o") && x.titulo === "Nemi" && !x.cuerpo.includes("Meditar")));
   // Sin permiso: no queda ninguno y se dice por qué. Nunca figura como confirmado lo que el teléfono no tiene.
   for (const id of t.lista()) t.guardados.delete(id);
   t.permiso = false;

@@ -1,5 +1,5 @@
 // Archivos del teléfono, solo para el respaldo: guardar un archivo en la carpeta que la persona elija y leer el que elija.
-// AXIOM no pide permiso de almacenamiento: es el propio sistema quien abre su selector y entrega solo esa carpeta o ese archivo.
+// Nemi no pide permiso de almacenamiento: es el propio sistema quien abre su selector y entrega solo esa carpeta o ese archivo.
 import { getRandomBytes } from "expo-crypto";
 import { Directory, File } from "expo-file-system";
 
@@ -9,7 +9,7 @@ export const azar = (n: number): Uint8Array => getRandomBytes(n);
 export type Guardado = { ok: true; nombre: string } | { ok: false; motivo: "cancelado" | "error" };
 export type Elegido = { ok: true; nombre: string; texto: string } | { ok: false; motivo: "cancelado" | "error" | "grande" };
 
-/** Un respaldo de años de uso pesa pocos MB. Más que esto no es un respaldo de AXIOM. */
+/** Un respaldo de años de uso pesa pocos MB. Más que esto no es un respaldo de Nemi. */
 const MAXIMO = 64 * 1024 * 1024;
 
 /**

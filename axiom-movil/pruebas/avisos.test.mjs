@@ -62,7 +62,7 @@ test("M43 posponer: la versión vieja deja de valer y solo suena la nueva", asyn
   ejecutar(b, "v1", { tipo: "aviso", id: "f", instante: a("20:00") }, a("09:00"));
   const plan = await conciliar(b, t, a("09:00"));
   assert.deepEqual(plan.situaciones, { "f~1": "reemplazado", "f~2": "faltante" });
-  assert.deepEqual([...t.guardados.entries()], [["f~2", { instante: a("20:00"), ficha: "f", titulo: "AXIOM", cuerpo: "Tienes un recordatorio. Toca para verlo." }]]);
+  assert.deepEqual([...t.guardados.entries()], [["f~2", { instante: a("20:00"), ficha: "f", titulo: "Nemi", cuerpo: "Tienes un recordatorio. Toca para verlo." }]]);
   assert.deepEqual(b.getAllSync("SELECT id, estado, vigente FROM aviso ORDER BY n").map((x) => [x.id, x.estado, x.vigente]), [["f~1", "retirado", 0], ["f~2", "programado", 1]]);
 });
 
@@ -149,7 +149,7 @@ test("M49 si no se alcanzó a programar antes de su hora, no se programa en el p
   assert.deepEqual(visible(b, "f", a("18:30")), { clase: "fallo", texto: "El aviso de las 18:00 no se programó" });
 });
 
-test("M50 una clave que el teléfono tiene y AXIOM no conoce se retira", async () => {
+test("M50 una clave que el teléfono tiene y Nemi no conoce se retira", async () => {
   const b = base();
   const t = telefono();
   await t.programar({ id: "huerfana", instante: a("12:00"), ficha: null, ocultar: true });

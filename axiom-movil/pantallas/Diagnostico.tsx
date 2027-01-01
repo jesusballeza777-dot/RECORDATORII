@@ -50,7 +50,7 @@ export function Diagnostico() {
   return (
     <>
       <Encabezado titulo="Diagnóstico" atras={a.cerrar} />
-      <Text style={s.txt}>Lo que AXIOM sabe de este teléfono y de esta instalación. Sirve para encontrar por qué algo no funciona. No incluye nada de lo que has guardado.</Text>
+      <Text style={s.txt}>Lo que Nemi sabe de este teléfono y de esta instalación. Sirve para encontrar por qué algo no funciona. No incluye nada de lo que has guardado.</Text>
       {datos.cifrado !== null && datos.baseEnClaro === true && <Nota tono="error" t="El archivo de tus datos se puede leer por fuera. Esto no debería pasar: no guardes nada importante y avisa a quien te dio esta versión." />}
       <View style={[s.panel, { gap: 0, paddingVertical: 4 }]} testID="diagnostico-datos">
         {renglonesDeDiagnostico(datos).map(([nombre, valor], i) => (

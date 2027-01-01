@@ -53,7 +53,7 @@ export function renglonesDeDiagnostico(d: Diagnostico): [string, string][] {
   return [
     ["Teléfono", [d.marca, d.modelo].filter(Boolean).join(" ") || "no se pudo saber"],
     ["Sistema", d.sistema ?? "no se pudo saber"],
-    ["AXIOM", `${d.axiom} (${d.variante})`],
+    ["Nemi", `${d.axiom} (${d.variante})`],
     ["Estructura de datos", `versión ${d.estructura}`],
     ["Zona horaria", d.zona],
     ["Cifrado de la base", textoDeCifrado(d)],
@@ -66,4 +66,4 @@ export function renglonesDeDiagnostico(d: Diagnostico): [string, string][] {
 }
 
 export const resumenDeDiagnostico = (d: Diagnostico): string =>
-  ["Diagnóstico de AXIOM Personal", ...renglonesDeDiagnostico(d).map(([n, v]) => `${n}: ${v}`)].join("\n");
+  ["Diagnóstico de Nemi", ...renglonesDeDiagnostico(d).map(([n, v]) => `${n}: ${v}`)].join("\n");

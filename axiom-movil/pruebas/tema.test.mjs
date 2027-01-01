@@ -137,7 +137,7 @@ test("M138 sin mayúsculas sostenidas: ningún letrero de las pantallas va todo 
     assert.equal(/toUpperCase\(\)|textTransform/.test(texto), false, `${ruta} pasa un texto a mayúsculas`);
     const letreros = [...texto.matchAll(/(?:t|titulo|detalle|nombre)="([^"]+)"/g), ...texto.matchAll(/>\s*([^<>{}\n]+?)\s*<\/Text>/g)].map((m) => m[1]);
     for (const l of letreros) {
-      const letras = l.replace(/AXIOM/g, "").replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, "");
+      const letras = l.replace(/Nemi/g, "").replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, "");
       assert.ok(letras.length < 4 || letras !== letras.toUpperCase(), `${ruta}: «${l}» va todo en mayúsculas`);
     }
   }
@@ -182,7 +182,7 @@ test("M140 icono y arranque: los archivos existen, la configuración los usa y s
   assert.equal(readFileSync(new URL(c.android.adaptiveIcon.foregroundImage, AQUI)).readUInt32BE(16), 1024);
 });
 
-test("M141 movimiento: ninguna animación pasa de 300 ms y lo único que se repite es el micrófono mientras escucha", () => {
+test("M141 movimiento: ninguna animación pasa de 300 ms y lo único que se repite es el micrófono mientras escucha y el compañero mientras respira", () => {
   const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const vivo = sinComentarios(leer("interfaz/vivo.tsx"));
   assert.match(vivo, /export const MS = 300;/, "el tope del plan es 300 ms");
@@ -199,7 +199,8 @@ test("M141 movimiento: ninguna animación pasa de 300 ms y lo único que se repi
     assert.ok(Number(d) > 0 && Number(d) <= 300, `una animación dura ${d} ms`);
   }
   for (const espera of [...vivo.matchAll(/delay: ([A-Za-z0-9_.]+)/g)].map((m) => m[1])) assert.ok(["desfase", "espera"].includes(espera), `espera desconocida: ${espera}`);
-  // Un solo ciclo sin fin, dentro de useLatido, y cada uso exige «escuchando» y que el teléfono permita movimiento.
+  // Un solo ciclo sin fin, dentro de useLatido, y cada uso exige «escuchando» (o, desde la 0.9.0, que el compañero esté
+  // despierto: el dueño pidió una app más viva) y siempre que el teléfono permita movimiento.
   assert.equal((vivo.match(/Animated\.loop\(/g) ?? []).length, 1);
   const latido = vivo.slice(vivo.indexOf("function useLatido("), vivo.indexOf("\n}\n", vivo.indexOf("function useLatido(")));
   assert.ok(latido.includes("Animated.loop(") && latido.includes("duration: ms"), "el ciclo vive en useLatido");
@@ -207,7 +208,7 @@ test("M141 movimiento: ninguna animación pasa de 300 ms y lo único que se repi
   const usos = [...vivo.matchAll(/useLatido\((\d+), ([^,)]+)[,)]/g)];
   assert.ok(usos.length >= 2);
   for (const [, ms, cuando] of usos) {
-    assert.ok(/^(escucha|activa) && mueve$/.test(cuando.trim()), `un latido corre sin que el micrófono escuche: ${cuando}`);
+    assert.ok(/^(escucha|activa|respira) && mueve$/.test(cuando.trim()), `un latido corre sin que el micrófono escuche ni el compañero respire: ${cuando}`);
     assert.ok(Number(ms) <= 700, `un latido de ${ms} ms se siente lento`);
   }
   // La entrada de cada fila espera poco: nunca más de 300 ms entre escalonado y animación.

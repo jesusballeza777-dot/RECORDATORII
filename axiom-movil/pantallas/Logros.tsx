@@ -6,6 +6,7 @@ import { logrosDe, siguienteLogro, textoDeTramos, textoDeValor, avanceDe } from 
 import { textoDeDiaCorto } from "../nucleo/textos";
 import { Boton, Seccion } from "../interfaz/piezas";
 import { F, useTema } from "../interfaz/tema";
+import { TarjetaDelCompanero } from "./Companero";
 import { useAxiom } from "../interfaz/tienda";
 import { Glifo } from "../interfaz/vivo";
 
@@ -34,6 +35,7 @@ export function Logros() {
   const logradas = a.datos.metas.filter((m) => avanceDe(m).lograda).length;
   return (
     <>
+      <TarjetaDelCompanero />
       {!a.datos.metas.length && (
         <>
           <Text style={s.txt}>Aquí verás los logros de tus metas: uno al llegar al 25, 50, 75 y 100 % de cada una.</Text>

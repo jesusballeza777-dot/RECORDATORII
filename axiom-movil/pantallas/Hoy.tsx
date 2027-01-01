@@ -15,6 +15,7 @@ import type { Ficha } from "../datos/base";
 import { desmarcarHabito, habitosVivos, marcarHabito, type HabitoVivo } from "../interfaz/acciones";
 import { Boton, Chip, Fila, Nota, Seccion } from "../interfaz/piezas";
 import { ANCHO_MAXIMO, F, letra, MARGEN, useTema } from "../interfaz/tema";
+import { CompaneroDeHoy } from "./Companero";
 import { useAxiom } from "../interfaz/tienda";
 import { Agave, Salto } from "../interfaz/vivo";
 import { lienzoDelAgave } from "../nucleo/agave";
@@ -23,6 +24,8 @@ import { DIAS_ENTRE_RESPALDOS } from "./Ajustes";
 
 /** Cuánto se monta la tarjeta «Lo que sigue» sobre el encabezado. */
 const MONTADA = 78;
+/** El disco claro del compañero mide su dibujo más esta orilla. */
+const ORILLA_DEL_COMPANERO = 12;
 
 /** Un dibujo para el círculo del hábito, según su nombre. Es adorno: el nombre siempre va escrito debajo. */
 function iconoDeHabito(nombre: string): typeof Sprout {
@@ -86,13 +89,14 @@ export function Hoy() {
   const [verHechas, ponerVerHechas] = useState(false);
   const [moviendo, ponerMoviendo] = useState<string | null>(null);
   const [decidiendo, ponerDecidiendo] = useState(false);
+  const [altoDelTexto, setAltoDelTexto] = useState(0);
   const marco = { hoy: a.hoy, zona: a.zona, ahora: a.ahora };
 
   const r = useMemo(() => resumenDelDia(a.datos.fichas, a.hoy, a.ahora), [a.datos.fichas, a.hoy, a.ahora]);
   const vivos = useMemo(() => habitosVivos(a), [a.datos.habitos, a.datos.marcas, a.hoy, a.zona]);
   const marcados = useMemo(() => diasMarcados(a.datos.marcas), [a.datos.marcas]);
   const cuenta = useMemo(
-    () => cuentaDelDia(a.datos.fichas, a.datos.habitos.map((h) => ({ id: h.id, ritmo: h.ritmo, veces: h.veces, creadoEl: hoyLocal(h.creado, a.zona) })), marcados, a.hoy),
+    () => cuentaDelDia(a.datos.fichas, a.datos.habitos.map((h) => ({ id: h.id, ritmo: h.ritmo, veces: h.veces, dias: h.dias, creadoEl: hoyLocal(h.creado, a.zona) })), marcados, a.hoy),
     [a.datos.fichas, a.datos.habitos, marcados, a.hoy, a.zona],
   );
   const habitosDeHoy = vivos.filter((v) => v.e.tocaHoy || v.e.hechoHoy);
@@ -146,7 +150,7 @@ export function Hoy() {
     );
   };
 
-  // (f) Un solo aviso, por prioridad: aviso sin programar → respaldo pendiente → sugerencia de «AXIOM nota».
+  // (f) Un solo aviso, por prioridad: aviso sin programar → respaldo pendiente → sugerencia de «Nemi nota».
   const descartes = useMemo(() => {
     try {
       return JSON.parse(a.ajustes.descartes) as Record<string, string>;
@@ -185,6 +189,10 @@ export function Hoy() {
   const bajo = ventana.height < 500;
   const altoDeCifra = ventana.height >= 800 ? 186 : ventana.height >= 700 ? 156 : bajo ? 0 : 122;
   const holgura = bajo ? 12 : 22;
+  // El compañero se para sobre la tarjeta «Lo que sigue», debajo de la frase. Solo se pinta si cabe sin tocar el texto:
+  // se mide lo que ocupa el texto de verdad (cambia con la letra grande del teléfono) y se elige 64, 48 o nada.
+  const libre = altoDelTexto > 0 && !bajo ? Math.max(altoDeCifra, altoDelTexto) - altoDelTexto + holgura - 4 - ORILLA_DEL_COMPANERO - 4 : 0;
+  const alturaDelCompanero = libre >= 64 ? 64 : libre >= 48 ? 48 : 0;
   const frase = (
     <Text testID="resumen-del-dia" maxFontSizeMultiplier={1.5} style={{ flexShrink: 1, color: color.suaveEnHondo, fontSize: letra.cuerpo, lineHeight: 21, fontFamily: F.regular, marginTop: bajo ? 0 : 4, marginLeft: bajo ? 8 : 0 }}>
       {fraseDelDia(cuenta)}
@@ -213,6 +221,7 @@ export function Hoy() {
             </View>
           </View>
           <View accessible accessibilityRole="header" accessibilityLabel={`${etiqueta}. ${fraseDelDia(cuenta)}`} testID="plan-del-dia" style={{ marginTop: bajo ? 0 : 6, minHeight: altoDeCifra, maxWidth: Math.max(150, centroDelAgave - tamano * 0.42 - MARGEN), justifyContent: "flex-start" }}>
+           <View onLayout={(e) => setAltoDelTexto(Math.round(e.nativeEvent.layout.height))}>
             {vacio ? (
               <Text maxFontSizeMultiplier={1.3} style={{ color: color.sobreHondo, fontSize: letra.titulo, lineHeight: 42, fontFamily: F.titulo, letterSpacing: -0.6, marginTop: 10 }}>
                 Planea tu día
@@ -236,7 +245,14 @@ export function Hoy() {
                 Toca el micrófono y dilo
               </Text>
             )}
+           </View>
           </View>
+          {/* Va al final para quedar encima y recibir el toque. En pantallas bajas o con letra muy grande no cabe y no se pinta. */}
+          {alturaDelCompanero > 0 && (
+            <View style={{ position: "absolute", left: MARGEN - ORILLA_DEL_COMPANERO / 2, bottom: -holgura + 4 }}>
+              <CompaneroDeHoy lado={alturaDelCompanero} />
+            </View>
+          )}
         </View>
       </View>
 
@@ -324,6 +340,13 @@ export function Hoy() {
 
         {/* (c) Lo demás de hoy. */}
         {!!resto.length && <View style={{ marginTop: 8 }}>{resto.map((f) => fila(f))}</View>}
+
+        {/* (c2) Sin hábitos todavía: la invitación a elegir el primer objetivo. Con hábitos, aquí van sus círculos. */}
+        {!a.datos.habitos.length && (
+          <View style={{ marginTop: 12 }}>
+            <Boton tono="claro" t="Elegir mi primer objetivo" prueba="hoy-objetivos" fn={() => a.abrir({ tipo: "objetivos" })} />
+          </View>
+        )}
 
         {/* (d) Hábitos de hoy. */}
         {!!habitosDeHoy.length && (

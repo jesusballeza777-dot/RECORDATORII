@@ -60,7 +60,7 @@ test("M81 la actualización recupera del historial lo que el piloto sí guardó 
   assert.equal(fichaPorId(b, "f-abierta").origen, "desconocido", "el piloto no guardó si fue voz o teclado");
   assert.equal(fichaPorId(b, "f-abierta").zona, null);
   assert.deepEqual(historialDeFicha(b, "f-cerrada").map((h) => h.tipo), ["cerrar", "alta"]);
-  assert.equal(cuenta(b, "historial", "tipo='migracion'"), 2, "un renglón por cada paso: de la 1 a la 2 y de la 2 a la 3");
+  assert.equal(cuenta(b, "historial", "tipo='migracion'"), 3, "un renglón por cada paso: de la 1 a la 2, de la 2 a la 3 y de la 3 a la 4");
 });
 
 test("M82 el aviso que el piloto ya programó conserva su clave: el teléfono no avisa dos veces", async () => {
@@ -94,7 +94,7 @@ test("M83 una falla a media actualización no cambia nada y se puede repetir", (
   assert.deepEqual(preparar(b, AHORA), { de: 1, a: VERSION_DEL_ESQUEMA });
   assert.deepEqual(preparar(b, AHORA), { de: VERSION_DEL_ESQUEMA, a: VERSION_DEL_ESQUEMA }, "repetirla ya no hace nada");
   assert.equal(cuenta(b, "ficha"), 3);
-  assert.equal(cuenta(b, "historial", "tipo='migracion'"), 2, "un renglón por cada paso: de la 1 a la 2 y de la 2 a la 3");
+  assert.equal(cuenta(b, "historial", "tipo='migracion'"), 3, "un renglón por cada paso: de la 1 a la 2, de la 2 a la 3 y de la 3 a la 4");
 });
 
 test("M84 una base que no se reconoce no se toca, y una más nueva tampoco", () => {

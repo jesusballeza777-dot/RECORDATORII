@@ -8,8 +8,10 @@ export const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.sl
 /** «Hoy», «Mañana», «Ayer» o «Jue 7 ene». */
 export const textoDeDiaCorto = (dia: string, hoy: string): string => mayuscula(diaRelativo(dia, hoy));
 
-/** La versión de AXIOM que se ve en pantalla y que queda escrita en cada respaldo. Una prueba la compara con package.json. */
-export const VERSION_DE_AXIOM = "0.8.0";
+/** La versión de Nemi que se ve en pantalla y que queda escrita en cada respaldo. Una prueba la compara con package.json. */
+/** El nombre de la app. Antes se llamó AXIOM Personal; por dentro varios nombres técnicos conservan esa palabra. */
+export const NOMBRE_DE_LA_APP = "Nemi";
+export const VERSION_DE_AXIOM = "0.9.0";
 
 export interface Marco {
   hoy: string;

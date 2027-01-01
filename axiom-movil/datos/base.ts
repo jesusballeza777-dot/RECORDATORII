@@ -1,4 +1,4 @@
-// Lo mínimo que AXIOM necesita de SQLite. En el teléfono lo cumple expo-sqlite; en las pruebas, node:sqlite.
+// Lo mínimo que Nemi necesita de SQLite. En el teléfono lo cumple expo-sqlite; en las pruebas, node:sqlite.
 export type Param = number | string | null;
 
 export interface Base {
@@ -114,6 +114,10 @@ export interface Habito {
   creado: string;
   archivado: number;
   version: number;
+  /** Días elegidos de la semana, «1,3,5» (1 = lunes). null = sin días fijos. Desde la estructura 4. */
+  dias: string | null;
+  /** Clase del catálogo de objetivos («gimnasio», «leer»…): decide el dibujo y el premio. null = se deduce del nombre. */
+  clase: string | null;
 }
 
 /** Un día en que el hábito se cumplió. Una sola marca vigente por hábito y día. Anularla no la borra. */

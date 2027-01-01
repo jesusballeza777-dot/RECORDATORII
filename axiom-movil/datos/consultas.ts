@@ -14,6 +14,8 @@ export interface Todo {
   marcas: Marca[];
   /** Notas vigentes, de la más nueva a la más vieja. */
   apuntes: Apunte[];
+  /** Hábitos archivados: ya no se esperan, pero lo que dieron al compañero se conserva. */
+  habitosDeAntes: Habito[];
 }
 
 export function leer(b: Base): Todo {
@@ -27,6 +29,7 @@ export function leer(b: Base): Todo {
     habitos: b.getAllSync<Habito>("SELECT * FROM habito WHERE archivado=0 ORDER BY rowid"),
     marcas: b.getAllSync<Marca>("SELECT * FROM marca WHERE anulada=0 ORDER BY dia, rowid"),
     apuntes: b.getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=0 ORDER BY creado DESC, rowid DESC"),
+    habitosDeAntes: habitosArchivados(b),
   };
 }
 
@@ -128,13 +131,24 @@ export interface Ajustes {
   borrador: string;
   /** Cuándo se creó el último archivo de respaldo en este teléfono. null = nunca. */
   ultimoRespaldo: string | null;
-  /** Sugerencias de «AXIOM nota» que la persona cerró, con el día en que lo hizo: {clave: "AAAA-MM-DD"} en JSON. */
+  /** Sugerencias de «Nemi nota» que la persona cerró, con el día en que lo hizo: {clave: "AAAA-MM-DD"} en JSON. */
   descartes: string;
   /** Tema de la app: seguir al teléfono, siempre claro o siempre oscuro. */
   tema: "automatico" | "claro" | "oscuro";
+  /** El compañero elegido («ajolote», «colibri»…). Vacío = todavía no elige. */
+  companero: string;
+  /** El nombre que la persona le puso a su compañero. Vacío = se usa el de la especie. */
+  nombreDelCompanero: string;
+  /** Sonidos cortos al ganar un premio o crecer. Encendidos de fábrica; se apagan en Ajustes. */
+  sonidos: boolean;
+  /** Hora del repaso «¿Cumpliste hoy?» («21:30»). Vacío = sin aviso de repaso. */
+  repaso: string;
 }
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema" };
+/** La hora de fábrica del repaso del día. La eligió el dueño. */
+export const REPASO_DE_FABRICA = "21:30";
+
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso" };
 
 export function leerAjustes(b: Base): Ajustes {
   const v: Record<string, string> = {};
@@ -147,11 +161,16 @@ export function leerAjustes(b: Base): Ajustes {
     ultimoRespaldo: v[CLAVES.ultimoRespaldo] || null,
     descartes: v[CLAVES.descartes] || "{}",
     tema: v[CLAVES.tema] === "claro" ? "claro" : v[CLAVES.tema] === "oscuro" ? "oscuro" : "automatico",
+    companero: v[CLAVES.companero] ?? "",
+    nombreDelCompanero: v[CLAVES.nombreDelCompanero] ?? "",
+    sonidos: v[CLAVES.sonidos] !== "0",
+    // «no» = la persona apagó el repaso. Sin valor = la hora de fábrica.
+    repaso: v[CLAVES.repaso] === "no" ? "" : /^([01]\d|2[0-3]):[0-5]\d$/.test(v[CLAVES.repaso] ?? "") ? v[CLAVES.repaso]! : REPASO_DE_FABRICA,
   };
 }
 
 export function guardarAjuste<K extends keyof Ajustes>(b: Base, clave: K, valor: Ajustes[K], ahora: string): void {
-  const texto: string = typeof valor === "boolean" ? (valor ? "1" : "0") : String(valor ?? "");
+  const texto: string = typeof valor === "boolean" ? (valor ? "1" : "0") : clave === "repaso" && !valor ? "no" : String(valor ?? "");
   b.withTransactionSync(() => {
     const antes = b.getAllSync<{ valor: string }>("SELECT valor FROM ajuste WHERE clave=?", CLAVES[clave])[0]?.valor;
     b.runSync("INSERT INTO ajuste(clave,valor) VALUES(?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor", CLAVES[clave], texto);

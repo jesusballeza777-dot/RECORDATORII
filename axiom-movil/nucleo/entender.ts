@@ -360,7 +360,7 @@ export function leerOrden(frase: string, ahora: string, zona: string, diaBase?: 
   if (!t) return duda("vacia", MENSAJES.titulo);
   if (/^(que (tengo|me falta|pendientes tengo|hay)( para)? hoy|mis pendientes( de hoy)?|que sigue|que me falta)$/.test(t)) return { tipo: "hoy" };
   if (/^(como voy( con mis metas)?|como van mis metas|mis (metas|avances)|ver mis metas)$/.test(t)) return { tipo: "metas" };
-  // Órdenes que AXIOM no ejecuta («paga la luz», «borra todo»). El infinitivo es una tarea: «pagar la luz», «enviar fotos».
+  // Órdenes que Nemi no ejecuta («paga la luz», «borra todo»). El infinitivo es una tarea: «pagar la luz», «enviar fotos».
   if (/^(?:(?:borra|elimina|cancela|mueve|cambia|envia|paga|manda|quita)(?:me|le|lo|la|los|las|selo|sela)?\b|no |mejor |cuanto|que |cuando |como )/.test(t))
     return duda("no_soportada", MENSAJES.noSoportada);
 

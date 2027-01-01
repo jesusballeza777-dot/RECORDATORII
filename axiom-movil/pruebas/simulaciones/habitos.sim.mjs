@@ -1,5 +1,5 @@
 // Simulación de hábitos, notas, avisos de hábito y reportes: meses de uso al azar, comprobados contra un modelo
-// independiente que se lleva aquí mismo (con Intl y aritmética simple, sin usar las reglas de AXIOM para darse la razón).
+// independiente que se lleva aquí mismo (con Intl y aritmética simple, sin usar las reglas de Nemi para darse la razón).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ejecutar } from "../../datos/ordenes.ts";
@@ -9,7 +9,7 @@ import { exportar, restaurar, leerContenido } from "../../datos/respaldo.ts";
 import { estadoDeHabito } from "../../nucleo/habitos.ts";
 import { armarReporte, tramoDe } from "../../nucleo/reporte.ts";
 import { hallazgos } from "../../nucleo/patrones.ts";
-import { TOPE_DE_RECORDATORIOS } from "../../nucleo/recordatorios.ts";
+import { DIAS_DE_REPASO, TOPE_DE_RECORDATORIOS, esDeRepaso } from "../../nucleo/recordatorios.ts";
 import { base, telefono } from "../apoyo.mjs";
 import { azar, diaMas, foto, instantesDe, local } from "./apoyo-sim.mjs";
 
@@ -28,6 +28,7 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
   let ordenes = 0;
   let rechazos = 0;
   let avisosVistos = 0;
+  let repasosVistos = 0;
   for (let semilla = 1; semilla <= SEMILLAS; semilla++) {
     const r = azar(7000 + semilla);
     const zona = ZONAS[semilla % ZONAS.length];
@@ -150,10 +151,25 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
       t.avanzar(noche);
       await conciliar(b, t, () => noche);
       const estado = await conciliarHabitos(b, t, () => noche, zona);
-      const enTelefono = t.lista().filter((id) => id.startsWith("habito:"));
-      assert.deepEqual([...enTelefono].sort(), [...estado.pedidos].sort(), "el teléfono tiene exactamente lo pedido");
+      const todosLosDeHabito = t.lista().filter((id) => id.startsWith("habito:"));
+      assert.deepEqual([...todosLosDeHabito].sort(), [...estado.pedidos].sort(), "el teléfono tiene exactamente lo pedido");
       assert.deepEqual([...estado.confirmados].sort(), [...estado.pedidos].sort());
       assert.equal(estado.error, null);
+      // Desde la 0.9.0 la misma vuelta lleva el repaso del día («¿Cumpliste hoy?»): uno por día como mucho, siete días,
+      // siempre en el futuro, a las 21:30 locales, y nunca en un día en que ya está todo marcado.
+      const losDeRepaso = todosLosDeHabito.filter(esDeRepaso);
+      const enTelefono = todosLosDeHabito.filter((id) => !esDeRepaso(id));
+      assert.ok(losDeRepaso.length <= DIAS_DE_REPASO);
+      assert.equal(new Set(losDeRepaso.map((id) => local(t.guardados.get(id).instante, zona).dia)).size, losDeRepaso.length, "un solo repaso por día");
+      for (const id of losDeRepaso) {
+        const x = t.guardados.get(id);
+        const l = local(x.instante, zona);
+        assert.ok(x.instante > noche, "ningún repaso en el pasado");
+        assert.equal(l.hora, "21:30");
+        assert.equal(x.titulo, "¿Cumpliste hoy?");
+        assert.ok([...modelo.habitos.values()].some((h) => !h.archivado && !h.dias.has(l.dia)), `repaso en un día sin nada por marcar: ${id}`);
+        repasosVistos++;
+      }
       assert.ok(enTelefono.length <= TOPE_DE_RECORDATORIOS);
       avisosVistos += enTelefono.length;
       for (const id of enTelefono) {
@@ -198,8 +214,8 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
     assert.deepEqual(mudado.pedidos, viejo.pedidos);
     assert.deepEqual(otro.lista().filter((id) => id.startsWith("habito:")).sort(), t.lista().filter((id) => id.startsWith("habito:")).sort());
   }
-  console.log(`    ${ordenes} órdenes aplicadas, ${rechazos} rechazadas sin dejar rastro, ${avisosVistos} avisos de hábito comprobados`);
-  assert.ok(ordenes > SEMILLAS * DIAS && rechazos > SEMILLAS && avisosVistos > 0);
+  console.log(`    ${ordenes} órdenes aplicadas, ${rechazos} rechazadas sin dejar rastro, ${avisosVistos} avisos de hábito y ${repasosVistos} repasos del día comprobados`);
+  assert.ok(ordenes > SEMILLAS * DIAS && rechazos > SEMILLAS && avisosVistos > 0 && repasosVistos > 0);
 });
 
 test("S61 reportes: los doce meses, los cuatro trimestres y el año suman lo mismo, y cada completado cae en un solo día", () => {

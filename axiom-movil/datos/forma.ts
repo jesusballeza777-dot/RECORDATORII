@@ -43,11 +43,11 @@ const REGLAS: Record<string, (o: Campos) => boolean> = {
   reabrir: (o) => esTexto(o.id) && version(o.version) && esTexto(o.paso) && esTexto(o.dia),
   medir: (o) => esTexto(o.meta) && uno(["total", "incremento"])(o.modo) && esNumero(o.cantidad) && opcional(o.origen, uno(ORIGENES)),
   habito: (o) =>
-    esTexto(o.nombre) && uno(RITMOS)(o.ritmo) && Number.isSafeInteger(o.veces) && opcional(o.detalle, textoONulo) && opcional(o.hora, textoONulo) && opcional(o.origen, uno(ORIGENES)),
+    esTexto(o.nombre) && uno(RITMOS)(o.ritmo) && Number.isSafeInteger(o.veces) && opcional(o.detalle, textoONulo) && opcional(o.hora, textoONulo) && opcional(o.dias, textoONulo) && opcional(o.clase, textoONulo) && opcional(o.origen, uno(ORIGENES)),
   habito_editar: (o) => {
     if (!esTexto(o.id) || !version(o.version) || !esObjeto(o.cambios)) return false;
     const c = o.cambios;
-    return opcional(c.nombre, esTexto) && opcional(c.ritmo, uno(RITMOS)) && opcional(c.veces, (x) => Number.isSafeInteger(x)) && opcional(c.detalle, textoONulo) && opcional(c.hora, textoONulo);
+    return opcional(c.nombre, esTexto) && opcional(c.ritmo, uno(RITMOS)) && opcional(c.veces, (x) => Number.isSafeInteger(x)) && opcional(c.detalle, textoONulo) && opcional(c.hora, textoONulo) && opcional(c.dias, textoONulo) && opcional(c.clase, textoONulo);
   },
   habito_archivar: (o) => esTexto(o.id) && typeof o.archivado === "boolean",
   marcar: (o) => esTexto(o.habito) && esTexto(o.dia) && opcional(o.nota, textoONulo) && opcional(o.origen, uno(ORIGENES)),
@@ -58,7 +58,7 @@ const REGLAS: Record<string, (o: Campos) => boolean> = {
   corregir: (o) => Number.isSafeInteger(o.lectura) && uno(["total", "incremento", "anulada"])(o.modo) && (o.modo === "anulada" ? opcional(o.cantidad, esNumero) : esNumero(o.cantidad)),
 };
 
-/** Lanza `invalida` si la clave o la orden no tienen la forma de una orden de AXIOM. No consulta la base. */
+/** Lanza `invalida` si la clave o la orden no tienen la forma de una orden de Nemi. No consulta la base. */
 export function revisarForma(clave: unknown, o: unknown): void {
   const claveBuena = esTexto(clave) && clave.length > 0 && clave.length <= LIMITES.clave && clave === clave.trim() && !/[\u0000-\u001f\u007f]/.test(clave);
   const regla = esObjeto(o) && esTexto(o.tipo) && TIPOS.includes(o.tipo) ? REGLAS[o.tipo] : undefined;

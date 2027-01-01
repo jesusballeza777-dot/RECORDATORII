@@ -1,5 +1,5 @@
 // Reporte: lo que pasó en una semana, un mes, un trimestre o un año, armado en el teléfono con lo que ya está guardado.
-// Cuenta, no califica. Y al final, «AXIOM nota»: los patrones que encontró, cada uno con los números en que se basa.
+// Cuenta, no califica. Y al final, «Nemi nota»: los patrones que encontró, cada uno con los números en que se basa.
 import React, { useMemo } from "react";
 import { Text, View } from "react-native";
 import { cambiosDeDia, movimientosEntre } from "../datos/consultas";
@@ -13,7 +13,7 @@ import { useAxiom, type Axiom } from "../interfaz/tienda";
 
 const PERIODOS: Periodo[] = ["semana", "mes", "trimestre", "anio"];
 
-/** Todo lo que AXIOM nota hoy. Se usa aquí y en la pantalla de Hoy. */
+/** Todo lo que Nemi nota hoy. Se usa aquí y en la pantalla de Hoy. */
 export function useHallazgos(a: Axiom): Hallazgo[] {
   return useMemo(
     () => hallazgos({ fichas: a.datos.fichas, movidas: cambiosDeDia(a.base), habitos: a.datos.habitos, marcas: a.datos.marcas }, a.hoy, a.zona),
@@ -61,13 +61,13 @@ function Cifra({ n, t, prueba }: { n: string; t: string; prueba: string }) {
   );
 }
 
-/** Una tarjeta de «AXIOM nota». Si propone algo, lo hace la persona con un toque; AXIOM no lo hace solo. */
+/** Una tarjeta de «Nemi nota». Si propone algo, lo hace la persona con un toque; Nemi no lo hace solo. */
 export function TarjetaDeHallazgo({ x, alCerrar }: { x: Hallazgo; alCerrar?: () => void }) {
   const { s } = useTema();
   const a = useAxiom();
   return (
     <View style={[s.panel, { gap: 8 }]} testID={"hallazgo-" + x.tipo}>
-      <Text style={s.marca}>AXIOM nota</Text>
+      <Text style={s.marca}>Nemi nota</Text>
       <Text style={s.fuerte}>{x.titulo}</Text>
       <Text style={s.txt}>{x.detalle}</Text>
       <View style={s.envuelve}>
@@ -169,7 +169,7 @@ export function Reporte({ periodo = "semana", atras = 0 }: { periodo?: Periodo; 
 
       {!!notados.length && n === 0 && (
         <>
-          <Seccion t={`AXIOM nota · ${notados.length}`} />
+          <Seccion t={`Nemi nota · ${notados.length}`} />
           {notados.map((x) => (
             <TarjetaDeHallazgo key={x.clave} x={x} />
           ))}

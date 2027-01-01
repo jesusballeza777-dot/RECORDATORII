@@ -244,7 +244,7 @@ async function historia(semilla, dias, total) {
       err = x;
     }
     if (err) {
-      assert.ok(esErrorDeAxiom(err), `falló con un error que no es de AXIOM: ${err?.stack ?? err}`);
+      assert.ok(esErrorDeAxiom(err), `falló con un error que no es de Nemi: ${err?.stack ?? err}`);
       assert.equal(foto(b), antes, "una orden rechazada dejó cambios a medias");
       total.rechazadas++;
       total.porCodigo[err.codigo] = (total.porCodigo[err.codigo] ?? 0) + 1;
@@ -472,7 +472,7 @@ async function historia(semilla, dias, total) {
       assert.ok(x.instante > A, `${id}: programado en el pasado`);
       assert.ok(!fichasEnTel.has(a.ficha), `${a.ficha}: dos avisos en el teléfono para la misma tarea`);
       fichasEnTel.add(a.ficha);
-      assert.equal(x.titulo, ocultar ? "AXIOM" : F.get(a.ficha).titulo, `${id}: el texto del aviso no corresponde (${ocultar ? "debía ocultarse" : "título viejo"})`);
+      assert.equal(x.titulo, ocultar ? "Nemi" : F.get(a.ficha).titulo, `${id}: el texto del aviso no corresponde (${ocultar ? "debía ocultarse" : "título viejo"})`);
     }
     for (const a of cola) {
       if (a.vigente && a.instante <= A) assert.equal(a.estado, "vencido", `${a.id}: ya pasó y no se marcó`);

@@ -1,6 +1,6 @@
-# ESTADO_MOVIL · AXIOM Personal
+# ESTADO_MOVIL · Nemi (antes «AXIOM Personal»)
 
-Última actualización: 1 de enero de 2027 · versión 0.8.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 1 de enero de 2027 · versión 0.9.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -11,6 +11,8 @@ El piloto 0.1.0 se convirtió en una app con reglas probadas: dictar o escribir 
 En la **0.5.0** (sección 4 quinquies) la voz entiende días de la semana, fechas dichas y horas naturales, y la propuesta se puede **corregir hablando**; además hay **respaldo en un archivo cifrado** que el dueño guarda donde quiera y que se puede restaurar en otro teléfono. Sigue sin probarse en un teléfono real.
 
 Desde la **0.7.0** el trabajo sigue el **plan 1.0** por fases. Fase 0 (sección 4 septies): variantes, firma propia, base cifrada y Diagnóstico. **Fase 1, versión 0.8.0 (sección 4 octies): lo visual** — tema de día y de noche, letras propias, el agave del día, Hoy con «Lo que sigue», icono nuevo. Siguen las fases 2 a 8. **Nadie ha instalado la app en un teléfono todavía.**
+
+En la **0.9.0** (sección 4 nonies) el dueño **redirigió el plan**: la app se llama **Nemi**, ya no hay que crear llave ni cargar secretos para instalarla (llave abierta del proyecto), y cumplir objetivos hace crecer a un **compañero de pixeles** elegido entre diez, con premios, niveles, dos sonidos cortos y un repaso a las 9:30 pm. La «fase 2» del plan (cuatro lugares en la barra) quedó pospuesta, no cancelada.
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -447,6 +449,116 @@ No se pudo ejecutar aquí: nada de lo que depende de un teléfono (lista de abaj
 - La fluidez: la penca que se pinta y la entrada de las pantallas en el Honor.
 - La sombra de la tarjeta «Lo que sigue».
 
+## 4 nonies. 0.9.0 «Nemi»: nombre nuevo, llave abierta, compañero y objetivos (1-ene-2027)
+
+Esta versión **no es una fase del plan 1.0**: el dueño la pidió por escrito después de la fase 1 y manda sobre el plan donde chocan. Lo que pidió, en sus palabras: su teléfono es «un Honor 400 Magic OS 10»; sobre la llave y los secretos, «quiero que me des una alternativa y lo hagas… que sea bastante abierto, que se pueda utilizar, pero se mantenga la información guardada»; «cambiar el nombre totalmente… algo más tranquilo, más sencillo, amigable»; y que sea «más dinámico, más creativo, más visual, más interactivo… casi como un juego», con objetivos a elegir (gimnasio con sus días y horarios), confirmar al final del día, premios virtuales y «10 diferentes tipos de personajes… medio pixeleado, pero que sea bonito, así como unos tipo Pokémon».
+
+### Lo que contestó el dueño (tarjeta de preguntas)
+
+| Pregunta | Respuesta | Cómo quedó |
+|---|---|---|
+| Nombre | **Nemi** | Todo lo que se lee dice Nemi. Identificador `mx.nemi.personal`. |
+| Si un día no cumple | **«Se pone triste un rato»** | Amanece triste; no pierde nada; se le pasa con una sola cosa. Tras 3 días, duerme. |
+| Audio | **«Sonidos cortitos»** | Dos sonidos (premio y nivel) con interruptor. Sin vibración, sin voz. |
+| Repaso del día | **9:30 pm** | Un aviso «¿Cumpliste hoy?»; se cambia a 9:00, 10:00 o se apaga. |
+
+### Qué cambió
+
+| Tema | Cambio |
+|---|---|
+| **Nombre** | «AXIOM Personal» → **Nemi** en pantallas, avisos, respaldo (`nemi-respaldo-….nemi`), Diagnóstico e instalador. Identificadores `mx.nemi.personal` (el tuyo) y `mx.nemi.personal.dev` («Nemi prueba»). Por dentro se conservan `axiom.db`, `AXIOM_VARIANTE`, `window.axiom`, la carpeta `axiom-movil/` y el formato interno del respaldo (`axiom-respaldo`), para que los respaldos viejos sigan abriendo. El escritorio sigue siendo AXIOM. |
+| **Firma** | Llave abierta del proyecto en `firma/nemi-abierta.jks` (con su contraseña a la vista en `firma/LEEME.md`). El flujo de GitHub la usa si no hay secretos del dueño; si los hay, usa la del dueño. El trabajo «APK local» ya no sale en rojo por falta de llave y revisa la huella del certificado. |
+| **Estructura de datos 4** | Migración 4: el hábito gana `dias` («1,2,4,5») y `clase` («gimnasio»). No cambia ninguna fila existente. El respaldo acepta estructuras 2, 3 y 4. |
+| **Objetivos** | Catálogo de 14 (`nucleo/catalogo.ts`) en cuatro cualidades, más «Otro». Pantalla «¿Qué quieres lograr?» y formulario con días, «cumple con N», hora y aviso. El formulario de hábitos de siempre también deja elegir días. |
+| **Días elegidos** | `nucleo/habitos.ts`: un hábito con días toca solo esos días; si faltó uno, «Puedes reponerlo otro día de esta semana». En Hoy y en el agave cuenta solo los días que toca. Los avisos de hábito suenan solo esos días. |
+| **Compañero** | `nucleo/companero.ts` (puro): energía (+2 por marca, +1 por pendiente hecho, +5 al cumplir la semana), nivel (`20 × (n−1)²`), etapa (cría, joven desde el nivel 3, grande desde el 6), ánimo y premios. **Nada se guarda aparte**: se calcula de las marcas y los pendientes, así que Deshacer también deshace el premio. |
+| **Dibujos** | `nucleo/criaturas.ts`: 10 especies × 3 etapas de 16×16, el huevo y 15 premios de 8×8. `nucleo/pixeles.ts` cambia la cara según el ánimo. `interfaz/criatura.tsx` los pinta nítidos. |
+| **Pantallas nuevas** | Compañero, Elegir compañero, Objetivos, Nuevo objetivo y Repaso del día. En Hoy el compañero vive en el encabezado (no ocupa renglón). Su tarjeta está en Hábitos y en Logros. Ajustes tiene la sección «Compañero y objetivos». |
+| **Repaso** | `nucleo/recordatorios.ts` (`repasosDe`): un aviso por día a la hora elegida, 7 días adelante, solo los días en que algo toca y falta. Tocar el aviso abre el repaso; no marca nada solo. |
+| **Sonidos** | `expo-audio` (dependencia nueva), `assets/sonidos/premio.wav` y `nivel.wav` (hechos aquí con un programa; no se bajaron de ningún lado), `nativo/sonidos.ts` y su doble de navegador. |
+
+### Lo que se investigó (y qué se tomó)
+
+- **Finch**: mascota que crece con el autocuidado y nunca castiga → el compañero nunca pierde nada.
+- **Habitica** y el estudio de Diefenbach y Müssig (2019): perder vida o puntos por fallar produce trampas, culpa y abandono → sin castigos; «triste un rato» es solo una cara.
+- **Efecto Tamagotchi**: la culpa por descuidar a la mascota hace que la gente deje la app → tras 3 días duerme tranquilo y despierta con lo primero que cumplas.
+- **Cornell (Woolley y Sharif) y «streak creep»**: los puntos pueden tapar el objetivo → el premio tiene la forma del objetivo (pesa, libro, gota) y no hay moneda ni tienda.
+- **Pokémon Sleep / Pikmin Bloom**: premio chico y frecuente, y uno grande de vez en cuando → energía por marca y festejo al subir de nivel.
+- **Honor (MagicOS 10, basado en Android 16)**: apagar «Gestionar automáticamente» y encender inicio automático, inicio secundario y segundo plano; está en el README.
+
+### Decisiones de esta versión
+
+62. **El dueño manda sobre el plan.** La 0.9.0 sustituye a la «fase 2» como siguiente paso; la estructura de cuatro lugares queda pospuesta.
+63. **Nombre visible sí, nombres internos no.** Cambiar `axiom.db` o el formato del respaldo no le da nada al dueño y rompe respaldos.
+64. **Identificador nuevo `mx.nemi.personal`.** Nadie había instalado la app, así que no hay datos que migrar entre identificadores.
+65. **Llave abierta en el repositorio.** Lo pidió el dueño. Costo: con el repositorio público, cualquiera puede firmar un APK que Android aceptaría como actualización de Nemi; para que afecte, el dueño tendría que instalarlo a mano. Los datos no dependen de esa llave. Se cierra haciendo privado el repositorio o cargando una llave propia.
+66. **El compañero se calcula, no se guarda.** Sin tabla de puntos: no hay forma de que el premio y la marca se contradigan, y el respaldo lo trae solo.
+67. **Nunca pierde.** Ni energía, ni nivel, ni premios; archivar un objetivo tampoco quita lo ganado.
+68. **Triste = ayer tocaba algo y no se marcó nada. Dormido = tres días o más sin nada.** Un día sin nada que tocara no lo entristece.
+69. **El premio tiene la forma del objetivo** y los pendientes dan «chispa». No hay moneda, tienda ni comida que comprar (sencillez); queda como pregunta para el dueño.
+70. **Un objetivo es un hábito con días y clase**, no una tabla nueva: voz, avisos, reportes y respaldo siguen funcionando sin cambios.
+71. **El repaso es un solo aviso**, no uno por objetivo, y no suena si ya está todo marcado.
+72. **El compañero vive en el encabezado de Hoy**, no en una tarjeta: Hoy no crece (regla 4 de `DISENO.md`). Si no cabe sin tocar el texto, no se pinta ahí.
+73. **`expo-audio` sin su complemento de configuración**: así no agrega servicios en primer plano ni permisos de grabación nuevos. Solo suma `MODIFY_AUDIO_SETTINGS`.
+74. **Los colores de los dibujos viven con el dibujo** (`nucleo/criaturas.ts`), única excepción a «colores solo en `paletas.ts`».
+75. **El conejo se llama «Teporingo»** (el conejo de los volcanes); su clave interna sigue siendo `conejo`.
+
+### Reglas del plan que cambiaron, y por qué
+
+| Regla del plan | Cómo queda | Por qué |
+|---|---|---|
+| 10. «La app escucha y no habla. No vibra al completar.» | Sigue sin hablar y sin vibrar. **Puede hacer dos sonidos cortos**, con interruptor. | El dueño eligió «Sonidos cortitos». |
+| 6. «Sin rojo, sin "fallaste", sin rachas diarias.» | Igual. El compañero triste no usa rojo, no dice «fallaste» y no hay racha diaria. | Se respetó a propósito: la investigación dice que castigar hace abandonar. |
+| «Nunca escribas contraseñas, llaves ni secretos en el código, en Git…» | **Una excepción**: la llave abierta del proyecto y su contraseña, a la vista. Ninguna otra. | El dueño pidió una alternativa abierta a cargar secretos. |
+| «Crear o subir la llave de firma» era motivo para detenerse y preguntar | Se hizo sin detenerse. | El dueño escribió «quiero que me des una alternativa y lo hagas». |
+| Movimiento: lo único que se repite es el micrófono | También el compañero respira (mismo ciclo, solo despierto, y nunca con «reducir movimiento»). | El dueño pidió una app «más dinámica». |
+| «Si una función nueva compite con la sencillez, gana la sencillez.» | Vigente: sin tienda, sin moneda, sin pantalla nueva en la barra; Hoy mide lo mismo. | — |
+
+### Pruebas que cambiaron y por qué
+
+Ninguna se debilitó ni se borró.
+
+- **M221, M222** (cimientos): identificadores y nombres nuevos; M222 ahora comprueba la llave abierta (archivo, excepción en `.gitignore`, huella en el flujo, alias) en vez de exigir que no haya llave.
+- **M229, M168, M171** (respaldo): los hábitos traen `dias` y `clase` (nulos en respaldos viejos), los ajustes traen las cuatro claves nuevas y la estructura es la 4.
+- **M186, M187, M81, M83** (migración): la estructura vigente es la 4 y hay una fila de migración más.
+- **M190** (avisos de hábito): apaga el repaso dentro de la prueba, porque cuenta avisos exactos; el repaso tiene sus propias pruebas (M262, M263).
+- **M141** (movimiento): acepta el segundo uso del ciclo (`respira && mueve`) y lo dice en su nombre.
+- **Recorridos**: los que contaban avisos de hábito ahora apartan los del repaso; el de respaldo espera `nemi-respaldo-….nemi`; Diagnóstico dice «versión 4».
+- **Simulación S60**: además de los avisos de hábito, ahora comprueba cada repaso (uno por día, a las 21:30, nunca en un día ya completo).
+- **Nuevas**: M260–M271 (`pruebas/nemi.test.mjs`), la simulación **S62** (`companero.sim.mjs`) y los recorridos **P42–P47**.
+
+### Lo que encontraron las pruebas nuevas (todo corregido)
+
+- El compañero en el encabezado quedaba **debajo** del bloque de la cifra y no recibía el toque → se pinta al final y mide el texto real para saber si cabe.
+- Los botones «cumple con 1, 2, 3…» medían 40 de ancho → todos los chips miden 48 como mínimo.
+- «Cada vez que cumplas, **Tu** compañero gana…» (mayúscula a media frase) → `companeroEnFrase`.
+- El ajuste de sonidos prometía «no suena con el teléfono en silencio»; en Android eso no lo decide la app (sale por el volumen de multimedia) → se corrigió el texto.
+- **Mono 12**: un título de una sola palabra larguísima ensanchaba el mensaje con «Deshacer» y la pantalla se salía a lo ancho (2,034 px). Era un defecto viejo que las historias anteriores no habían tocado → el texto del mensaje ya parte la palabra; queda fijo en P47.
+- **Mono 10**: el revisor del mono no reconocía los avisos de hábito ni el repaso (no viven en la tabla de avisos) → ahora los comprueba contra el hábito (vivo y con hora) y contra el ajuste del repaso. No era falla de la app.
+- **S30 y S31** esperaban dos pasos de actualización; son tres desde la estructura 4 → S31 ahora corta en cada uno de los tres pasos y comprueba que nunca queda algo a medias (25 cortes en cada paso intermedio).
+
+### Resultados reales (1-ene-2027, Linux, Node 24)
+
+| Qué se corrió (todo sobre el código final) | Resultado |
+|---|---|
+| `npm run revisar` (tipos + pruebas + paquete de Android) | Sin errores de tipos · **238 de 238** pruebas (226 de antes + 12 nuevas, M260–M271) · **sin fallas** · paquete de Android exportado (2,589 módulos, con los dos sonidos) |
+| `npm run simular` | **22 de 22** simulaciones (21 de antes + S62, el compañero: 30 historias de 90 días, 3,270 marcas, 500 amaneceres tristes y 332 dormidos sin perder energía). S60 comprobó 49,693 avisos de hábito y 18,310 repasos; S31 cortó la actualización en cada uno de sus tres pasos (125 cortes) · **sin fallas** |
+| `npm run previa && npm run pantallas` | **47 de 47** recorridos en el navegador (41 de antes + P42–P47) |
+| `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,869 toques · 550 dictados · 330 reaperturas · **0 fallas** (en la primera corrida fallaron dos; ver «Lo que encontraron las pruebas nuevas») |
+| GitHub (`se anota al subir`) | Por comprobar al subir: «APK local» debe compilar y **pasar** la revisión de firma con la llave abierta; «APK prueba» debe compilar con `expo-audio`. |
+
+Detalle: `evidencia/resultados-0.9.0.txt`. Hoja visual: `evidencia/pantallas/00-resumen-0.9.0.png`.
+
+### Por probar en el teléfono (0.9.0)
+
+- **Instalar `Nemi-apk`** en el Honor 400 y que abra. Es lo primero: nadie ha instalado ninguna versión.
+- Que los cuadritos del compañero se vean **nítidos** y que respire suave.
+- **Los dos sonidos**: que suenen, su volumen, que no corten la música y que el interruptor los apague.
+- El aviso **«¿Cumpliste hoy?»** a las 9:30 pm, y que al tocarlo abra el repaso. En MagicOS hay que dar los permisos del README.
+- Los avisos de un objetivo con días elegidos: que suenen solo esos días.
+- Que una versión nueva se instale **encima** de la anterior sin perder datos (misma llave abierta).
+- La letra grande del sistema en las pantallas nuevas y TalkBack leyendo al compañero («Balam, nivel 2. Balam está feliz…»).
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -512,6 +624,7 @@ Nuevos:
 - 0.5.0: `nucleo/correccion.ts`, `nucleo/cofre.ts`, `datos/respaldo.ts`, `nativo/archivos.ts` y `archivos.web.ts`, `pantallas/Respaldo.tsx`, `pruebas/gramatica.test.mjs`, `pruebas/respaldo.test.mjs`, `evidencia/resultados-0.5.0.txt`; `nucleo/entender.ts` reescrito en su parte de fechas y horas; dependencias `@noble/hashes` 2.5.1 y `@noble/ciphers` 2.5.0 (JavaScript puro) y `expo-file-system` declarada (ya venía con Expo)
 - 0.6.0: `nucleo/habitos.ts`, `nucleo/dichos.ts`, `nucleo/reporte.ts`, `nucleo/patrones.ts`, `nucleo/recordatorios.ts`, `interfaz/acciones.ts`, `pantallas/Habitos.tsx`, `pantallas/Notas.tsx`, `pantallas/Reporte.tsx`, `pruebas/habitos.test.mjs`, `pruebas/dichos.test.mjs`, `pruebas/reporte.test.mjs`, `pruebas/simulaciones/habitos.sim.mjs`, `evidencia/resultados-0.6.0.txt`, `../.github/workflows/apk-android.yml`. Sin dependencias nuevas. Cambiaron `datos/` (migración 3, órdenes, consultas, conciliar, respaldo, forma), `nucleo/captura.ts`, `nucleo/textos.ts`, `nativo/avisos*.ts`, `nativo/base.web.ts` (datos de ejemplo `?datos=completo`), `interfaz/tienda.tsx`, `App.tsx` y las pantallas Hoy, Voz, Ajustes, Respaldo y NuevaTarea
 - 0.8.0: `interfaz/tema.tsx` (sustituye a `interfaz/tema.ts`), `nucleo/agave.ts`, `nativo/letras.ts` y `letras.web.ts`, `assets/fuentes/*` (cinco letras y dos licencias), `assets/*.png` (iconos y arranque), `herramientas/iconos.mjs`, `pruebas/agave.test.mjs`, `evidencia/resultados-0.8.0.txt`; reescritos `App.tsx`, `pantallas/Hoy.tsx`, `interfaz/paletas.ts`, `pruebas/tema.test.mjs` y `DISENO.md`; todas las pantallas pasaron al tema nuevo
+- 0.9.0: `nucleo/catalogo.ts`, `nucleo/companero.ts`, `nucleo/criaturas.ts`, `nucleo/pixeles.ts`, `nucleo/premios.ts`, `interfaz/criatura.tsx`, `interfaz/companero.ts`, `pantallas/Companero.tsx`, `pantallas/Objetivos.tsx`, `pantallas/Repaso.tsx`, `nativo/sonidos.ts` y `sonidos.web.ts`, `assets/sonidos/*.wav`, `firma/nemi-abierta.jks` y `firma/LEEME.md`, `pruebas/nemi.test.mjs`, `pruebas/simulaciones/companero.sim.mjs`, `evidencia/resultados-0.9.0.txt`
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
 - `evidencia/resultados-0.2.0.txt`, `evidencia/pantallas/*.png`, este archivo
@@ -535,7 +648,11 @@ Nuevos:
 | Notificaciones reales: retraso, modo ahorro, reinicio del teléfono | Sin probar. Tras reiniciar el teléfono, la app concilia al abrirse, no antes. |
 | Permiso INTERNET presente en el manifiesto | **Resuelto en 0.7.0** para la variante `local` (bloqueado y revisado en el APK final). Falta ver que el dictado funcione así en el teléfono. |
 | Base sin cifrar dentro del teléfono | **Resuelto en 0.7.0 en el código** (SQLCipher + llave en el almacén seguro). Por comprobar en el teléfono con Diagnóstico. |
-| Perder la llave de firma (`axiom-release.jks`) o su contraseña | Sin remedio: no se podría actualizar encima. Por eso el README pide dos copias en lugares distintos. |
+| La llave de firma es abierta (0.9.0) | A propósito (decisión 65). Ya no se puede «perder»: vive en el repositorio. El riesgo es que, con el repositorio público, alguien firme un APK falso; solo afecta si el dueño lo instala a mano. Se cierra con el repositorio privado. |
+| El compañero y sus sonidos solo se han visto y «oído» en un navegador | Abierto. En la vista previa el sonido es un doble que solo anota cuál habría sonado; `expo-audio` no ha sonado en ningún teléfono. Si falla, la app sigue igual (está envuelto para no estorbar). |
+| El repaso de las 9:30 pm coincide con el aviso «Meditar 30 minutos» del dueño | Posible: llegarían dos avisos juntos. Se cambia en Ajustes (9:00 o 10:00); es la pregunta 8. |
+| El juego puede cansar o sentirse infantil | Sin datos: depende del dueño. No hay nada que «mantener vivo», así que ignorarlo no cuesta nada. |
+| Dictar un objetivo con sus días («lunes, miércoles y viernes») | **No está hecho.** La voz sigue creando hábitos por veces a la semana; los días se eligen tocando. |
 | Perder la llave de la base (restaurar el teléfono, borrar datos seguros) | La base queda ilegible para siempre; solo un respaldo la devuelve. La app lo explica en la pantalla de recuperación y no borra nada. |
 | El respaldo es manual | Si el dueño no lo hace, no existe. Hoy y Ajustes lo recuerdan a los 7 días (0.6.0). Respaldo automático: pendiente de decidir dónde escribiría. |
 | Selector de carpetas y archivos de Android (`expo-file-system`) | **Sin probar en teléfono.** Es la parte del respaldo con más riesgo: nombres de archivo, permisos de la carpeta elegida y lectura de vuelta pueden portarse distinto en un Honor. Si falla, la app dice «No se pudo escribir ahí» y los datos siguen intactos. |
@@ -555,25 +672,27 @@ Nuevos:
 
 ## 8. Primer paso de la siguiente sesión
 
-1. **Lo que solo puede hacer el dueño** (pasos exactos en `README.md`): crear su llave de firma en su PC, cargar los cuatro secretos en GitHub, descargar el APK «local» e instalarlo en el Honor. Mientras tanto puede instalar el APK «prueba» (otro nombre, no estorba) para ver el diseño.
-2. Con lo que reporte del teléfono, corregir primero lo de las listas «Por probar en el teléfono» de las fases 0 y 1.
-3. **Fase 2 del plan (0.9.0): la estructura** — cuatro lugares (Hoy, Plan, Notas, Progreso) más el micrófono al centro, y lo que el plan detalla en su apartado «FASE 2». Leer ese apartado completo antes de empezar; una fase por sesión, con su punto de Git.
-4. No empezar la **fase 7** (IA en la nube, usa internet) sin que el dueño escriba que la autoriza. No publicar en tiendas.
+1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar `Nemi-apk` de GitHub → Actions → «APK de Android», instalarlo en el Honor 400 y dar los permisos de MagicOS. **Ya no hace falta crear llaves ni secretos.**
+2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0, 0.8.0 y 0.9.0).
+3. Con sus respuestas a las diez preguntas de abajo, ajustar el juego: tamaño del compañero, ritmo de niveles, sonidos, qué hacer con los premios, objetivos que falten.
+4. Pendiente chico de esta versión: que la voz entienda «nuevo objetivo… lunes, miércoles y viernes».
+5. Después, la **fase 2 del plan** (cuatro lugares: Hoy, Plan, Notas, Progreso), si el dueño la sigue queriendo con el compañero ya en la app.
+6. No empezar la **fase 7** (IA en la nube, usa internet) sin que el dueño escriba que la autoriza. No publicar en tiendas.
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Cada cambio que se sube en `axiom-movil/` vuelve a compilar los dos APK en GitHub.
 
-## 9. Diez preguntas para el dueño (1-ene-2027, tras la 0.8.0)
+## 9. Diez preguntas para el dueño (1-ene-2027, tras la 0.9.0)
 
-1. ¿Pudiste crear tu llave de firma y cargar los cuatro secretos en GitHub? ¿En qué paso te atoraste, si te atoraste?
-2. ¿Instalaste la app en el Honor? ¿Qué modelo exacto y qué versión de MagicOS dice Ajustes → Acerca del teléfono?
-3. Al abrirla, ¿las letras se ven como en las capturas (títulos con carácter) o se ven como las del teléfono?
-4. Pon el teléfono en modo oscuro: ¿AXIOM cambió sola? Si no cambió, ¿me autorizas agregar `expo-system-ui` (un paquete de Expo, sin internet) para que lo haga?
-5. En Hoy, ¿«Lo que sigue» con **Hecho** y **Mover** te alcanza, o te hace falta otro botón ahí?
-6. ¿Extrañas algo que quité de Hoy (el resumen, los atajos a hábitos, notas y reporte, el botón +)? Hoy están en el engrane; en la fase 2 tendrán su lugar.
-7. ¿El agave se entiende (una penca por cada cosa de hoy), o prefieres otra forma de ver cuánto llevas?
-8. ¿El icono nuevo te gusta en tu pantalla de inicio? ¿Se distingue?
-9. En Ajustes → Diagnóstico, ¿qué dice «Cifrado de la base» y «Permiso de avisos»? (Puedes mandarme el resumen con «Compartir resumen»: no lleva nada de lo que guardaste.)
-10. ¿Sigo con la **fase 2** (cuatro lugares: Hoy, Plan, Notas, Progreso), o prefieres que primero corrija lo que veas en el teléfono?
+1. ¿Pudiste bajar `Nemi-apk` e instalarlo en tu Honor 400? Si te atoraste, ¿en qué paso y qué decía la pantalla?
+2. ¿Qué compañero elegiste y cómo le pusiste? ¿Hay alguno de los diez que cambiarías por otro animal?
+3. En tu teléfono, ¿los cuadritos se ven nítidos y bonitos, o los quieres con más detalle?
+4. ¿Lo quieres más grande en Hoy, o así chiquito en la esquina está bien?
+5. ¿El ritmo de crecer te gusta (joven en unas dos semanas, grande en unas seis), o lo quieres más rápido o más lento?
+6. Cuando se puso triste, ¿te animó o te molestó?
+7. ¿Quieres que los premios sirvan para algo (darle de comer, vestirlo, decorar su cuarto), o así solo coleccionarlos está bien?
+8. El repaso de las 9:30 pm cae junto con tu aviso de «Meditar 30 minutos». ¿Lo paso a las 9:45 o 10:00?
+9. ¿Los dos sonidos te gustan? ¿Y qué objetivos faltan en la lista?
+10. ¿Hago privado el tema de la llave (repositorio privado, lo haces tú en GitHub → Settings) o lo dejas abierto como pediste? ¿Y sigo con la fase 2 (cuatro lugares) o primero pulimos el juego?
 
 ## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
 

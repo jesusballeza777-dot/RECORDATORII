@@ -1,4 +1,4 @@
-// La «inteligencia» de AXIOM: reglas que buscan patrones en lo que ya está guardado en el teléfono.
+// La «inteligencia» de Nemi: reglas que buscan patrones en lo que ya está guardado en el teléfono.
 // No hay ningún servicio detrás, nada sale del teléfono y nada se decide solo: cada hallazgo dice en qué se basa
 // (cuántas veces lo vio) y, cuando propone algo, la persona es quien lo acepta.
 import { diaDeSemanaDe, diasDeUnDiaAOtro, horaLocal, hoyLocal, sumarDias, textoDeDia } from "../dominio/fechas.ts";
@@ -23,7 +23,7 @@ export interface DatosDePatrones {
   marcas: readonly { habito: string; dia: string }[];
 }
 
-/** Mínimos para hablar: con menos datos que esto, AXIOM no saca conclusiones. */
+/** Mínimos para hablar: con menos datos que esto, Nemi no saca conclusiones. */
 export const MINIMOS = { repeticiones: 3, movidas: 3, completadas: 12, semanasDeRacha: 3, diasConDatos: 14 } as const;
 const VENTANA = 56; // ocho semanas
 
@@ -81,7 +81,7 @@ export function horaHabitual(titulo: string, fichas: DatosDePatrones["fichas"], 
   return mejor && mejor.veces * 2 > totalConAviso ? mejor : null;
 }
 
-/** Todo lo que AXIOM nota hoy, de lo más útil a lo menos. */
+/** Todo lo que Nemi nota hoy, de lo más útil a lo menos. */
 export function hallazgos(d: DatosDePatrones, hoy: string, zona: string): Hallazgo[] {
   const salida: Hallazgo[] = [];
 

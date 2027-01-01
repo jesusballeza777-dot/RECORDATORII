@@ -1,4 +1,4 @@
-// Conciliación de avisos: compara lo que AXIOM quiere que suene con lo que el teléfono tiene programado.
+// Conciliación de avisos: compara lo que Nemi quiere que suene con lo que el teléfono tiene programado.
 // Regla pura. Decide qué hacer; el adaptador nativo lo ejecuta y anota el resultado.
 import type { Aviso, EstadoDeAviso } from "../datos/base.ts";
 
@@ -8,7 +8,7 @@ export type Situacion =
   | "faltante" // debe existir y no está: se programa
   | "en_espera" // es válido, pero hay muchos antes que él: se programa cuando le toque
   | "reemplazado" // ya no vale y sigue en el teléfono: se retira
-  | "obsoleto" // el teléfono tiene una clave que AXIOM no conoce: se retira
+  | "obsoleto" // el teléfono tiene una clave que Nemi no conoce: se retira
   | "vencido" // su hora ya pasó
   | "cerrado"; // ya no vale y ya no está: solo se anota
 
@@ -28,7 +28,7 @@ export const EN_ESPERA = "Se programará al acercarse su hora.";
 /**
  * Cuántos avisos se le encargan al teléfono a la vez. Un iPhone conserva como máximo 64 avisos pendientes por aplicación
  * y descarta el resto sin decir nada; Android admite unos 500. Para no prometer un aviso que el teléfono va a tirar, se le
- * encargan solo los más próximos. Los demás no se pierden: quedan guardados en AXIOM y entran en cuanto hay lugar.
+ * encargan solo los más próximos. Los demás no se pierden: quedan guardados en Nemi y entran en cuanto hay lugar.
  */
 export const TOPE_DE_AVISOS = 60;
 

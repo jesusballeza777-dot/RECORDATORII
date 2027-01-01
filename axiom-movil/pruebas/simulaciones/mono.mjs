@@ -100,7 +100,18 @@ for (let semilla = PRIMERA; semilla < PRIMERA + MONOS; semilla++) {
     const estado = await pg.evaluate(() => ({ texto: document.body.innerText, ancho: document.documentElement.scrollWidth, botones: document.querySelectorAll("[data-testid]").length }));
     const roto = estado.texto.match(ROTO);
     if (roto) throw new Error(`texto roto en pantalla: «${estado.texto.slice(Math.max(0, roto.index - 60), roto.index + 40).replace(/\n/g, " | ")}»`);
-    if (estado.ancho > (chica ? 321 : 391)) throw new Error(`la pantalla se desborda a lo ancho (${estado.ancho} px)`);
+    if (estado.ancho > (chica ? 321 : 391)) {
+      // Para encontrarlo rápido: la pieza que más se sale, con su identificador (o el de quien la contiene) y su texto.
+      const culpable = await pg.evaluate(() => {
+        let peor = null;
+        for (const e of document.querySelectorAll("body *")) {
+          const r = e.getBoundingClientRect();
+          if (r.width > 0 && (!peor || r.right > peor.derecha)) peor = { derecha: Math.round(r.right), ancho: Math.round(r.width), id: e.closest("[data-testid]")?.getAttribute("data-testid") ?? "", texto: (e.textContent ?? "").slice(0, 50) };
+        }
+        return peor;
+      });
+      throw new Error(`la pantalla se desborda a lo ancho (${estado.ancho} px) · la pieza que más se sale: ${JSON.stringify(culpable)}`);
+    }
     if (!estado.botones) throw new Error("pantalla sin nada que tocar");
     if (cuando !== "a fondo") return;
     // Espera a que termine de guardar y abre la base por fuera.
@@ -116,7 +127,19 @@ for (let semilla = PRIMERA; semilla < PRIMERA + MONOS; semilla++) {
       historialPrevio = ahora;
       const conocidos = new Set(b.getAllSync("SELECT id FROM aviso").map((a) => a.id));
       const telefono = await pg.evaluate(() => window.axiom.telefono());
-      for (const clave of Object.keys(telefono)) if (!conocidos.has(clave)) throw new Error(`el teléfono tiene un aviso que la app no conoce: ${clave}`);
+      // Los avisos de hábito no viven en la tabla de avisos: salen del hábito mismo. «Conocido» quiere decir que su hábito
+      // existe, sigue vivo y tiene hora; y el repaso del día («¿Cumpliste hoy?») solo si hay hábitos vivos y no se apagó.
+      // (Hasta la 0.8.0 los monos casi nunca creaban un hábito con hora; el catálogo de objetivos de la 0.9.0 sí.)
+      const conHora = new Set(b.getAllSync("SELECT id FROM habito WHERE archivado=0 AND hora IS NOT NULL").map((h) => h.id));
+      const vivos = b.getAllSync("SELECT COUNT(*) n FROM habito WHERE archivado=0")[0].n;
+      const repasoApagado = b.getAllSync("SELECT valor FROM ajuste WHERE clave='repaso'")[0]?.valor === "no";
+      for (const clave of Object.keys(telefono)) {
+        if (clave.startsWith("habito:@repaso:")) {
+          if (!vivos || repasoApagado) throw new Error(`el teléfono tiene un repaso que no debería existir: ${clave}`);
+        } else if (clave.startsWith("habito:")) {
+          if (!conHora.has(clave.split(":")[1])) throw new Error(`el teléfono tiene un aviso de un hábito que no avisa: ${clave}`);
+        } else if (!conocidos.has(clave)) throw new Error(`el teléfono tiene un aviso que la app no conoce: ${clave}`);
+      }
       // Lo que la app dice «programado» y aún no suena está de verdad en el teléfono.
       for (const a of b.getAllSync("SELECT id FROM aviso WHERE vigente=1 AND estado='programado' AND instante>?", iso(reloj + 60000)))
         if (!(a.id in telefono)) throw new Error(`${a.id} dice «programado» y el teléfono no lo tiene`);

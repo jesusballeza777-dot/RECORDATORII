@@ -96,7 +96,7 @@ test("M212 hábitos y metas en el reporte: semanas cumplidas (solo las que ya se
   assert.ok(reporteDe(b, "semana", JUEVES).frases.includes("Leer Pedro Páramo: +35 páginas (vas en 135 de 240)."));
 });
 
-test("M213 «AXIOM nota» lo que se repite: propone el siguiente solo si el ritmo es claro, ya toca y no está anotado", () => {
+test("M213 «Nemi nota» lo que se repite: propone el siguiente solo si el ritmo es claro, ya toca y no está anotado", () => {
   const f = (titulo, dia) => ({ id: titulo + dia, titulo, dia, hecha: 1, cerrada: null, aviso: null });
   const despensa = [f("Comprar despensa", "2026-12-20"), f("comprar  despensa", "2026-12-27"), f("Comprar despensa", "2027-01-03")];
   const [h] = repetidos(despensa, JUEVES);
@@ -127,7 +127,7 @@ test("M214 la hora de costumbre se ofrece solo cuando de verdad es costumbre, y 
   assert.equal(horaHabitual("Tomar la pastilla", [...fichas, f("Tomar la pastilla", "13:00"), f("Tomar la pastilla", "14:00")], ZONA), null, "2 de 5 ya no es mayoría");
 });
 
-test("M215 «AXIOM nota» con datos reales de la base: aplazados, hábito que hoy toca, rachas y cuándo se completa más", () => {
+test("M215 «Nemi nota» con datos reales de la base: aplazados, hábito que hoy toca, rachas y cuándo se completa más", () => {
   const b = base(a("08:00", "2026-11-01"));
   // Un pendiente que se ha cambiado de día tres veces.
   alta(b, "f1", "Ordenar el clóset", "2027-01-04", a("08:00", "2027-01-03"));

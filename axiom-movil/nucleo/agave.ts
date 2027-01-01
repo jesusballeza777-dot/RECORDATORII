@@ -1,6 +1,6 @@
 // El agave de Hoy: una penca por cada cosa que toca hoy. Aquí viven la cuenta y la geometría, puras y probadas.
 // No conoce React, reloj ni base: recibe los datos y el día, y devuelve números y trazos.
-import { estadoDeHabito, type HabitoMedible } from "./habitos.ts";
+import { diasDe, estadoDeHabito, type HabitoMedible } from "./habitos.ts";
 
 export interface FichaContable {
   dia: string;
@@ -27,12 +27,14 @@ export interface CuentaDelDia {
  * - Diario: sí. De lunes a viernes: sí entre semana.
  * - N veces por semana: SOLO si ya se marcó hoy, o si hoy es indispensable para cumplir la semana
  *   (lo que falta es justo lo que queda). Así un «gym 4 veces» no pesa el lunes, pero sí el jueves si no has ido.
+ * - Con días elegidos («lunes, miércoles y viernes»): cuenta esos días, mientras la semana no esté cumplida.
  * - Cualquiera que ya se marcó hoy cuenta (y cuenta como hecho), aunque no tocara.
  * - Si la semana ya se cumplió, o ya no alcanza, hoy no pesa: nada de perseguir lo imposible.
  */
 export function habitoCuentaHoy(h: HabitoMedible, marcados: ReadonlySet<string>, hoy: string, creadoEl: string): boolean {
   const e = estadoDeHabito(h, marcados, hoy, creadoEl);
   if (e.hechoHoy) return true;
+  if (diasDe(h).length) return e.tocaHoy && !e.cumplida;
   if (h.ritmo === "semanal") return !e.cumplida && e.alcanza && e.faltan === e.quedan;
   return e.tocaHoy;
 }

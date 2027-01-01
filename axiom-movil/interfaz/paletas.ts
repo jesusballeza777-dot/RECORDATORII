@@ -1,4 +1,4 @@
-// Los colores de AXIOM Personal, como datos. Sin React ni teléfono: así una prueba puede medir su contraste.
+// Los colores de Nemi, como datos. Sin React ni teléfono: así una prueba puede medir su contraste.
 // ESTE ES EL ÚNICO ARCHIVO CON COLORES. Las pantallas los piden por nombre a través del tema (interfaz/tema.tsx).
 //
 // Dos paletas hermanas, «día» y «noche», con la misma idea (plan 1.0, fase 1):

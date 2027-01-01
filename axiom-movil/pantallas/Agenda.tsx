@@ -105,7 +105,7 @@ export function Agenda() {
         {estado.tipo === "sin_permiso" && (
           <>
             <Nota tono="alerta" t="Sin permiso para leer tu calendario. No sé si tienes tiempo libre u ocupado: por eso no muestro nada aquí." />
-            <Text style={s.txt}>Si lo permites, AXIOM solo lee los horarios de un calendario que tú elijas. No guarda los títulos y nunca escribe en él.</Text>
+            <Text style={s.txt}>Si lo permites, Nemi solo lee los horarios de un calendario que tú elijas. No guarda los títulos y nunca escribe en él.</Text>
             <Boton t="Permitir leer mi calendario" prueba="calendario-permitir" fn={() => void consultar(true)} />
           </>
         )}

@@ -1,5 +1,5 @@
 // Junta la vista previa (dist-web) en UN solo archivo que se abre con doble clic, sin servidor ni internet.
-// Uso: npm run demo   →   dist-web/axiom-demo.html
+// Uso: npm run demo   →   dist-web/nemi-demo.html
 // Es una demostración con datos ficticios y micrófono simulado. No es la app del teléfono.
 const fs = require("fs");
 const path = require("path");
@@ -21,6 +21,6 @@ const marco = `<style>${letras}html,body{background:#dfe7ea}#root{max-width:430p
 const salida = html
   .replace("</head>", `${marco}<script>window.__AXIOM_DEMO__=${JSON.stringify(opciones)};</script></head>`)
   .replace(m[0], () => `<script>${codigo}</script>`);
-const destino = path.join(raiz, "axiom-demo.html");
+const destino = path.join(raiz, "nemi-demo.html");
 fs.writeFileSync(destino, salida);
 console.log(`${destino} · ${(salida.length / 1048576).toFixed(1)} MB`);

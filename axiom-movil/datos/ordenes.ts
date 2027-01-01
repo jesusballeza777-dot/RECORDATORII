@@ -4,6 +4,7 @@ import { aMilisegundos, diaValido, horaLocal, instanteDe, localAUTC, sumarDias, 
 import { LIMITES, revisarForma } from "./forma.ts";
 import { cuentaDeMedicion, serieDe, TEXTO_DE_FALTA, valorVigente, MAXIMO_DE_MEDICION } from "../nucleo/medicion.ts";
 import { TITULO_MAXIMO } from "../nucleo/entender.ts";
+import { escribirDias } from "../nucleo/habitos.ts";
 import { ErrorDeAxiom, type Apunte, type Base, type Ficha, type Habito, type Lectura, type Meta, type Param, type Ritmo } from "./base.ts";
 
 export type Origen = "voz" | "teclado" | "aviso" | "sistema";
@@ -35,7 +36,7 @@ export type Orden =
   /** Corrige una lectura sin borrarla. `anulada` la deja sin efecto. */
   | { tipo: "corregir"; lectura: number; modo: "total" | "incremento" | "anulada"; cantidad: number }
   /** Un hábito nuevo. Su clave es la de la orden. `veces` solo cuenta con ritmo semanal. */
-  | { tipo: "habito"; nombre: string; ritmo: Ritmo; veces: number; detalle?: string | null; hora?: string | null; origen?: Origen }
+  | { tipo: "habito"; nombre: string; ritmo: Ritmo; veces: number; detalle?: string | null; hora?: string | null; dias?: string | null; clase?: string | null; origen?: Origen }
   | { tipo: "habito_editar"; id: string; version?: number; cambios: CamposDeHabito }
   | { tipo: "habito_archivar"; id: string; archivado: boolean }
   /** «Hoy sí lo hice». Una sola marca vigente por hábito y día: repetirla no suma. */
@@ -53,6 +54,9 @@ export interface CamposDeHabito {
   veces?: number;
   detalle?: string | null;
   hora?: string | null;
+  /** Días elegidos de la semana, «1,3,5». Solo con ritmo «semanal»; con otro ritmo se guarda vacío. */
+  dias?: string | null;
+  clase?: string | null;
 }
 
 export interface Resultado {
@@ -407,19 +411,25 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
     case "habito": {
       const h = camposDeHabito(o, { ritmo: o.ritmo, veces: o.veces });
       if (b.getAllSync("SELECT 1 FROM habito WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
-      b.runSync("INSERT INTO habito(id,nombre,ritmo,veces,detalle,hora,creado) VALUES(?,?,?,?,?,?,?)", orden, h.nombre!, h.ritmo, h.veces, h.detalle ?? null, h.hora ?? null, ahora);
-      return { habito: orden, despues: { nombre: h.nombre, ritmo: h.ritmo, veces: h.veces, detalle: h.detalle ?? null, hora: h.hora ?? null }, origen: o.origen ?? null };
+      b.runSync("INSERT INTO habito(id,nombre,ritmo,veces,detalle,hora,creado,dias,clase) VALUES(?,?,?,?,?,?,?,?,?)", orden, h.nombre!, h.ritmo, h.veces, h.detalle ?? null, h.hora ?? null, ahora, h.dias ?? null, h.clase ?? null);
+      // Los días y la clase solo se anotan en el historial cuando existen: así un hábito de antes se lee igual que siempre.
+      const extras: Record<string, Param> = {};
+      if (h.dias) extras.dias = h.dias;
+      if (h.clase) extras.clase = h.clase;
+      return { habito: orden, despues: { nombre: h.nombre, ritmo: h.ritmo, veces: h.veces, detalle: h.detalle ?? null, hora: h.hora ?? null, ...extras }, origen: o.origen ?? null };
     }
 
     case "habito_editar": {
       const h = habitoDe(b, o.id);
       if (o.version !== undefined && o.version !== h.version) falla("cambio", "Este hábito cambió mientras lo veías. Revisa cómo quedó y vuelve a intentarlo.", { actual: h });
-      const nuevo = camposDeHabito(o.cambios, { ritmo: o.cambios.ritmo ?? h.ritmo, veces: o.cambios.veces ?? h.veces });
+      // Los días dependen del ritmo: si cambia el ritmo y no se dicen días, los de antes solo valen si sigue «semanal».
+      const nuevo = camposDeHabito({ ...o.cambios, dias: "dias" in o.cambios ? o.cambios.dias : h.dias }, { ritmo: o.cambios.ritmo ?? h.ritmo, veces: o.cambios.veces ?? h.veces });
       const antes: Record<string, unknown> = {};
       const despues: Record<string, Param> = {};
-      const actual: Record<string, Param> = { nombre: h.nombre, ritmo: h.ritmo, veces: h.veces, detalle: h.detalle, hora: h.hora };
-      for (const campo of ["nombre", "ritmo", "veces", "detalle", "hora"] as const) {
-        const pedido = campo === "ritmo" || campo === "veces" ? (o.cambios.ritmo !== undefined || o.cambios.veces !== undefined ? nuevo[campo] : undefined) : campo in o.cambios ? nuevo[campo] : undefined;
+      const actual: Record<string, Param> = { nombre: h.nombre, ritmo: h.ritmo, veces: h.veces, detalle: h.detalle, hora: h.hora, dias: h.dias, clase: h.clase };
+      const tocaRitmo = o.cambios.ritmo !== undefined || o.cambios.veces !== undefined || "dias" in o.cambios;
+      for (const campo of ["nombre", "ritmo", "veces", "detalle", "hora", "dias", "clase"] as const) {
+        const pedido = campo === "ritmo" || campo === "veces" || campo === "dias" ? (tocaRitmo ? (nuevo[campo] ?? null) : undefined) : campo in o.cambios ? nuevo[campo] : undefined;
         if (pedido === undefined || pedido === actual[campo]) continue;
         antes[campo] = actual[campo];
         despues[campo] = pedido;
@@ -508,6 +518,18 @@ function camposDeHabito(c: CamposDeHabito, r: { ritmo: Ritmo; veces: number }): 
   if (c.hora !== undefined) {
     if (c.hora !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(c.hora)) return falla("invalida", "Revisa la hora del aviso (por ejemplo 21:30).");
     salida.hora = c.hora;
+  }
+  if (c.dias !== undefined) {
+    // Solo «algunas veces por semana» lleva días elegidos. Se guardan ordenados y sin repetir; la meta no puede pedir más días de los elegidos.
+    const elegidos = c.dias && salida.ritmo === "semanal" ? escribirDias(c.dias.split(",").map(Number)) : null;
+    if (c.dias && salida.ritmo === "semanal" && !/^[1-7](,[1-7])*$/.test(c.dias)) return falla("invalida", "Revisa los días de la semana.");
+    salida.dias = elegidos;
+    const cuantos = elegidos ? elegidos.split(",").length : 0;
+    if (cuantos && salida.veces > cuantos) salida.veces = cuantos;
+  }
+  if (c.clase !== undefined) {
+    if (c.clase !== null && !/^[a-z]{2,24}$/.test(c.clase)) return falla("invalida", "No reconozco ese tipo de objetivo.");
+    salida.clase = c.clase;
   }
   return salida;
 }

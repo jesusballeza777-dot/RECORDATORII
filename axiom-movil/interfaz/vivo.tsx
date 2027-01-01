@@ -2,7 +2,8 @@
 // Solo dibujan; no deciden nada. Reglas del movimiento (plan 1.0, fase 1):
 // - Nada dura más de 300 ms y nada bloquea un toque. Nada gira ni flota para siempre.
 // - Con «reducir movimiento» activado en el teléfono, no hay animación.
-// - Lo único que late es el micrófono, y solo mientras escucha: ahí el movimiento es información.
+// - Lo único que late es el micrófono mientras escucha (ahí el movimiento es información) y, desde la 0.9.0, el compañero
+//   mientras está despierto: respira apenas un cuadrito. Los dos usan el mismo ciclo y los dos se detienen con «reducir movimiento».
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
@@ -39,7 +40,7 @@ export function useMovimiento(): boolean {
   return !quieto;
 }
 
-/** Un valor que va y viene entre 0 y 1 mientras `activo`. Solo para el micrófono escuchando. */
+/** Un valor que va y viene entre 0 y 1 mientras `activo`. Para el micrófono escuchando y para el compañero que respira. */
 function useLatido(ms: number, activo: boolean, desfase = 0): Animated.Value {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -259,5 +260,29 @@ export function Salto({ senal, children }: { senal: boolean; children: ReactNode
     }
     previa.current = senal;
   }, [senal, v, mueve]);
+  return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
+}
+
+// --- El compañero ---
+
+/** El compañero respira: sube y baja `alto` puntos mientras está despierto. Quieto si duerme, está triste o se pidió menos movimiento. */
+export function Respiro({ respira, alto, children }: { respira: boolean; alto: number; children: ReactNode }) {
+  const mueve = useMovimiento();
+  const v = useLatido(700, respira && mueve);
+  return <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -alto] }) }] }}>{children}</Animated.View>;
+}
+
+/** Da un brinquito cuando `cuenta` sube: el compañero festeja lo que se acaba de cumplir. No vibra: solo se ve. */
+export function Brinco({ cuenta, children }: { cuenta: number; children: ReactNode }) {
+  const mueve = useMovimiento();
+  const v = useRef(new Animated.Value(1)).current;
+  const previa = useRef(cuenta);
+  useEffect(() => {
+    if (cuenta > previa.current && mueve) {
+      v.setValue(0.82);
+      Animated.timing(v, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(2.4)), useNativeDriver: NATIVO }).start();
+    }
+    previa.current = cuenta;
+  }, [cuenta, v, mueve]);
   return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
 }

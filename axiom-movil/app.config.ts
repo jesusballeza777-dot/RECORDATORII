@@ -1,8 +1,9 @@
-// Configuración de AXIOM Personal. Sustituye a app.json desde la 0.7.0.
+// Configuración de Nemi (antes AXIOM Personal). Sustituye a app.json desde la 0.7.0.
+// Las variables de entorno conservan el prefijo AXIOM_ para no romper el flujo de compilación.
 //
 // La variable AXIOM_VARIANTE elige una de tres variantes:
 //   desarrollo  para programar: permite INTERNET (lo necesita Metro), otro identificador y otro nombre visible.
-//   local       la del dueño: SIN permiso de internet, firmada con su llave.
+//   local       la del dueño: SIN permiso de internet, firmada con la llave abierta del proyecto (o con la suya, si la carga).
 //   nube        igual que local pero con INTERNET. Solo para la IA opcional (fase 7); todavía no se usa.
 // Sin la variable se toma «desarrollo», para que `npm start` funcione; el flujo de GitHub siempre la fija.
 //
@@ -10,7 +11,7 @@
 import type { ExpoConfig } from "expo/config";
 
 /** Debe coincidir con package.json y con nucleo/textos.ts (lo comprueba la prueba M220). */
-export const VERSION = "0.8.0";
+export const VERSION = "0.9.0";
 
 export const VARIANTES = ["desarrollo", "local", "nube"] as const;
 export type Variante = (typeof VARIANTES)[number];
@@ -33,14 +34,14 @@ export function leerVersionCode(valor: string | undefined): number {
 }
 
 const IDENTIFICADOR: Record<Variante, string> = {
-  desarrollo: "mx.axiom.personal.dev",
-  local: "mx.axiom.personal",
-  nube: "mx.axiom.personal",
+  desarrollo: "mx.nemi.personal.dev",
+  local: "mx.nemi.personal",
+  nube: "mx.nemi.personal",
 };
 const NOMBRE: Record<Variante, string> = {
-  desarrollo: "AXIOM desarrollo",
-  local: "AXIOM Personal",
-  nube: "AXIOM Personal",
+  desarrollo: "Nemi prueba",
+  local: "Nemi",
+  nube: "Nemi",
 };
 
 /** Las letras que van dentro de la app (SIL OFL; licencias en assets/fuentes). Un archivo estático por peso. */
@@ -79,13 +80,13 @@ export function configuracion(env: Entorno): ExpoConfig {
   if (variante !== "desarrollo") plugins.push("./herramientas/firma.plugin.cjs");
   return {
     name: NOMBRE[variante],
-    slug: "axiom-personal",
+    slug: "nemi",
     version: VERSION,
     platforms: ["android", "ios", "web"],
     // El tema sigue al teléfono (claro u oscuro); en Ajustes se puede dejar fijo.
     userInterfaceStyle: "automatic",
     icon: "./assets/icono.png",
-    scheme: variante === "desarrollo" ? "axiompersonaldev" : "axiompersonal",
+    scheme: variante === "desarrollo" ? "nemiprueba" : "nemi",
     android: {
       package: IDENTIFICADOR[variante],
       versionCode: leerVersionCode(env.VERSION_CODE),

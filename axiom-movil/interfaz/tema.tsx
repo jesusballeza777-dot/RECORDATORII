@@ -1,4 +1,4 @@
-// El tema de AXIOM Personal: convierte la paleta del momento (día o noche) en estilos listos para usar.
+// El tema de Nemi: convierte la paleta del momento (día o noche) en estilos listos para usar.
 // Los colores viven en paletas.ts; las pantallas piden `const { color, s } = useTema()` y nunca escriben un color a mano.
 // El tema sigue al teléfono, salvo que en Ajustes se elija claro u oscuro. Los estilos de cada paleta se crean una sola vez.
 import React, { createContext, useContext, useMemo, useState, type ReactNode } from "react";
@@ -50,10 +50,10 @@ function crear(color: Paleta) {
     panel: { borderRadius: radio.panel, padding: 16, gap: 10, backgroundColor: color.panel, borderWidth: 1, borderColor: color.linea },
     /** El panel protagonista de una pantalla: el avance en una meta, la semana de un hábito. */
     heroe: { borderRadius: radio.heroe, padding: 20, gap: 12, backgroundColor: color.panel, borderWidth: 1, borderColor: color.linea },
-    /** Lo que AXIOM entendió y espera tu confirmación. */
+    /** Lo que Nemi entendió y espera tu confirmación. */
     propuesta: { borderRadius: radio.panel, padding: 16, gap: 10, backgroundColor: color.panel, borderWidth: 1.5, borderColor: color.acentoBorde },
     boton: { minHeight: 50, borderRadius: radio.pastilla, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, paddingVertical: 10, flexDirection: "row", gap: 8 },
-    chip: { maxWidth: "100%", minHeight: 48, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.linea, backgroundColor: color.panel },
+    chip: { maxWidth: "100%", minWidth: 48, minHeight: 48, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.linea, backgroundColor: color.panel },
     campo: { padding: 14, borderWidth: 1.5, borderColor: color.linea, borderRadius: radio.campo, fontSize: letra.cuerpo, fontFamily: F.regular, color: color.tinta, backgroundColor: color.panel, minHeight: 52 },
     redondo: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
     /** Una fila de lista con su línea fina abajo. Sin tarjeta. */

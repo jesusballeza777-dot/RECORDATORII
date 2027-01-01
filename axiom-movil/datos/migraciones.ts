@@ -1,9 +1,10 @@
 // Migraciones numeradas de la base personal. Una migración publicada no se edita: se agrega la siguiente.
 // 1 = el esquema de cuatro tablas del piloto 0.1.0. 2 = fichas corregibles, lecturas con modo, cola de avisos y ajustes.
 // 3 = hábitos con sus marcas diarias y apuntes (notas sueltas). Solo agrega: no toca ni una fila de lo que ya había.
+// 4 = dos columnas vacías en hábito: los días elegidos de la semana («1,3,5») y la clase del catálogo («gimnasio»).
 import { ErrorDeAxiom, type Base } from "./base.ts";
 
-export const VERSION_DEL_ESQUEMA = 3;
+export const VERSION_DEL_ESQUEMA = 4;
 
 const ESQUEMA_DEL_PILOTO = `
  CREATE TABLE IF NOT EXISTS meta(id TEXT PRIMARY KEY,nombre TEXT NOT NULL,unidad TEXT NOT NULL,fin INTEGER NOT NULL CHECK(fin>0),corte TEXT NOT NULL);
@@ -179,10 +180,26 @@ function agregarHabitos(b: Base, ahora: string): void {
     b.runSync("INSERT INTO historial(orden,datos,instante,tipo,origen) VALUES(?,?,?,'migracion','sistema')", "migracion:3", JSON.stringify({ tipo: "migracion", de: 2, a: 3 }), ahora);
 }
 
+/** De la 3 a la 4 solo se agregan dos columnas vacías al hábito. Se comprueba que ninguna fila cambió. */
+function agregarDiasYClase(b: Base, ahora: string): void {
+  const foto = (): string =>
+    JSON.stringify([
+      b.getAllSync("SELECT id,nombre,ritmo,veces,detalle,hora,creado,archivado,version FROM habito ORDER BY rowid"),
+      ...["meta", "ficha", "lectura", "aviso", "ajuste", "marca", "apunte", "historial"].map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`)),
+    ]);
+  const antes = foto();
+  const habia = cuenta(b, "ficha") + cuenta(b, "meta") + cuenta(b, "habito") + cuenta(b, "apunte") + cuenta(b, "historial");
+  b.execSync("ALTER TABLE habito ADD COLUMN dias TEXT; ALTER TABLE habito ADD COLUMN clase TEXT;");
+  if (antes !== foto()) throw new ErrorDeAxiom("esquema", "La actualización no conservó todos los datos. No se cambió nada.");
+  if (habia > 0)
+    b.runSync("INSERT INTO historial(orden,datos,instante,tipo,origen) VALUES(?,?,?,'migracion','sistema')", "migracion:4", JSON.stringify({ tipo: "migracion", de: 3, a: 4 }), ahora);
+}
+
 const MIGRACIONES: Record<number, (b: Base, ahora: string) => void> = {
   1: (b) => b.execSync(ESQUEMA_DEL_PILOTO),
   2: ampliar,
   3: agregarHabitos,
+  4: agregarDiasYClase,
 };
 
 export const versionDe = (b: Base): number => b.getAllSync<{ user_version: number }>("PRAGMA user_version")[0]?.user_version ?? 0;
@@ -213,7 +230,7 @@ export function preparar(b: Base, ahora: string = new Date().toISOString().slice
   b.execSync("PRAGMA foreign_keys=ON;");
   let de = versionDe(b);
   if (de > VERSION_DEL_ESQUEMA)
-    throw new ErrorDeAxiom("esquema", "Estos datos son de una versión más nueva de AXIOM. Instala la versión más reciente.");
+    throw new ErrorDeAxiom("esquema", "Estos datos son de una versión más nueva de Nemi. Instala la versión más reciente.");
   if (de === 0 && tablasDe(b).length > 0) {
     if (!esElPiloto(b)) throw new ErrorDeAxiom("esquema", "No reconozco estos datos. No se cambió nada.");
     de = 1;

@@ -9,6 +9,10 @@ import { avisosVigentes, guardarAjuste, leer, leerAjustes, type Ajustes, type To
 import { exportar, restaurar as restaurarBase, type Contenido } from "../datos/respaldo";
 import { conciliarAvisos, alTocarAviso, estadoDeRecordatorios } from "../nativo/avisos";
 import type { EstadoDeRecordatorios } from "../datos/conciliar";
+import { cambioDelCompanero, type EstadoDelCompanero } from "../nucleo/companero";
+import { ID_DE_REPASO } from "../nucleo/recordatorios";
+import { sonar } from "../nativo/sonidos";
+import { companeroDe } from "./companero";
 import type { Ritmo } from "../nucleo/habitos";
 import type { Periodo } from "../nucleo/reporte";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
@@ -30,6 +34,11 @@ export type Vista =
   | { tipo: "habito"; id: string }
   | { tipo: "habito_nuevo"; inicial?: HabitoInicial }
   | { tipo: "notas" }
+  | { tipo: "companero" }
+  | { tipo: "elegir_companero" }
+  | { tipo: "objetivos" }
+  | { tipo: "objetivo"; clave: string }
+  | { tipo: "repaso" }
   | { tipo: "reporte"; periodo?: Periodo; atras?: number };
 
 /** Lo que ya se sabe de un hábito nuevo cuando se dictó: el formulario se abre con eso puesto. */
@@ -51,6 +60,12 @@ export interface Mensaje {
   fijo?: boolean;
 }
 
+export interface Festejo {
+  nivel: number;
+  /** true si además cambió de forma (de cría a joven, de joven a grande). */
+  crecio: boolean;
+}
+
 export type Intento = { ok: true; r: Resultado } | { ok: false; error: ErrorDeAxiom };
 
 export interface Axiom extends Marco {
@@ -60,6 +75,11 @@ export interface Axiom extends Marco {
   ajustes: Ajustes;
   /** Cómo quedaron los avisos de hábitos la última vez que se le preguntó al teléfono. */
   recordatorios: EstadoDeRecordatorios | null;
+  /** El compañero, calculado con lo guardado: energía, nivel, ánimo y premios. */
+  companero: EstadoDelCompanero;
+  /** Lo que se acaba de ganar y todavía no se ha visto: subir de nivel o crecer. */
+  festejo: Festejo | null;
+  cerrarFestejo(): void;
   pestana: Pestana;
   ir(p: Pestana): void;
   vista: Vista | null;
@@ -84,7 +104,7 @@ const Contexto = createContext<Axiom | null>(null);
 
 export function useAxiom(): Axiom {
   const a = useContext(Contexto);
-  if (!a) throw new Error("Falta el proveedor de AXIOM");
+  if (!a) throw new Error("Falta el proveedor de Nemi");
   return a;
 }
 
@@ -103,6 +123,8 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   const [vistas, ponerVistas] = useState<Vista[]>(() => (vistaInicial ? [vistaInicial] : []));
   const [mensaje, ponerMensaje] = useState<Mensaje | null>(null);
   const [recordatorios, ponerRecordatorios] = useState<EstadoDeRecordatorios | null>(null);
+  const [festejo, ponerFestejo] = useState<Festejo | null>(null);
+  const cerrarFestejo = useCallback(() => ponerFestejo(null), []);
   const reloj0 = useRef(reloj);
 
   const refrescar = useCallback(() => {
@@ -128,7 +150,17 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   const intentar = useCallback(
     (o: Orden, clave?: string): Intento => {
       try {
+        // Marcar un hábito o completar un pendiente le da energía al compañero: se compara antes y después para festejar.
+        const premia = o.tipo === "marcar" || o.tipo === "cerrar";
+        const medir = () => companeroDe(leer(base), zonaDelTelefono(), hoyLocal(leerReloj(), zonaDelTelefono()));
+        const antes = premia ? medir() : null;
         const r = ejecutar(base, clave ?? nuevaClave(), o, leerReloj());
+        if (antes && !r.repetida && !r.sinCambios) {
+          const despues = medir();
+          const cambio = cambioDelCompanero(antes, despues);
+          if (cambio.subio) ponerFestejo({ nivel: despues.nivel, crecio: cambio.crecio });
+          if (despues.energia > antes.energia && leerAjustes(base).sonidos) sonar(cambio.subio ? "nivel" : "premio");
+        }
         refrescar();
         conciliar();
         return { ok: true, r };
@@ -158,7 +190,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
         ponerMensaje({ texto: "No se pudo guardar el ajuste.", tono: "error" });
       }
       refrescar();
-      if (clave === "ocultarContenido") conciliar();
+      if (clave === "ocultarContenido" || clave === "repaso") conciliar();
     },
     [base, refrescar, conciliar],
   );
@@ -199,10 +231,10 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
         refrescar();
         ponerVistas([{ tipo: "ficha", id }]);
       },
-      // El aviso de un hábito abre la lista de hábitos. No marca nada: ver un aviso no es cumplirlo.
-      () => {
+      // El aviso de un hábito abre la lista de hábitos, y el del repaso, el repaso. No marcan nada: ver un aviso no es cumplirlo.
+      (habito) => {
         refrescar();
-        ponerVistas([{ tipo: "habitos" }]);
+        ponerVistas([{ tipo: habito === ID_DE_REPASO ? "repaso" : "habitos" }]);
       },
     );
     return () => {
@@ -229,13 +261,19 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
     return () => clearTimeout(t);
   }, [mensaje]);
 
+  const hoy = hoyLocal(reloj.ahora, reloj.zona);
+  const companero = useMemo(() => companeroDe(estado.datos, reloj.zona, hoy), [estado.datos, reloj.zona, hoy]);
+
   const valor = useMemo<Axiom>(
     () => ({
       base,
       ...estado,
       recordatorios,
+      companero,
+      festejo,
+      cerrarFestejo,
       ...reloj,
-      hoy: hoyLocal(reloj.ahora, reloj.zona),
+      hoy,
       pestana,
       ir,
       vista: vistas[vistas.length - 1] ?? null,
@@ -251,7 +289,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       exportar: exportarTodo,
       restaurar,
     }),
-    [base, estado, recordatorios, reloj, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
+    [base, estado, recordatorios, companero, festejo, cerrarFestejo, reloj, hoy, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

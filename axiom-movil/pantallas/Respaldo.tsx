@@ -1,5 +1,5 @@
 // Respaldo: un archivo cifrado con todo lo guardado, que la persona pone donde quiera, y el camino de regreso.
-// AXIOM no sube nada a ningún lado: solo escribe el archivo en la carpeta elegida y lee el que se le entregue.
+// Nemi no sube nada a ningún lado: solo escribe el archivo en la carpeta elegida y lee el que se le entregue.
 import React, { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { textoDeInstanteCompleto, marcaDeArchivo } from "../dominio/fechas";
@@ -75,7 +75,7 @@ export function Respaldo() {
       // Antes de entregarlo se vuelve a abrir con la misma contraseña: si no regresa idéntico, no se entrega.
       const vuelta = await abrir(texto, clave, (f) => ponerAvance(50 + Math.round(f * 50)));
       if (vuelta.texto !== original) throw new Error("no coincide");
-      const nuevo = { nombre: `axiom-respaldo-${marcaDeArchivo(instante, a.zona)}.axiom`, texto };
+      const nuevo = { nombre: `nemi-respaldo-${marcaDeArchivo(instante, a.zona)}.nemi`, texto };
       ponerArchivo(nuevo);
       await guardar(nuevo);
     } catch (e) {
@@ -95,7 +95,7 @@ export function Respaldo() {
     ponerAvisoDeAbrir(null);
     const r = await elegirArchivo();
     if (!r.ok) {
-      if (r.motivo !== "cancelado") ponerAvisoDeAbrir({ t: r.motivo === "grande" ? "Ese archivo es demasiado grande para ser un respaldo de AXIOM." : "No se pudo leer ese archivo.", tono: "error" });
+      if (r.motivo !== "cancelado") ponerAvisoDeAbrir({ t: r.motivo === "grande" ? "Ese archivo es demasiado grande para ser un respaldo de Nemi." : "No se pudo leer ese archivo.", tono: "error" });
       return;
     }
     try {
@@ -153,7 +153,7 @@ export function Respaldo() {
     <>
       <Encabezado titulo="Respaldo" atras={a.cerrar} />
       <Text style={s.txt}>
-        Un respaldo es un archivo cifrado con todo lo que tienes en AXIOM. Tú decides dónde ponerlo; AXIOM no lo sube a ningún lado.
+        Un respaldo es un archivo cifrado con todo lo que tienes en Nemi. Tú decides dónde ponerlo; Nemi no lo sube a ningún lado.
       </Text>
       <Text testID="respaldo-ultimo" style={s.fuerte}>
         {a.ajustes.ultimoRespaldo ? `Último respaldo creado aquí: ${textoDeInstanteCompleto(a.ajustes.ultimoRespaldo, a.zona)}.` : "Todavía no has creado ningún respaldo en este teléfono."}

@@ -94,9 +94,9 @@ test("M221 tres variantes: «local» sin internet y con su identificador definit
   const local = de("local");
   const nube = de("nube");
   const dev = de("desarrollo");
-  assert.deepEqual([local.android.package, nube.android.package, dev.android.package], ["mx.axiom.personal", "mx.axiom.personal", "mx.axiom.personal.dev"]);
-  assert.deepEqual([local.ios.bundleIdentifier, dev.ios.bundleIdentifier], ["mx.axiom.personal", "mx.axiom.personal.dev"]);
-  assert.deepEqual([local.name, dev.name], ["AXIOM Personal", "AXIOM desarrollo"]);
+  assert.deepEqual([local.android.package, nube.android.package, dev.android.package], ["mx.nemi.personal", "mx.nemi.personal", "mx.nemi.personal.dev"]);
+  assert.deepEqual([local.ios.bundleIdentifier, dev.ios.bundleIdentifier], ["mx.nemi.personal", "mx.nemi.personal.dev"]);
+  assert.deepEqual([local.name, dev.name], ["Nemi", "Nemi prueba"]);
   assert.notEqual(local.scheme, dev.scheme, "las dos apps pueden convivir sin pelear por los enlaces");
   // Internet: solo «local» lo bloquea.
   const bloqueaInternet = (c) => c.android.blockedPermissions.includes("android.permission.INTERNET");
@@ -144,7 +144,7 @@ const PLANTILLA = `android {
 }
 `;
 
-test("M222 la firma: release deja de usar la llave pública de pruebas y, sin llave propia, sale sin firmar", () => {
+test("M222 la firma: release deja de usar la llave pública de pruebas de Android; GitHub firma con la llave abierta del proyecto o con la del dueño", () => {
   const nuevo = conFirmaPropia(PLANTILLA);
   const release = nuevo.slice(nuevo.indexOf("release {"));
   const debug = nuevo.slice(nuevo.indexOf("buildTypes"), nuevo.indexOf("release {"));
@@ -158,15 +158,26 @@ test("M222 la firma: release deja de usar la llave pública de pruebas y, sin ll
   // Si la plantilla de Android cambia, el complemento falla en vez de dejar pasar la llave de pruebas.
   assert.throws(() => conFirmaPropia("android { }"), /signingConfigs/);
   assert.throws(() => conFirmaPropia(PLANTILLA.replace("signingConfig signingConfigs.debug\n            minifyEnabled", "minifyEnabled")), /release/);
-  // El flujo de GitHub falla sin secretos y si aparece «Android Debug», y borra la llave pase lo que pase.
+  // Desde la 0.9.0 el dueño pidió no tener que crear llaves ni secretos: el flujo firma con la llave abierta del proyecto
+  // (guardada en el repositorio a propósito) y usa la del dueño solo si cargó sus cuatro secretos. Sigue fallando si
+  // aparece «Android Debug», y borra la llave del dueño pase lo que pase.
   const flujo = readFileSync(new URL("../../.github/workflows/apk-android.yml", import.meta.url), "utf8");
   for (const s of ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD"]) assert.ok(flujo.includes("secrets." + s), s);
   assert.match(flujo, /Android Debug/);
   assert.match(flujo, /apksigner" verify --print-certs/);
   assert.match(flujo, /aapt2" dump permissions/);
-  assert.match(flujo, /Borrar la llave de la maquina\n\s+if: always\(\)/);
+  assert.match(flujo, /Borrar la llave del dueno de la maquina \(si se uso\)\n\s+if: always\(\)/);
   const ignorados = readFileSync(new URL("../.gitignore", import.meta.url), "utf8");
-  assert.ok(ignorados.includes("*.jks") && ignorados.includes("*.keystore"));
+  assert.ok(ignorados.includes("*.jks") && ignorados.includes("*.keystore"), "ninguna otra llave entra a Git");
+  assert.ok(ignorados.includes("!firma/nemi-abierta.jks"), "la llave abierta es la única excepción");
+  // La llave abierta existe, el flujo la usa con su alias y comprueba su huella en el APK final.
+  const abierta = readFileSync(new URL("../firma/nemi-abierta.jks", import.meta.url));
+  assert.ok(abierta.length > 1000);
+  const leeme = readFileSync(new URL("../firma/LEEME.md", import.meta.url), "utf8");
+  const huella = leeme.match(/`((?:[0-9A-F]{2}:){31}[0-9A-F]{2})`/)[1];
+  assert.ok(flujo.includes(huella.replaceAll(":", "").toLowerCase()), "el flujo revisa la huella de la llave abierta");
+  assert.match(flujo, /firma\/nemi-abierta\.jks/);
+  assert.match(flujo, /AXIOM_KEY_ALIAS=nemi\b/);
 });
 
 test("M223 primera vez: se crea UNA llave, se aplica antes que nada y la base queda lista en la estructura vigente", () => {
@@ -337,7 +348,9 @@ test("M229 un respaldo hecho con la 0.6.0 se restaura completo en esta versión"
       const de = (lista) => Object.fromEntries(lista.map((f) => [f.clave, f.valor]));
       assert.equal(de(filas).revisarSiempre, de(esperado.filas.ajuste).revisarSiempre);
     } else {
-      assert.deepEqual(filas, esperado.filas[tabla], tabla);
+      // La estructura 4 agregó dos columnas al hábito (días elegidos y clase): en un respaldo viejo llegan vacías.
+      const esperadas = tabla === "habito" ? esperado.filas[tabla].map((f) => ({ ...f, dias: null, clase: null })) : esperado.filas[tabla];
+      assert.deepEqual(filas, esperadas, tabla);
     }
   }
   const t = leer(nuevo);
@@ -349,15 +362,15 @@ test("M229 un respaldo hecho con la 0.6.0 se restaura completo en esta versión"
 
 test("M230 el diagnóstico dice lo que hay y no lleva nada de lo que la persona guardó", () => {
   const d = {
-    marca: "HONOR", modelo: "400", sistema: "Android 15 (nivel 35)", axiom: "0.7.0", variante: "local", estructura: 3, zona: ZONA,
+    marca: "HONOR", modelo: "400", sistema: "Android 15 (nivel 35)", axiom: "0.7.0", variante: "local", estructura: 4, zona: ZONA,
     cifrado: "4.6.1 community", baseEnClaro: false, avisos: "concedido", microfono: "sin_preguntar", voz: { estado: "disponible", idioma: "es-MX" },
     ultimoRespaldo: null, ultimaTareaDeFondo: null,
   };
   assert.deepEqual(renglonesDeDiagnostico(d), [
     ["Teléfono", "HONOR 400"],
     ["Sistema", "Android 15 (nivel 35)"],
-    ["AXIOM", "0.7.0 (local)"],
-    ["Estructura de datos", "versión 3"],
+    ["Nemi", "0.7.0 (local)"],
+    ["Estructura de datos", "versión 4"],
     ["Zona horaria", ZONA],
     ["Cifrado de la base", "activo (SQLCipher 4.6.1 community); el archivo no se lee por fuera"],
     ["Permiso de avisos", "permitido"],

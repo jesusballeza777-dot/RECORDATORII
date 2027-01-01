@@ -1,7 +1,7 @@
 // El cofre: cifra un texto con una contraseña y lo deja como un archivo de texto que se puede guardar donde sea.
 // Regla pura: no conoce archivos, teléfono ni pantalla; recibe los bytes al azar y la fecha.
 //
-// Formato abierto, hecho solo con piezas estándar, para que el respaldo nunca dependa de AXIOM:
+// Formato abierto, hecho solo con piezas estándar, para que el respaldo nunca dependa de Nemi:
 //   contraseña → scrypt (N, r, p, sal) → llave de 32 bytes → AES-256-GCM (nonce de 12 bytes) sobre el texto en UTF-8.
 // La cabecera viaja a la vista y también va autenticada: si alguien la cambia, el archivo ya no abre.
 // El mismo código corre en el teléfono, en la vista previa y en las pruebas.
@@ -18,14 +18,14 @@ export const COSTO = { N: 32768, r: 8, p: 1 } as const;
 export const CLAVE_MINIMA = 8;
 
 export type FalloDeCofre =
-  | "formato" // no es un respaldo de AXIOM o está incompleto
+  | "formato" // no es un respaldo de Nemi o está incompleto
   | "version" // lo hizo una versión más nueva
   | "clave" // la contraseña no abre (o el archivo cambió: no se pueden distinguir)
   | "clave_corta";
 
 const MENSAJE: Record<FalloDeCofre, string> = {
-  formato: "Ese archivo no es un respaldo de AXIOM o está incompleto.",
-  version: "Este respaldo lo hizo una versión más nueva de AXIOM. Actualiza la app para abrirlo.",
+  formato: "Ese archivo no es un respaldo de Nemi o está incompleto.",
+  version: "Este respaldo lo hizo una versión más nueva de Nemi. Actualiza la app para abrirlo.",
   clave: "La contraseña no abre este respaldo, o el archivo está dañado.",
   clave_corta: `La contraseña necesita al menos ${CLAVE_MINIMA} letras o números.`,
 };
@@ -145,7 +145,7 @@ export interface Sobre {
 const esObjeto = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const entero = (x: unknown, min: number, max: number): x is number => typeof x === "number" && Number.isInteger(x) && x >= min && x <= max;
 
-/** Lee la cabecera y comprueba que sea un respaldo de AXIOM con valores razonables. No pide la contraseña. */
+/** Lee la cabecera y comprueba que sea un respaldo de Nemi con valores razonables. No pide la contraseña. */
 export function leerSobre(archivo: string): Sobre {
   let x: unknown;
   try {

@@ -6,7 +6,8 @@ import { Check, Plus } from "lucide-react-native";
 import { habitosArchivados, historialDeHabito } from "../datos/consultas";
 import type { Habito } from "../datos/base";
 import { leerHora } from "../nucleo/entrada";
-import { textoDeFalta, textoDeRacha, textoDeRitmo, textoDeSemana, type EstadoDeHabito, type Ritmo } from "../nucleo/habitos";
+import { diasDe, escribirDias, textoDeFalta, textoDeRacha, textoDeRitmo, textoDeSemana, type EstadoDeHabito, type Ritmo } from "../nucleo/habitos";
+import { objetivoDe, textoDePremio } from "../nucleo/catalogo";
 import { PREFIJO_DE_HABITO } from "../nucleo/recordatorios";
 import { cuando, textoDeMovimiento } from "../nucleo/textos";
 import { textoPlano } from "../dominio/texto";
@@ -14,6 +15,9 @@ import { desmarcarHabito, habitosVivos, marcarHabito, type HabitoVivo } from "..
 import { Boton, Campo, Chip, Encabezado, Fila, Nota, Seccion } from "../interfaz/piezas";
 import { F, useTema } from "../interfaz/tema";
 import { useAxiom, useClave, type HabitoInicial } from "../interfaz/tienda";
+import { Premio } from "../interfaz/criatura";
+import { DiasDeLaSemana } from "./Objetivos";
+import { TarjetaDelCompanero } from "./Companero";
 
 const LETRAS = ["L", "M", "M", "J", "V", "S", "D"];
 const NOMBRES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
@@ -111,6 +115,7 @@ export function Habitos() {
   return (
     <>
       <Encabezado titulo="Hábitos" atras={a.cerrar} />
+      <TarjetaDelCompanero />
       {!!vivos.length && (
         <View style={s.heroe}>
           <Text style={s.marca}>Esta semana</Text>
@@ -120,8 +125,9 @@ export function Habitos() {
           <Text style={s.txt}>La semana va de lunes a domingo. Un día sin marcar no rompe nada: lo que cuenta es llegar a tu meta de la semana.</Text>
         </View>
       )}
-      <Boton t="Nuevo hábito" prueba="habito-nuevo" icono={<Plus size={20} color={color.sobre} />} fn={() => a.abrir({ tipo: "habito_nuevo" })} />
-      {!vivos.length && <Text style={s.txt}>Aún no tienes hábitos. Crea uno aquí o dilo: «Nuevo hábito ir al gym 4 veces por semana».</Text>}
+      <Boton t="Elegir un objetivo" prueba="objetivo-nuevo" icono={<Plus size={20} color={color.sobre} />} fn={() => a.abrir({ tipo: "objetivos" })} />
+      <Boton tono="linea" t="Escribir uno a mi manera" prueba="habito-nuevo" fn={() => a.abrir({ tipo: "habito_nuevo" })} />
+      {!vivos.length && <Text style={s.txt}>Aún no tienes hábitos. Elige un objetivo, escríbelo o dilo: «Nuevo hábito ir al gym 4 veces por semana».</Text>}
       {vivos.map((v) => {
         const falta = textoDeFalta(v.e);
         const racha = textoDeRacha(v.e.racha);
@@ -158,6 +164,8 @@ interface Forma {
   detalle: string;
   conAviso: boolean;
   hora: string;
+  /** Días elegidos de la semana (1 = lunes). Vacío = sin días fijos. Solo con «algunas veces por semana». */
+  dias: number[];
 }
 
 /** Los campos de un hábito, iguales para crearlo y para cambiarlo. */
@@ -181,6 +189,9 @@ function Campos({ f, poner, dosHoras }: { f: Forma; poner: (c: Partial<Forma>) =
               <Chip key={n} t={String(n)} prueba={"veces-" + n} nombre={`${n} ${n === 1 ? "día" : "días"} por semana`} activo={f.veces === n} fn={() => poner({ veces: n })} />
             ))}
           </View>
+          <Text style={s.txt}>¿Qué días? Es opcional: si no eliges ninguno, vale cualquier día de la semana.</Text>
+          <DiasDeLaSemana dias={f.dias} alCambiar={(dias) => poner({ dias })} />
+          {!!f.dias.length && f.dias.length < f.veces && <Text style={s.txt}>Elegiste {f.dias.length === 1 ? "1 día" : `${f.dias.length} días`}: la semana contará como cumplida con {f.dias.length === 1 ? "ese" : "esos"}.</Text>}
         </>
       )}
       <Seccion t={esDeLectura(f.nombre) ? "Libro que estás leyendo" : "Detalle · opcional"} />
@@ -222,26 +233,28 @@ function Campos({ f, poner, dosHoras }: { f: Forma; poner: (c: Partial<Forma>) =
 }
 
 /** Revisa la forma y la deja lista para guardar, o dice qué falta. */
-function leerForma(f: Forma): { ok: true; nombre: string; ritmo: Ritmo; veces: number; detalle: string | null; hora: string | null } | { ok: false; mensaje: string } {
+function leerForma(f: Forma): { ok: true; nombre: string; ritmo: Ritmo; veces: number; detalle: string | null; hora: string | null; dias: string | null } | { ok: false; mensaje: string } {
   const nombre = f.nombre.replace(/\s+/g, " ").trim();
   if (!nombre) return { ok: false, mensaje: "Escribe el nombre del hábito." };
   const hora = f.conAviso ? leerHora(f.hora) : null;
   if (f.conAviso && !hora) return { ok: false, mensaje: "Escribe la hora del aviso, por ejemplo 21:30, o elige «Sin aviso»." };
-  return { ok: true, nombre, ritmo: f.ritmo, veces: f.ritmo === "diario" ? 7 : f.ritmo === "laborables" ? 5 : f.veces, detalle: f.detalle.replace(/\s+/g, " ").trim() || null, hora };
+  const dias = f.ritmo === "semanal" ? escribirDias(f.dias) : null;
+  const veces = f.ritmo === "diario" ? 7 : f.ritmo === "laborables" ? 5 : dias ? Math.min(f.veces, f.dias.length) : f.veces;
+  return { ok: true, nombre, ritmo: f.ritmo, veces, detalle: f.detalle.replace(/\s+/g, " ").trim() || null, hora, dias };
 }
 
 export function NuevoHabito({ inicial }: { inicial?: HabitoInicial }) {
   const { s } = useTema();
   const a = useAxiom();
   const [clave] = useClave();
-  const [f, ponerF] = useState<Forma>({ nombre: inicial?.nombre ?? "", ritmo: inicial?.ritmo ?? "diario", veces: inicial?.veces ?? 7, detalle: "", conAviso: !!inicial?.hora || !!inicial?.dosHoras?.length, hora: inicial?.hora ?? "" });
+  const [f, ponerF] = useState<Forma>({ nombre: inicial?.nombre ?? "", ritmo: inicial?.ritmo ?? "diario", veces: inicial?.veces ?? 7, detalle: "", conAviso: !!inicial?.hora || !!inicial?.dosHoras?.length, hora: inicial?.hora ?? "", dias: [] });
   const [error, ponerError] = useState("");
   const repetido = a.datos.habitos.find((h) => textoPlano(h.nombre).trim() === textoPlano(f.nombre).replace(/\s+/g, " ").trim());
 
   function guardar() {
     const leida = leerForma(f);
     if (!leida.ok) return ponerError(leida.mensaje);
-    const i = a.intentar({ tipo: "habito", nombre: leida.nombre, ritmo: leida.ritmo, veces: leida.veces, detalle: leida.detalle, hora: leida.hora, origen: inicial?.origen ?? "teclado" }, clave);
+    const i = a.intentar({ tipo: "habito", nombre: leida.nombre, ritmo: leida.ritmo, veces: leida.veces, detalle: leida.detalle, hora: leida.hora, dias: leida.dias, origen: inicial?.origen ?? "teclado" }, clave);
     if (!i.ok) return ponerError(i.error.message);
     a.cerrar();
     a.decir({ texto: `Hábito creado · ${leida.nombre} · ${textoDeRitmo(leida).toLowerCase()}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "habito_archivar", id: clave, archivado: true }) } });
@@ -279,7 +292,8 @@ export function DetalleDeHabito({ id }: { id: string }) {
     );
   }
   const e = vivo.e;
-  const actual: Forma = { nombre: h.nombre, ritmo: h.ritmo, veces: h.veces, detalle: h.detalle ?? "", conAviso: !!h.hora, hora: h.hora ?? "" };
+  const actual: Forma = { nombre: h.nombre, ritmo: h.ritmo, veces: h.veces, detalle: h.detalle ?? "", conAviso: !!h.hora, hora: h.hora ?? "", dias: diasDe(h) };
+  const objetivo = objetivoDe(h);
   const falta = textoDeFalta(e);
   const racha = textoDeRacha(e.racha);
 
@@ -287,7 +301,7 @@ export function DetalleDeHabito({ id }: { id: string }) {
     if (!f || !h) return;
     const leida = leerForma(f);
     if (!leida.ok) return ponerError(leida.mensaje);
-    const i = a.intentar({ tipo: "habito_editar", id: h.id, version: h.version, cambios: { nombre: leida.nombre, ritmo: leida.ritmo, veces: leida.veces, detalle: leida.detalle, hora: leida.hora } });
+    const i = a.intentar({ tipo: "habito_editar", id: h.id, version: h.version, cambios: { nombre: leida.nombre, ritmo: leida.ritmo, veces: leida.veces, detalle: leida.detalle, hora: leida.hora, dias: leida.dias } });
     if (!i.ok) return ponerError(i.error.message);
     ponerF(null);
     a.decir({ texto: i.r.sinCambios ? "No había nada que cambiar." : `Guardado · ${leida.nombre}`, tono: "ok" });
@@ -312,6 +326,10 @@ export function DetalleDeHabito({ id }: { id: string }) {
         <Semana e={e} nombre={h.nombre} alTocar={(dia, hecho) => (hecho ? desmarcarHabito(a, h, dia) : marcarHabito(a, h, dia, "teclado"))} />
         {(!!falta || !!racha) && <Text style={s.txt}>{[racha, falta].filter(Boolean).join(" · ")}</Text>}
         <Text style={s.txt}>Toca un día para marcarlo o quitarle la marca. Los días que vienen no se pueden marcar.</Text>
+        <View style={[s.linea, { gap: 8 }]}>
+          <Premio premio={objetivo.premio} lado={24} />
+          <Text testID="habito-premio" style={[s.txt, { flex: 1 }]}>Cada día que lo marcas: {textoDePremio(objetivo)} para tu compañero.</Text>
+        </View>
       </View>
 
       {!!h.hora &&
@@ -325,7 +343,7 @@ export function DetalleDeHabito({ id }: { id: string }) {
               !a.recordatorios
                 ? `Aviso a las ${h.hora}.`
                 : pedidos.length
-                  ? `Aviso a las ${h.hora}. El teléfono confirmó ${confirmados.length === 1 ? "el próximo" : `los próximos ${confirmados.length}`}; se renuevan cada vez que abres AXIOM.`
+                  ? `Aviso a las ${h.hora}. El teléfono confirmó ${confirmados.length === 1 ? "el próximo" : `los próximos ${confirmados.length}`}; se renuevan cada vez que abres Nemi.`
                   : `Aviso a las ${h.hora}. Por ahora no hace falta: ya lo cumpliste.`
             }
           />

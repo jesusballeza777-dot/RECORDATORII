@@ -42,7 +42,7 @@ const AYUDA_PARA_CORREGIR: Record<Corregible["tipo"], string> = {
 
 const PASOS = ["Escucho", "Entiendo", "Tú confirmas"] as const;
 
-/** El plan a la vista: en qué va AXIOM con lo que dijiste. -1 = en espera. Nada se guarda sin pasar por aquí. */
+/** El plan a la vista: en qué va Nemi con lo que dijiste. -1 = en espera. Nada se guarda sin pasar por aquí. */
 function Pasos({ paso }: { paso: number }) {
   const { color } = useTema();
   return (

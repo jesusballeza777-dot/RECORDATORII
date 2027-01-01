@@ -17,8 +17,16 @@ export const DIAS_ENTRE_RESPALDOS = 7;
 const PERMISO: Record<PermisoDeAvisos, string> = {
   concedido: "Los avisos están permitidos en este teléfono.",
   sin_preguntar: "Aún no se pide permiso para avisos. Se pedirá cuando guardes tu primer aviso.",
-  denegado: "Los avisos están bloqueados para AXIOM. Tus tareas se guardan igual, pero no sonarán. Actívalos en los ajustes del teléfono.",
+  denegado: "Los avisos están bloqueados para Nemi. Tus tareas se guardan igual, pero no sonarán. Actívalos en los ajustes del teléfono.",
 };
+
+type Repaso = "" | "21:00" | "21:30" | "22:00";
+const REPASOS: readonly { v: Repaso; t: string }[] = [
+  { v: "", t: "Apagado" },
+  { v: "21:00", t: "9:00 pm" },
+  { v: "21:30", t: "9:30 pm" },
+  { v: "22:00", t: "10:00 pm" },
+];
 
 export function Ajustes() {
   const { s } = useTema();
@@ -34,11 +42,24 @@ export function Ajustes() {
   return (
     <>
       <Encabezado titulo="Ajustes" atras={a.cerrar} />
+      <Seccion t="Compañero y objetivos" />
+      <Boton tono="linea" t="Mi compañero" prueba="abrir-companero" fn={() => a.abrir({ tipo: "companero" })} />
+      <Boton tono="linea" t="Elegir un objetivo nuevo" prueba="abrir-objetivos" fn={() => a.abrir({ tipo: "objetivos" })} />
+      <Interruptor prueba="ajuste-sonidos" titulo="Sonidos cortos" detalle={a.ajustes.sonidos ? "Un sonido cortito al ganar un premio o subir de nivel. Usa el volumen de multimedia y no corta tu música." : "Sin sonidos. Nemi nunca vibra."} valor={a.ajustes.sonidos} alCambiar={(v) => a.ajustar("sonidos", v)} />
+      <Text style={s.fuerte}>Repaso del día: «¿Cumpliste hoy?»</Text>
+      <Opciones
+        nombre="Hora del repaso del día"
+        prueba="ajuste-repaso"
+        valor={REPASOS.some((r) => r.v === a.ajustes.repaso) ? (a.ajustes.repaso as Repaso) : ""}
+        alElegir={(v) => a.ajustar("repaso", v)}
+        opciones={REPASOS}
+      />
+      <Text style={s.txt}>{a.ajustes.repaso ? `Un solo aviso a las ${a.ajustes.repaso}, y solo los días en que te queda algún objetivo por marcar. Tocarlo abre el repaso; el aviso nunca marca nada por ti.` : "Sin aviso de repaso. Puedes abrirlo tú desde «Mi compañero»."}</Text>
       <Seccion t="Hábitos, notas y reportes" />
       <Boton tono="linea" t="Mis hábitos" prueba="abrir-habitos" fn={() => a.abrir({ tipo: "habitos" })} />
       <Boton tono="linea" t="Mis notas" prueba="abrir-notas" fn={() => a.abrir({ tipo: "notas" })} />
       <Boton tono="linea" t="Reporte de la semana, el mes o el trimestre" prueba="abrir-reporte" fn={() => a.abrir({ tipo: "reporte" })} />
-      <Text style={s.txt}>Los reportes y las sugerencias de «AXIOM nota» se calculan en este teléfono con tus propios datos. No hay ningún servicio detrás y nada se decide solo.</Text>
+      <Text style={s.txt}>Los reportes y las sugerencias de «Nemi nota» se calculan en este teléfono con tus propios datos. No hay ningún servicio detrás y nada se decide solo.</Text>
       <Seccion t="Apariencia" />
       <Opciones
         nombre="Tema de la app"
@@ -66,10 +87,10 @@ export function Ajustes() {
       <Boton tono="linea" t="Buscar en todos mis pendientes" prueba="abrir-buscar" fn={() => a.abrir({ tipo: "buscar" })} />
       <Boton tono="linea" t="Ver pendientes cancelados" prueba="abrir-canceladas" fn={() => a.abrir({ tipo: "canceladas" })} />
       <Boton tono="claro" t="Respaldo en un archivo cifrado" prueba="abrir-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
-      <Boton tono="linea" t="Diagnóstico del teléfono y de AXIOM" prueba="abrir-diagnostico" fn={() => a.abrir({ tipo: "diagnostico" })} />
+      <Boton tono="linea" t="Diagnóstico del teléfono y de Nemi" prueba="abrir-diagnostico" fn={() => a.abrir({ tipo: "diagnostico" })} />
       {sinRespaldo && <Nota tono="alerta" t={a.ajustes.ultimoRespaldo ? `Tu último respaldo tiene ${diasSinRespaldo} días. Lo que hayas guardado después solo existe en este teléfono.` : "Aún no tienes ningún respaldo. Si el teléfono se pierde o se daña, se pierde todo."} />}
       <Text style={s.txt}>
-        Todo se guarda solo en este teléfono, cifrado, sin cuenta y sin internet. No hay copia en la nube: si desinstalas la app se pierden los datos y su llave; solo regresan con un respaldo y su contraseña.{"\n"}AXIOM {VERSION_DE_AXIOM} · Estructura de datos: versión {versionDe(a.base)} · Zona: {a.zona}
+        Todo se guarda solo en este teléfono, cifrado, sin cuenta y sin internet. No hay copia en la nube: si desinstalas la app se pierden los datos y su llave; solo regresan con un respaldo y su contraseña.{"\n"}Nemi {VERSION_DE_AXIOM} · Estructura de datos: versión {versionDe(a.base)} · Zona: {a.zona}
       </Text>
     </>
   );

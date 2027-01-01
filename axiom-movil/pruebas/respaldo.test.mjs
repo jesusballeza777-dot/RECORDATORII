@@ -75,18 +75,18 @@ test("M161 con otra contraseña, o con un solo cambio en el archivo, no abre", a
   await falla(abrir(con({ datos: aBase64(datos.slice(0, -1)) }), CLAVE), "clave");
 });
 
-test("M162 el respaldo no depende de AXIOM: se abre con las herramientas estándar, y al revés", async () => {
+test("M162 el respaldo no depende de Nemi: se abre con las herramientas estándar, y al revés", async () => {
   const archivo = await cerrar(TEXTO, CLAVE, azar, CREADO);
   const s = JSON.parse(archivo);
   const sello = [s.formato, s.version, s.creado, s.kdf.nombre, s.kdf.N, s.kdf.r, s.kdf.p, s.kdf.sal, s.cifrado.nombre, s.cifrado.nonce].join("|");
-  // 1. Lo que cerró AXIOM lo abre node:crypto (OpenSSL) con scrypt + AES-256-GCM.
+  // 1. Lo que cerró Nemi lo abre node:crypto (OpenSSL) con scrypt + AES-256-GCM.
   const llave = scryptSync(Buffer.from(CLAVE.normalize("NFC"), "utf8"), Buffer.from(s.kdf.sal, "base64"), 32, { N: s.kdf.N, r: s.kdf.r, p: s.kdf.p, maxmem: 128 * 1024 * 1024 });
   const datos = Buffer.from(s.datos, "base64");
   const d = createDecipheriv("aes-256-gcm", llave, Buffer.from(s.cifrado.nonce, "base64"));
   d.setAAD(Buffer.from(sello, "utf8"));
   d.setAuthTag(datos.subarray(datos.length - 16));
   assert.equal(Buffer.concat([d.update(datos.subarray(0, datos.length - 16)), d.final()]).toString("utf8"), TEXTO);
-  // 2. Lo que cierra node:crypto con el mismo formato lo abre AXIOM.
+  // 2. Lo que cierra node:crypto con el mismo formato lo abre Nemi.
   const sal = randomBytes(16);
   const nonce = randomBytes(12);
   const otro = { formato: FORMATO, version: 1, creado: CREADO, kdf: { nombre: "scrypt", N: 16384, r: 8, p: 1, sal: sal.toString("base64") }, cifrado: { nombre: "AES-256-GCM", nonce: nonce.toString("base64") } };
@@ -210,7 +210,7 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
   guardarAjuste(nuevo, "calendario", "cal-del-nuevo", a("08:00"));
   guardarAjuste(nuevo, "borrador", "lo que escribía aquí", a("08:00"));
   restaurar(nuevo, contenido, a("10:00"));
-  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}", tema: "oscuro" });
+  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}", tema: "oscuro", companero: "", nombreDelCompanero: "", sonidos: true, repaso: "21:30" });
   // Sin tema guardado (un respaldo de antes de la 0.8.0), la app sigue al teléfono.
   assert.equal(leerAjustes(base()).tema, "automatico");
 });
@@ -260,10 +260,11 @@ test("M170 de punta a punta: datos → archivo cifrado → otra base, y restaura
   assert.deepEqual(destino.getAllSync("SELECT orden FROM historial WHERE tipo='restauracion' ORDER BY id").map((x) => x.orden), [`restauracion:${a("10:01")}`, `restauracion:${a("10:01")}#2`]);
 });
 
-test("M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 3", () => {
+test("M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 4", () => {
   const paquete = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   // Desde la 0.7.0 la configuración vive en app.config.ts (antes app.json); la versión se compara ahí.
   assert.equal(VERSION_DE_AXIOM, paquete.version);
   assert.equal(VERSION_DE_AXIOM, configuracion({}).version);
-  assert.equal(VERSION_DEL_ESQUEMA, 3, "Si la estructura cambia, datos/respaldo.ts debe aprender a restaurar respaldos de la estructura anterior antes de publicar (ver M187).");
+  // La 4 llegó en la 0.9.0 y datos/respaldo.ts ya sube los respaldos de la 2 y de la 3 (M187, M229 y M266).
+  assert.equal(VERSION_DEL_ESQUEMA, 4, "Si la estructura cambia, datos/respaldo.ts debe aprender a restaurar respaldos de la estructura anterior antes de publicar (ver M187 y M266).");
 });

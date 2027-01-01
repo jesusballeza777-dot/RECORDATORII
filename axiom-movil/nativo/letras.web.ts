@@ -1,4 +1,4 @@
-// Las letras de AXIOM en la vista previa del navegador: aquí sí se cargan al abrir. Son los mismos archivos del teléfono.
+// Las letras de Nemi en la vista previa del navegador: aquí sí se cargan al abrir. Son los mismos archivos del teléfono.
 // Si no cargan, la vista previa sigue con la letra del sistema: nunca se queda en blanco.
 import { useFonts } from "expo-font";
 

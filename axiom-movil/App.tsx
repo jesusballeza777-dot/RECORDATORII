@@ -1,4 +1,4 @@
-// El marco de AXIOM Personal: abre la base, pone el tema y las letras, y pinta la pantalla activa de borde a borde,
+// El marco de Nemi: abre la base, pone el tema y las letras, y pinta la pantalla activa de borde a borde,
 // el mensaje de confirmación y la barra de abajo con el micrófono al centro (todo al alcance del pulgar).
 import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Text, View } from "react-native";
@@ -24,6 +24,9 @@ import { Diagnostico } from "./pantallas/Diagnostico";
 import { Recuperar } from "./pantallas/Recuperar";
 import { DetalleDeHabito, Habitos, NuevoHabito } from "./pantallas/Habitos";
 import { Notas } from "./pantallas/Notas";
+import { Companero, ElegirCompanero } from "./pantallas/Companero";
+import { NuevoObjetivo, Objetivos } from "./pantallas/Objetivos";
+import { Repaso } from "./pantallas/Repaso";
 import { Reporte } from "./pantallas/Reporte";
 
 const ICONO: Record<Pestana, typeof Sun> = { Hoy: Sun, Agenda: CalendarDays, Voz: Mic, Metas: Target, Logros: Trophy };
@@ -44,6 +47,11 @@ function Contenido() {
   if (v?.tipo === "habito") return <DetalleDeHabito key={v.id} id={v.id} />;
   if (v?.tipo === "habito_nuevo") return <NuevoHabito inicial={v.inicial} />;
   if (v?.tipo === "notas") return <Notas />;
+  if (v?.tipo === "companero") return <Companero />;
+  if (v?.tipo === "elegir_companero") return <ElegirCompanero />;
+  if (v?.tipo === "objetivos") return <Objetivos />;
+  if (v?.tipo === "objetivo") return <NuevoObjetivo key={v.clave} clave={v.clave} />;
+  if (v?.tipo === "repaso") return <Repaso />;
   if (v?.tipo === "reporte") return <Reporte periodo={v.periodo} atras={v.atras} />;
   switch (a.pestana) {
     case "Hoy":
@@ -154,7 +162,7 @@ function Marco() {
             onLayout={(e) => medirMensaje(Math.ceil(e.nativeEvent.layout.height))}
             style={{ width: "100%", maxWidth: ANCHO_MAXIMO - 24, borderRadius: 18, backgroundColor: mensaje.fondo, borderWidth: 1.5, borderColor: mensaje.borde, padding: 6, paddingLeft: 16, flexDirection: "row", alignItems: "center", gap: 6, boxShadow: sombra }}
           >
-            <Text testID="mensaje-texto" style={{ flex: 1, color: mensaje.letra, fontSize: letra.cuerpo, fontFamily: F.semi, lineHeight: 22, paddingVertical: 6 }}>
+            <Text testID="mensaje-texto" style={{ flex: 1, minWidth: 0, color: mensaje.letra, fontSize: letra.cuerpo, fontFamily: F.semi, lineHeight: 22, paddingVertical: 6 }}>
               {m.texto}
             </Text>
             {m.accion && (
@@ -250,7 +258,7 @@ function Raiz() {
     <View style={[s.fondo, { paddingTop: margen.top, paddingBottom: margen.bottom }]}>
       <StatusBar translucent backgroundColor="transparent" barStyle={color.oscura ? "light-content" : "dark-content"} />
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", gap: 16, padding: MARGEN + 4, maxWidth: ANCHO_MAXIMO, width: "100%", alignSelf: "center" }}>
-        <Text style={s.marca}>AXIOM Personal</Text>
+        <Text style={s.marca}>Nemi</Text>
         {arranque?.tipo === "recuperar" && !error ? (
           <Recuperar motivo={arranque.motivo} alReintentar={otraVez} alEmpezarDeNuevo={empezarDeNuevo} />
         ) : error ? (

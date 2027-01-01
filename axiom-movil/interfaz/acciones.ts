@@ -2,6 +2,7 @@
 import { hoyLocal, sumarDias } from "../dominio/fechas";
 import type { Habito } from "../datos/base";
 import { diasMarcados, estadoDeHabito, textoDeSemana, type EstadoDeHabito } from "../nucleo/habitos";
+import { objetivoDe, textoDePremio } from "../nucleo/catalogo";
 import { textoDeDiaCorto } from "../nucleo/textos";
 import type { Axiom } from "./tienda";
 
@@ -28,7 +29,7 @@ export function marcarHabito(a: Axiom, h: Habito, dia: string, origen: "voz" | "
   const dias = new Set(a.datos.marcas.filter((m) => m.habito === h.id).map((m) => m.dia)).add(dia);
   const e = estadoDeHabito(h, dias, a.hoy, hoyLocal(h.creado, a.zona));
   a.decir({
-    texto: i.r.sinCambios ? `Ya estaba marcado ${diaDicho(dia, a.hoy)} · ${h.nombre}` : `Hecho ${diaDicho(dia, a.hoy)} · ${h.nombre} · ${textoDeSemana(e)}`,
+    texto: i.r.sinCambios ? `Ya estaba marcado ${diaDicho(dia, a.hoy)} · ${h.nombre}` : `Hecho ${diaDicho(dia, a.hoy)} · ${h.nombre} · ${textoDeSemana(e)} · ${textoDePremio(objetivoDe(h))}`,
     tono: "ok",
     accion: i.r.sinCambios ? undefined : { t: "Deshacer", fn: () => a.orden({ tipo: "desmarcar", habito: h.id, dia }) },
   });

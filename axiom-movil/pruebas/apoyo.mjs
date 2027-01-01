@@ -77,10 +77,10 @@ export function telefono() {
     llamadas: { programar: 0, retirar: 0 },
     lista: () => [...t.guardados.keys()],
     programados: async () => t.lista(),
-    async programar({ id, instante, ficha, ocultar, habito }) {
+    async programar({ id, instante, ficha, ocultar, habito, repaso }) {
       t.llamadas.programar++;
       if (!t.permiso) throw new Error("Sin permiso de notificaciones");
-      t.guardados.set(id, { instante, ficha: ficha?.id ?? null, ...(habito ? { habito: habito.id } : {}), ...textoDe({ ficha, habito, ocultar }) });
+      t.guardados.set(id, { instante, ficha: ficha?.id ?? null, ...(habito ? { habito: habito.id } : {}), ...textoDe({ ficha, habito, repaso, ocultar }) });
     },
     async retirar(id) {
       t.llamadas.retirar++;

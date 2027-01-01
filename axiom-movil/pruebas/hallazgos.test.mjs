@@ -37,7 +37,7 @@ test("M102 lo que va entre comillas es un nombre: ahí no se buscan días ni hor
   assert.ok(f.tipo === "duda" || (f.tipo === "alta" && f.aviso === null && f.titulo === "Leer \"Hoy a las 5\""));
 });
 
-test("M103 una tarea dicha sin verbo de orden también se entiende; una orden que AXIOM no ejecuta, no", () => {
+test("M103 una tarea dicha sin verbo de orden también se entiende; una orden que Nemi no ejecuta, no", () => {
   const e = leerOrden("pagar la luz a las 7 pm", AHORA, ZONA);
   assert.deepEqual([e.tipo, e.titulo, e.aviso], ["alta", "Pagar la luz", a("19:00")]);
   assert.equal(entender("Enviar fotos 📷 a Sofía", AHORA, ZONA).titulo, "Enviar fotos 📷 a Sofía");

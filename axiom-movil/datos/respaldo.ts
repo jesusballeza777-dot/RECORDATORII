@@ -14,7 +14,7 @@ type Fila = Record<string, Param>;
 const AJUSTES_DEL_TELEFONO: readonly string[] = ["borrador", "calendario", "ultimo_respaldo"];
 
 export interface Contenido {
-  /** Versión de AXIOM que hizo el respaldo. */
+  /** Versión de Nemi que hizo el respaldo. */
   app: string;
   /** Versión de la estructura de datos. */
   esquema: number;
@@ -80,9 +80,9 @@ export function leerContenido(texto: string): Contenido {
   if (typeof x !== "object" || x === null || Array.isArray(x)) return noSirve();
   const c = x as Record<string, unknown>;
   if (typeof c.app !== "string" || typeof c.creado !== "string" || typeof c.zona !== "string" || typeof c.esquema !== "number" || !Number.isInteger(c.esquema)) return noSirve();
-  if (c.esquema > VERSION_DEL_ESQUEMA) throw new ErrorDeAxiom("esquema", "Este respaldo es de una versión más nueva de AXIOM. Actualiza la app para restaurarlo.");
-  // Los respaldos nacieron con la estructura 2 (0.5.0). Uno de esos se sube aquí a la 3: lo nuevo llega vacío.
-  if (c.esquema !== 2 && c.esquema !== VERSION_DEL_ESQUEMA) return noSirve();
+  if (c.esquema > VERSION_DEL_ESQUEMA) throw new ErrorDeAxiom("esquema", "Este respaldo es de una versión más nueva de Nemi. Actualiza la app para restaurarlo.");
+  // Los respaldos nacieron con la estructura 2 (0.5.0). Uno de la 2 o de la 3 se sube aquí a la vigente: lo nuevo llega vacío.
+  if (c.esquema !== 2 && c.esquema !== 3 && c.esquema !== VERSION_DEL_ESQUEMA) return noSirve();
   const esperadas: readonly Tabla[] = c.esquema === 2 ? TABLAS_DE_LA_2 : TABLAS;
   const t = c.tablas;
   if (typeof t !== "object" || t === null || Array.isArray(t)) return noSirve();
@@ -103,6 +103,8 @@ export function leerContenido(texto: string): Contenido {
   if (Object.keys(t).some((k) => !(esperadas as readonly string[]).includes(k))) return noSirve();
   // En la 2 el historial no tenía las columnas de hábito y apunte: se agregan vacías, sin tocar lo demás.
   if (c.esquema === 2) tablas.historial = tablas.historial.map((h) => ("habito" in h || "apunte" in h ? h : { ...h, habito: null, apunte: null }));
+  // Hasta la 3 el hábito no tenía días elegidos ni clase: se agregan vacíos.
+  if (c.esquema < 4) tablas.habito = tablas.habito.map((h) => ("dias" in h || "clase" in h ? h : { ...h, dias: null, clase: null }));
   return { app: c.app, esquema: VERSION_DEL_ESQUEMA, creado: c.creado, zona: c.zona, tablas };
 }
 
