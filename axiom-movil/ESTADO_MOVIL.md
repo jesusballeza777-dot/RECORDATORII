@@ -723,7 +723,7 @@ Nuevas: **M272–M281, M283–M285** (13 pruebas), **S63** (simulación del cuid
 | `npm run previa && npm run pantallas` | **52 de 52** recorridos en el navegador (47 de antes + P48–P52) |
 | `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,812 toques · 543 dictados · 354 reaperturas · **0 fallas** |
 | `npm run demo` | `dist-web/nemi-demo.html` (4.4 MB). Abierta con doble clic simulado (`file://`): huevo que saluda → elegir ajolote → «Darle lo que necesita» → radiante → «Mi avance» → marcar un objetivo y festejo. Sin errores de la app (solo el aviso conocido de las letras por ruta, que van dentro del archivo) |
-| GitHub | @@GITHUB@@ |
+| GitHub | `b44d5d8`, corrida 53103251072 de «APK de Android»: **los dos trabajos terminaron en verde** («APK local» y «APK prueba»). De paso se comprobó la de la 0.9.1 (`fb3945c`, corrida 53091665124), que había quedado sin revisar: también en verde. **Nadie ha instalado ninguno.** |
 
 En las primeras corridas de esta versión **sí hubo fallas**, todas esperadas o corregidas: 12 pruebas viejas que describían la estructura 4 o los dibujos de 16×16 (actualizadas, ver tabla de arriba); recorridos 39 de 47 con el flotante recién puesto (los 8 que tocaban al compañero del encabezado); simulaciones 19 de 22 (S30, S31 y S62, actualizadas); y las nueve cosas de «Lo que encontraron las pruebas nuevas».
 

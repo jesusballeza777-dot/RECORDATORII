@@ -381,5 +381,8 @@ S50 · monos 12 · fallan 0 · {"pasos":4800,"toques":2812,"textos":338,"dictado
 == npm run demo ==
 dist-web/nemi-demo.html · 4.4 MB · abierta por file:// y recorrida (huevo, elegir, dar premios, Mi avance, festejo) sin errores de la app
 
+== GitHub ==
+b44d5d8 · corrida 53103251072 de «APK de Android»: APK local y APK prueba, los dos en verde.
+
 == Por probar en el teléfono ==
 Nada de esta versión se ha visto en un teléfono. Lista en ESTADO_MOVIL.md, sección 4 undecies.
