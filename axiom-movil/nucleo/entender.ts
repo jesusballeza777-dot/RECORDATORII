@@ -235,7 +235,8 @@ export function leerCuando(t: string, ahora: string, zona: string, diaBase?: str
   for (const m of todos(ESTA_PARTE)) dias.push({ tramo: tramoDe(m), dias: [hoy], corta: false });
   for (const m of todos(FECHA)) {
     // «la junta del 5 de abril» nombra algo; no dice que el pendiente sea ese día. Se queda en el título.
-    if (m[1] === "del" || m[1] === "al") {
+    // Y «calle 5 de Mayo» o «avenida 16 de Septiembre» son lugares, no el día del pendiente.
+    if (m[1] === "del" || m[1] === "al" || /(?:^|\s)(?:calle|avenida|av|colonia|col|plaza|parque|mercado|estacion|metro|escuela|hospital|puente|unidad) $/.test(antesDe(m))) {
       nombres.push(tramoDe(m));
       continue;
     }

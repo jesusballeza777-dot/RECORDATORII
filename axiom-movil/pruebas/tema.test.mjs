@@ -60,16 +60,21 @@ test("M132 calma: de día es clara y de noche es honda; las dos en un solo matiz
   }
 });
 
-test("M133 identidad: los colores pedidos en el plan están tal cual, y el acento no se parece al de otros asistentes", () => {
+test("M133 identidad: los colores de «Agave suave» están tal cual, más amables que los del plan, y el acento no se parece al de otros asistentes", () => {
   const { dia, noche } = PALETAS;
   assert.deepEqual(
     { fondo: dia.fondo, panel: dia.panel, tinta: dia.tinta, suave: dia.suave, agave: dia.acento, hondo: dia.hondo, claro: dia.acentoSuave, linea: dia.linea, contorno: dia.contorno, sobreHondo: dia.sobreHondo, suaveEnHondo: dia.suaveEnHondo, cempasuchil: dia.calido, cumplida: dia.pencaCumplida, falta: dia.pencaFalta },
-    { fondo: "#EFF4F6", panel: "#FFFFFF", tinta: "#10252C", suave: "#4C6068", agave: "#1E6479", hondo: "#0F4454", claro: "#D6EAF1", linea: "#D5E0E4", contorno: "#6F838A", sobreHondo: "#FFFFFF", suaveEnHondo: "#BFDCE4", cempasuchil: "#F0BE5A", cumplida: "#7FBBCB", falta: "#1A5566" },
+    // «Agave suave» (0.11.0): el dueño pidió «colores más amables». Los del plan (0.7.0) eran #EFF4F6, #10252C, #1E6479, #0F4454 y #F0BE5A.
+    { fondo: "#F2F6F6", panel: "#FFFFFF", tinta: "#1A2F34", suave: "#4F6468", agave: "#1F6C7E", hondo: "#1F6977", claro: "#DCEEF1", linea: "#D9E4E4", contorno: "#718689", sobreHondo: "#FFFFFF", suaveEnHondo: "#D3E8EC", cempasuchil: "#F4C56E", cumplida: "#9DD0D8", falta: "#2C7C8A" },
   );
   assert.deepEqual(
     { fondo: noche.fondo, panel: noche.panel, tinta: noche.tinta, suave: noche.suave, agave: noche.acento, sobre: noche.sobre, hondo: noche.hondo, claro: noche.acentoSuave, linea: noche.linea, contorno: noche.contorno, cumplida: noche.pencaCumplida, falta: noche.pencaFalta },
-    { fondo: "#0E191D", panel: "#16252B", tinta: "#E6EFF1", suave: "#9DB2B9", agave: "#86C6D8", sobre: "#0E191D", hondo: "#12323D", claro: "#1D3C47", linea: "#24383F", contorno: "#6E878F", cumplida: "#6FB0C2", falta: "#1B424F" },
+    { fondo: "#111C1F", panel: "#19282C", tinta: "#E8F0F1", suave: "#A1B5B9", agave: "#8FCAD8", sobre: "#111C1F", hondo: "#17393F", claro: "#203F46", linea: "#283C41", contorno: "#72898D", cumplida: "#78B7C2", falta: "#1F4750" },
   );
+  // «Más amables», medido y no solo dicho: el encabezado pesa menos que el del plan, la tinta ya no es casi negra y nada perdió lectura.
+  assert.ok(contraste(dia.hondo, dia.fondo) < contraste("#0F4454", "#EFF4F6") - 2, "el encabezado es más suave contra el fondo");
+  assert.ok(contraste(dia.tinta, dia.panel) < contraste("#10252C", "#FFFFFF") && contraste(dia.tinta, dia.panel) >= 12, "tinta más suave y todavía muy legible");
+  assert.ok(contraste(dia.sobreHondo, dia.hondo) >= 6, "la cifra del día se lee de sobra");
   for (const [nombre, p] of Object.entries(PALETAS)) {
     const { tono } = tonoDe(p.acento);
     const lejos = (otro) => Math.min(Math.abs(tono - otro), 360 - Math.abs(tono - otro));

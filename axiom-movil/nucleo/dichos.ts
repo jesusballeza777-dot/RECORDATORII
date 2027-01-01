@@ -177,7 +177,7 @@ const NUMERO: Record<string, number> = { un: 1, una: 1, uno: 1, dos: 2, tres: 3,
 const N = "(\\d|un|una|uno|dos|tres|cuatro|cinco|seis|siete)";
 const SEMANAL = new RegExp(`(?:^|\\s)${N}(?:\\s+(?:o|a|u)\\s+${N})?\\s+(?:veces|vez|dias|dia)\\s+(?:por|a\\s+la|a|cada|en\\s+la|de\\s+la)\\s+semana`);
 // «Mi diario» es un cuaderno, no un ritmo.
-const DIARIO = /(?:^|\s)(?:todos\s+los\s+dias|(?<!(?:mi|el|un|su|tu|del|al)\s)diario|diariamente|a\s+diario|cada\s+dia|diarias?|diarios|(?:todas\s+las|cada)\s+(?:mananas?|tardes?|noches?))(?=\s|$)/;
+const DIARIO = /(?:^|\s)(?:todos\s+los\s+dias|(?<!(?:^|\s)(?:mi|el|un|su|tu|del|al)\s)diario|diariamente|a\s+diario|cada\s+dia|diarias?|diarios|(?:todas\s+las|cada)\s+(?:mananas?|tardes?|noches?))(?=\s|$)/;
 const CADA_SEMANA = /(?:^|\s)(?:cada\s+semana|semanalmente|semanal)(?=\s|$)/;
 const LABORABLES = /(?:^|\s)(?:de\s+lunes\s+a\s+viernes|entre\s+semana|(?:los\s+)?dias\s+habiles|(?:los\s+)?dias\s+de\s+trabajo)(?=\s|$)/;
 

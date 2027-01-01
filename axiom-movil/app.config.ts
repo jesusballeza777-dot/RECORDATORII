@@ -51,7 +51,7 @@ export const LETRAS = ["Figtree-Regular", "Figtree-SemiBold", "Figtree-Bold", "B
  * Colores del icono y del arranque: los mismos de interfaz/paletas.ts (lo comprueba la prueba M140).
  * Aquí van escritos porque este archivo lo lee Expo al compilar, antes de que exista la app.
  */
-export const COLORES_DE_ARRANQUE = { hondo: "#0F4454", hondoDeNoche: "#12323D", fondoDeDia: "#EFF4F6", agave: "#1E6479" } as const;
+export const COLORES_DE_ARRANQUE = { hondo: "#1F6977", hondoDeNoche: "#17393F", fondoDeDia: "#F2F6F6", agave: "#1F6C7E" } as const;
 
 /** Permisos que nunca debe tener ninguna variante. */
 const BLOQUEADOS = [

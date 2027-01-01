@@ -3,6 +3,9 @@
 //
 // Dos paletas hermanas, «día» y «noche», con la misma idea (plan 1.0, fase 1):
 // - Calma y azul agave. Mucha luz de día; de noche, un fondo hondo sin neones.
+// - Desde la 0.11.0, «Agave suave»: el dueño pidió colores más amables. Es la misma familia con menos peso: el agave
+//   hondo del encabezado se aclara, la tinta deja de ser casi negra, el fondo pierde frío y el cempasúchil se vuelve miel.
+//   Todo sigue pasando el contraste de lectura (M130).
 // - Un solo matiz de marca (azul agave) y un toque cálido (cempasúchil) que se usa SOLO para «lo que sigue» y el icono.
 // - Los grises llevan una pizca del matiz de marca para que todo se sienta de la misma familia.
 // - Atención (ámbar) y error (rojo) siempre van con su palabra; nunca solo color.
@@ -55,77 +58,77 @@ export interface Paleta {
   sobreInverso: string;
 }
 
-/** Día: blanco de cal, azul agave, tinta de obsidiana y un punto de cempasúchil. */
+/** Día: blanco de cal, agave suave, tinta de pizarra y un punto de cempasúchil color miel. */
 const dia: Paleta = {
   oscura: false,
-  fondo: "#EFF4F6",
+  fondo: "#F2F6F6",
   panel: "#FFFFFF",
-  panelAlto: "#E6EEF1",
-  riel: "#D5E0E4",
-  linea: "#D5E0E4",
-  contorno: "#6F838A",
-  tinta: "#10252C",
-  tintaSuave: "#2E444B",
-  suave: "#4C6068",
-  tenue: "#63757C",
-  acento: "#1E6479",
+  panelAlto: "#E8F0F0",
+  riel: "#D9E4E4",
+  linea: "#D9E4E4",
+  contorno: "#718689",
+  tinta: "#1A2F34",
+  tintaSuave: "#34494E",
+  suave: "#4F6468",
+  tenue: "#62767A",
+  acento: "#1F6C7E",
   sobre: "#FFFFFF",
-  hondo: "#0F4454",
+  hondo: "#1F6977",
   sobreHondo: "#FFFFFF",
-  suaveEnHondo: "#BFDCE4",
-  acentoMedio: "#6BA9BE",
-  acentoSuave: "#D6EAF1",
-  acentoBorde: "#9BC6D5",
-  calido: "#F0BE5A",
-  calidoSuave: "#FEEED3",
-  pencaCumplida: "#7FBBCB",
-  pencaFalta: "#1A5566",
-  ambar: "#7C500F",
-  ambarFondo: "#FCEED6",
-  rojo: "#A83634",
-  rojoFondo: "#FEEBEB",
-  inverso: "#10252C",
+  suaveEnHondo: "#D3E8EC",
+  acentoMedio: "#76B4BF",
+  acentoSuave: "#DCEEF1",
+  acentoBorde: "#A6CDD4",
+  calido: "#F4C56E",
+  calidoSuave: "#FEF1DA",
+  pencaCumplida: "#9DD0D8",
+  pencaFalta: "#2C7C8A",
+  ambar: "#7A5212",
+  ambarFondo: "#FCF0DA",
+  rojo: "#A63D3B",
+  rojoFondo: "#FDEDEC",
+  inverso: "#1A2F34",
   sobreInverso: "#FFFFFF",
 };
 
 /** Noche: el mismo agave con la luz apagada. Fondo hondo, letra clara y nada que brille de más. */
 const noche: Paleta = {
   oscura: true,
-  fondo: "#0E191D",
-  panel: "#16252B",
-  panelAlto: "#1B2E35",
-  riel: "#24383F",
-  linea: "#24383F",
-  contorno: "#6E878F",
-  tinta: "#E6EFF1",
-  tintaSuave: "#C6D4D8",
-  suave: "#9DB2B9",
-  tenue: "#8499A0",
-  acento: "#86C6D8",
-  sobre: "#0E191D",
-  hondo: "#12323D",
-  sobreHondo: "#E6EFF1",
-  suaveEnHondo: "#A9C6CF",
-  acentoMedio: "#4F91A7",
-  acentoSuave: "#1D3C47",
-  acentoBorde: "#2F5C6B",
-  calido: "#F0BE5A",
-  calidoSuave: "#382C15",
-  pencaCumplida: "#6FB0C2",
-  pencaFalta: "#1B424F",
+  fondo: "#111C1F",
+  panel: "#19282C",
+  panelAlto: "#1B2C31",
+  riel: "#283C41",
+  linea: "#283C41",
+  contorno: "#72898D",
+  tinta: "#E8F0F1",
+  tintaSuave: "#C9D6D8",
+  suave: "#A1B5B9",
+  tenue: "#889CA0",
+  acento: "#8FCAD8",
+  sobre: "#111C1F",
+  hondo: "#17393F",
+  sobreHondo: "#E8F0F1",
+  suaveEnHondo: "#AECACF",
+  acentoMedio: "#5598A5",
+  acentoSuave: "#203F46",
+  acentoBorde: "#325F69",
+  calido: "#F4C56E",
+  calidoSuave: "#3A2E17",
+  pencaCumplida: "#78B7C2",
+  pencaFalta: "#1F4750",
   // Los ámbares y rojos de día, calculados para fondo oscuro: misma familia, letra clara sobre un fondo apagado.
-  ambar: "#EEC474",
-  ambarFondo: "#2F2512",
-  rojo: "#F4918E",
-  rojoFondo: "#3A1D1C",
-  inverso: "#E6EFF1",
-  sobreInverso: "#0E191D",
+  ambar: "#EEC77C",
+  ambarFondo: "#312714",
+  rojo: "#F39A97",
+  rojoFondo: "#3B201F",
+  inverso: "#E8F0F1",
+  sobreInverso: "#111C1F",
 };
 
 export const PALETAS = { dia, noche } as const;
 
 /** La sombra de lo que flota de día (agave hondo, muy transparente). De noche no hay sombra: hay borde. */
-export const SOMBRA_DE_DIA = "0px 10px 28px rgba(15, 68, 84, 0.16)";
+export const SOMBRA_DE_DIA = "0px 10px 28px rgba(31, 105, 119, 0.14)";
 export type NombreDePaleta = keyof typeof PALETAS;
 
 /** Lo que la persona elige en Ajustes. «automatico» sigue al teléfono. */
