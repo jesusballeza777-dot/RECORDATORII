@@ -3,22 +3,29 @@
 import React, { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
+import { ajusteDe, llevaEnLaCabeza, tramosDelAtuendo } from "../nucleo/atuendo";
 import type { Animo, EtapaDelCompanero } from "../nucleo/companero";
 import { ESPECIES, HUEVO, LADO_DE_PREMIO, PREMIOS } from "../nucleo/criaturas";
-import { caraSegunAnimo, coronillaDe, tramosDe, type Cara } from "../nucleo/pixeles";
+import { caraSegunAnimo, coronillaDe, tramosDe, type Cara, type Tramo } from "../nucleo/pixeles";
 import { Gesto, useDuranteGesto, useParpadeo, type GestoPedido } from "./gestos";
 import { Brinco, Respiro } from "./vivo";
 
 const oculto = { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } as const;
 
-/** Un dibujo de cuadritos, nítido: `lado` debe ser múltiplo de su número de cuadritos para que ninguno quede borroso. */
-function Cuadritos({ filas, colores, lado }: { filas: readonly string[]; colores: Readonly<Record<string, string>>; lado: number }) {
+/**
+ * Un dibujo de cuadritos, nítido: `lado` debe ser múltiplo de su número de cuadritos para que ninguno quede borroso.
+ * `encima` son cuadritos ya acomodados que se pintan sobre el dibujo, en el mismo lienzo (la ropa del compañero).
+ */
+function Cuadritos({ filas, colores, lado, encima }: { filas: readonly string[]; colores: Readonly<Record<string, string>>; lado: number; encima?: readonly Tramo[] }) {
   const tramos = useMemo(() => tramosDe(filas, colores), [filas, colores]);
   const n = filas.length;
   return (
     <Svg width={lado} height={lado} viewBox={`0 0 ${n} ${n}`} {...{ shapeRendering: "crispEdges" }}>
       {tramos.map((t) => (
         <Rect key={`${t.x}-${t.y}`} x={t.x} y={t.y} width={t.ancho} height={1} fill={t.color} />
+      ))}
+      {encima?.map((t, i) => (
+        <Rect key={`ropa-${i}`} x={t.x} y={t.y} width={t.ancho} height={1} fill={t.color} />
       ))}
     </Svg>
   );
@@ -32,8 +39,10 @@ function Cuadritos({ filas, colores, lado }: { filas: readonly string[]; colores
  * - `cansado`: ojos a medio cerrar cuando le falta cuidado (solo si no está feliz, triste ni dormido).
  * - `corona`: la lleva desde el nivel 10. `radiante`: un brillo a su lado cuando está muy bien cuidado.
  * - `quieto`: sin respirar ni parpadear (para las miniaturas).
+ * - `prendas`: las claves de la ropa que lleva puesta (nucleo/atuendo.ts). Se pintan en su mismo lienzo, así respiran
+ *   y brincan con él. Si lleva algo en la cabeza no se dibuja la corona: manda la prenda. El huevo no se viste.
  */
-export function Criatura({ especie, etapa, animo, lado, energia = 0, nombre, gesto, cansado = false, corona = false, radiante = false, quieto = false }: { especie: string; etapa: EtapaDelCompanero; animo: Animo; lado: number; energia?: number; nombre?: string; gesto?: GestoPedido | null; cansado?: boolean; corona?: boolean; radiante?: boolean; quieto?: boolean }) {
+export function Criatura({ especie, etapa, animo, lado, energia = 0, nombre, gesto, cansado = false, corona = false, radiante = false, quieto = false, prendas }: { especie: string; etapa: EtapaDelCompanero; animo: Animo; lado: number; energia?: number; nombre?: string; gesto?: GestoPedido | null; cansado?: boolean; corona?: boolean; radiante?: boolean; quieto?: boolean; prendas?: readonly string[] }) {
   const e = ESPECIES.find((x) => x.clave === especie);
   const despierto = !!e && (animo === "feliz" || animo === "tranquilo");
   const parpadea = useParpadeo(despierto && !quieto);
@@ -42,6 +51,10 @@ export function Criatura({ especie, etapa, animo, lado, energia = 0, nombre, ges
   const filas = useMemo(() => (e ? caraSegunAnimo(e.formas[etapa], cara) : HUEVO.filas), [e, etapa, cara]);
   const px = lado / (e ? e.formas[etapa].length : HUEVO.filas.length);
   const cima = useMemo(() => (e ? coronillaDe(e.formas[etapa]) : null), [e, etapa]);
+  // La ropa se acomoda sobre el dibujo tal cual es (no sobre la cara del momento): así no se mueve al parpadear.
+  const puestas = prendas?.join(",") ?? "";
+  const ropa = useMemo(() => (e && puestas ? tramosDelAtuendo(puestas.split(","), e.formas[etapa], ajusteDe(e.clave, etapa)) : undefined), [e, etapa, puestas]);
+  const conCorona = corona && !(puestas && llevaEnLaCabeza(puestas.split(",")));
   // La corona es un dibujo de premio (la mitad de cuadritos por lado): al dibujarla a la mitad del lado, sus cuadritos
   // miden lo mismo que los del compañero. Su base (renglón 12 de 16) se apoya un cuadrito dentro de la cabeza.
   const ladoDeCorona = LADO_DE_PREMIO * px;
@@ -50,8 +63,8 @@ export function Criatura({ especie, etapa, animo, lado, energia = 0, nombre, ges
       <Gesto gesto={gesto} alto={lado}>
         <Brinco cuenta={energia}>
           <Respiro respira={despierto && !quieto} alto={animo === "feliz" ? lado / 16 : lado / 32}>
-            <Cuadritos filas={filas} colores={e ? e.colores : HUEVO.colores} lado={lado} />
-            {corona && !!cima && (
+            <Cuadritos filas={filas} colores={e ? e.colores : HUEVO.colores} lado={lado} encima={ropa} />
+            {conCorona && !!cima && (
               <View testID="corona" style={{ position: "absolute", left: Math.round((cima.x - LADO_DE_PREMIO / 2) * px), top: Math.round((cima.y + 1 - BASE_DE_LA_CORONA) * px) }}>
                 <Premio premio="corona" lado={ladoDeCorona} />
               </View>

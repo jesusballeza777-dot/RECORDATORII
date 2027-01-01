@@ -38,7 +38,7 @@ export function Ajustes() {
   const fallidos = Object.values(a.avisos).filter((x) => x.estado === "fallo").length;
   // El recordatorio de respaldar vive solo aquí, y solo cuando ya hay algo que perder: no persigue a nadie por la app.
   const diasSinRespaldo = a.ajustes.ultimoRespaldo ? diasEntre(a.ajustes.ultimoRespaldo, a.ahora) : null;
-  const sinRespaldo = a.datos.fichas.length + a.datos.metas.length + a.datos.habitos.length + a.datos.apuntes.length >= 5 && (diasSinRespaldo === null || diasSinRespaldo >= DIAS_ENTRE_RESPALDOS);
+  const sinRespaldo = a.datos.fichas.length + a.datos.metas.length + a.datos.habitos.length + a.datos.apuntes.length + a.datos.papeles.length + a.datos.recuerdos.length >= 5 && (diasSinRespaldo === null || diasSinRespaldo >= DIAS_ENTRE_RESPALDOS);
   return (
     <>
       <Encabezado titulo="Ajustes" atras={a.cerrar} />
@@ -57,6 +57,11 @@ export function Ajustes() {
         opciones={REPASOS}
       />
       <Text style={s.txt}>{a.ajustes.repaso ? `Un solo aviso a las ${a.ajustes.repaso}, y solo los días en que te queda algún objetivo por marcar. Tocarlo abre el repaso; el aviso nunca marca nada por ti.` : "Sin aviso de repaso. Puedes abrirlo tú desde «Mi compañero»."}</Text>
+      <Seccion t="Asistente" />
+      <Boton tono="claro" t={a.claudeListo ? "Claude: encendido" : "Claude: conectar la inteligencia por internet"} prueba="abrir-claude" fn={() => a.abrir({ tipo: "claude" })} />
+      <Boton tono="linea" t="Qué puede hacer mi compañero" prueba="abrir-funciones" fn={() => a.abrir({ tipo: "funciones" })} />
+      <Boton tono="linea" t="Lo que hizo el asistente" prueba="abrir-actividad" fn={() => a.abrir({ tipo: "actividad" })} />
+      <Text style={s.txt}>{a.claudeListo ? "Tu compañero contesta con lo que hay en tu teléfono y, si hace falta, le pregunta a Claude. Cada envío queda anotado." : "Tu compañero contesta dentro de tu teléfono. Nada sale a internet."}</Text>
       <Seccion t="Hábitos, notas y reportes" />
       <Boton tono="linea" t="Mis hábitos" prueba="abrir-habitos" fn={() => a.abrir({ tipo: "habitos" })} />
       <Boton tono="linea" t="Mis notas" prueba="abrir-notas" fn={() => a.abrir({ tipo: "notas" })} />
@@ -79,6 +84,7 @@ export function Ajustes() {
       <Seccion t="Voz" />
       <Interruptor prueba="ajuste-revisar" titulo="Revisar siempre antes de guardar" detalle="Si lo enciendes, ningún dictado se guarda sin tu confirmación." valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
       <Seccion t="Avisos" />
+      <Interruptor prueba="ajuste-pulsos" titulo="Un aviso cada dos horas" detalle={a.ajustes.pulsos ? "De 8:30 de la mañana a 10 de la noche tu compañero te dice cómo vas: lo que sigue, lo que falta o una palabra de ánimo. Nunca marca nada por ti." : "Apagado. Siguen sonando los avisos de tus pendientes, de tus hábitos y el repaso."} valor={a.ajustes.pulsos} alCambiar={(v) => a.ajustar("pulsos", v)} />
       <Interruptor prueba="ajuste-ocultar" titulo="Ocultar el contenido de los avisos" detalle={a.ajustes.ocultarContenido ? "El aviso solo dice «Tienes un recordatorio» o «Tienes un hábito por hoy». Nadie lee tu tarea en la pantalla bloqueada." : "El aviso muestra el título de la tarea, también con la pantalla bloqueada."} valor={a.ajustes.ocultarContenido} alCambiar={(v) => a.ajustar("ocultarContenido", v)} />
       {permiso && <Nota tono={permiso === "denegado" ? "alerta" : "info"} t={PERMISO[permiso]} />}
       {fallidos > 0 && (

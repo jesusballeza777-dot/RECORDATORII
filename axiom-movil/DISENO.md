@@ -177,7 +177,7 @@ El mismo sistema, para que no parezcan dos apps:
 - **Tarjetas** solo para lo que agrupa de verdad (una meta, un formulario). Las listas van en filas finas.
 - **Botones:** uno principal por pantalla (agave lleno), los demás en agave claro o con contorno. Radio 16.
 - **Interruptores:** se toca toda la fila, no solo la palanca.
-- **Barra de abajo:** plana, de orilla a orilla, con el micrófono al centro, más grande y un poco levantado. En esta fase sigue teniendo Hoy, Agenda, Voz, Metas y Logros; los cuatro lugares (Hoy, Plan, Notas, Progreso) son la fase 2.
+- **Barra de abajo:** plana, de orilla a orilla, con el micrófono al centro, más grande y un poco levantado. Desde la 0.12.0 son **cinco lugares: Hoy · Plan · micrófono · Biblioteca · Progreso**, y cada uno (menos Hoy) trae arriba sus secciones en una fila de opciones; ver «El asistente que se ve (0.12.0)» al final.
 - **Mensaje con Deshacer:** flota justo encima de la barra. La página deja ese hueco al final, así nunca tapa un botón ni la última fila (recorrido P41).
 
 ## 7. Movimiento
@@ -261,3 +261,25 @@ Las de la 0.9.0 ya se contestaron y con eso se hizo esta versión (`ESTADO_MOVIL
 - **Partes del día** en Hoy: letreros «En la tarde · 2» solo cuando hay cuatro o más pendientes y al menos dos partes.
 - **Posponer**: fichas «Mañana · El sábado · El lunes · Elegir otro día». Solo las que son un día distinto y cercano.
 - **«Lo que Nemi sabe de ti»**: cada cosa aprendida dice de dónde salió y tiene su «Olvidar».
+
+## El asistente que se ve (0.12.0)
+
+El asistente no tiene cara nueva: **es el compañero**. Por eso no hay pantalla «de chat» con otro estilo; la plática usa las mismas tarjetas, letras y colores que el resto.
+
+- **La barra y sus secciones.** Cinco lugares abajo. Al entrar a Plan, al micrófono, a Biblioteca o a Progreso aparece arriba una fila de opciones (Agenda · Metas · Hábitos, etc.). Es la misma pieza `Opciones` de Ajustes: se lee como un grupo donde solo una está elegida. Cada lugar recuerda en qué sección lo dejaste. El micrófono del centro **siempre** abre Guardar.
+- **Platicar.** La caja para escribir va **arriba**, no abajo: así el teclado no la tapa y la respuesta más nueva queda pegada a ella. Los turnos van del más nuevo al más viejo. Vacía, enseña al compañero saludando y unas sugerencias que se tocan.
+- **Una respuesta** es una tarjeta: la frase, los numeritos de sus fuentes, una etiqueta de certeza con palabra e icono (**Verificado**, **Probable**, **No verificado**; nunca solo color) y abajo las fuentes como renglones que se tocan («Póliza del auto · página 2»). «No verificado» va con el tono de cuidado, pero el texto sigue en tinta y lleva su icono: el color nunca es lo único que lo dice.
+- **Una propuesta** es otra tarjeta, con borde de agave: dice qué quiere guardar con todas sus letras («Pagar la luz — el lunes 18 de enero, sin aviso») y dos botones del mismo tamaño, **Aprobar** y **No**. Aprobada, cambia a «Guardado» con **Deshacer**. Si salió de un papel, lo dice.
+- **«Contestó Claude. La certeza la calculó Nemi.»** va en letra de apoyo bajo la respuesta cuando participó Claude. Arriba de la plática siempre se lee quién contesta: «Contesto dentro de tu teléfono. Nada sale a internet.»
+- **La tarjeta «Esto va a salir de tu teléfono»** aparece antes de leer una foto o un PDF: qué sale, a dónde, cuánto cuesta más o menos, y dos botones. Es la única pantalla de Nemi que usa el tono de alerta sin que haya un error.
+- **El tablero** son cuatro tarjetas grandes, una por pregunta («¿cómo voy?», «¿qué guarda Nemi?», «¿qué hizo el asistente?», «¿cómo está mi compañero?»). Cada una tiene **una cifra grande** y debajo sus detalles. Las barras de la semana son siete barras finas del mismo color, con el día de hoy marcado; no hay gráficas de pastel ni dos escalas.
+- **El ropero** son fichas redondas de 56 con la prenda dibujada en cuadritos. La que trae puesta lleva anillo de agave y una palomita; las que faltan van tenues y **dicen cómo se ganan** («Día 7 contigo»), nunca un candado.
+- **Su cuarto** es un dibujo de 80 × 52 cuadritos que se pinta a múltiplos enteros: pared, piso, ventana, y lo que vaya ganando. Empieza con tres cosas (ventana, tapete y planta), nunca vacío, y nunca pierde nada.
+- **Los avisos de cada dos horas** usan el mismo icono y el mismo tono que los demás. Con «ocultar contenido» no nombran ningún pendiente («Tienes algo más tarde. Toca para verlo.»).
+
+Reglas nuevas para quien cambie esto:
+
+11. **Un dato sin fuente no se pinta como dato.** Si una respuesta no puede decir de dónde salió, va como «No verificado» o como «No lo encontré».
+12. **Nada del asistente se guarda sin una tarjeta con Aprobar.** Ni «por esta vez», ni con Claude.
+13. **Lo que sale del teléfono se anuncia antes, no después**, con su botón de «No».
+14. **El asistente nunca regaña ni presume**: no dice «como IA», no dice «fallaste», y si no sabe, lo dice corto.

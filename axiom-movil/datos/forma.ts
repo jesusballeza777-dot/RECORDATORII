@@ -4,10 +4,10 @@
 import { ErrorDeAxiom } from "./base.ts";
 
 /** Los mismos topes que tienen los campos de las pantallas. */
-export const LIMITES = { clave: 200, paso: 220, nota: 2000, motivo: 220, nombre: 64, unidad: 24, detalle: 120, apunte: 2000 } as const;
+export const LIMITES = { clave: 200, paso: 220, nota: 2000, motivo: 220, nombre: 64, unidad: 24, detalle: 120, apunte: 2000, papel: 120, recuerdo: 400, olvido: 120 } as const;
 
-export const ORIGENES = ["voz", "teclado", "aviso", "sistema"] as const;
-const TIPOS = ["alta", "cerrar", "abrir", "deshacer", "canal", "meta", "lectura", "editar", "mover", "aviso", "cancelar", "recuperar", "reabrir", "medir", "corregir", "habito", "habito_editar", "habito_archivar", "marcar", "desmarcar", "apunte", "apunte_editar", "apunte_archivar", "cuidar", "descuidar"];
+export const ORIGENES = ["voz", "teclado", "aviso", "sistema", "asistente"] as const;
+const TIPOS = ["alta", "cerrar", "abrir", "deshacer", "canal", "meta", "lectura", "editar", "mover", "aviso", "cancelar", "recuperar", "reabrir", "medir", "corregir", "habito", "habito_editar", "habito_archivar", "marcar", "desmarcar", "apunte", "apunte_editar", "apunte_archivar", "cuidar", "descuidar", "papel", "papel_titulo", "papel_archivar", "papel_borrar", "recuerdo", "recuerdo_editar", "recuerdo_archivar", "recuerdo_borrar", "olvido", "olvido_quitar"];
 const RITMOS = ["diario", "laborables", "semanal"];
 
 const MAL_FORMADA = "No pude guardar eso: faltan datos o no tienen la forma esperada.";
@@ -57,6 +57,18 @@ const REGLAS: Record<string, (o: Campos) => boolean> = {
   apunte_archivar: (o) => esTexto(o.id) && typeof o.archivado === "boolean",
   cuidar: (o) => esObjeto(o.premios) && Object.values(o.premios).every((n) => Number.isSafeInteger(n)) && esTexto(o.dia) && esTexto(o.zona) && opcional(o.origen, uno(ORIGENES)),
   descuidar: (o) => esTexto(o.id),
+  papel: (o) =>
+    esTexto(o.titulo) && uno(["texto", "archivo", "foto", "pdf"])(o.clase) && uno(["telefono", "claude"])(o.lector) && Array.isArray(o.paginas) && o.paginas.length > 0 && o.paginas.every(esTexto) && Number.isSafeInteger(o.certeza) && esTexto(o.dia) && opcional(o.origen, uno(ORIGENES)),
+  papel_titulo: (o) => esTexto(o.id) && version(o.version) && esTexto(o.titulo),
+  papel_archivar: (o) => esTexto(o.id) && typeof o.archivado === "boolean",
+  papel_borrar: (o) => esTexto(o.id),
+  recuerdo: (o) =>
+    esTexto(o.texto) && uno(["dicho", "papel", "apunte", "deducido"])(o.fuente) && opcional(o.fuenteId, textoONulo) && opcional(o.pagina, (x) => x === null || Number.isSafeInteger(x)) && Number.isSafeInteger(o.certeza) && opcional(o.sensible, (x) => typeof x === "boolean") && esTexto(o.dia) && opcional(o.origen, uno(ORIGENES)),
+  recuerdo_editar: (o) => esTexto(o.id) && version(o.version) && esTexto(o.texto),
+  recuerdo_archivar: (o) => esTexto(o.id) && typeof o.archivado === "boolean",
+  recuerdo_borrar: (o) => esTexto(o.id),
+  olvido: (o) => esTexto(o.texto),
+  olvido_quitar: (o) => esTexto(o.id),
   corregir: (o) => Number.isSafeInteger(o.lectura) && uno(["total", "incremento", "anulada"])(o.modo) && (o.modo === "anulada" ? opcional(o.cantidad, esNumero) : esNumero(o.cantidad)),
 };
 

@@ -34,11 +34,11 @@ async function asegurarPermiso(): Promise<void> {
 
 const telefono: Telefono = {
   programados: async () => (await N.getAllScheduledNotificationsAsync()).map((n) => n.identifier),
-  async programar({ id, instante, ficha, ocultar, habito, repaso }) {
+  async programar({ id, instante, ficha, ocultar, habito, repaso, pulso }) {
     await asegurarPermiso();
     const fecha = new Date(instante);
     if (fecha.getTime() <= Date.now()) throw new Error("La hora ya pasó");
-    const texto = textoDe({ ficha, habito, repaso, ocultar });
+    const texto = textoDe({ ficha, habito, repaso, pulso, ocultar });
     await N.scheduleNotificationAsync({
       identifier: id,
       content: { title: texto.titulo, body: texto.cuerpo, data: { aviso: id, ficha: ficha?.id ?? null, habito: habito?.id ?? null } },

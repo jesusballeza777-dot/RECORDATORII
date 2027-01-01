@@ -158,6 +158,87 @@ export interface CuidadoGuardado {
   origen: string | null;
 }
 
+/** Un papel guardado en la biblioteca: un texto pegado, un archivo, una foto o un PDF. Su texto vive en sus trozos. Desde la estructura 7. */
+export interface Papel {
+  id: string;
+  titulo: string;
+  clase: "texto" | "archivo" | "foto" | "pdf";
+  /** Quién lo leyó: el propio teléfono, o Claude por internet (con permiso cada vez). */
+  lector: "telefono" | "claude";
+  paginas: number;
+  letras: number;
+  /** Qué tan confiable es el texto leído, en puntos base (10 000 = texto digital exacto). */
+  certeza: number;
+  /** Huella del texto: sirve para no guardar dos veces el mismo papel. */
+  huella: string;
+  dia: string;
+  creado: string;
+  origen: string | null;
+  archivado: number;
+  /** 1 = la persona lo borró: ya no tiene trozos ni se puede leer. Queda el renglón para que el historial cuadre. */
+  borrado: number;
+  version: number;
+}
+
+/** Un pedazo del texto de un papel, con su página: lo que se busca y se cita. */
+export interface Trozo {
+  id: number;
+  papel: string;
+  n: number;
+  pagina: number;
+  texto: string;
+}
+
+/** Algo que Nemi recuerda de la persona, con su fuente y qué tan seguro es. */
+export interface Recuerdo {
+  id: string;
+  texto: string;
+  fuente: "dicho" | "papel" | "apunte" | "deducido";
+  /** El papel o la nota de donde salió. null = lo dijo la persona. */
+  fuente_id: string | null;
+  fuente_pagina: number | null;
+  certeza: number;
+  sensible: number;
+  dia: string;
+  creado: string;
+  origen: string | null;
+  /** 1 = olvidado: ya no se usa para contestar, pero se puede recuperar. */
+  archivado: number;
+  /** 1 = borrado para siempre: el texto ya no existe. */
+  borrado: number;
+  version: number;
+}
+
+/** Una regla de «no recordar esto». */
+export interface Olvido {
+  id: string;
+  texto: string;
+  creado: string;
+  quitado: number;
+}
+
+/** Un renglón de la plática con el compañero. */
+export interface Charla {
+  id: number;
+  clave: string;
+  rol: "persona" | "nemi";
+  texto: string;
+  /** Lo demás de una respuesta (fuentes, certeza, propuestas), en JSON. */
+  extra: string | null;
+  instante: string;
+}
+
+/** Un renglón del registro de lo que hizo el asistente. Solo se agrega: nunca se edita. */
+export interface Actividad {
+  id: number;
+  clave: string;
+  tipo: string;
+  detalle: string | null;
+  /** Lo que costó en Claude, en millonésimas de dólar. 0 = no salió del teléfono. */
+  micros: number;
+  instante: string;
+}
+
 export interface Movimiento {
   id: number;
   orden: string;
@@ -166,6 +247,9 @@ export interface Movimiento {
   meta: string | null;
   habito: string | null;
   apunte: string | null;
+  /** Desde la estructura 7. */
+  papel?: string | null;
+  recuerdo?: string | null;
   antes: string | null;
   despues: string | null;
   motivo: string | null;

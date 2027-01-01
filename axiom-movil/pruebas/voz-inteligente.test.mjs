@@ -12,7 +12,7 @@ import { leerOrden, planoAlineado } from "../nucleo/entender.ts";
 import { FRASES_DE_EJEMPLO, sugerenciasDeVoz } from "../nucleo/sugerencias.ts";
 import { exportar, leerContenido, restaurar } from "../datos/respaldo.ts";
 import { VERSION_DEL_ESQUEMA, versionDe } from "../datos/migraciones.ts";
-import { ZONA, DIA, a, base, cuenta, ejecutar, historial, leer, preparar } from "./apoyo.mjs";
+import { ZONA, DIA, a, base, cuenta, ejecutar, historial, leer, preparar, antesDeLa7, SIN_LA_7 } from "./apoyo.mjs";
 
 // El lunes 4 de enero de 2027 a las 2 de la tarde, con tres objetivos vivos.
 const HABITOS = [
@@ -203,25 +203,26 @@ test("M290 la estructura 6 agrega el tipo del pendiente sin tocar nada; se guard
   // De la 5 a la 6: la base como la escribía la 0.10.0 sube sin cambiar una sola fila y deja un renglón.
   const vieja = base();
   ejecutar(vieja, "v1", { tipo: "alta", titulo: "Llamar a mamá", dia: DIA, aviso: a("18:00"), meta: null, origen: "teclado", zona: ZONA }, a("07:00"));
-  vieja.execSync("ALTER TABLE ficha DROP COLUMN clase; PRAGMA user_version=5;");
+  vieja.execSync(SIN_LA_7 + "ALTER TABLE ficha DROP COLUMN clase; PRAGMA user_version=5;");
   const foto = () => JSON.stringify(vieja.getAllSync("SELECT * FROM ficha ORDER BY rowid").map(({ clase, ...f }) => f));
   const previa = { ficha: foto(), historial: JSON.stringify(historial(vieja)) };
-  assert.deepEqual(preparar(vieja, a("08:00")), { de: 5, a: 6 });
+  // Desde la 0.12.0 la subida sigue de largo hasta la 7 (la biblioteca y el asistente), que solo agrega: por eso hay dos renglones y el historial gana dos columnas vacías.
+  assert.deepEqual(preparar(vieja, a("08:00")), { de: 5, a: VERSION_DEL_ESQUEMA });
   assert.equal(foto(), previa.ficha);
-  assert.equal(JSON.stringify(historial(vieja).slice(0, -1)), previa.historial);
-  assert.deepEqual(historial(vieja, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:6", "sistema"]]);
-  assert.deepEqual(preparar(vieja, a("08:05")), { de: 6, a: 6 }, "repetirla no hace nada");
+  assert.equal(JSON.stringify(historial(vieja).slice(0, -2).map(({ papel, recuerdo, ...h }) => h)), previa.historial);
+  assert.deepEqual(historial(vieja, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:6", "sistema"], ["migracion:7", "sistema"]]);
+  assert.deepEqual(preparar(vieja, a("08:05")), { de: VERSION_DEL_ESQUEMA, a: VERSION_DEL_ESQUEMA }, "repetirla no hace nada");
   assert.equal(leer(vieja).fichas[0].clase, null);
   // Una base nueva y vacía no anota ninguna actualización.
   assert.equal(cuenta(base(), "historial", "tipo='migracion'"), 0);
 
   // Un respaldo de la 0.10.0 (estructura 5, sin la columna) se restaura; el de ahora lleva el tipo elegido.
   const actual = exportar(b, a("09:00"), ZONA, "0.11.0");
-  assert.equal(actual.esquema, 6);
-  const viejo = JSON.parse(JSON.stringify({ ...actual, esquema: 5, app: "0.10.0" }));
+  assert.equal(actual.esquema, VERSION_DEL_ESQUEMA);
+  const viejo = antesDeLa7(JSON.parse(JSON.stringify({ ...actual, esquema: 5, app: "0.10.0" })));
   for (const f of viejo.tablas.ficha) delete f.clase;
   const leido = leerContenido(JSON.stringify(viejo));
-  assert.equal(leido.esquema, 6);
+  assert.equal(leido.esquema, VERSION_DEL_ESQUEMA);
   const destino = base();
   restaurar(destino, leido, a("09:10"));
   assert.deepEqual(leer(destino).fichas.map((f) => [f.titulo, f.clase]).sort(), [["Ensayo con la banda", null], ["Gym", null]]);

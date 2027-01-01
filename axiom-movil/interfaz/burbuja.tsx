@@ -15,7 +15,7 @@ import { DISCO_DE_BURBUJA, anchoDelGlobo, escribirLugar, globoHaciaArriba, leerL
 import { NIVEL_DE_CORONA } from "../nucleo/companero";
 import { mensajeDe, type Destino, type MensajeDelCompanero } from "../nucleo/mensajes";
 import { useHallazgos } from "../pantallas/Reporte";
-import { especieDe, nombreDelCompanero } from "./companero";
+import { especieDe, nombreDelCompanero, ropaDe } from "./companero";
 import { Criatura } from "./criatura";
 import { asentar } from "./gestos";
 import { contextoDeMensaje } from "./mensajes";
@@ -104,6 +104,8 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
   const abajoDelCentro = globoHaciaArriba(sitio.y, franja);
   const accion = mensaje.accion;
   const verlo = !!especie && accion?.ir !== "companero" && accion?.ir !== "cuidar";
+  // Desde cualquier pantalla se le puede hablar; en la plática misma el botón sobra.
+  const platica = !(a.vista === null && a.pestana === "Voz" && a.seccion.Voz === "Platicar");
 
   return (
     // Sin capa que lo envuelva: el globo y el disco flotan sueltos, así lo demás de la pantalla se sigue tocando.
@@ -129,7 +131,7 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
           <Text testID="globo-texto" style={{ color: color.tinta, fontSize: letra.cuerpo, lineHeight: 22, fontFamily: F.semi, paddingRight: 14, marginTop: -6 }}>
             {mensaje.texto}
           </Text>
-          {(!!accion || verlo) && (
+          {(!!accion || verlo || platica) && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingRight: 14, paddingTop: 8 }}>
               {!!accion && (
                 <Pressable
@@ -159,6 +161,20 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
                   <Text style={{ color: color.acento, fontSize: letra.apoyo, fontFamily: F.negrita }}>Cómo está</Text>
                 </Pressable>
               )}
+              {platica && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Platicar con ${nombre}`}
+                  testID="globo-platicar"
+                  onPress={() => {
+                    a.hablar(false);
+                    a.platicar();
+                  }}
+                  style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderColor: color.linea, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
+                >
+                  <Text style={{ color: color.acento, fontSize: letra.apoyo, fontFamily: F.negrita }}>Platicar</Text>
+                </Pressable>
+              )}
             </View>
           )}
         </View>
@@ -171,7 +187,7 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
           onPress={tocar}
           style={({ pressed }) => ({ width: DISCO_DE_BURBUJA, height: DISCO_DE_BURBUJA, borderRadius: DISCO_DE_BURBUJA / 2, backgroundColor: color.suaveEnHondo, borderWidth: 2, borderColor: a.globo ? color.acento : color.panel, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1, boxShadow: sombra })}
         >
-          <Criatura especie={especie?.clave ?? ""} etapa={c.etapa} animo={c.animo} lado={64} energia={c.energia} gesto={a.gesto} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} />
+          <Criatura especie={especie?.clave ?? ""} etapa={c.etapa} animo={c.animo} lado={64} energia={c.energia} gesto={a.gesto} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} prendas={ropaDe(a.datos, a.ajustes, c, a.hoy)} />
           {pide && <View testID="burbuja-pide" style={{ position: "absolute", top: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: color.calido, borderWidth: 2, borderColor: color.panel }} />}
         </Pressable>
       </Animated.View>

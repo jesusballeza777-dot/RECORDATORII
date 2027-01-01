@@ -4,14 +4,15 @@
 // La variable AXIOM_VARIANTE elige una de tres variantes:
 //   desarrollo  para programar: permite INTERNET (lo necesita Metro), otro identificador y otro nombre visible.
 //   local       la del dueño: SIN permiso de internet, firmada con la llave abierta del proyecto (o con la suya, si la carga).
-//   nube        igual que local pero con INTERNET. Solo para la IA opcional (fase 7); todavía no se usa.
+//   nube        igual que local pero con INTERNET: «Nemi con Claude» (0.12.0). El permiso solo sirve para hablar con la
+//               API de Claude cuando el dueño la enciende y escribe su llave. Mismo identificador y misma firma que local.
 // Sin la variable se toma «desarrollo», para que `npm start` funcione; el flujo de GitHub siempre la fija.
 //
 // VERSION_CODE es el número interno que Android exige que suba en cada actualización.
 import type { ExpoConfig } from "expo/config";
 
 /** Debe coincidir con package.json y con nucleo/textos.ts (lo comprueba la prueba M220). */
-export const VERSION = "0.11.0";
+export const VERSION = "0.12.0";
 
 export const VARIANTES = ["desarrollo", "local", "nube"] as const;
 export type Variante = (typeof VARIANTES)[number];

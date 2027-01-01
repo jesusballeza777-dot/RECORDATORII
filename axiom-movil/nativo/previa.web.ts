@@ -46,6 +46,7 @@ export const previa = {
   telefonoApagado: q.get("telefono") === "apagado",
   /** ?calendario=sin_permiso (aún no se concede) o ?calendario=negado (se niega al pedirlo). */
   calendario: q.get("calendario") ?? "concedido",
+  /** ?datos=kora agrega a «completo» una Biblioteca de ejemplo (papeles inventados) y recuerdos, para ver al asistente. */
   /** ?datos=completo siembra además tres semanas de hábitos, notas y pendientes hechos, para ver los reportes. */
   /** ?datos=demo siembra ejemplos; ?datos=piloto arranca con una base del piloto 0.1.0 para ver la actualización. */
   datos: q.get("datos") ?? "vacio",
@@ -57,6 +58,8 @@ export const previa = {
   demo: q.has("demo"),
   /** ?reiniciar borra lo guardado en la página antes de abrir. */
   reiniciar: q.has("reiniciar"),
+  /** ?claude=simulado: hay llave y un Claude de mentira contesta. ?claude=caido: hay llave pero «no hay internet». */
+  claude: (["simulado", "caido"].includes(q.get("claude") ?? "") ? q.get("claude") : null) as "simulado" | "caido" | null,
   /** ?aviso=<clave> simula abrir la app tocando ese aviso. */
   avisoInicial: q.get("aviso"),
   sesion: null as string | null,
@@ -82,4 +85,8 @@ function decir(frase: string, o: { parciales?: string[]; finales?: number; sesio
   fallar: (fallo: FalloDeVoz) => (previa.sesion && previa.alDictar ? (previa.alDictar({ sesion: previa.sesion, tipo: "fallo", fallo }), true) : false),
   tocarAviso: (clave: string) => previa.alTocar?.(clave),
   telefono: () => JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as unknown,
+  /** Lo mismo, sin los avisos de cada dos horas (0.12.0): los de los pendientes, los hábitos y el repaso. */
+  avisos: () => Object.fromEntries(Object.entries(JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as Record<string, unknown>).filter(([id]) => !id.startsWith("habito:@pulso:"))),
+  /** Solo los avisos de cada dos horas. */
+  pulsos: () => Object.fromEntries(Object.entries(JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as Record<string, unknown>).filter(([id]) => id.startsWith("habito:@pulso:"))),
 };

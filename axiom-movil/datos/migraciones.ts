@@ -4,9 +4,11 @@
 // 4 = dos columnas vacías en hábito: los días elegidos de la semana («1,3,5») y la clase del catálogo («gimnasio»).
 // 5 = la tabla de cuidados: cada vez que se le dan premios al compañero. Solo agrega una tabla vacía.
 // 6 = una columna vacía en ficha: el tipo del pendiente («ejercicio», «personas»…) cuando la persona lo elige a mano.
+// 7 = el asistente (0.12.0): papeles con sus trozos, recuerdos, reglas de olvido, la plática y el registro de actividad.
+//     Seis tablas vacías y dos columnas vacías en el historial. No toca ni una fila de lo que ya había.
 import { ErrorDeAxiom, type Base } from "./base.ts";
 
-export const VERSION_DEL_ESQUEMA = 6;
+export const VERSION_DEL_ESQUEMA = 7;
 
 const ESQUEMA_DEL_PILOTO = `
  CREATE TABLE IF NOT EXISTS meta(id TEXT PRIMARY KEY,nombre TEXT NOT NULL,unidad TEXT NOT NULL,fin INTEGER NOT NULL CHECK(fin>0),corte TEXT NOT NULL);
@@ -233,6 +235,82 @@ function agregarClaseDeFicha(b: Base, ahora: string): void {
     b.runSync("INSERT INTO historial(orden,datos,instante,tipo,origen) VALUES(?,?,?,'migracion','sistema')", "migracion:6", JSON.stringify({ tipo: "migracion", de: 5, a: 6 }), ahora);
 }
 
+const BIBLIOTECA = `
+ CREATE TABLE papel(
+   id TEXT PRIMARY KEY,
+   titulo TEXT NOT NULL,
+   clase TEXT NOT NULL CHECK(clase IN ('texto','archivo','foto','pdf')),
+   lector TEXT NOT NULL CHECK(lector IN ('telefono','claude')),
+   paginas INTEGER NOT NULL CHECK(paginas>=0),
+   letras INTEGER NOT NULL CHECK(letras>=0),
+   certeza INTEGER NOT NULL CHECK(certeza BETWEEN 0 AND 10000),
+   huella TEXT NOT NULL,
+   dia TEXT NOT NULL,
+   creado TEXT NOT NULL,
+   origen TEXT,
+   archivado INTEGER NOT NULL DEFAULT 0,
+   borrado INTEGER NOT NULL DEFAULT 0,
+   version INTEGER NOT NULL DEFAULT 1);
+ CREATE INDEX papel_huella ON papel(huella);
+ CREATE TABLE trozo(
+   id INTEGER PRIMARY KEY,
+   papel TEXT NOT NULL REFERENCES papel(id),
+   n INTEGER NOT NULL,
+   pagina INTEGER NOT NULL CHECK(pagina>=1),
+   texto TEXT NOT NULL,
+   UNIQUE(papel,n));
+ CREATE TABLE recuerdo(
+   id TEXT PRIMARY KEY,
+   texto TEXT NOT NULL,
+   fuente TEXT NOT NULL CHECK(fuente IN ('dicho','papel','apunte','deducido')),
+   fuente_id TEXT,
+   fuente_pagina INTEGER,
+   certeza INTEGER NOT NULL CHECK(certeza BETWEEN 0 AND 10000),
+   sensible INTEGER NOT NULL DEFAULT 0,
+   dia TEXT NOT NULL,
+   creado TEXT NOT NULL,
+   origen TEXT,
+   archivado INTEGER NOT NULL DEFAULT 0,
+   borrado INTEGER NOT NULL DEFAULT 0,
+   version INTEGER NOT NULL DEFAULT 1);
+ CREATE TABLE olvido(
+   id TEXT PRIMARY KEY,
+   texto TEXT NOT NULL,
+   creado TEXT NOT NULL,
+   quitado INTEGER NOT NULL DEFAULT 0);
+ CREATE TABLE charla(
+   id INTEGER PRIMARY KEY,
+   clave TEXT UNIQUE NOT NULL,
+   rol TEXT NOT NULL CHECK(rol IN ('persona','nemi')),
+   texto TEXT NOT NULL,
+   extra TEXT,
+   instante TEXT NOT NULL);
+ CREATE TABLE actividad(
+   id INTEGER PRIMARY KEY,
+   clave TEXT UNIQUE NOT NULL,
+   tipo TEXT NOT NULL,
+   detalle TEXT,
+   micros INTEGER NOT NULL DEFAULT 0 CHECK(micros>=0),
+   instante TEXT NOT NULL);
+ CREATE INDEX actividad_instante ON actividad(instante);
+ ALTER TABLE historial ADD COLUMN papel TEXT;
+ ALTER TABLE historial ADD COLUMN recuerdo TEXT;`;
+
+/** De la 6 a la 7 solo se agregan seis tablas vacías y dos columnas vacías al historial. Se comprueba que ninguna fila de lo anterior cambió. */
+function agregarBiblioteca(b: Base, ahora: string): void {
+  const foto = (): string =>
+    JSON.stringify([
+      b.getAllSync("SELECT id,orden,datos,instante,tipo,ficha,meta,antes,despues,motivo,origen,habito,apunte FROM historial ORDER BY id"),
+      ...["meta", "ficha", "lectura", "aviso", "ajuste", "habito", "marca", "apunte", "cuidado"].map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`)),
+    ]);
+  const antes = foto();
+  const habia = cuenta(b, "ficha") + cuenta(b, "meta") + cuenta(b, "habito") + cuenta(b, "apunte") + cuenta(b, "historial");
+  b.execSync(BIBLIOTECA);
+  if (antes !== foto()) throw new ErrorDeAxiom("esquema", "La actualización no conservó todos los datos. No se cambió nada.");
+  if (habia > 0)
+    b.runSync("INSERT INTO historial(orden,datos,instante,tipo,origen) VALUES(?,?,?,'migracion','sistema')", "migracion:7", JSON.stringify({ tipo: "migracion", de: 6, a: 7 }), ahora);
+}
+
 const MIGRACIONES: Record<number, (b: Base, ahora: string) => void> = {
   1: (b) => b.execSync(ESQUEMA_DEL_PILOTO),
   2: ampliar,
@@ -240,6 +318,7 @@ const MIGRACIONES: Record<number, (b: Base, ahora: string) => void> = {
   4: agregarDiasYClase,
   5: agregarCuidados,
   6: agregarClaseDeFicha,
+  7: agregarBiblioteca,
 };
 
 export const versionDe = (b: Base): number => b.getAllSync<{ user_version: number }>("PRAGMA user_version")[0]?.user_version ?? 0;

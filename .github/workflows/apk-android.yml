@@ -1,7 +1,7 @@
 # Compila el APK de Nemi (antes AXIOM Personal; carpeta axiom-movil) en una maquina de GitHub.
 # Autorizado por el dueno el 28-dic-2026. No publica nada: el APK queda como archivo descargable 14 dias.
 #
-# Hace dos trabajos en cada cambio:
+# Hace tres trabajos en cada cambio:
 #   local    El APK del dueno: variante «local» (sin permiso de internet).
 #            Se firma con la LLAVE ABIERTA DEL PROYECTO (axiom-movil/firma/nemi-abierta.jks), que vive en el
 #            repositorio a proposito: asi no hay que crear llaves ni secretos, y cada version nueva se instala
@@ -9,6 +9,10 @@
 #            Si el dueno carga sus cuatro secretos (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 #            ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), se usa SU llave en lugar de la abierta.
 #            Nunca sale firmado con la llave publica de pruebas de Android: si pasara, este trabajo FALLA.
+#   nube     «Nemi con Claude» (desde la 0.12.0): la MISMA app (mismo identificador, misma llave, mismos datos) mas el
+#            permiso de INTERNET, que solo se usa para hablar con la API de Claude cuando el dueno la enciende y
+#            escribe su llave en el telefono. Se instala encima de la otra, y al reves, sin perder nada.
+#            Ninguna llave de Claude vive en este repositorio ni en esta maquina.
 #   prueba   Un APK aparte para mirar y probar: variante «desarrollo», otro identificador (mx.nemi.personal.dev),
 #            otro nombre («Nemi prueba») y la llave publica de pruebas. No sirve para datos reales.
 name: APK de Android
@@ -41,6 +45,10 @@ jobs:
             variante: local
             identificador: mx.nemi.personal
             artefacto: Nemi-apk
+          - trabajo: nube
+            variante: nube
+            identificador: mx.nemi.personal
+            artefacto: Nemi-con-Claude-apk
           - trabajo: prueba
             variante: desarrollo
             identificador: mx.nemi.personal.dev
@@ -72,7 +80,7 @@ jobs:
       # La del dueno se reconstruye en una carpeta temporal, fuera del repositorio, y se borra al final pase lo que pase.
       - name: Llave de firma
         id: llave
-        if: matrix.trabajo == 'local'
+        if: matrix.trabajo != 'prueba'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -146,11 +154,15 @@ jobs:
             if grep -q "android.permission.INTERNET'" permisos.txt; then echo "::error::La variante local trae permiso de INTERNET."; exit 1; fi
             echo "Variante local: sin permiso de internet."
           fi
+          if [ "${{ matrix.variante }}" = "nube" ]; then
+            grep -q "android.permission.INTERNET'" permisos.txt || { echo "::error::La variante con Claude no trae permiso de INTERNET: no podria conectarse."; exit 1; }
+            echo "Variante con Claude: con permiso de internet, solo para la API de Claude."
+          fi
 
       - name: Revisar la firma
         run: |
           "$HERRAMIENTAS/apksigner" verify --print-certs "$APK" | tee firma.txt
-          if [ "${{ matrix.trabajo }}" = "local" ]; then
+          if [ "${{ matrix.trabajo }}" != "prueba" ]; then
             if grep -qi "Android Debug" firma.txt; then echo "::error::El APK quedo firmado con la llave publica de pruebas de Android."; exit 1; fi
             grep -q "certificate DN" firma.txt || { echo "::error::El APK no quedo firmado."; exit 1; }
             if [ "${{ steps.llave.outputs.cual }}" = "abierta del proyecto" ]; then
@@ -166,7 +178,11 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           mkdir -p salida
-          if [ "${{ matrix.trabajo }}" = "local" ]; then nombre="Nemi-$version-$VERSION_CODE.apk"; else nombre="Nemi-PRUEBA-$version-$VERSION_CODE.apk"; fi
+          case "${{ matrix.trabajo }}" in
+            local) nombre="Nemi-$version-$VERSION_CODE.apk" ;;
+            nube) nombre="Nemi-con-Claude-$version-$VERSION_CODE.apk" ;;
+            *) nombre="Nemi-PRUEBA-$version-$VERSION_CODE.apk" ;;
+          esac
           cp "$APK" "salida/$nombre"
           ls -la salida
           sha256sum salida/*.apk

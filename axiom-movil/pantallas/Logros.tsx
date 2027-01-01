@@ -40,7 +40,7 @@ export function Logros() {
       {!a.datos.metas.length && (
         <>
           <Text style={s.txt}>Aquí verás los logros de tus metas: uno al llegar al 25, 50, 75 y 100 % de cada una.</Text>
-          <Boton t="Crear mi primera meta" fn={() => a.ir("Metas")} />
+          <Boton t="Crear mi primera meta" fn={() => a.irA("Plan", "Metas")} />
         </>
       )}
       {!!a.datos.metas.length && (

@@ -1,4 +1,4 @@
-# Nemi · móvil 0.11.0
+# Nemi · móvil 0.12.0
 
 > Hasta la 0.8.0 esta app se llamó «AXIOM Personal». El dueño pidió un nombre más tranquilo y amigable: desde la 0.9.0 es **Nemi** (del náhuatl *nemi*, «vivir»). La carpeta se sigue llamando `axiom-movil/` y por dentro quedan nombres como `axiom.db` o `AXIOM_VARIANTE`: cambiarlos no le sirve a nadie y rompería respaldos y compilaciones. El programa de escritorio de la carpeta de arriba **sigue siendo AXIOM** y no se tocó.
 
@@ -33,6 +33,19 @@ Abre con doble clic el archivo `dist-web/nemi-demo.html`. Trae pendientes, metas
 10. Toca el **engrane** (arriba a la derecha): en **Compañero y objetivos** están **Compañero flotante** (para guardarlo), los **sonidos** y la hora del **repaso del día**. Ahí mismo, **Elegir otro objetivo** muestra los veinte.
 11. Para ver el tema oscuro, en el engrane → **Apariencia** → **Oscuro**.
 
+**El asistente (0.12.0).** La demo trae cuatro papeles de mentira (una póliza, un recibo de luz, una cotización y una receta) y tres recuerdos, para que puedas preguntarle:
+
+1. Abajo hay cinco lugares: **Hoy · Plan · micrófono · Biblioteca · Progreso**. Toca el **micrófono** y arriba elige **Platicar**.
+2. Escribe **¿Cuándo vence mi póliza?** y toca la flecha. Contesta con la fecha, un numerito y abajo **de qué papel y de qué página salió**. Toca esa fuente: abre el papel en esa página.
+3. Escribe **Recuérdame pagar la luz el 18 de enero**. No lo guarda: te enseña una tarjeta con **Aprobar** y **No**. Toca **Aprobar** y luego mira que aparece **Deshacer**.
+4. Escribe **¿Cuánto tengo en el banco?**: como no lo has guardado, lo dice y no inventa nada.
+5. Toca **Qué puedo hacer**: son veinte funciones; toca cualquiera y la pregunta con tus datos.
+6. Ve a **Biblioteca**: en **Papeles** abre uno y toca **Datos clave**; en **Recuerdos** está lo que Nemi sabe de ti, con su **Olvidar**.
+7. Ve a **Progreso**: el **Tablero** tiene tu día y tu semana, lo que Nemi guarda, lo que hizo el asistente y tu compañero.
+8. En el engrane → **Mi compañero**: ponle la **gorra** o el **paliacate** y mira **su cuarto**.
+
+En la demo contesta solo el teléfono («Contesto dentro de tu teléfono. Nada sale a internet»). Claude no se puede probar ahí.
+
 ## Instalarla en un teléfono Android
 
 GitHub compila la app cada vez que cambia esta carpeta (flujo **«APK de Android»**). **Ya no tienes que crear ninguna llave ni cargar secretos**: desde la 0.9.0 el proyecto trae su propia llave de firma y el instalador sale listo.
@@ -41,7 +54,7 @@ GitHub compila la app cada vez que cambia esta carpeta (flujo **«APK de Android
 
 1. Entra a GitHub **con tu cuenta** y abre el repositorio `RECORDATORII`.
 2. Arriba toca **Actions** → a la izquierda **APK de Android** → la corrida más reciente (la de hasta arriba, con palomita verde).
-3. Hasta abajo, en **Artifacts**, toca **Nemi-apk**. Se descarga un `.zip` que se conserva 14 días.
+3. Hasta abajo, en **Artifacts**, toca **Nemi-apk** (o **Nemi-con-Claude-apk** si vas a usar Claude: ver «El asistente y Claude» más abajo). Se descarga un `.zip` que se conserva 14 días.
 4. Abre el `.zip` y saca el archivo `.apk`. Si lo bajaste en la computadora, pásalo al teléfono con el cable (carpeta Descargas).
 5. En el teléfono, toca el `.apk`. Android pedirá permiso para **instalar apps de esta fuente**: acéptalo solo para el explorador de archivos que estés usando e instala.
 6. Abre **Nemi** y acepta micrófono y notificaciones cuando los pida.
@@ -53,6 +66,7 @@ No viene de ninguna tienda y no se actualiza sola: para poner una versión nueva
 | Archivo | Para qué | Nombre en el teléfono | Internet | Firma |
 |---|---|---|---|---|
 | **Nemi-apk** | El tuyo, el de verdad | Nemi (`mx.nemi.personal`) | **Sin permiso de internet** | Llave abierta del proyecto (o la tuya, si cargas secretos) |
+| **Nemi-con-Claude-apk** | El mismo, para quien quiera que el asistente le pregunte a Claude | Nemi (`mx.nemi.personal`): **se instala encima del otro y conserva los datos** | Con permiso de internet; solo lo usa Claude, y solo si lo enciendes | La misma llave del proyecto |
 | **Nemi-PRUEBA-apk** | Solo para mirar y probar | Nemi prueba (`mx.nemi.personal.dev`) | Con permiso | Llave pública de pruebas |
 
 ### La llave abierta: qué es y qué cambia
@@ -83,7 +97,7 @@ Un respaldo hecho con la 0.6.0 se restaura completo en esta versión: lo comprue
 |---|---|---|---|
 | `desarrollo` (si no se pone nada) | `mx.nemi.personal.dev` | Sí (lo necesita Metro) | Programar y el APK de prueba |
 | `local` | `mx.nemi.personal` | **Bloqueado** | El del dueño |
-| `nube` | `mx.nemi.personal` | Sí | Solo la IA opcional (fase 7); **no se usa todavía** |
+| `nube` | `mx.nemi.personal` | Sí | «Nemi con Claude» (0.12.0): igual a `local` más el permiso de internet que necesita el asistente para preguntarle a Claude |
 
 `VERSION_CODE` es el número interno de Android; en GitHub vale el número de corrida más 1000, para que siempre suba. Para compilar en una computadora propia (Android Studio y JDK 17): `npm ci && npm run revisar && AXIOM_VARIANTE=local npx expo prebuild --platform android && cd android && ./gradlew assembleRelease`, con `AXIOM_KEYSTORE_FILE=$PWD/../firma/nemi-abierta.jks`, `AXIOM_KEYSTORE_PASSWORD=nemi-abierta`, `AXIOM_KEY_ALIAS=nemi` y `AXIOM_KEY_PASSWORD=nemi-abierta` en el entorno. Sin ellas el APK sale **sin firmar**; nunca cae en la llave de pruebas.
 
@@ -98,13 +112,13 @@ Hoy el repositorio es público. No trae datos reales, pero cualquiera puede ver 
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 273 pruebas de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
+| `npm test` | 344 pruebas (desde la 0.12.0, K01–K74 del asistente y V01–V15 de la ropa y el cuarto; antes, 273) de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
 | `npm run simular` | 25 simulaciones (desde la 0.11.0, S64 y S65: 38,000 frases dichas de prisa y 690 con números que no son horas) y con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
-| `npm run pantallas` | 65 recorridos automáticos sobre la vista previa (P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run pantallas` | 78 recorridos automáticos sobre la vista previa (P66–P78, de la 0.12.0, recorren los avisos de cada dos horas, la barra nueva, la plática con fuentes, aprobar y deshacer, los recuerdos, la Biblioteca, leer una foto con permiso, los ajustes de Claude, el tablero, las veinte funciones, un papel con órdenes escondidas y el compañero con ropa y cuarto; P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
 | `npm run demo` | Vista previa en un solo archivo, con las letras dentro: `dist-web/nemi-demo.html`. |
 | `npm run iconos` | Vuelve a dibujar el icono, el icono de aviso y la pantalla de inicio (`assets/*.png`) con la geometría del agave y los colores de la paleta. Solo hace falta si cambia alguno de los dos. |
 | `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
@@ -149,14 +163,36 @@ Reglas que no se rompen:
 
 ## Privacidad y límites de esta entrega
 
-- Sin cuenta, sin nube, sin telemetría, sin envío de mensajes ni pagos. La app no hace peticiones a ningún servicio, y la variante del dueño (`local`) **ni siquiera tiene permiso de internet**: el flujo de GitHub lo revisa en el APK final.
+- Sin cuenta, sin telemetría, sin envío de mensajes ni pagos. La variante `local` **ni siquiera tiene permiso de internet**: el flujo de GitHub lo revisa en el APK final. La única salida a internet de todo el proyecto es la de «Nemi con Claude» hacia la API de Claude, **apagada mientras el dueño no escriba su llave y la encienda** (ver «El asistente y Claude»).
 - La voz se reconoce **en el teléfono** (`requiresOnDeviceRecognition`). No se graba ni se envía audio. Si el teléfono no puede, se usa el teclado.
 - Calendario: **solo lectura** (`WRITE_CALENDAR` bloqueado). Se leen horarios del calendario que elijas; los títulos no se guardan ni se muestran. No se reserva nada.
 - Avisos: por defecto el aviso no muestra el título de la tarea («Tienes un recordatorio») ni el nombre del hábito («Tienes un hábito por hoy»). Se cambia en Ajustes o desde el formulario del hábito.
-- Reportes y patrones: se calculan en el teléfono con los datos de la propia app. No hay modelo de lenguaje ni servicio externo.
+- Reportes, patrones y las veinte funciones del asistente se calculan en el teléfono con los datos de la propia app. Un modelo de lenguaje (Claude) solo entra si el dueño lo enciende, y aun así las fuentes, la certeza y lo que se propone lo deciden las reglas.
 - La base (`axiom.db`) va **cifrada con SQLCipher**. Su llave son 32 bytes al azar guardados en el almacén seguro del teléfono (Android Keystore), sin pedir huella: así los avisos se pueden conciliar con la pantalla bloqueada. Al abrir, la app comprueba que el cifrado de verdad esté activo; si no, no guarda nada. Si la base está pero la llave se perdió, no crea otra por su cuenta: enseña una pantalla de recuperación. La vista previa del navegador y las pruebas en Node **no cifran** (solo llevan datos ficticios). Desinstalar la app borra los datos, salvo que hayas creado un **respaldo**: un archivo cifrado con tu contraseña (scrypt + AES-256-GCM) que tú guardas donde quieras. La app no lo sube a ningún lado y no pide permiso de almacenamiento. Si olvidas la contraseña, no hay forma de abrirlo.
 - No importa nada del AXIOM de escritorio (ni `axiom.db`, ni proveedores, ni facturas).
 - Avisos a la hora exacta: se declara `USE_EXACT_ALARM`, que Android 13 o posterior concede solo. Aun así un Honor puede retrasarlos si no se ajusta el inicio de aplicaciones (paso 7 de la instalación). **Ojo si algún día se publica en Google Play:** ese permiso está reservado a apps cuya función central es alarma, temporizador o calendario, y Google pide declararlo; Nemi no se publica en tiendas, así que hoy no aplica.
+
+## El asistente y Claude (0.12.0)
+
+El compañero ahora contesta. **Funciona completo sin internet**: busca en tus papeles, notas, recuerdos, pendientes, hábitos y metas, y dice de dónde salió cada dato. Claude es un extra opcional que redacta mejor y lee fotos y PDF.
+
+**Para usar Claude hacen falta tres cosas, y las tres las haces tú:**
+
+1. Instalar **Nemi-con-Claude-apk** en vez de (o encima de) Nemi-apk. Es la misma app con permiso de internet.
+2. Conseguir una **llave de la Consola de Claude**. No es tu cuenta de claude.ai: es una cuenta aparte en `platform.claude.com`, se paga por uso (centavos por pregunta). Ahí: crea la cuenta → **Billing** (pon saldo, con 5 dólares sobra para empezar) → **API keys** → **Create key** → cópiala.
+3. En Nemi: engrane → **Asistente** → **Claude** → pega la llave → **Guardar la llave** → **Probar la conexión** → enciende **Usar Claude por internet**.
+
+**La llave no se manda por chat a nadie, ni a un asistente.** Solo se escribe en esa pantalla de Nemi. Queda en el almacén seguro del teléfono, no se vuelve a ver (solo sus últimas cuatro letras), no viaja en el respaldo y se quita con **Quitar la llave**.
+
+| Qué | Cómo quedó |
+|---|---|
+| Qué sale del teléfono | La pregunta, los fragmentos de tus papeles que la contestan y tu agenda de hoy. Nunca contraseñas, NIP, tarjetas ni CLABE (esos ni se guardan). Una foto o PDF solo sale si dices que sí a la tarjeta que lo avisa |
+| Cuánto cuesta | Tope del mes elegido por ti (1, 3, 5 o 10 dólares; empieza en 3). Cada respuesta tiene tope de 5 centavos de dólar. El gasto se ve en el Tablero |
+| Si falla | Sin internet, sin saldo, llave mala o tope alcanzado: contesta el teléfono y lo dice. Nada se rompe |
+| Qué puede hacer | Contestar y **proponer** pendientes, recordatorios y recuerdos. Todo espera tu **Aprobar**. No manda mensajes, no escribe en tu calendario y no borra |
+| Quién decide la certeza | Las reglas de Nemi («Verificado», «Probable», «No verificado»), no Claude |
+
+Nada de esto se ha probado con una llave real: aquí no hay llave ni salida a la API. Está en la lista «Por probar en el teléfono (0.12.0)» de `ESTADO_MOVIL.md`.
 
 ## Qué se le puede decir (0.11.0)
 
@@ -173,6 +209,20 @@ Todo se entiende **dentro del teléfono**, con reglas: sin internet y sin enviar
 | «ya fui al gym» | Marca el objetivo de hoy |
 
 Lo que **no** entiende todavía: crear metas con cantidad («quiero ahorrar 5000 pesos para marzo») y horarios de tal a tal hora («junta de 10:00 a 11:00», «trabajo de 9 a 5 pm»). Ahí pregunta en vez de adivinar, y ofrece guardar la frase como nota. «Trabajo de 9 a 5», sin más, queda como pendiente de hoy sin alarma.
+
+## Dependencia y archivos agregados en 0.12.0
+
+| Qué | Para qué | Licencia |
+|---|---|---|
+| `expo-image-manipulator` ~55.0.21 | Achica la foto de un papel antes de mandarla a leer a Claude (cuesta menos y sale menos del teléfono). Solo la usa `nativo/papeles.ts`. Sin permisos nuevos | MIT |
+| `nucleo/asistente.ts`, `habilidades.ts`, `saber.ts`, `busqueda.ts`, `trozos.ts`, `extraer.ts`, `cuentas.ts`, `certeza.ts` | El cerebro de reglas: veinte funciones, búsqueda en lo guardado, fuentes y certeza | Propio del proyecto |
+| `nucleo/guardian.ts`, `memoria.ts`, `huella.ts` | Qué se puede proponer, qué nunca se guarda (secretos) y la huella de cada papel | Propio del proyecto |
+| `nucleo/orquesta.ts`, `instrucciones.ts`, `peticion.ts`, `modelos.ts` | Cuándo preguntarle a Claude, con qué instrucciones, con qué topes y cuánto cuesta | Propio del proyecto |
+| `nucleo/pulsos.ts`, `tablero.ts`, `atuendo.ts` | Avisos de cada dos horas, números del tablero, ropa y cuarto del compañero | Propio del proyecto |
+| `datos/saber.ts`, `platica.ts`, `charla.ts`, `aprobar.ts` | Leer lo guardado para el asistente, la plática, el registro de actividad y aprobar o deshacer | Propio del proyecto |
+| `nativo/claude.ts`, `secreto.ts`, `papeles.ts` (y sus dobles `.web.ts`) | La llamada a Claude con `fetch`, la llave en el almacén seguro y elegir foto o PDF | Propio del proyecto |
+| `pantallas/Charla.tsx`, `Biblioteca.tsx`, `Recuerdos.tsx`, `Tablero.tsx`, `Claude.tsx`, `Funciones.tsx`, `interfaz/atuendo.tsx` | Las pantallas nuevas | Propio del proyecto |
+| Migración 7 (`datos/migraciones.ts`) | Tablas `papel`, `trozo`, `recuerdo`, `olvido`, `charla` y `actividad` | Propio del proyecto |
 
 ## Archivos agregados en 0.11.0 (sin dependencias nuevas)
 

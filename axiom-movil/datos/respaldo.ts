@@ -4,11 +4,13 @@ import { ErrorDeAxiom, type Base, type Param } from "./base.ts";
 import { VERSION_DEL_ESQUEMA, versionDe } from "./migraciones.ts";
 
 /** En este orden se vuelven a escribir: primero lo que otras tablas señalan. */
-export const TABLAS = ["meta", "ficha", "lectura", "historial", "aviso", "ajuste", "habito", "marca", "apunte", "cuidado"] as const;
+export const TABLAS = ["meta", "ficha", "lectura", "historial", "aviso", "ajuste", "habito", "marca", "apunte", "cuidado", "papel", "trozo", "recuerdo", "olvido", "charla", "actividad"] as const;
 /** Las tablas que traía un respaldo de la estructura 2 (versión 0.5.0). */
 const TABLAS_DE_LA_2: readonly Tabla[] = ["meta", "ficha", "lectura", "historial", "aviso", "ajuste"];
 /** Las de la 3 y la 4 (0.6.0 a 0.9.1): todavía sin los cuidados del compañero. */
 const TABLAS_DE_LA_4: readonly Tabla[] = [...TABLAS_DE_LA_2, "habito", "marca", "apunte"];
+/** Las de la 5 y la 6 (0.10.0 y 0.11.0): todavía sin la biblioteca ni el asistente. */
+const TABLAS_DE_LA_6: readonly Tabla[] = [...TABLAS_DE_LA_4, "cuidado"];
 export type Tabla = (typeof TABLAS)[number];
 type Fila = Record<string, Param>;
 
@@ -16,7 +18,7 @@ type Fila = Record<string, Param>;
  * Ajustes que hablan de este teléfono y no viajan: el texto a medio escribir, el calendario elegido aquí, cuándo se
  * respaldó y (0.10.0) dónde quedó el compañero flotante en esta pantalla y cuántas veces se ha abierto la app aquí.
  */
-const AJUSTES_DEL_TELEFONO: readonly string[] = ["borrador", "calendario", "ultimo_respaldo", "lugar_de_burbuja", "turno_de_mensaje"];
+const AJUSTES_DEL_TELEFONO: readonly string[] = ["borrador", "calendario", "ultimo_respaldo", "lugar_de_burbuja", "turno_de_mensaje", "claude", "permiso_de_claude"];
 
 export interface Contenido {
   /** Versión de Nemi que hizo el respaldo. */
@@ -38,6 +40,9 @@ export interface Cuenta {
   movimientos: number;
   habitos: number;
   notas: number;
+  /** Desde la 0.12.0. Un respaldo anterior trae cero. */
+  papeles: number;
+  recuerdos: number;
 }
 
 const columnasDe = (b: Base, tabla: Tabla): string[] => b.getAllSync<{ name: string }>(`PRAGMA table_info(${tabla})`).map((c) => c.name);
@@ -65,10 +70,12 @@ export function cuentaDe(c: Contenido): Cuenta {
     movimientos: c.tablas.historial.length,
     habitos: contar(c.tablas.habito, (x) => !x.archivado),
     notas: contar(c.tablas.apunte, (x) => !x.archivado),
+    papeles: contar(c.tablas.papel, (x) => !x.archivado && !x.borrado),
+    recuerdos: contar(c.tablas.recuerdo, (x) => !x.archivado && !x.borrado),
   };
 }
 
-export const estaVacia = (c: Cuenta): boolean => c.pendientes + c.hechos + c.cancelados + c.metas + c.avances + c.habitos + c.notas === 0;
+export const estaVacia = (c: Cuenta): boolean => c.pendientes + c.hechos + c.cancelados + c.metas + c.avances + c.habitos + c.notas + c.papeles + c.recuerdos === 0;
 
 const noSirve = (): never => {
   throw new ErrorDeAxiom("esquema", "El respaldo se abrió, pero su contenido no se reconoce. No se cambió nada.");
@@ -88,7 +95,7 @@ export function leerContenido(texto: string): Contenido {
   if (c.esquema > VERSION_DEL_ESQUEMA) throw new ErrorDeAxiom("esquema", "Este respaldo es de una versión más nueva de Nemi. Actualiza la app para restaurarlo.");
   // Los respaldos nacieron con la estructura 2 (0.5.0). Uno de la 2, la 3, la 4 o la 5 se sube aquí a la vigente: lo nuevo llega vacío.
   if (c.esquema < 2) return noSirve();
-  const esperadas: readonly Tabla[] = c.esquema === 2 ? TABLAS_DE_LA_2 : c.esquema < 5 ? TABLAS_DE_LA_4 : TABLAS;
+  const esperadas: readonly Tabla[] = c.esquema === 2 ? TABLAS_DE_LA_2 : c.esquema < 5 ? TABLAS_DE_LA_4 : c.esquema < 7 ? TABLAS_DE_LA_6 : TABLAS;
   const t = c.tablas;
   if (typeof t !== "object" || t === null || Array.isArray(t)) return noSirve();
   const tablas = {} as Record<Tabla, Fila[]>;
@@ -112,6 +119,8 @@ export function leerContenido(texto: string): Contenido {
   if (c.esquema < 4) tablas.habito = tablas.habito.map((h) => ("dias" in h || "clase" in h ? h : { ...h, dias: null, clase: null }));
   // Hasta la 5 el pendiente no guardaba su tipo elegido: llega vacío, y se sigue deduciendo del título.
   if (c.esquema < 6) tablas.ficha = tablas.ficha.map((f) => ("clase" in f ? f : { ...f, clase: null }));
+  // Hasta la 6 el historial no señalaba papeles ni recuerdos: esas dos columnas llegan vacías.
+  if (c.esquema < 7) tablas.historial = tablas.historial.map((h) => ("papel" in h || "recuerdo" in h ? h : { ...h, papel: null, recuerdo: null }));
   return { app: c.app, esquema: VERSION_DEL_ESQUEMA, creado: c.creado, zona: c.zona, tablas };
 }
 

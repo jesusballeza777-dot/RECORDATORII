@@ -11,7 +11,7 @@ import { NOMBRE_DE_LA_APP } from "../nucleo/textos.ts";
 import { VERSION_DEL_ESQUEMA, versionDe } from "../datos/migraciones.ts";
 import { exportar, leerContenido, restaurar } from "../datos/respaldo.ts";
 import { guardarAjuste, leerAjustes, REPASO_DE_FABRICA } from "../datos/consultas.ts";
-import { ZONA, DIA, a, base, telefono, conciliar, conciliarHabitos, ejecutar, leer, historial, cuenta, preparar } from "./apoyo.mjs";
+import { ZONA, DIA, a, base, telefono, conciliar, conciliarHabitos, ejecutar, leer, historial, cuenta, preparar, antesDeLa7, SIN_LA_7 } from "./apoyo.mjs";
 
 // DIA es el lunes 4 de enero de 2027.
 const dia = (n) => {
@@ -104,6 +104,9 @@ test("M263 la vuelta de avisos encarga el repaso, lo retira al marcar todo y lo 
   // 0.9.1: el dueño la pasó de las 21:30 a las 22:00 para que no llegue junto con su aviso de «Meditar 30 minutos».
   assert.equal(REPASO_DE_FABRICA, "22:00", "la hora que eligió el dueño");
   habito(b, "leer", "Leer"); // sin aviso propio
+  // Desde la 0.12.0 la misma vuelta encarga el aviso de cada dos horas. Aquí se apaga para contar solo los repasos, que
+  // es lo que esta prueba mide; cómo conviven los dos (a las 10 suena uno solo) lo prueban K42 y K44.
+  guardarAjuste(b, "pulsos", false, a("07:00"));
   ejecutar(b, "f1", { tipo: "alta", titulo: "Ir al dentista", dia: DIA, aviso: a("18:00"), meta: null, origen: "voz", zona: ZONA }, a("07:00"));
   await conciliar(b, t, a("08:00"));
   const r = await conciliarHabitos(b, t, a("08:00"));
@@ -146,7 +149,7 @@ test("M264 la estructura 4 agrega días y clase al hábito sin tocar una sola fi
   // Se deja la base como la escribía la 0.8.0 (estructura 3): sin las dos columnas.
   // (Desde la 0.10.0 también se quita la tabla de cuidados, que la 0.8.0 no tenía; aquí se prueba solo el paso a la 4.)
   // (Y desde la 0.11.0 se quita también el tipo del pendiente, que llegó con la estructura 6.)
-  b.execSync("ALTER TABLE habito DROP COLUMN dias; ALTER TABLE habito DROP COLUMN clase; ALTER TABLE ficha DROP COLUMN clase; DROP TABLE cuidado; PRAGMA user_version=3;");
+  b.execSync(SIN_LA_7 + "ALTER TABLE habito DROP COLUMN dias; ALTER TABLE habito DROP COLUMN clase; ALTER TABLE ficha DROP COLUMN clase; DROP TABLE cuidado; PRAGMA user_version=3;");
   const foto = (t) => JSON.stringify(b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`));
   const filas = () => b.getAllSync("SELECT * FROM habito ORDER BY rowid").map((h) => ({ ...h }));
   const antes = { habito: filas(), marca: foto("marca"), ficha: foto("ficha"), historial: cuenta(b, "historial") };
@@ -155,9 +158,9 @@ test("M264 la estructura 4 agrega días y clase al hábito sin tocar una sola fi
   assert.deepEqual(filas(), antes.habito.map((h) => ({ ...h, dias: null, clase: null })));
   assert.equal(foto("marca"), antes.marca);
   assert.equal(JSON.stringify(b.getAllSync("SELECT * FROM ficha ORDER BY rowid").map(({ clase, ...f }) => f)), antes.ficha, "el pendiente llega igual; solo gana una columna vacía");
-  // Un renglón por paso: el de la 4, desde la 0.10.0 el de la 5 (la tabla de cuidados) y desde la 0.11.0 el de la 6 (el tipo del pendiente).
-  assert.equal(cuenta(b, "historial"), antes.historial + 3);
-  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:4", "sistema"], ["migracion:5", "sistema"], ["migracion:6", "sistema"]]);
+  // Un renglón por paso: el de la 4, desde la 0.10.0 el de la 5 (la tabla de cuidados), desde la 0.11.0 el de la 6 (el tipo del pendiente) y desde la 0.12.0 el de la 7 (la biblioteca y el asistente).
+  assert.equal(cuenta(b, "historial"), antes.historial + 4);
+  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:4", "sistema"], ["migracion:5", "sistema"], ["migracion:6", "sistema"], ["migracion:7", "sistema"]]);
   assert.deepEqual(preparar(b, a("08:05", dia(1))), { de: VERSION_DEL_ESQUEMA, a: VERSION_DEL_ESQUEMA }, "repetirla no hace nada");
   // Lo de antes se porta igual que antes: el gym sin días sigue siendo «4 veces por semana».
   const gym = leer(b).habitos.find((h) => h.id === "gym");
@@ -225,7 +228,7 @@ test("M266 un respaldo de la 0.8.0 (estructura 3) se restaura en esta versión, 
   const aj = leerAjustes(destino);
   assert.deepEqual([aj.companero, aj.nombreDelCompanero, aj.sonidos, aj.repaso], ["ajolote", "Pipo", false, "22:00"]);
   // Como lo escribía la 0.8.0: estructura 3 y hábitos sin las dos columnas.
-  const viejo = JSON.parse(JSON.stringify({ ...actual, esquema: 3, app: "0.8.0" }));
+  const viejo = antesDeLa7(JSON.parse(JSON.stringify({ ...actual, esquema: 3, app: "0.8.0" })));
   viejo.tablas.habito = viejo.tablas.habito.map(({ dias, clase, ...resto }) => resto);
   delete viejo.tablas.cuidado; // la 0.8.0 no tenía cuidados
   const leido = leerContenido(JSON.stringify(viejo));

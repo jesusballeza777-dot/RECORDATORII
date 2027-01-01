@@ -28,9 +28,9 @@ const telefono: Telefono = {
     guardar(t);
     return Object.keys(t);
   },
-  async programar({ id, instante, ficha, ocultar, habito, repaso }) {
+  async programar({ id, instante, ficha, ocultar, habito, repaso, pulso }) {
     if (!previa.avisos) throw new Error("Sin permiso de notificaciones");
-    guardar({ ...leer(), [id]: { instante, ficha: ficha?.id ?? null, ...textoDe({ ficha, habito, repaso, ocultar }) } });
+    guardar({ ...leer(), [id]: { instante, ficha: ficha?.id ?? null, ...textoDe({ ficha, habito, repaso, pulso, ocultar }) } });
   },
   async retirar(id) {
     const t = leer();

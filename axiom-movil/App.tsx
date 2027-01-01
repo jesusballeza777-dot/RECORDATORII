@@ -1,15 +1,15 @@
 // El marco de Nemi: abre la base, pone el tema y las letras, y pinta la pantalla activa de borde a borde,
 // el mensaje de confirmación y la barra de abajo con el micrófono al centro (todo al alcance del pulgar).
 import React, { useEffect, useRef, useState } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Text, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { CalendarDays, Mic, Plus, Search, Settings, Sun, Target, Trophy, X } from "lucide-react-native";
+import { CalendarDays, ChartColumn, LibraryBig, Mic, Plus, Search, Settings, Sun, X } from "lucide-react-native";
 import type { Base } from "./datos/base";
 import { abrirBase, apartarBaseIlegible, type Arranque } from "./nativo/base";
 import { useLetras } from "./nativo/letras";
-import { Boton, Nota } from "./interfaz/piezas";
+import { Boton, Nota, Opciones } from "./interfaz/piezas";
 import { ALTO_DE_BARRA, ANCHO_MAXIMO, F, letra, MARGEN, ProveedorDeTema, usePreferenciaDeTema, useTema } from "./interfaz/tema";
-import { PESTANAS, Proveedor, useAxiom, type Pestana } from "./interfaz/tienda";
+import { PESTANAS, Proveedor, SECCIONES, useAxiom, type Pestana, type PestanaConSecciones, type Seccion } from "./interfaz/tienda";
 import { Entrada, Orbe } from "./interfaz/vivo";
 import { Burbuja } from "./interfaz/burbuja";
 import { DISCO_DE_BURBUJA, ORILLA_DE_BURBUJA, leerLugar } from "./nucleo/burbuja";
@@ -32,9 +32,29 @@ import { NuevoObjetivo, Objetivos } from "./pantallas/Objetivos";
 import { Repaso } from "./pantallas/Repaso";
 import { Avance } from "./pantallas/Avance";
 import { Reporte } from "./pantallas/Reporte";
+import { Charla } from "./pantallas/Charla";
+import { DetalleDePapel, NuevoPapel, Papeles } from "./pantallas/Biblioteca";
+import { Recuerdos } from "./pantallas/Recuerdos";
+import { Actividad, Tablero } from "./pantallas/Tablero";
+import { Claude } from "./pantallas/Claude";
+import { Funciones } from "./pantallas/Funciones";
 
-const ICONO: Record<Pestana, typeof Sun> = { Hoy: Sun, Agenda: CalendarDays, Voz: Mic, Metas: Target, Logros: Trophy };
-const LEMA: Record<Pestana, string> = { Hoy: "Lo que sigue y cómo va tu día", Agenda: "Tu tiempo y lo que viene", Voz: "Dilo y queda guardado", Metas: "Lo que quieres lograr, medido", Logros: "Lo que ya conseguiste" };
+const ICONO: Record<Pestana, typeof Sun> = { Hoy: Sun, Plan: CalendarDays, Voz: Mic, Biblioteca: LibraryBig, Progreso: ChartColumn };
+/** Lo que se lee bajo el título, según la sección que se está viendo. */
+const LEMA: Record<Seccion, string> = {
+  Agenda: "Tu tiempo y lo que viene",
+  Metas: "Lo que quieres lograr, medido",
+  Hábitos: "Lo que repites cada semana",
+  Guardar: "Dilo y queda guardado",
+  Platicar: "Pregúntale a tu compañero",
+  Papeles: "Tus papeles, para preguntar por ellos",
+  Notas: "Lo que apuntas para no olvidar",
+  Recuerdos: "Lo que tu compañero sabe de ti",
+  Tablero: "Cómo va todo, de un vistazo",
+  Logros: "Lo que ya conseguiste",
+  Avance: "Tu camino, semana por semana",
+};
+const tieneSecciones = (p: Pestana): p is PestanaConSecciones => p !== "Hoy";
 
 /** Lo que el micrófono sobresale de la barra (24 puntos más su borde): el compañero flotante y su globo quedan por encima. */
 const SALIENTE_DEL_MICROFONO = 30;
@@ -62,18 +82,44 @@ function Contenido() {
   if (v?.tipo === "repaso") return <Repaso />;
   if (v?.tipo === "avance") return <Avance />;
   if (v?.tipo === "reporte") return <Reporte periodo={v.periodo} atras={v.atras} />;
-  switch (a.pestana) {
-    case "Hoy":
-      return <Hoy />;
+  if (v?.tipo === "papel") return <DetalleDePapel key={v.id} id={v.id} pagina={v.pagina} />;
+  if (v?.tipo === "papel_nuevo") return <NuevoPapel />;
+  if (v?.tipo === "actividad") return <Actividad />;
+  if (v?.tipo === "claude") return <Claude />;
+  if (v?.tipo === "funciones") return <Funciones />;
+  if (a.pestana === "Hoy") return <Hoy />;
+  switch (a.seccion[a.pestana]) {
     case "Agenda":
       return <Agenda />;
-    case "Voz":
-      return <Voz />;
     case "Metas":
       return <Metas />;
+    case "Hábitos":
+      return <Habitos enSeccion />;
+    case "Guardar":
+      return <Voz />;
+    case "Platicar":
+      return <Charla />;
+    case "Papeles":
+      return <Papeles />;
+    case "Notas":
+      return <Notas enSeccion />;
+    case "Recuerdos":
+      return <Recuerdos />;
+    case "Tablero":
+      return <Tablero />;
     case "Logros":
       return <Logros />;
+    case "Avance":
+      return <Avance enSeccion />;
   }
+}
+
+/** Las secciones del lugar en que estás, siempre a la vista bajo el título. */
+function Secciones() {
+  const a = useAxiom();
+  const p = a.pestana;
+  if (!tieneSecciones(p)) return null;
+  return <Opciones nombre={`Secciones de ${p}`} prueba="seccion" valor={a.seccion[p]} alElegir={(v) => a.irA(p, v as never)} opciones={SECCIONES[p].map((x) => ({ v: x as Seccion, t: x }))} />;
 }
 
 /** true mientras el teclado está abierto: la barra flotante se quita para dejar sitio a lo que escribes. */
@@ -102,10 +148,12 @@ function Marco() {
   const a = useAxiom();
   const { color, s, sombra } = useTema();
   const margen = useSafeAreaInsets();
+  const { width: ancho } = useWindowDimensions();
   const teclado = useTeclado();
   const scroll = useRef<ScrollView>(null);
   const [altoDelMensaje, medirMensaje] = useState(0);
-  const clave = a.vista ? `${a.vista.tipo}:${"id" in a.vista ? a.vista.id : ""}` : a.pestana;
+  const seccion = tieneSecciones(a.pestana) ? a.seccion[a.pestana] : null;
+  const clave = a.vista ? `${a.vista.tipo}:${"id" in a.vista ? a.vista.id : ""}` : seccion ? `${a.pestana}:${seccion}` : a.pestana;
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [clave]);
@@ -140,7 +188,8 @@ function Marco() {
               {!a.vista && (
                 <View style={{ gap: 2 }}>
                   <View style={[s.linea, { justifyContent: "space-between", minHeight: 48 }]}>
-                    <Text accessibilityRole="header" numberOfLines={1} style={[s.titulo, { flexShrink: 1 }]}>
+                    {/* En una pantalla angosta, «Biblioteca» y «Progreso» no caben a 38 junto a los tres botones: se achican en vez de cortarse. */}
+                    <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.titulo, { flexShrink: 1 }, ancho < 360 && a.pestana.length > 6 && { fontSize: a.pestana.length > 8 ? 26 : 30 }]}>
                       {a.pestana}
                     </Text>
                     <View style={[s.linea, { gap: 0, marginRight: -10 }]}>
@@ -155,9 +204,10 @@ function Marco() {
                       </Pressable>
                     </View>
                   </View>
-                  <Text style={s.txt}>{LEMA[a.pestana]}</Text>
+                  {!!seccion && <Text style={s.txt}>{LEMA[seccion]}</Text>}
                 </View>
               )}
+              {!a.vista && <Secciones />}
               <Entrada key={clave} style={{ gap: 14 }}>
                 <Contenido />
               </Entrada>
@@ -203,7 +253,7 @@ function Marco() {
               const activa = !a.vista && p === a.pestana;
               const central = p === "Voz";
               return (
-                <Pressable key={p} accessibilityRole="tab" accessibilityLabel={central ? "Voz: dictar o escribir un pendiente" : p} accessibilityState={{ selected: activa }} testID={"pestana-" + p} onPress={() => { a.decir(null); a.ir(p); }} style={({ pressed }) => ({ flex: 1, minHeight: 48, alignItems: "center", justifyContent: central ? "flex-start" : "center", gap: 3, opacity: pressed ? 0.6 : 1 })}>
+                <Pressable key={p} accessibilityRole="tab" accessibilityLabel={central ? "Voz: dictar un pendiente o platicar con tu compañero" : p} accessibilityState={{ selected: activa }} testID={"pestana-" + p} onPress={() => { a.decir(null); if (central) a.irA("Voz", "Guardar"); else a.ir(p); }} style={({ pressed }) => ({ flex: 1, minHeight: 48, alignItems: "center", justifyContent: central ? "flex-start" : "center", gap: 3, opacity: pressed ? 0.6 : 1 })}>
                   {central ? (
                     <View style={{ marginTop: -24, borderRadius: 40, borderWidth: 5, borderColor: color.panel }}>
                       <Orbe tamano={66} estado={activa ? "activo" : "reposo"}>

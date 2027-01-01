@@ -11,6 +11,12 @@ import { conciliarAvisos, alTocarAviso, estadoDeRecordatorios } from "../nativo/
 import type { EstadoDeRecordatorios } from "../datos/conciliar";
 import { cambioDelCompanero, type EstadoDelCompanero } from "../nucleo/companero";
 import { ID_DE_REPASO } from "../nucleo/recordatorios";
+import { ID_DE_PULSO } from "../nucleo/pulsos";
+import type { Propuesta } from "../nucleo/guardian";
+import { aprobar as aprobarEnLaBase, deshacerAprobada, rechazar as rechazarEnLaBase, type Aprobacion, type OrdenConClave } from "../datos/aprobar";
+import { claudeListo, preguntar as preguntarEnLaBase, type Contestado } from "../datos/platica";
+import { hayInternetEnEstaInstalacion, llamarAClaude } from "../nativo/claude";
+import { leerLlaveDeClaude } from "../nativo/secreto";
 import { sonar } from "../nativo/sonidos";
 import { objetivoDe, textoDePremio } from "../nucleo/catalogo";
 import type { EstadoDeCuidado } from "../nucleo/cuidado";
@@ -22,8 +28,20 @@ import type { Periodo } from "../nucleo/reporte";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
 import { VERSION_DE_AXIOM, type Marco } from "../nucleo/textos";
 
-export const PESTANAS = ["Hoy", "Agenda", "Voz", "Metas", "Logros"] as const;
+// La barra de abajo desde la 0.12.0: cuatro lugares y el micrófono al centro. Cada lugar tiene sus secciones a la vista
+// (nada queda escondido en el engrane): Plan junta Agenda, Metas y Hábitos; Biblioteca, los papeles, las notas y lo que
+// Nemi recuerda; Progreso, el tablero, los logros y el avance. Al centro se guarda por voz o se platica con el compañero.
+export const PESTANAS = ["Hoy", "Plan", "Voz", "Biblioteca", "Progreso"] as const;
 export type Pestana = (typeof PESTANAS)[number];
+export const SECCIONES = {
+  Plan: ["Agenda", "Metas", "Hábitos"],
+  Voz: ["Guardar", "Platicar"],
+  Biblioteca: ["Papeles", "Notas", "Recuerdos"],
+  Progreso: ["Tablero", "Logros", "Avance"],
+} as const;
+export type PestanaConSecciones = keyof typeof SECCIONES;
+export type Seccion = (typeof SECCIONES)[PestanaConSecciones][number];
+export type SeccionElegida = { [P in PestanaConSecciones]: (typeof SECCIONES)[P][number] };
 
 export type Vista =
   | { tipo: "ficha"; id: string }
@@ -45,7 +63,12 @@ export type Vista =
   | { tipo: "objetivo"; clave: string }
   | { tipo: "repaso" }
   | { tipo: "avance" }
-  | { tipo: "reporte"; periodo?: Periodo; atras?: number };
+  | { tipo: "reporte"; periodo?: Periodo; atras?: number }
+  | { tipo: "papel"; id: string; pagina?: number | null }
+  | { tipo: "papel_nuevo" }
+  | { tipo: "actividad" }
+  | { tipo: "claude" }
+  | { tipo: "funciones" };
 
 /** Lo que ya se sabe de un hábito nuevo cuando se dictó: el formulario se abre con eso puesto. */
 export interface HabitoInicial {
@@ -110,6 +133,25 @@ export interface Axiom extends Marco {
   gesticular(tipo: TipoDeGesto): void;
   pestana: Pestana;
   ir(p: Pestana): void;
+  /** La sección abierta de cada lugar de la barra (Plan: Agenda, Metas o Hábitos…). */
+  seccion: SeccionElegida;
+  /** Va a un lugar de la barra y a una de sus secciones. */
+  irA<P extends PestanaConSecciones>(p: P, s: SeccionElegida[P]): void;
+  /** Abre la plática con el compañero; con `frase`, la pregunta de una vez. */
+  platicar(frase?: string): void;
+  /** Lo que la plática debe preguntar en cuanto se abra (se consume una sola vez). */
+  encargo: { frase: string; n: number } | null;
+  /** true = en esta instalación Claude está encendido, con llave y con permiso. */
+  claudeListo: boolean;
+  /** false = esta instalación se compiló sin permiso de internet: Claude no se puede encender aquí. */
+  hayInternet: boolean;
+  /** Le pregunta al compañero. Nunca falla: si Claude no puede, contestan las reglas. */
+  preguntar(frase: string, clave: string): Promise<Contestado>;
+  /** La persona dijo que sí a una propuesta del asistente. Se guarda por la puerta de siempre. */
+  aprobar(p: Propuesta): Aprobacion;
+  rechazar(p: Propuesta): void;
+  /** Deshace algo que se aprobó. */
+  deshacerPropuesta(id: string, resumen: string, ordenes: readonly OrdenConClave[]): boolean;
   vista: Vista | null;
   abrir(v: Vista): void;
   cerrar(): void;
@@ -148,6 +190,8 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   const [estado, ponerEstado] = useState(() => leerTodo(base));
   const [reloj, ponerReloj] = useState(() => ({ ahora: leerReloj(), zona: zonaDelTelefono() }));
   const [pestana, ponerPestana] = useState<Pestana>("Hoy");
+  const [seccion, ponerSeccion] = useState<SeccionElegida>({ Plan: "Agenda", Voz: "Guardar", Biblioteca: "Papeles", Progreso: "Tablero" });
+  const [encargo, ponerEncargo] = useState<{ frase: string; n: number } | null>(null);
   const [vistas, ponerVistas] = useState<Vista[]>(() => (vistaInicial ? [vistaInicial] : []));
   const [mensaje, ponerMensaje] = useState<Mensaje | null>(null);
   const [recordatorios, ponerRecordatorios] = useState<EstadoDeRecordatorios | null>(null);
@@ -193,6 +237,18 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
     ponerVistas([]);
     ponerPestana(p);
   }, []);
+  const irA = useCallback(<P extends PestanaConSecciones>(p: P, sec: SeccionElegida[P]) => {
+    ponerVistas([]);
+    ponerPestana(p);
+    ponerSeccion((s) => ({ ...s, [p]: sec }));
+  }, []);
+  const platicar = useCallback(
+    (frase?: string) => {
+      if (frase) ponerEncargo((e) => ({ frase, n: (e?.n ?? 0) + 1 }));
+      irA("Voz", "Platicar");
+    },
+    [irA],
+  );
   const abrir = useCallback((v: Vista) => ponerVistas((pila) => [...pila, v]), []);
   const cerrar = useCallback(() => ponerVistas((pila) => pila.slice(0, -1)), []);
 
@@ -249,9 +305,55 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
         ponerMensaje({ texto: "No se pudo guardar el ajuste.", tono: "error" });
       }
       refrescar();
-      if (clave === "ocultarContenido" || clave === "repaso") conciliar();
+      if (clave === "ocultarContenido" || clave === "repaso" || clave === "pulsos" || clave === "nombreDelCompanero") conciliar();
     },
     [base, refrescar, conciliar],
+  );
+
+  // --- El asistente ---
+  const listo = useMemo(() => claudeListo(base, { llamar: hayInternetEnEstaInstalacion() ? llamarAClaude : null, hayLlave: leerLlaveDeClaude() !== null }), [base, estado]);
+  const preguntar = useCallback(
+    async (frase: string, clave: string): Promise<Contestado> => {
+      const r = await preguntarEnLaBase(base, frase, clave, { llamar: hayInternetEnEstaInstalacion() ? llamarAClaude : null, hayLlave: leerLlaveDeClaude() !== null, reloj: () => Date.now(), ahora: leerReloj, zona: zonaDelTelefono() });
+      refrescar();
+      return r;
+    },
+    [base, refrescar],
+  );
+  const aprobar = useCallback(
+    (p: Propuesta): Aprobacion => {
+      const ahora = leerReloj();
+      const zona = zonaDelTelefono();
+      // Cada orden pasa por `intentar`: así el compañero festeja, los avisos se concilian y la pantalla se refresca.
+      const r = aprobarEnLaBase(base, p, ahora, hoyLocal(ahora, zona), zona, (clave, o) => {
+        const i = intentar(o, clave);
+        if (!i.ok) throw i.error;
+        return i.r;
+      });
+      refrescar();
+      return r;
+    },
+    [base, intentar, refrescar],
+  );
+  const rechazar = useCallback(
+    (p: Propuesta) => {
+      rechazarEnLaBase(base, p, leerReloj());
+      refrescar();
+    },
+    [base, refrescar],
+  );
+  const deshacerPropuesta = useCallback(
+    (id: string, resumen: string, ordenes: readonly OrdenConClave[]): boolean => {
+      const r = deshacerAprobada(base, id, resumen, ordenes, leerReloj(), (clave, o) => {
+        const i = intentar(o, clave);
+        if (!i.ok) throw i.error;
+        return i.r;
+      });
+      refrescar();
+      if (!r.ok) ponerMensaje({ texto: r.mensaje, tono: "error" });
+      return r.ok;
+    },
+    [base, intentar, refrescar],
   );
 
   const exportarTodo = useCallback(() => exportar(base, leerReloj(), zonaDelTelefono(), VERSION_DE_AXIOM), [base]);
@@ -316,7 +418,11 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       // El aviso de un hábito abre la lista de hábitos, y el del repaso, el repaso. No marcan nada: ver un aviso no es cumplirlo.
       (habito) => {
         refrescar();
-        ponerVistas([{ tipo: habito === ID_DE_REPASO ? "repaso" : "habitos" }]);
+        // El aviso de cada dos horas abre Hoy: ahí está lo que sigue y cómo va el día.
+        if (habito === ID_DE_PULSO) {
+          ponerVistas([]);
+          ponerPestana("Hoy");
+        } else ponerVistas([{ tipo: habito === ID_DE_REPASO ? "repaso" : "habitos" }]);
       },
     );
     return () => {
@@ -373,6 +479,16 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       hoy,
       pestana,
       ir,
+      seccion,
+      irA,
+      platicar,
+      encargo,
+      claudeListo: listo,
+      hayInternet: hayInternetEnEstaInstalacion(),
+      preguntar,
+      aprobar,
+      rechazar,
+      deshacerPropuesta,
       vista: vistas[vistas.length - 1] ?? null,
       abrir,
       cerrar,
@@ -386,7 +502,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       exportar: exportarTodo,
       restaurar,
     }),
-    [base, estado, recordatorios, companero, festejo, cerrarFestejo, cuidado, turno, globo, dicho, hablar, gesto, gesticular, reloj, hoy, pestana, ir, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
+    [base, estado, recordatorios, companero, festejo, cerrarFestejo, cuidado, turno, globo, dicho, hablar, gesto, gesticular, reloj, hoy, pestana, ir, seccion, irA, platicar, encargo, listo, preguntar, aprobar, rechazar, deshacerPropuesta, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

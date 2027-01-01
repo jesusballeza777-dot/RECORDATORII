@@ -26,6 +26,8 @@ export function textoDeCuenta(c: Cuenta): string {
     c.avances ? plural(c.avances, "avance", "avances") : "",
     c.habitos ? plural(c.habitos, "hábito", "hábitos") : "",
     c.notas ? plural(c.notas, "nota", "notas") : "",
+    c.papeles ? plural(c.papeles, "papel", "papeles") : "",
+    c.recuerdos ? plural(c.recuerdos, "recuerdo", "recuerdos") : "",
   ].filter(Boolean);
   if (!partes.length) return "nada todavía";
   return partes.length === 1 ? partes[0]! : `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}`;
@@ -203,7 +205,7 @@ export function Respaldo() {
 
       <Seccion t="Restaurar desde un respaldo" />
       <View style={s.panel}>
-        <Text style={s.txt}>Sirve al cambiar de teléfono o si desinstalaste la app. Trae de vuelta pendientes, metas, avances e historial.</Text>
+        <Text style={s.txt}>Sirve al cambiar de teléfono o si desinstalaste la app. Trae de vuelta pendientes, metas, hábitos, notas, papeles, recuerdos e historial. La llave de Claude no viaja en el respaldo: se vuelve a escribir.</Text>
         {!elegido && <Boton tono="claro" t="Elegir el archivo de respaldo" prueba="respaldo-elegir" apagado={ocupado} fn={() => void elegir()} />}
         {elegido && !abierto && (
           <>

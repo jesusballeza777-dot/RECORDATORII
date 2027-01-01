@@ -15,7 +15,7 @@ import { entradaDelCompanero } from "../datos/companero.ts";
 import { premiosDe, registroDeCuidados } from "../datos/consultas.ts";
 import { VERSION_DEL_ESQUEMA, versionDe } from "../datos/migraciones.ts";
 import { exportar, leerContenido, restaurar } from "../datos/respaldo.ts";
-import { ZONA, DIA, a, base, ejecutar, leer, historial, cuenta, preparar } from "./apoyo.mjs";
+import { ZONA, DIA, a, base, ejecutar, leer, historial, cuenta, preparar, antesDeLa7, SIN_LA_7 } from "./apoyo.mjs";
 
 // DIA es el lunes 4 de enero de 2027.
 const dia = (n) => new Date(Date.UTC(2027, 0, 4 + n)).toISOString().slice(0, 10);
@@ -164,13 +164,13 @@ test("M275 «cuidar» pasa por la puerta de escritura: solo da lo que hay, no se
 
 test("M276 la estructura 5 agrega la tabla de cuidados sin tocar una sola fila, y deja constancia", () => {
   const b = base();
-  // Desde la 0.11.0 la estructura vigente es la 6 (el tipo del pendiente); aquí se prueba el paso de la 4 a la 5, y que el 6 no estorba.
-  assert.equal(VERSION_DEL_ESQUEMA, 6);
+  // Desde la 0.12.0 la estructura vigente es la 7 (la biblioteca y el asistente); aquí se prueba el paso de la 4 a la 5, y que el 6 y el 7 no estorban.
+  assert.equal(VERSION_DEL_ESQUEMA, 7);
   habito(b, "gym", "Ir al gimnasio", { ritmo: "semanal", veces: 4, dias: "1,2,4,5", clase: "gimnasio" });
   marcar(b, "m1", "gym", DIA);
   ejecutar(b, "f1", { tipo: "alta", titulo: "Llamar a mamá", dia: DIA, aviso: null, meta: null, origen: "teclado", zona: ZONA }, a("07:00"));
   // Se deja la base como la escribía la 0.9.1 (estructura 4): sin la tabla de cuidados.
-  b.execSync("ALTER TABLE ficha DROP COLUMN clase; DROP TABLE cuidado; PRAGMA user_version=4;");
+  b.execSync(SIN_LA_7 + "ALTER TABLE ficha DROP COLUMN clase; DROP TABLE cuidado; PRAGMA user_version=4;");
   const TABLAS_DE_ANTES = ["meta", "ficha", "lectura", "aviso", "ajuste", "habito", "marca", "apunte"];
   // La columna nueva del pendiente (estructura 6) llega vacía: se compara todo lo demás, letra por letra.
   const foto = () => JSON.stringify(TABLAS_DE_ANTES.map((t) => b.getAllSync(`SELECT * FROM ${t} ORDER BY rowid`).map(({ clase, ...f }) => (t === "ficha" ? f : { ...f, ...(clase === undefined ? {} : { clase }) }))));
@@ -179,8 +179,8 @@ test("M276 la estructura 5 agrega la tabla de cuidados sin tocar una sola fila, 
   assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
   assert.equal(foto(), antes.foto);
   assert.deepEqual(b.getAllSync("SELECT clase FROM ficha").map((f) => f.clase), [null], "el tipo llega vacío: se deduce del título");
-  assert.equal(JSON.stringify(historial(b).slice(0, -2)), antes.historial, "el historial de antes sigue letra por letra");
-  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:5", "sistema"], ["migracion:6", "sistema"]]);
+  assert.equal(JSON.stringify(historial(b).slice(0, -3).map(({ papel, recuerdo, ...h }) => h)), antes.historial, "el historial de antes sigue letra por letra (la 7 solo le agrega dos columnas vacías)");
+  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => [m.orden, m.origen]), [["migracion:5", "sistema"], ["migracion:6", "sistema"], ["migracion:7", "sistema"]]);
   assert.deepEqual(preparar(b, a("08:05", dia(1))), { de: VERSION_DEL_ESQUEMA, a: VERSION_DEL_ESQUEMA }, "repetirla no hace nada");
   assert.deepEqual(leer(b).cuidados, []);
   // Y lo nuevo funciona sobre esa base: lo que ya había ganado se le puede dar.
@@ -382,7 +382,7 @@ test("M283 un respaldo de la 0.9.1 (estructura 4) se restaura en esta versión, 
   assert.equal(foto(destino), foto(origen));
   assert.deepEqual(cuidado(destino, dia(1)), cuidado(origen, dia(1)), "el compañero llega igual de cuidado");
   // Como lo escribía la 0.9.1: estructura 4 y sin la tabla de cuidados. Lo nuevo llega vacío.
-  const viejo = JSON.parse(JSON.stringify({ ...actual, esquema: 4, app: "0.9.1" }));
+  const viejo = antesDeLa7(JSON.parse(JSON.stringify({ ...actual, esquema: 4, app: "0.9.1" })));
   delete viejo.tablas.cuidado;
   for (const f of viejo.tablas.ficha) delete f.clase; // la 0.9.1 tampoco guardaba el tipo del pendiente
   viejo.tablas.historial = viejo.tablas.historial.filter((h) => h.tipo !== "cuidar" && h.tipo !== "descuidar");

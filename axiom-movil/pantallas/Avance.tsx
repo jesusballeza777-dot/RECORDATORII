@@ -31,7 +31,7 @@ function Cifra({ n, t, prueba }: { n: number; t: string; prueba: string }) {
   );
 }
 
-export function Avance() {
+export function Avance({ enSeccion = false }: { enSeccion?: boolean }) {
   const a = useAxiom();
   const { color, s } = useTema();
   const nombre = nombreDelCompanero(a.ajustes);
@@ -47,7 +47,7 @@ export function Avance() {
 
   return (
     <>
-      <Encabezado titulo="Mi avance" atras={a.cerrar} />
+      {!enSeccion && <Encabezado titulo="Mi avance" atras={a.cerrar} />}
       {!h.desde ? (
         <View style={s.heroe}>
           <Text style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontFamily: F.titulo }}>Aquí se va a escribir tu historia</Text>

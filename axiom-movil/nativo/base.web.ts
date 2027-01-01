@@ -2,11 +2,13 @@
 // AQUÍ NO HAY CIFRADO: la vista previa solo lleva datos ficticios. El cifrado (SQLCipher) existe únicamente en el teléfono.
 // Mismas reglas y mismas migraciones que en el teléfono. Solo datos ficticios.
 import initSqlJs from "sql.js/dist/sql-asm.js";
+import { guardarAjuste } from "../datos/consultas";
 import { preparar } from "../datos/migraciones";
 import { ejecutar } from "../datos/ordenes";
 import type { Base, Param } from "../datos/base";
 import type { MotivoDeRecuperar } from "../datos/apertura";
 import { hoyLocal, localAUTC, lunesDe, sumarDias, sumarMinutos } from "../dominio/fechas";
+import { HABILIDADES_EN_ORDEN } from "../nucleo/habilidades";
 import { almacen, previa } from "./previa.web";
 import { ahora, zonaDelTelefono } from "./reloj.web";
 
@@ -116,6 +118,27 @@ function sembrarCompleto(b: Base, hoy: string, zona: string, instante: string): 
   nota("c-n3", "La clave del estacionamiento es la del recibo azul", -1);
 }
 
+/** ?datos=kora: lo de «completo» más una Biblioteca de ejemplo (papeles inventados) y lo que el compañero recuerda. */
+function sembrarKora(b: Base, hoy: string, zona: string, instante: string): void {
+  sembrarCompleto(b, hoy, zona, instante);
+  const cuando = (hace: number, hora: string) => localAUTC(`${sumarDias(hoy, hace)}T${hora}`, zona);
+  const papel = (id: string, titulo: string, clase: "pdf" | "foto" | "texto", lector: "telefono" | "claude", certeza: number, paginas: string[], hace: number) =>
+    ejecutar(b, id, { tipo: "papel", titulo, clase, lector, paginas, certeza, dia: sumarDias(hoy, hace), origen: "teclado" }, cuando(hace, "19:30"));
+  papel("k-poliza", "Póliza del auto", "pdf", "claude", 9500, [
+    "PÓLIZA DE SEGURO DE AUTO\nAseguradora Ficticia del Norte. Póliza No. AB-12345.\nAsegurado: Persona de Prueba. Vehículo: sedán 2021.",
+    "Vigencia: del 12 de marzo de 2026 al 12 de marzo de 2027.\nPrima total: $12,450.50. Pagar antes del 15/02/2027.\nTeléfono de siniestros: (55) 1234-5678. Correo: ayuda@seguro-ficticio.mx",
+  ], -12);
+  papel("k-recibo", "Recibo de luz", "foto", "claude", 9500, ["Comisión Ficticia de Luz\nRecibo del periodo noviembre-diciembre.\nTotal a pagar: $684.00\nFecha límite de pago: 20 de enero de 2027.\nNúmero de servicio: 123 456 789 012"], -6);
+  papel("k-cotizacion", "Cotización del seguro 2027", "pdf", "claude", 9500, ["COTIZACIÓN DE SEGURO 2027\nAseguradora Inventada del Sur. Folio COT-99887.", "Vigencia propuesta hasta el 12 de marzo de 2028. Prima total: $13,900.00. Teléfono: (55) 8765-4321."], -3);
+  papel("k-receta", "Receta de la sopa de la abuela", "texto", "telefono", 10000, ["Sopa de fideo de la abuela\nIngredientes: 200 gramos de fideo, 3 jitomates, un cuarto de cebolla, 1 diente de ajo y 1 litro de caldo de pollo.\nSe dora el fideo, se licúa el jitomate con la cebolla y el ajo, se fríe y se agrega el caldo. Hierve 12 minutos."], -2);
+  const recuerdo = (id: string, texto: string, fuente: "dicho" | "papel", hace: number, extra: { fuenteId?: string; pagina?: number; certeza?: number } = {}) =>
+    ejecutar(b, id, { tipo: "recuerdo", texto, fuente, fuenteId: extra.fuenteId ?? null, pagina: extra.pagina ?? null, certeza: extra.certeza ?? 10000, sensible: false, dia: sumarDias(hoy, hace), origen: "asistente" }, cuando(hace, "20:05"));
+  recuerdo("k-r1", "Mi talla de camisa es mediana", "dicho", -9);
+  recuerdo("k-r2", "Prefiero las citas por la mañana, antes de las 11", "dicho", -7);
+  recuerdo("k-r3", "La póliza del auto vence el 12 de marzo de 2027", "papel", -5, { fuenteId: "k-poliza", pagina: 2, certeza: 9500 });
+  ejecutar(b, "k-o1", { tipo: "olvido", texto: "mi sueldo" }, cuando(-4, "20:10"));
+}
+
 export type Arranque =
   | { tipo: "lista"; base: Base; cifrado: string | null }
   | { tipo: "recuperar"; motivo: MotivoDeRecuperar };
@@ -191,5 +214,15 @@ export async function abrirBase(): Promise<Arranque> {
   preparar(b, instante);
   if (!guardada && previa.datos === "demo") sembrarDemo(b, hoy, zona, instante);
   if (!guardada && previa.datos === "completo") sembrarCompleto(b, hoy, zona, instante);
+  if (!guardada && previa.datos === "kora") sembrarKora(b, hoy, zona, instante);
+  // ?claude=simulado o caido: Claude ya está encendido y con permiso, con una llave de mentira (nada toca la red).
+  if (!guardada && previa.claude) {
+    guardarAjuste(b, "permisoDeClaude", instante, instante);
+    guardarAjuste(b, "claude", true, instante);
+  }
+  // Para los recorridos de pantalla: leer la base (solo SELECT) y la lista de funciones del asistente.
+  const axiom = (globalThis as unknown as { axiom: Record<string, unknown> }).axiom;
+  axiom.consulta = (sql: string): unknown[] => (/^\s*select\b/i.test(sql) && !sql.includes(";") ? b.getAllSync<Record<string, unknown>>(sql) : []);
+  axiom.habilidades = () => HABILIDADES_EN_ORDEN.map((h) => ({ id: h.id, ejemplo: h.ejemplo }));
   return { tipo: "lista", base: b, cifrado: null };
 }

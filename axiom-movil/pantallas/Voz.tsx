@@ -186,7 +186,8 @@ export function Voz() {
       ponerTexto("");
       ponerSesion(null);
       limpiar();
-      x.ir(t.dia === x.hoy ? "Hoy" : "Agenda");
+      if (t.dia === x.hoy) x.ir("Hoy");
+      else x.irA("Plan", "Agenda");
       x.decir({
         texto: cuantas > 1 ? `Guardadas ${cuantas} tareas` : `Guardado en ${donde} · ${t.titulo}`,
         tono: "ok",
@@ -260,7 +261,8 @@ export function Voz() {
               : "Todavía no tienes metas.";
         ponerTexto("");
         ponerSesion(null);
-        x.ir(p.cual === "hoy" ? "Hoy" : "Metas");
+        if (p.cual === "hoy") x.ir("Hoy");
+        else x.irA("Plan", "Metas");
         x.decir({ texto: respuesta, tono: "ok" });
         return;
       }
@@ -706,7 +708,7 @@ export function Voz() {
                     a.ajustar("borrador", "");
                     ponerTexto("");
                     limpiar();
-                    a.ir("Metas");
+                    a.irA("Plan", "Metas");
                     a.decir({ texto: `Registrado · ${textoDeValor({ ...m, valor: c.nuevo })}`, tono: "ok" });
                   }}
                 />
@@ -774,7 +776,7 @@ export function Voz() {
 
       {p?.tipo === "sin_meta" && (
         <Nota tono="alerta" t={`Suena a un avance, pero no tienes una meta que se mida en ${p.unidad}.`}>
-          <Boton tono="linea" t="Crear esa meta" fn={() => a.ir("Metas")} />
+          <Boton tono="linea" t="Crear esa meta" fn={() => a.irA("Plan", "Metas")} />
           <Boton tono="linea" t="Guardarlo como pendiente" fn={() => aRevisar({ titulo: mayuscula(texto.trim()), dia: a.hoy, aviso: null })} />
         </Nota>
       )}

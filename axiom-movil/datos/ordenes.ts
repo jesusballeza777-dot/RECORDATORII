@@ -10,9 +10,12 @@ import { CUALIDAD_DE_PREMIO } from "../nucleo/catalogo.ts";
 import { estadoDelCompanero } from "../nucleo/companero.ts";
 import { entradaDelCompanero } from "./companero.ts";
 import { leer, premiosDe } from "./consultas.ts";
-import { ErrorDeAxiom, type Apunte, type Base, type CuidadoGuardado, type Ficha, type Habito, type Lectura, type Meta, type Param, type Ritmo } from "./base.ts";
+import { huellaDe } from "../nucleo/huella.ts";
+import { letrasDe, limpiarPagina, MAXIMO_DE_LETRAS, MAXIMO_DE_PAGINAS, trocear } from "../nucleo/trozos.ts";
+import { CERTEZA_MINIMA, secretoEn, NOMBRE_DE_SECRETO } from "../nucleo/memoria.ts";
+import { ErrorDeAxiom, type Apunte, type Base, type CuidadoGuardado, type Ficha, type Habito, type Lectura, type Meta, type Olvido, type Papel, type Param, type Recuerdo, type Ritmo } from "./base.ts";
 
-export type Origen = "voz" | "teclado" | "aviso" | "sistema";
+export type Origen = "voz" | "teclado" | "aviso" | "sistema" | "asistente";
 type Canal = "sin aviso" | "pendiente" | "programado" | "falló";
 
 export interface CamposEditables {
@@ -57,7 +60,23 @@ export type Orden =
   /** Darle al compañero premios ya ganados. Su clave es la de la orden. Solo se puede dar lo que hay guardado. */
   | { tipo: "cuidar"; premios: Record<string, number>; dia: string; zona: string; origen?: Origen }
   /** Deshace un cuidado: los premios vuelven a estar guardados. El renglón no se borra: queda anulado. */
-  | { tipo: "descuidar"; id: string };
+  | { tipo: "descuidar"; id: string }
+  /** Un papel nuevo en la biblioteca. Su clave es la de la orden. Cada página es un texto; aquí se parte en trozos. */
+  | { tipo: "papel"; titulo: string; clase: Papel["clase"]; lector: Papel["lector"]; paginas: string[]; certeza: number; dia: string; origen?: Origen }
+  | { tipo: "papel_titulo"; id: string; version?: number; titulo: string }
+  | { tipo: "papel_archivar"; id: string; archivado: boolean }
+  /** Borra de verdad el texto de un papel y lo que se aprendió de él. No tiene Deshacer: la pantalla lo confirma antes. */
+  | { tipo: "papel_borrar"; id: string }
+  /** Algo para recordar. Su clave es la de la orden. Nunca una contraseña, un NIP ni una tarjeta. */
+  | { tipo: "recuerdo"; texto: string; fuente: Recuerdo["fuente"]; fuenteId?: string | null; pagina?: number | null; certeza: number; sensible?: boolean; dia: string; origen?: Origen }
+  | { tipo: "recuerdo_editar"; id: string; version?: number; texto: string }
+  /** Olvidar (o volver a recordar). El recuerdo no se borra: deja de usarse y se puede recuperar. */
+  | { tipo: "recuerdo_archivar"; id: string; archivado: boolean }
+  /** Borra para siempre el texto de un recuerdo. No tiene Deshacer. */
+  | { tipo: "recuerdo_borrar"; id: string }
+  /** Una regla de «no recordar nada de esto». Su clave es la de la orden. */
+  | { tipo: "olvido"; texto: string }
+  | { tipo: "olvido_quitar"; id: string };
 
 export interface CamposDeHabito {
   nombre?: string;
@@ -79,6 +98,8 @@ export interface Resultado {
   meta: string | null;
   habito?: string | null;
   apunte?: string | null;
+  papel?: string | null;
+  recuerdo?: string | null;
 }
 
 const falla = (codigo: ConstructorParameters<typeof ErrorDeAxiom>[0], mensaje: string, detalle?: unknown): never => {
@@ -165,6 +186,8 @@ interface Renglon {
   meta?: string | null;
   habito?: string | null;
   apunte?: string | null;
+  papel?: string | null;
+  recuerdo?: string | null;
   antes?: Record<string, unknown> | null;
   despues?: Record<string, unknown> | null;
   motivo?: string | null;
@@ -179,16 +202,16 @@ interface Renglon {
  */
 export function ejecutar(b: Base, orden: string, o: Orden, ahora: string): Resultado {
   revisarForma(orden, o);
-  const datos = JSON.stringify(o);
+  const datos = JSON.stringify(paraElHistorial(o));
   let resultado: Resultado = { repetida: false, sinCambios: false, ficha: null, meta: null };
   b.withTransactionSync(() => {
-    const previa = b.getAllSync<{ datos: string; ficha: string | null; meta: string | null; habito: string | null; apunte: string | null }>(
-      "SELECT datos, ficha, meta, habito, apunte FROM historial WHERE orden=?",
+    const previa = b.getAllSync<{ datos: string; ficha: string | null; meta: string | null; habito: string | null; apunte: string | null; papel: string | null; recuerdo: string | null }>(
+      "SELECT datos, ficha, meta, habito, apunte, papel, recuerdo FROM historial WHERE orden=?",
       orden,
     )[0];
     if (previa) {
       if (previa.datos !== datos) falla("repetida", "Orden repetida con cambios");
-      resultado = { repetida: true, sinCambios: false, ficha: previa.ficha, meta: previa.meta, habito: previa.habito, apunte: previa.apunte };
+      resultado = { repetida: true, sinCambios: false, ficha: previa.ficha, meta: previa.meta, habito: previa.habito, apunte: previa.apunte, papel: previa.papel, recuerdo: previa.recuerdo };
       return;
     }
     const r = aplicar(b, orden, o, ahora);
@@ -197,7 +220,7 @@ export function ejecutar(b: Base, orden: string, o: Orden, ahora: string): Resul
       return;
     }
     b.runSync(
-      "INSERT INTO historial(orden,datos,instante,tipo,ficha,meta,habito,apunte,antes,despues,motivo,origen) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO historial(orden,datos,instante,tipo,ficha,meta,habito,apunte,papel,recuerdo,antes,despues,motivo,origen) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       orden,
       datos,
       ahora,
@@ -206,14 +229,28 @@ export function ejecutar(b: Base, orden: string, o: Orden, ahora: string): Resul
       r.meta ?? null,
       r.habito ?? null,
       r.apunte ?? null,
+      r.papel ?? null,
+      r.recuerdo ?? null,
       r.antes ? JSON.stringify(r.antes) : null,
       r.despues ? JSON.stringify(r.despues) : null,
       r.motivo ?? null,
       r.origen ?? null,
     );
-    resultado = { repetida: false, sinCambios: false, ficha: r.ficha ?? null, meta: r.meta ?? null, habito: r.habito ?? null, apunte: r.apunte ?? null };
+    resultado = { repetida: false, sinCambios: false, ficha: r.ficha ?? null, meta: r.meta ?? null, habito: r.habito ?? null, apunte: r.apunte ?? null, papel: r.papel ?? null, recuerdo: r.recuerdo ?? null };
   });
   return resultado;
+}
+
+/**
+ * Lo que queda escrito en el historial de una orden. Casi siempre, la orden tal cual. La excepción son los textos del
+ * asistente: de un papel o de un recuerdo solo queda su huella, no sus letras. Así el historial no duplica un papel
+ * entero y, si la persona borra un papel o un recuerdo, su texto no sigue viviendo en otro lado. La huella basta para
+ * reconocer un reintento de la misma orden.
+ */
+function paraElHistorial(o: Orden): unknown {
+  if (o.tipo === "papel") return { ...o, paginas: o.paginas.length, huella: huellaDe(o.paginas.join("\f")) };
+  if (o.tipo === "recuerdo" || o.tipo === "recuerdo_editar") return { ...o, texto: undefined, huella: huellaDe(o.texto) };
+  return o;
 }
 
 function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | null {
@@ -539,7 +576,186 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       b.runSync("UPDATE cuidado SET anulado=1 WHERE id=?", c.id);
       return { antes: { dia: c.dia, premios: premiosDe(c.premios) }, despues: { anulado: 1 } };
     }
+
+    case "papel": {
+      const titulo = corto(o.titulo, LIMITES.papel, "El nombre del papel");
+      if (!titulo) return falla("invalida", "Ponle un nombre al papel.");
+      const dia = diaDe(o.dia);
+      if (!(o.certeza >= 0 && o.certeza <= 10_000)) falla("invalida", "No pude guardar ese papel: su lectura no tiene una certeza válida.");
+      if (o.paginas.length > MAXIMO_DE_PAGINAS) falla("invalida", `Ese papel tiene demasiadas páginas (máximo ${MAXIMO_DE_PAGINAS}).`);
+      const paginas = o.paginas.map(limpiarPagina);
+      const letras = letrasDe(paginas);
+      if (!letras) return falla("invalida", "Ese papel no tiene texto que se pueda leer.");
+      if (letras > MAXIMO_DE_LETRAS) falla("invalida", "Ese papel es demasiado largo para guardarlo completo. Guarda solo la parte que te importa.");
+      if (b.getAllSync("SELECT 1 FROM papel WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
+      const huella = huellaDe(paginas.join("\f"));
+      const igual = b.getAllSync<Papel>("SELECT * FROM papel WHERE huella=? AND borrado=0", huella)[0];
+      if (igual) falla("invalida", `Ese papel ya está guardado: «${igual.titulo}».`, { actual: igual });
+      b.runSync("INSERT INTO papel(id,titulo,clase,lector,paginas,letras,certeza,huella,dia,creado,origen) VALUES(?,?,?,?,?,?,?,?,?,?,?)", orden, titulo, o.clase, o.lector, paginas.length, letras, o.certeza, huella, dia, ahora, o.origen ?? null);
+      for (const t of trocear(paginas)) b.runSync("INSERT INTO trozo(papel,n,pagina,texto) VALUES(?,?,?,?)", orden, t.n, t.pagina, t.texto);
+      return { papel: orden, despues: { titulo, clase: o.clase, lector: o.lector, paginas: paginas.length, letras }, origen: o.origen ?? null };
+    }
+
+    case "papel_titulo": {
+      const p = papelDe(b, o.id);
+      if (o.version !== undefined && o.version !== p.version) falla("cambio", "Este papel cambió mientras lo veías. Revisa cómo quedó y vuelve a intentarlo.", { actual: p });
+      const titulo = corto(o.titulo, LIMITES.papel, "El nombre del papel");
+      if (!titulo) return falla("invalida", "Ponle un nombre al papel.");
+      if (titulo === p.titulo) return null;
+      b.runSync("UPDATE papel SET titulo=?, version=version+1 WHERE id=?", titulo, p.id);
+      return { papel: p.id, antes: { titulo: p.titulo }, despues: { titulo } };
+    }
+
+    case "papel_archivar": {
+      const p = papelDe(b, o.id);
+      if (!!p.archivado === o.archivado) return null;
+      b.runSync("UPDATE papel SET archivado=?, version=version+1 WHERE id=?", o.archivado ? 1 : 0, p.id);
+      return { papel: p.id, antes: { archivado: p.archivado }, despues: { archivado: o.archivado ? 1 : 0 } };
+    }
+
+    case "papel_borrar": {
+      // Lo único de Nemi que se borra de verdad, porque es un papel de la persona y ella decide. El renglón queda (sin
+      // texto) para que el historial siga contando lo que pasó; lo que se aprendió de ese papel se borra con él.
+      const p = papelDe(b, o.id);
+      const trozos = b.runSync("DELETE FROM trozo WHERE papel=?", p.id).changes;
+      const aprendidos = b.getAllSync<{ id: string }>("SELECT id FROM recuerdo WHERE fuente='papel' AND fuente_id=? AND borrado=0", p.id).map((r) => r.id);
+      // Con todos los nombres que tuvo: una propuesta hecha antes de cambiarle el nombre lo cita con el de entonces.
+      const nombres = new Set([p.titulo]);
+      for (const h of b.getAllSync<{ antes: string | null; despues: string | null }>("SELECT antes, despues FROM historial WHERE papel=?", p.id))
+        for (const lado of [h.antes, h.despues]) {
+          try {
+            const t = (JSON.parse(lado ?? "{}") as { titulo?: unknown }).titulo;
+            if (typeof t === "string" && t) nombres.add(t);
+          } catch {
+            /* un renglón ilegible no detiene el borrado */
+          }
+        }
+      quitarDeLaPlatica(b, [p.id, ...aprendidos], [...nombres]);
+      const recuerdos = b.runSync("UPDATE recuerdo SET texto='', borrado=1, archivado=1, version=version+1 WHERE fuente='papel' AND fuente_id=? AND borrado=0", p.id).changes;
+      b.runSync("UPDATE papel SET borrado=1, archivado=1, letras=0, version=version+1 WHERE id=?", p.id);
+      return { papel: p.id, antes: { titulo: p.titulo, paginas: p.paginas }, despues: { borrado: 1, trozos, recuerdos }, motivo: "Papel borrado" };
+    }
+
+    case "recuerdo": {
+      const texto = textoDeRecuerdo(o.texto);
+      const dia = diaDe(o.dia);
+      if (!(o.certeza >= CERTEZA_MINIMA && o.certeza <= 10_000)) falla("invalida", "De eso no hay suficiente certeza para guardarlo como recuerdo.");
+      const pagina = o.pagina ?? null;
+      if (pagina !== null && pagina < 1) falla("invalida", "Revisa la página de donde salió.");
+      const fuenteId = o.fuenteId ?? null;
+      if (o.fuente === "papel") papelDe(b, fuenteId ?? "");
+      if (o.fuente === "apunte") apunteDe(b, fuenteId ?? "");
+      if (b.getAllSync("SELECT 1 FROM recuerdo WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
+      b.runSync(
+        "INSERT INTO recuerdo(id,texto,fuente,fuente_id,fuente_pagina,certeza,sensible,dia,creado,origen) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        orden,
+        texto,
+        o.fuente,
+        o.fuente === "dicho" || o.fuente === "deducido" ? null : fuenteId,
+        o.fuente === "papel" ? pagina : null,
+        o.certeza,
+        o.sensible ? 1 : 0,
+        dia,
+        ahora,
+        o.origen ?? null,
+      );
+      return { recuerdo: orden, papel: o.fuente === "papel" ? fuenteId : null, despues: { fuente: o.fuente, certeza: o.certeza, sensible: o.sensible ? 1 : 0, letras: texto.length }, origen: o.origen ?? null };
+    }
+
+    case "recuerdo_editar": {
+      const r = recuerdoDe(b, o.id);
+      if (o.version !== undefined && o.version !== r.version) falla("cambio", "Este recuerdo cambió mientras lo veías. Revisa cómo quedó y vuelve a intentarlo.", { actual: r });
+      const texto = textoDeRecuerdo(o.texto);
+      if (texto === r.texto) return null;
+      // Lo que la persona corrige a mano queda como dicho por ella, con toda la certeza.
+      b.runSync("UPDATE recuerdo SET texto=?, certeza=10000, version=version+1 WHERE id=?", texto, r.id);
+      return { recuerdo: r.id, antes: { letras: r.texto.length, certeza: r.certeza }, despues: { letras: texto.length, certeza: 10_000 }, motivo: "Recuerdo corregido" };
+    }
+
+    case "recuerdo_archivar": {
+      const r = recuerdoDe(b, o.id);
+      if (!!r.archivado === o.archivado) return null;
+      b.runSync("UPDATE recuerdo SET archivado=?, version=version+1 WHERE id=?", o.archivado ? 1 : 0, r.id);
+      return { recuerdo: r.id, antes: { archivado: r.archivado }, despues: { archivado: o.archivado ? 1 : 0 } };
+    }
+
+    case "recuerdo_borrar": {
+      const r = recuerdoDe(b, o.id);
+      quitarDeLaPlatica(b, [r.id]);
+      b.runSync("UPDATE recuerdo SET texto='', borrado=1, archivado=1, version=version+1 WHERE id=?", r.id);
+      return { recuerdo: r.id, antes: { letras: r.texto.length }, despues: { borrado: 1 }, motivo: "Recuerdo borrado" };
+    }
+
+    case "olvido": {
+      const texto = corto(o.texto, LIMITES.olvido, "La regla");
+      if (!texto || texto.length < 2) return falla("invalida", "Escribe de qué no quieres que guarde nada.");
+      if (b.getAllSync("SELECT 1 FROM olvido WHERE id=?", orden).length) falla("repetida", "Orden repetida con cambios");
+      b.runSync("INSERT INTO olvido(id,texto,creado) VALUES(?,?,?)", orden, texto, ahora);
+      return { despues: { regla: texto } };
+    }
+
+    case "olvido_quitar": {
+      const regla = b.getAllSync<Olvido>("SELECT * FROM olvido WHERE id=?", o.id)[0] ?? falla("no_existe", "Esa regla ya no existe.");
+      if (regla.quitado) return null;
+      b.runSync("UPDATE olvido SET quitado=1 WHERE id=?", regla.id);
+      return { antes: { regla: regla.texto }, despues: { quitado: 1 } };
+    }
   }
+}
+
+/**
+ * Lo que se borra para siempre también se quita de la plática: los renglones que lo citaban y, si fue un recuerdo que
+ * salió de la plática, el renglón donde se dijo. La plática es un registro técnico (datos/charla.ts), no historial de negocio.
+ */
+function quitarDeLaPlatica(b: Base, ids: readonly string[], titulos: readonly string[] = []): number {
+  let n = 0;
+  const tachar = (donde: string, ...valores: string[]): void => {
+    for (const f of b.getAllSync<{ id: number; detalle: string | null }>(`SELECT id, detalle FROM actividad WHERE ${donde}`, ...valores)) {
+      let d: Record<string, unknown> = {};
+      try {
+        d = JSON.parse(f.detalle ?? "{}") as Record<string, unknown>;
+      } catch {
+        d = {};
+      }
+      // El registro de actividad conserva que algo pasó (y cómo deshacerlo), pero ya no dice qué decía.
+      if ("resumen" in d) d.resumen = "(borrado)";
+      delete d.procedencia;
+      b.runSync("UPDATE actividad SET detalle=? WHERE id=?", JSON.stringify(d), f.id);
+    }
+  };
+  for (const id of ids) {
+    const raiz = id.replace(/\.[pc]\d+$/, "");
+    // De un papel, además, lo que lo nombra por su título: ahí van las propuestas que citaban sus renglones.
+    const donde = `instr(COALESCE(extra,''), ?) > 0 OR clave IN (?, ?)${titulos.map(() => " OR instr(COALESCE(extra,''), ?) > 0").join("")}`;
+    const valores = [`"${id}"`, raiz, `${raiz}.r`, ...titulos];
+    // Las propuestas que venían en esos renglones (por ejemplo, la de «olvida eso») también nombraban lo borrado.
+    const hallados = b.getAllSync<{ clave: string; extra: string | null }>(`SELECT clave, extra FROM charla WHERE ${donde}`, ...valores);
+    for (const f of hallados) {
+      try {
+        for (const p of (JSON.parse(f.extra ?? "{}") as { propuestas?: { id?: unknown }[] }).propuestas ?? []) if (typeof p.id === "string" && p.id !== id) tachar("clave IN (?, ?, ?, ?, ?)", `prop:${p.id}`, `si:${p.id}`, `no:${p.id}`, `deshecha:${p.id}`, `freno:${p.id}`);
+      } catch {
+        /* un renglón ilegible no detiene el borrado */
+      }
+    }
+    // Se va el turno entero: la respuesta que lo citaba y la pregunta que la pidió (que suele nombrar lo borrado).
+    for (const clave of new Set(hallados.map((f) => f.clave.replace(/\.r$/, "")))) n += b.runSync("DELETE FROM charla WHERE clave IN (?, ?)", clave, `${clave}.r`).changes;
+    tachar("clave IN (?, ?, ?, ?, ?)", `prop:${id}`, `si:${id}`, `no:${id}`, `deshecha:${id}`, `freno:${id}`);
+  }
+  for (const titulo of titulos) tachar("instr(COALESCE(detalle,''), ?) > 0", titulo);
+  return n;
+}
+
+const papelDe = (b: Base, id: string): Papel => b.getAllSync<Papel>("SELECT * FROM papel WHERE id=? AND borrado=0", id)[0] ?? falla("no_existe", "Ese papel ya no existe.");
+const recuerdoDe = (b: Base, id: string): Recuerdo => b.getAllSync<Recuerdo>("SELECT * FROM recuerdo WHERE id=? AND borrado=0", id)[0] ?? falla("no_existe", "Ese recuerdo ya no existe.");
+
+/** Un recuerdo es una frase: sin saltos, con tope de largo y nunca un secreto. Es el último candado: la pantalla ya lo revisó antes. */
+function textoDeRecuerdo(t: string): string {
+  const v = limpio(t);
+  if (!v) return falla("invalida", "Escribe qué quieres que recuerde.");
+  if (v.length > LIMITES.recuerdo) return falla("invalida", `El recuerdo es demasiado largo (máximo ${LIMITES.recuerdo} letras).`);
+  const secreto = secretoEn(v);
+  if (secreto) return falla("invalida", `Eso parece ${NOMBRE_DE_SECRETO[secreto]} y aquí no se guarda. Es por tu seguridad.`);
+  return v;
 }
 
 const habitoDe = (b: Base, id: string): Habito => b.getAllSync<Habito>("SELECT * FROM habito WHERE id=?", id)[0] ?? falla("no_existe", "Ese hábito ya no existe.");

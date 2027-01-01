@@ -77,10 +77,10 @@ export function telefono() {
     llamadas: { programar: 0, retirar: 0 },
     lista: () => [...t.guardados.keys()],
     programados: async () => t.lista(),
-    async programar({ id, instante, ficha, ocultar, habito, repaso }) {
+    async programar({ id, instante, ficha, ocultar, habito, repaso, pulso }) {
       t.llamadas.programar++;
       if (!t.permiso) throw new Error("Sin permiso de notificaciones");
-      t.guardados.set(id, { instante, ficha: ficha?.id ?? null, ...(habito ? { habito: habito.id } : {}), ...textoDe({ ficha, habito, repaso, ocultar }) });
+      t.guardados.set(id, { instante, ficha: ficha?.id ?? null, ...(habito ? { habito: habito.id } : {}), ...textoDe({ ficha, habito, repaso, pulso, ocultar }) });
     },
     async retirar(id) {
       t.llamadas.retirar++;
@@ -101,3 +101,17 @@ export { ejecutar, leer, preparar };
 
 /** La vuelta de los avisos de hábitos, con el reloj detenido. */
 export const conciliarHabitos = (b, t, ahora, zona = ZONA) => vueltaDeHabitos(b, t, () => ahora, zona);
+
+/**
+ * Deja un respaldo (ya copiado con JSON) como lo escribía una versión anterior a la 0.12.0: sin las seis tablas de la
+ * biblioteca y del asistente, y con un historial que todavía no señalaba papeles ni recuerdos. Las pruebas que arman
+ * respaldos viejos (M187, M266, M283, M290) parten del de ahora y le quitan lo que entonces no existía.
+ */
+export function antesDeLa7(contenido) {
+  for (const t of ["papel", "trozo", "recuerdo", "olvido", "charla", "actividad"]) delete contenido.tablas[t];
+  contenido.tablas.historial = contenido.tablas.historial.map(({ papel, recuerdo, ...resto }) => resto);
+  return contenido;
+}
+
+/** Lo que hay que quitarle a una base de ahora para dejarla como antes de la 0.12.0 (estructura 6). Va antes de lo que cada prueba quita por su cuenta. */
+export const SIN_LA_7 = "DROP TABLE trozo; DROP TABLE papel; DROP TABLE recuerdo; DROP TABLE olvido; DROP TABLE charla; DROP TABLE actividad; ALTER TABLE historial DROP COLUMN papel; ALTER TABLE historial DROP COLUMN recuerdo; ";

@@ -98,7 +98,7 @@ test(`S30 actualizar ${BASES} bases del piloto al azar: nada se pierde, nada cam
     const sinNota = plano(db.prepare("SELECT id,orden,datos,instante FROM historial WHERE tipo IS NULL OR tipo<>'migracion' ORDER BY id").all());
     assert.deepEqual(sinNota, antes.movimientos, `${donde}: historial`);
     const vacia = antes.fichas.length + antes.metas.length + antes.lecturas.length + antes.movimientos.length === 0;
-    assert.equal(db.prepare("SELECT COUNT(*) n FROM historial WHERE tipo='migracion'").get().n, vacia ? 0 : 5, `${donde}: una nota por cada paso de la actualización (a la 2, a la 3, desde la 0.9.0 a la 4, desde la 0.10.0 a la 5 y desde la 0.11.0 a la 6)`);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM historial WHERE tipo='migracion'").get().n, vacia ? 0 : 6, `${donde}: una nota por cada paso de la actualización (a la 2, a la 3, desde la 0.9.0 a la 4, desde la 0.10.0 a la 5, desde la 0.11.0 a la 6 y desde la 0.12.0 a la 7)`);
 
     // 2. Lo que se ve: cada meta muestra su último total; cada tarea, su mismo día y estado.
     const todo = leer(b);
@@ -187,6 +187,7 @@ test("S31 la actualización interrumpida en cualquier paso no deja nada a medias
   let enLaTres = 0;
   let enLaCuatro = 0;
   let enLaCinco = 0;
+  let enLaSeis = 0;
   for (let semilla = 1; semilla <= 25; semilla++) {
     const db = baseDelPiloto(azar(3100 + semilla));
     const antes = JSON.stringify(vieja(db));
@@ -203,9 +204,11 @@ test("S31 la actualización interrumpida en cualquier paso no deja nada a medias
     // antepenúltima escritura: el paso a la 2 ya quedó completo y se corta el de la 3. Luego, dos veces, un corte en la
     // segunda escritura de lo que falta: el paso a la 3 termina y se corta el de la 4; y (desde la 0.10.0, que agregó el
     // paso a la 5) el paso a la 4 termina y se corta el de la 5; y (desde la 0.11.0, que agregó el paso a la 6, el tipo de
-    // cada pendiente) el paso a la 5 termina y se corta el de la 6. Las escrituras se cuentan desde donde quedó la base.
-    const delPrimerPaso = [...new Set([0, 1, Math.floor(pasos / 2)].filter((x) => x >= 0 && x < pasos - 4))];
-    for (const corte of [...delPrimerPaso, pasos - 4, 1, 1, 1]) {
+    // cada pendiente) el paso a la 5 termina y se corta el de la 6; y (desde la 0.12.0, que agregó el paso a la 7, la
+    // Biblioteca) el paso a la 6 termina y se corta el de la 7. Las escrituras se cuentan desde donde quedó la base.
+    // Por eso el corte «largo» pasó de la cuarta a la quinta escritura contando desde el final: hay un paso más.
+    const delPrimerPaso = [...new Set([0, 1, Math.floor(pasos / 2)].filter((x) => x >= 0 && x < pasos - 5))];
+    for (const corte of [...delPrimerPaso, pasos - 5, 1, 1, 1, 1]) {
       let n = 0;
       const real = b.runSync;
       b.runSync = (...x) => {
@@ -235,23 +238,29 @@ test("S31 la actualización interrumpida en cualquier paso no deja nada a medias
         const columnas = db.prepare("PRAGMA table_info(habito)").all().map((c) => c.name);
         assert.ok(columnas.includes("dias") && columnas.includes("clase"), "las dos columnas de la 4");
         enLaCuatro++;
-      } else {
+      } else if (versionDe(b) === 5) {
         // Desde la 0.11.0: la 5 completa (con su tabla de cuidados) y nada de la 6 (los pendientes todavía sin su tipo).
-        assert.equal(versionDe(b), 5, `base ${semilla}, corte ${corte}: quedó en una versión que no existe`);
         assert.ok(tablas.includes("cuidado"), "la 5 completa");
         assert.ok(!db.prepare("PRAGMA table_info(ficha)").all().some((c) => c.name === "clase"), "ninguna columna de la 6");
         enLaCinco++;
+      } else {
+        // Desde la 0.12.0: la 6 completa (cada pendiente con su tipo) y nada de la 7 (sin Biblioteca, recuerdos ni plática).
+        assert.equal(versionDe(b), 6, `base ${semilla}, corte ${corte}: quedó en una versión que no existe`);
+        assert.ok(db.prepare("PRAGMA table_info(ficha)").all().some((c) => c.name === "clase"), "la 6 completa");
+        for (const t of ["papel", "trozo", "recuerdo", "olvido", "charla", "actividad"]) assert.ok(!tablas.includes(t), `ninguna tabla de la 7 (${t})`);
+        assert.ok(!db.prepare("PRAGMA table_info(historial)").all().some((c) => c.name === "papel" || c.name === "recuerdo"), "ninguna columna de la 7");
+        enLaSeis++;
       }
       cortes++;
     }
     const reanudada = preparar(b, AHORA);
-    // Se reanuda desde donde quedó el último corte: el piloto (1), la 2, la 3 o, desde la 0.10.0, la 4.
-    assert.ok(reanudada.a === VERSION_DEL_ESQUEMA && [1, 2, 3, 4, 5].includes(reanudada.de));
+    // Se reanuda desde donde quedó el último corte: el piloto (1), la 2, la 3, la 4, la 5 o, desde la 0.12.0, la 6.
+    assert.ok(reanudada.a === VERSION_DEL_ESQUEMA && [1, 2, 3, 4, 5, 6].includes(reanudada.de));
     assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
     assert.equal(JSON.stringify(vieja(db)), final, `base ${semilla}: tras el corte el resultado es otro`);
   }
-  console.log(`S31 · ${cortes} cortes a media actualización (${enLaDos} con el primer paso ya completo, ${enLaTres} con dos, ${enLaCuatro} con tres, ${enLaCinco} con cuatro)`);
-  assert.ok(enLaDos > 0 && enLaTres > 0 && enLaCuatro > 0 && enLaCinco > 0, "hubo cortes en cada paso de la actualización");
+  console.log(`S31 · ${cortes} cortes a media actualización (${enLaDos} con el primer paso ya completo, ${enLaTres} con dos, ${enLaCuatro} con tres, ${enLaCinco} con cuatro, ${enLaSeis} con cinco)`);
+  assert.ok(enLaDos > 0 && enLaTres > 0 && enLaCuatro > 0 && enLaCinco > 0 && enLaSeis > 0, "hubo cortes en cada paso de la actualización");
 });
 
 test("S32 bases que no son de Nemi o son de una versión futura: se rechazan sin tocar un solo byte", () => {

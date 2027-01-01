@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(raiz, "index.html"), "utf8");
 const m = html.match(/<script src="([^"]+)"[^>]*><\/script>/);
 if (!m) throw new Error("No encontré el paquete en dist-web/index.html. Ejecuta primero: npm run previa");
 const codigo = fs.readFileSync(path.join(raiz, m[1]), "utf8").replace(/<\/script/gi, "<\\/script");
-const opciones = process.argv[2] ?? "demo=1&datos=completo";
+const opciones = process.argv[2] ?? "demo=1&datos=kora";
 // Las letras van DENTRO del archivo (en base64), para que la demostración se vea igual aunque se copie sola a otra carpeta.
 const fuentes = path.join(__dirname, "..", "assets", "fuentes");
 const letras = fs

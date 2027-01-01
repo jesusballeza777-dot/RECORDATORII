@@ -7,7 +7,7 @@ import { exportar, restaurar, leerContenido, cuentaDe, TABLAS } from "../datos/r
 import { VERSION_DEL_ESQUEMA, versionDe } from "../datos/migraciones.ts";
 import { apuntesArchivados, buscarApuntes, guardarAjuste, habitosArchivados, historialDeHabito } from "../datos/consultas.ts";
 import { textoDeMovimiento, VERSION_DE_AXIOM } from "../nucleo/textos.ts";
-import { ZONA, DIA, a, base, telefono, conciliar, conciliarHabitos, ejecutar, leer, historial, cuenta, adaptar, preparar, ESQUEMA_DEL_PILOTO } from "./apoyo.mjs";
+import { ZONA, DIA, a, base, telefono, conciliar, conciliarHabitos, ejecutar, leer, historial, cuenta, adaptar, preparar, ESQUEMA_DEL_PILOTO, antesDeLa7 } from "./apoyo.mjs";
 import { DatabaseSync } from "node:sqlite";
 
 // DIA es el lunes 4 de enero de 2027.
@@ -174,8 +174,8 @@ test("M186 actualizar una base de la versión anterior agrega hábitos y notas s
   assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
   assert.deepEqual(leer(b).fichas.map((f) => f.titulo), ["Llamar a mamá"]);
   assert.deepEqual([leer(b).habitos, leer(b).marcas, leer(b).apuntes], [[], [], []]);
-  // Desde la 0.9.0 hay un paso más (la estructura 4: días elegidos y clase del hábito) desde la 0.10.0 otro (la 5: cuidados) y desde la 0.11.0 otro (la 6: el tipo del pendiente).
-  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => m.orden), ["migracion:2", "migracion:3", "migracion:4", "migracion:5", "migracion:6"]);
+  // Desde la 0.9.0 hay un paso más (la estructura 4: días elegidos y clase del hábito) desde la 0.10.0 otro (la 5: cuidados), desde la 0.11.0 otro (la 6: el tipo del pendiente) y desde la 0.12.0 otro (la 7: la biblioteca y el asistente).
+  assert.deepEqual(historial(b, "tipo='migracion'").map((m) => m.orden), ["migracion:2", "migracion:3", "migracion:4", "migracion:5", "migracion:6", "migracion:7"]);
   // …y lo nuevo funciona sobre esa base.
   habito(b, "gym", "Ir al gym", { ritmo: "semanal", veces: 4 }, a("08:10"));
   marcar(b, "m1", "gym", DIA, a("20:00"));
@@ -192,7 +192,7 @@ test("M187 un respaldo hecho con la versión 0.5.0 (estructura 2) se restaura: l
   ejecutar(origen, "c1", { tipo: "cerrar", id: "f1" }, a("07:30"));
   // Se arma el respaldo como lo escribía la 0.5.0: seis tablas y un historial sin las columnas de hábito y apunte.
   const actual = exportar(origen, a("08:00"), ZONA, "0.5.0");
-  const viejo = JSON.parse(JSON.stringify({ ...actual, esquema: 2 }));
+  const viejo = antesDeLa7(JSON.parse(JSON.stringify({ ...actual, esquema: 2 })));
   for (const t of ["habito", "marca", "apunte", "cuidado"]) delete viejo.tablas[t];
   viejo.tablas.historial = viejo.tablas.historial.map(({ habito, apunte, ...resto }) => resto);
   const leido = leerContenido(JSON.stringify(viejo));
@@ -227,8 +227,8 @@ test("M188 el respaldo de ahora lleva hábitos, marcas (también las anuladas) y
   ejecutar(origen, "x1", { tipo: "apunte_archivar", id: "n2", archivado: true }, a("09:10"));
   ejecutar(origen, "ar", { tipo: "habito_archivar", id: "leer", archivado: true }, a("22:00"));
   const contenido = leerContenido(JSON.stringify(exportar(origen, a("23:00"), ZONA, VERSION_DE_AXIOM)));
-  // Desde la 0.10.0 hay una tabla más al final: los cuidados del compañero.
-  assert.deepEqual(TABLAS.slice(6), ["habito", "marca", "apunte", "cuidado"]);
+  // Desde la 0.10.0 hay una tabla más: los cuidados del compañero. Desde la 0.12.0, seis más: la biblioteca y el asistente.
+  assert.deepEqual(TABLAS.slice(6), ["habito", "marca", "apunte", "cuidado", "papel", "trozo", "recuerdo", "olvido", "charla", "actividad"]);
   const c = cuentaDe(contenido);
   assert.deepEqual([c.habitos, c.notas], [1, 1], "se cuentan los vigentes");
   const destino = base();
@@ -288,6 +288,8 @@ test("M190 la vuelta de avisos de hábito deja el teléfono como debe y no se me
   // Desde la 0.9.0 la misma vuelta encarga el repaso del día («¿Cumpliste hoy?»). Aquí se apaga para contar solo los
   // avisos del hábito, que es lo que esta prueba mide; el repaso tiene sus propias pruebas (M262 y M263).
   guardarAjuste(b, "repaso", "", a("07:00"));
+  // Desde la 0.12.0 también viaja aquí el aviso de cada dos horas. Se apaga por lo mismo; sus pruebas son K40 a K45.
+  guardarAjuste(b, "pulsos", false, a("07:00"));
   ejecutar(b, "f1", { tipo: "alta", titulo: "Ir al dentista", dia: DIA, aviso: a("18:00"), meta: null, origen: "voz", zona: ZONA }, a("07:00"));
   habito(b, "med", "Meditar 30 minutos", { hora: "21:30" });
   await conciliar(b, t, a("08:00"));

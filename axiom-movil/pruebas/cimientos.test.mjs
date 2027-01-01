@@ -332,14 +332,16 @@ test("M229 un respaldo hecho con la 0.6.0 se restaura completo en esta versión"
   assert.equal(esperado.app, "0.6.0");
   const { texto } = await abrir(archivo, "caballo verde 2027");
   const contenido = leerContenido(texto);
-  assert.deepEqual(cuentaDe(contenido), esperado.cuenta);
+  // La 0.6.0 no tenía biblioteca ni recuerdos: desde la 0.12.0 la cuenta los trae en cero.
+  assert.deepEqual(cuentaDe(contenido), { ...esperado.cuenta, papeles: 0, recuerdos: 0 });
   const nuevo = base(a("10:00", "2027-01-05"));
   restaurar(nuevo, contenido, a("10:00", "2027-01-05"));
   for (const tabla of TABLAS) {
     const filas = nuevo.getAllSync(`SELECT * FROM ${tabla} ORDER BY rowid`).map((f) => ({ ...f }));
     if (tabla === "historial") {
       // Llega completo y sin tocar; solo se le agrega el renglón de la restauración.
-      assert.deepEqual(filas.slice(0, esperado.filas.historial.length), esperado.filas.historial);
+      // La estructura 7 le agregó dos columnas al historial (papel y recuerdo): en un respaldo viejo llegan vacías.
+      assert.deepEqual(filas.slice(0, esperado.filas.historial.length), esperado.filas.historial.map((f) => ({ ...f, papel: null, recuerdo: null })));
       assert.deepEqual(filas.slice(esperado.filas.historial.length).map((f) => f.tipo), ["restauracion"]);
     } else if (tabla === "aviso") {
       // Los avisos vuelven como pendientes de encargar al teléfono nuevo: mismo aviso, otro estado.
@@ -351,7 +353,7 @@ test("M229 un respaldo hecho con la 0.6.0 se restaura completo en esta versión"
       // La estructura 4 agregó dos columnas al hábito (días elegidos y clase): en un respaldo viejo llegan vacías.
       // Y la estructura 5 (0.10.0) agregó la tabla de cuidados del compañero: un respaldo viejo no la trae y llega vacía.
       // La estructura 6 (0.11.0) agregó el tipo del pendiente: en un respaldo viejo llega vacío.
-      const esperadas = tabla === "habito" ? esperado.filas[tabla].map((f) => ({ ...f, dias: null, clase: null })) : tabla === "ficha" ? esperado.filas[tabla].map((f) => ({ ...f, clase: null })) : tabla === "cuidado" ? [] : esperado.filas[tabla];
+      const esperadas = tabla === "habito" ? esperado.filas[tabla].map((f) => ({ ...f, dias: null, clase: null })) : tabla === "ficha" ? esperado.filas[tabla].map((f) => ({ ...f, clase: null })) : tabla === "cuidado" ? [] : (esperado.filas[tabla] ?? []); // las seis tablas de la 7 (0.12.0) tampoco venían: llegan vacías
       assert.deepEqual(filas, esperadas, tabla);
     }
   }

@@ -2,7 +2,7 @@
 import { valorVigente } from "../nucleo/medicion.ts";
 import { textoPlano } from "../dominio/texto.ts";
 import type { Accion } from "../nucleo/avisos.ts";
-import type { Apunte, Aviso, Base, CuidadoGuardado, EstadoDeAviso, Ficha, Habito, Lectura, Marca, Meta, Movimiento } from "./base.ts";
+import type { Apunte, Aviso, Base, CuidadoGuardado, EstadoDeAviso, Ficha, Habito, Lectura, Marca, Meta, Movimiento, Olvido, Papel, Recuerdo, Trozo } from "./base.ts";
 
 export interface Todo {
   /** Fichas que no están canceladas, en el orden del piloto. */
@@ -18,6 +18,12 @@ export interface Todo {
   habitosDeAntes: HabitoDeAntes[];
   /** Las veces que se le dieron premios al compañero (sin las deshechas), de la más vieja a la más nueva. */
   cuidados: CuidadoLeido[];
+  /** Papeles vigentes de la biblioteca (sin los archivados ni los borrados), del más nuevo al más viejo. Sin su texto. */
+  papeles: Papel[];
+  /** Lo que Nemi recuerda (sin lo olvidado ni lo borrado), de lo más nuevo a lo más viejo. */
+  recuerdos: Recuerdo[];
+  /** Reglas vigentes de «no recordar esto». */
+  olvidos: Olvido[];
 }
 
 /** Un cuidado con sus premios ya leídos. */
@@ -60,8 +66,31 @@ export function leer(b: Base): Todo {
     apuntes: b.getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=0 ORDER BY creado DESC, rowid DESC"),
     habitosDeAntes: habitosArchivados(b),
     cuidados: cuidadosVigentes(b),
+    papeles: b.getAllSync<Papel>("SELECT * FROM papel WHERE archivado=0 AND borrado=0 ORDER BY creado DESC, rowid DESC"),
+    recuerdos: b.getAllSync<Recuerdo>("SELECT * FROM recuerdo WHERE archivado=0 AND borrado=0 ORDER BY creado DESC, rowid DESC"),
+    olvidos: b.getAllSync<Olvido>("SELECT * FROM olvido WHERE quitado=0 ORDER BY rowid"),
   };
 }
+
+// --- Biblioteca ---
+
+/** El texto de un papel, trozo por trozo y en orden. */
+export const trozosDe = (b: Base, papel: string): Trozo[] => b.getAllSync<Trozo>("SELECT * FROM trozo WHERE papel=? ORDER BY n", papel);
+/** Todos los trozos de los papeles vigentes: sobre esto busca el asistente. */
+export const trozosVigentes = (b: Base): Trozo[] => b.getAllSync<Trozo>("SELECT t.* FROM trozo t JOIN papel p ON p.id=t.papel WHERE p.archivado=0 AND p.borrado=0 ORDER BY t.papel, t.n");
+export const papelPorId = (b: Base, id: string): Papel | null => b.getAllSync<Papel>("SELECT * FROM papel WHERE id=? AND borrado=0", id)[0] ?? null;
+export const papelesArchivados = (b: Base): Papel[] => b.getAllSync<Papel>("SELECT * FROM papel WHERE archivado=1 AND borrado=0 ORDER BY creado DESC, rowid DESC LIMIT 200");
+/** Lo olvidado que todavía se puede recuperar. */
+export const recuerdosOlvidados = (b: Base): Recuerdo[] => b.getAllSync<Recuerdo>("SELECT * FROM recuerdo WHERE archivado=1 AND borrado=0 ORDER BY creado DESC, rowid DESC LIMIT 200");
+export const historialDePapel = (b: Base, id: string): Movimiento[] => b.getAllSync<Movimiento>("SELECT * FROM historial WHERE papel=? ORDER BY id DESC LIMIT 100", id);
+/** Cuántos papeles y recuerdos se han borrado para siempre: el tablero lo cuenta sin enseñar nada de ellos. */
+/** Cuántos movimientos guarda el historial (nunca se borra ninguno). */
+export const cuentaDeMovimientos = (b: Base): number => b.getAllSync<{ n: number }>("SELECT COUNT(*) n FROM historial")[0]?.n ?? 0;
+
+export const cuentaDeBorrados = (b: Base): { papeles: number; recuerdos: number } => ({
+  papeles: b.getAllSync<{ n: number }>("SELECT COUNT(*) n FROM papel WHERE borrado=1")[0]?.n ?? 0,
+  recuerdos: b.getAllSync<{ n: number }>("SELECT COUNT(*) n FROM recuerdo WHERE borrado=1")[0]?.n ?? 0,
+});
 
 /** Un hábito archivado, con el instante en que se archivó (sale del historial; null si el historial no lo trae). */
 export type HabitoDeAntes = Habito & { archivado_en: string | null };
@@ -183,13 +212,30 @@ export interface Ajustes {
   lugarDeBurbuja: string;
   /** Cuántas veces se ha abierto la app en este teléfono: con eso el compañero va rotando lo que dice. */
   turno: number;
+  /** La ropa que lleva puesta el compañero (0.12.0), en JSON por ranura: {"cabeza":"gorra","ojos":"lentes"}. Vacío = nada puesto. */
+  atuendo: string;
+  /** El día (AAAA-MM-DD) en que se eligió al compañero: de ahí salen los «días contigo». Vacío = no se sabe. */
+  companeroDesde: string;
+  /** Los avisos de cada dos horas, de la hora en que empieza el día a la hora en que cierra (0.12.0). Encendidos de fábrica. */
+  pulsos: boolean;
+  /** Usar a Claude por internet cuando haya una llave guardada en ESTE teléfono. Apagado de fábrica; no viaja en el respaldo. */
+  claude: boolean;
+  /** Qué tan capaz (y caro) es el Claude que contesta: «automatico» sigue la tabla del documento de Kora. */
+  modeloDeClaude: "automatico" | "rapido" | "capaz";
+  /** Tope de gasto en Claude por mes, en centavos de dólar. Al llegar, el asistente sigue solo con sus reglas. */
+  topeDeClaude: number;
+  /** El instante en que la persona aceptó el aviso de qué sale del teléfono con Claude. Vacío = no lo ha aceptado. De este teléfono. */
+  permisoDeClaude: string;
 }
 
 /** La hora de fábrica del repaso del día. La eligió el dueño. */
 /** 22:00 desde la 0.9.1: a las 21:30 el dueño ya tiene su aviso de «Meditar 30 minutos» y pidió no juntarlos. */
 export const REPASO_DE_FABRICA = "22:00";
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje" };
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude" };
+
+/** Tope de fábrica del gasto mensual en Claude: tres dólares. */
+export const TOPE_DE_CLAUDE_DE_FABRICA = 300;
 
 export function leerAjustes(b: Base): Ajustes {
   const v: Record<string, string> = {};
@@ -210,6 +256,13 @@ export function leerAjustes(b: Base): Ajustes {
     burbuja: v[CLAVES.burbuja] !== "0",
     lugarDeBurbuja: /^(izq|der):(0|1|0\.\d{1,3})$/.test(v[CLAVES.lugarDeBurbuja] ?? "") ? v[CLAVES.lugarDeBurbuja]! : "",
     turno: /^\d{1,9}$/.test(v[CLAVES.turno] ?? "") ? Number(v[CLAVES.turno]) : 0,
+    atuendo: v[CLAVES.atuendo] ?? "",
+    companeroDesde: /^\d{4}-\d{2}-\d{2}$/.test(v[CLAVES.companeroDesde] ?? "") ? v[CLAVES.companeroDesde]! : "",
+    pulsos: v[CLAVES.pulsos] !== "0",
+    claude: v[CLAVES.claude] === "1",
+    modeloDeClaude: v[CLAVES.modeloDeClaude] === "rapido" ? "rapido" : v[CLAVES.modeloDeClaude] === "capaz" ? "capaz" : "automatico",
+    topeDeClaude: /^\d{1,6}$/.test(v[CLAVES.topeDeClaude] ?? "") ? Number(v[CLAVES.topeDeClaude]) : TOPE_DE_CLAUDE_DE_FABRICA,
+    permisoDeClaude: v[CLAVES.permisoDeClaude] ?? "",
   };
 }
 

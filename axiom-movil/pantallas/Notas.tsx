@@ -12,7 +12,7 @@ import { useAxiom, useClave } from "../interfaz/tienda";
 
 const ORIGEN: Record<string, string> = { voz: " · por voz", teclado: "" };
 
-export function Notas() {
+export function Notas({ enSeccion = false }: { enSeccion?: boolean }) {
   const { s } = useTema();
   const a = useAxiom();
   const [clave, otraClave] = useClave();
@@ -82,7 +82,7 @@ export function Notas() {
 
   return (
     <>
-      <Encabezado titulo="Notas" atras={a.cerrar} />
+      {!enSeccion && <Encabezado titulo="Notas" atras={a.cerrar} />}
       <Campo nombre="Nota nueva" testID="nota-texto" style={{ minHeight: 84, textAlignVertical: "top" }} multiline maxLength={2000} placeholder="Algo que quieres recordar, por ejemplo: el plomero cobra 500 pesos" value={texto} onChangeText={(t) => { ponerTexto(t); ponerError(""); }} />
       {!!error && <Nota tono="error" t={error} />}
       <Boton t="Guardar nota" prueba="nota-guardar" apagado={!texto.trim()} fn={guardar} />

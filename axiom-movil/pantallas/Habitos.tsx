@@ -106,7 +106,7 @@ export function HabitosDeHoy() {
   );
 }
 
-export function Habitos() {
+export function Habitos({ enSeccion = false }: { enSeccion?: boolean }) {
   const { color, s } = useTema();
   const a = useAxiom();
   const vivos = useMemo(() => habitosVivos(a), [a.datos.habitos, a.datos.marcas, a.hoy, a.zona]);
@@ -114,7 +114,7 @@ export function Habitos() {
   const cumplidos = vivos.filter((v) => v.e.cumplida).length;
   return (
     <>
-      <Encabezado titulo="Hábitos" atras={a.cerrar} />
+      {!enSeccion && <Encabezado titulo="Hábitos" atras={a.cerrar} />}
       <TarjetaDelCompanero />
       {!!vivos.length && (
         <View style={s.heroe}>

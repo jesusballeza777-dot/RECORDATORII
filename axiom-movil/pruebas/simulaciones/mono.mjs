@@ -134,8 +134,13 @@ for (let semilla = PRIMERA; semilla < PRIMERA + MONOS; semilla++) {
       const existentes = new Set(b.getAllSync("SELECT id FROM habito").map((h) => h.id));
       const vivos = b.getAllSync("SELECT COUNT(*) n FROM habito WHERE archivado=0")[0].n;
       const repasoApagado = b.getAllSync("SELECT valor FROM ajuste WHERE clave='repaso'")[0]?.valor === "no";
+      const pulsosApagados = b.getAllSync("SELECT valor FROM ajuste WHERE clave='pulsos'")[0]?.valor === "0";
       for (const clave of Object.keys(telefono)) {
-        if (clave.startsWith("habito:@repaso:")) {
+        if (clave.startsWith("habito:@pulso:")) {
+          // Desde la 0.12.0: el aviso de cada dos horas. No depende de ningún hábito; solo sobra si se apagó en Ajustes
+          // (y, como arriba, en una sesión «apagada» se queda hasta la siguiente apertura normal, que lo retira).
+          if (pulsosApagados && !extra.includes("telefono=apagado")) throw new Error(`el teléfono tiene un aviso de cada dos horas y están apagados: ${clave}`);
+        } else if (clave.startsWith("habito:@repaso:")) {
           // Igual que abajo: en una sesión «apagada» el repaso sobra hasta la siguiente apertura normal, que lo retira.
           if ((!vivos || repasoApagado) && !extra.includes("telefono=apagado")) throw new Error(`el teléfono tiene un repaso que no debería existir: ${clave}`);
         } else if (clave.startsWith("habito:")) {
@@ -220,7 +225,9 @@ for (let semilla = PRIMERA; semilla < PRIMERA + MONOS; semilla++) {
       } else {
         apunta("regresa a las pestañas");
         await aCasa();
-        await pg.getByTestId("pestana-" + r.uno(["Hoy", "Agenda", "Voz", "Metas", "Logros"])).click({ timeout: 1500 }).catch(() => {});
+        await pg.getByTestId("pestana-" + r.uno(["Hoy", "Plan", "Voz", "Biblioteca", "Progreso"])).click({ timeout: 1500 }).catch(() => {});
+        // Cada lugar tiene secciones (0.12.0): a veces se cambia a otra, para que el mono llegue a todas las pantallas.
+        if (r.si(0.6)) await pg.getByTestId("seccion-" + r.uno(["Agenda", "Metas", "Hábitos", "Guardar", "Platicar", "Papeles", "Notas", "Recuerdos", "Tablero", "Logros", "Avance"])).click({ timeout: 300 }).catch(() => {});
       }
       await pg.waitForTimeout(25);
       await revisar(paso % 20 === 19 ? "a fondo" : "rápido");
