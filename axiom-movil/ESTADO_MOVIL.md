@@ -545,7 +545,7 @@ Ninguna se debilitó ni se borró.
 | `npm run simular` | **22 de 22** simulaciones (21 de antes + S62, el compañero: 30 historias de 90 días, 3,270 marcas, 500 amaneceres tristes y 332 dormidos sin perder energía). S60 comprobó 49,693 avisos de hábito y 18,310 repasos; S31 cortó la actualización en cada uno de sus tres pasos (125 cortes) · **sin fallas** |
 | `npm run previa && npm run pantallas` | **47 de 47** recorridos en el navegador (41 de antes + P42–P47) |
 | `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,869 toques · 550 dictados · 330 reaperturas · **0 fallas** (en la primera corrida fallaron dos; ver «Lo que encontraron las pruebas nuevas») |
-| GitHub (`se anota al subir`) | Por comprobar al subir: «APK local» debe compilar y **pasar** la revisión de firma con la llave abierta; «APK prueba» debe compilar con `expo-audio`. |
+| GitHub (`e476591`, corrida 53085939201) | **Los dos trabajos terminaron en verde.** «APK local»: `Nemi-apk` (22.6 MB), paquete `mx.nemi.personal` versión 0.9.0, **sin permiso de internet**, «Se firma con la llave abierta del proyecto» y la huella del certificado coincide. «APK prueba»: `Nemi-PRUEBA-apk` (22.6 MB), compiló con `expo-audio`. Es la primera vez que «APK local» entrega un instalador. |
 
 Detalle: `evidencia/resultados-0.9.0.txt`. Hoja visual: `evidencia/pantallas/00-resumen-0.9.0.png`.
 

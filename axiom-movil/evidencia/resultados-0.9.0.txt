@@ -443,3 +443,11 @@ S01 · {"ordenes":11194,"aceptadas":8281,"rechazadas":2568,"sinCambios":345,"rei
 ℹ skipped 0
 ℹ todo 0
 ℹ duration_ms 254852.541956
+
+== GitHub · flujo «APK de Android» sobre el punto e476591 (corrida 53085939201) ==
+APK local   completed success · artefacto Nemi-apk (22,575,925 bytes)
+            package: name='mx.nemi.personal' versionCode='1007' versionName='0.9.0'
+            «Se firma con la llave abierta del proyecto.» · «Variante local: sin permiso de internet.»
+            La revisión de firma exige la huella 95e6877a…6275062 y pasó.
+APK prueba  completed success · artefacto Nemi-PRUEBA-apk (22,575,410 bytes)
+Ningún APK se ha instalado en un teléfono.
