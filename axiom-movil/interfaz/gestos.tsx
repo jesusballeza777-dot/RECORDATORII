@@ -1,4 +1,5 @@
-// Los gestos del compañero: saluda, come, festeja, bosteza y parpadea. Solo dibujan; no deciden nada.
+// Los gestos del compañero: saluda, come, festeja, bosteza y parpadea; desde la 0.13.0 también asiente, duda, da una
+// vuelta, se estira, piensa y se acerca a ver (cuál y cuándo: nucleo/gestos.ts). Solo dibujan; no deciden nada.
 // El dueño pidió (0.10.0) un compañero «con gestos dinámicos». Reglas de estos gestos, que una prueba revisa (M284):
 // - Cada gesto ocurre UNA vez, cuando algo pasa (abrir la app, darle un premio, cumplir algo). Ninguno se repite solo.
 // - Un gesto son cuatro pasos de 220 ms como mucho: dura menos de un segundo y nunca bloquea un toque.
@@ -7,10 +8,12 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Platform } from "react-native";
 import { useMovimiento } from "./vivo";
+import type { TipoDeGesto } from "../nucleo/gestos";
+
+export type { TipoDeGesto };
 
 const NATIVO = Platform.OS !== "web";
 
-export type TipoDeGesto = "saluda" | "come" | "festeja" | "bosteza";
 export interface GestoPedido {
   tipo: TipoDeGesto;
   /** Cambia cada vez que se pide el gesto: así el mismo gesto puede repetirse. */
@@ -55,7 +58,19 @@ export function Gesto({ gesto, alto, children }: { gesto?: GestoPedido | null; a
           ? [{ scaleX: de([1, 1.1, 0.96, 1.07, 1]) }, { scaleY: de([1, 0.88, 1.05, 0.93, 1]) }]
           : tipo === "bosteza"
             ? [{ scaleY: de([1, 1.05, 1.1, 1.04, 1]) }]
-            : [];
+            : tipo === "asiente"
+              ? [{ translateY: de([0, alto * 0.07, 0, alto * 0.05, 0]) }]
+              : tipo === "duda"
+                ? [{ translateX: de([0, -alto * 0.07, alto * 0.07, -alto * 0.04, 0]) }]
+                : tipo === "gira"
+                  ? [{ rotateY: giro([0, 90, 180, 270, 360]) }]
+                  : tipo === "estira"
+                    ? [{ scaleX: de([1, 0.95, 0.92, 0.97, 1]) }, { scaleY: de([1, 1.1, 1.16, 1.06, 1]) }]
+                    : tipo === "piensa"
+                      ? [{ rotate: giro([0, 8, 9, 8, 0]) }]
+                      : tipo === "mira"
+                        ? [{ scale: de([1, 1.08, 1.12, 1.06, 1]) }]
+                        : [];
   return <Animated.View style={{ transform, transformOrigin: "bottom" }}>{children}</Animated.View>;
 }
 

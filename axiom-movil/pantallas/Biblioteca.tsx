@@ -231,6 +231,7 @@ export function NuevoPapel({ foto }: { foto?: FotoElegida }) {
     ponerSinLeer("");
     if (r.clase !== "foto" || !r.uri) return;
     ponerLeyendoAqui(true);
+    a.gesticular("mira");
     const l = await leerFoto(r.uri);
     ponerLeyendoAqui(false);
     const dicho = l.ok ? textoDeFoto(l.lineas) : "";

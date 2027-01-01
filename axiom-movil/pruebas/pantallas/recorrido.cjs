@@ -3207,6 +3207,96 @@ caso("P84 el reto de la semana se elige entre dos: sin elegir queda el primero; 
   await vacio.close();
 });
 
+caso("P85 respaldo automático: se enciende con contraseña y carpeta, crea el primero al momento, a los 7 días crea otro al abrir, avisa si la carpeta falla y se apaga sin borrar nada", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  const alRespaldo = async () => {
+    await toca(pg, "pestana-Hoy");
+    await toca(pg, "ajustes");
+    await toca(pg, "abrir-respaldo");
+  };
+  const enCarpeta = () => pg.evaluate(() => window.axiom.archivos.enCarpeta.map((x) => x.nombre));
+  await alRespaldo();
+  await dice(pg, "Eliges una carpeta y una contraseña una sola vez.");
+  await toca(pg, "respaldo-auto-interruptor");
+  // Contraseñas distintas o cortas: no enciende.
+  await escribe(pg, "respaldo-auto-clave", "corta");
+  await escribe(pg, "respaldo-auto-clave2", "corta");
+  await toca(pg, "respaldo-auto-encender");
+  await dice(pg, "La contraseña necesita al menos");
+  await escribe(pg, "respaldo-auto-clave", "semana-segura-1");
+  await escribe(pg, "respaldo-auto-clave2", "semana-segura-2");
+  await toca(pg, "respaldo-auto-encender");
+  await dice(pg, "Las dos contraseñas no son iguales.");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM ajuste WHERE clave='respaldo_auto' AND valor='1'"), [{ n: 0 }], "sigue apagado");
+  await cabeYSeToca(pg, "Encender el respaldo automático");
+  await escribe(pg, "respaldo-auto-clave2", "semana-segura-1");
+  await toca(pg, "respaldo-auto-encender");
+  await dice(pg, "Encendido. El primero ya quedó guardado y comprobado: nemi-respaldo-semanal-");
+  await dice(pg, "Se guarda en Documents/Respaldos de Nemi.");
+  igual((await enCarpeta()).length, 1, "el primero se creó al encender");
+  // La contraseña no quedó en la base ni en el respaldo.
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM ajuste WHERE valor LIKE '%semana-segura%'"), [{ n: 0 }], "la contraseña no está en la base");
+  const primero = await pg.evaluate(() => window.axiom.archivos.enCarpeta[0].texto);
+  if (primero.includes("semana-segura") || primero.includes("Ir al banco")) throw new Error("El archivo no quedó cifrado");
+  await cabeYSeToca(pg, "El respaldo automático encendido");
+  await foto(pg, "142-respaldo-automatico");
+
+  // Tres días después: al abrir no pasa nada.
+  await enFecha(pg, "2027-01-07T14:00:00Z");
+  await pg.waitForTimeout(4500);
+  igual((await enCarpeta()).length, 0, "a los tres días no crea otro (la carpeta de la vista previa empieza vacía en cada carga)");
+  // Una semana después: al abrir se crea solo y lo dice.
+  await enFecha(pg, "2027-01-11T14:30:00Z");
+  await dice(pg, "Respaldo de la semana guardado en Documents/Respaldos de Nemi");
+  igual((await enCarpeta()).length, 1, "a la semana se creó uno nuevo");
+  await alRespaldo();
+  await dice(pg, "El siguiente toca a partir del");
+
+  // Otra semana, y la carpeta ya no está: lo dice sin drama, no insiste y los datos siguen.
+  await pg.goto(`${new URL(pg.url()).origin}/?ahora=2027-01-19T14:00:00Z`);
+  await pg.evaluate(() => { window.axiom.archivos.carpeta = "falla"; });
+  await dice(pg, "No pude escribir en la carpeta del respaldo automático.");
+  igual(await cuenta12(pg, "SELECT valor FROM ajuste WHERE clave='fallo_de_respaldo'"), [{ valor: "carpeta" }], "quedó anotado el motivo");
+  await alRespaldo();
+  await dice(pg, "Elige la carpeta otra vez.");
+  // Se elige otra carpeta y «Respaldar ahora» funciona.
+  await pg.evaluate(() => { window.axiom.archivos.carpeta = "ok"; });
+  await toca(pg, "respaldo-auto-carpeta");
+  await dice(pg, "Desde ahora se guarda en Documents/Respaldos de Nemi.");
+  await toca(pg, "respaldo-auto-ahora");
+  await dice(pg, "Listo. Quedó guardado y comprobado: nemi-respaldo-semanal-");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM ajuste WHERE clave='fallo_de_respaldo' AND valor<>''"), [{ n: 0 }], "el fallo se limpió");
+
+  // Apagar: quita la contraseña del teléfono y no borra archivos.
+  const antes = (await enCarpeta()).length;
+  await toca(pg, "respaldo-auto-interruptor");
+  await dice(pg, "Apagado. La contraseña se quitó de este teléfono.");
+  igual((await enCarpeta()).length, antes, "apagar no borra respaldos");
+  igual(await pg.evaluate(() => sessionStorage.getItem("nemi.previa.respaldo.clave")), null, "la contraseña ya no está");
+  await pg.close();
+});
+
+caso("P86 «Sus gestos»: diez gestos con su momento, se ven de un toque, no guardan nada y con «reducir movimiento» la pantalla sigue igual de usable", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "tortuga");
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-companero");
+  await pg.getByTestId("gestos").scrollIntoViewIfNeeded();
+  igual(await pg.locator('[data-testid^="gesto-"]:not([data-testid="gesto-cuando"])').count(), 10, "diez gestos");
+  await dice(pg, "Con «reducir movimiento» encendido en tu teléfono, se queda quieto.");
+  const antes = await cuenta12(pg, "SELECT COUNT(*) n FROM historial");
+  for (const [gesto, cuando] of [["asiente", "Cuando guardas un pendiente, una nota, un papel, una meta o un hábito."], ["gira", "Cuando eliges el reto de la semana."], ["mira", "Cuando lee la foto de un papel."], ["duda", "Cuando algo no se pudo guardar."]]) {
+    await toca(pg, "gesto-" + gesto);
+    igual((await textoDe(pg, "gesto-cuando")).trim(), cuando, "el momento de «" + gesto + "»");
+    await pg.waitForTimeout(950);
+  }
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM historial"), antes, "ver gestos no guarda nada");
+  await cabeYSeToca(pg, "Sus gestos");
+  await foto(pg, "143-sus-gestos");
+  await pg.close();
+});
+
 servidor.listen(0, async () => {
   const url = "http://localhost:" + servidor.address().port;
   // Si hay un Chromium ya instalado en la máquina (variable CHROMIUM o la ruta habitual de este entorno), se usa ese.

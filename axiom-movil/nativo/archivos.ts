@@ -33,6 +33,33 @@ export async function guardarArchivo(nombre: string, texto: string): Promise<Gua
   }
 }
 
+export type CarpetaElegida = { ok: true; direccion: string } | { ok: false; motivo: "cancelado" | "error" };
+
+/**
+ * Pide una carpeta para el respaldo automático. Android deja el permiso de esa carpeta (y solo de esa) guardado para
+ * esta app, así que después se puede escribir ahí sin volver a preguntar. Nemi sigue sin permiso de almacenamiento.
+ */
+export async function elegirCarpeta(): Promise<CarpetaElegida> {
+  try {
+    const carpeta = await Directory.pickDirectoryAsync();
+    return carpeta.uri ? { ok: true, direccion: carpeta.uri } : { ok: false, motivo: "error" };
+  } catch {
+    return { ok: false, motivo: "cancelado" };
+  }
+}
+
+/** Escribe el archivo en una carpeta ya elegida y lo vuelve a leer: solo dice que quedó si lo leído es idéntico. */
+export async function guardarEnCarpeta(direccion: string, nombre: string, texto: string): Promise<Guardado> {
+  try {
+    const archivo = new Directory(direccion).createFile(nombre, "application/octet-stream");
+    archivo.write(texto);
+    if ((await archivo.text()) !== texto) return { ok: false, motivo: "error" };
+    return { ok: true, nombre: archivo.name || nombre };
+  } catch {
+    return { ok: false, motivo: "error" };
+  }
+}
+
 /** Pide un archivo y entrega su texto. */
 export async function elegirArchivo(): Promise<Elegido> {
   let archivo: File;

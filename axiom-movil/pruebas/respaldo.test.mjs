@@ -208,6 +208,11 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
   // El tema elegido (0.8.0) sí es una preferencia de la persona: viaja con el respaldo. Y esconder al compañero flotante (0.10.0), también.
   guardarAjuste(origen, "tema", "oscuro", a("08:00"));
   guardarAjuste(origen, "burbuja", false, a("08:00"));
+  // (0.13.0) El respaldo automático es de ese teléfono: su carpeta no existe en otro. Tampoco viaja.
+  guardarAjuste(origen, "respaldoAuto", true, a("08:00"));
+  guardarAjuste(origen, "carpetaDeRespaldo", "content://viejo/tree/primary%3ADocuments", a("08:00"));
+  guardarAjuste(origen, "intentoDeRespaldo", a("08:00"), a("08:00"));
+  guardarAjuste(origen, "falloDeRespaldo", "carpeta", a("08:00"));
   const contenido = exportar(origen, a("09:00"), ZONA, VERSION_DE_AXIOM);
   assert.deepEqual(contenido.tablas.ajuste.map((x) => x.clave).sort(), ["burbuja", "revisar_siempre", "tema"]);
   const nuevo = base();
@@ -218,7 +223,9 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
   restaurar(nuevo, contenido, a("10:00"));
   assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}", tema: "oscuro", companero: "", nombreDelCompanero: "", sonidos: true, repaso: "22:00", burbuja: false, lugarDeBurbuja: "der:0.5", turno: 3,
     // Desde la 0.12.0: la ropa del compañero, los avisos cada tres horas y lo de Claude, todo de fábrica (nada de esto venía en el respaldo).
-    atuendo: "", companeroDesde: "", pulsos: true, claude: false, modeloDeClaude: "automatico", topeDeClaude: 300, permisoDeClaude: "" });
+    atuendo: "", companeroDesde: "", pulsos: true, claude: false, modeloDeClaude: "automatico", topeDeClaude: 300, permisoDeClaude: "",
+    // Desde la 0.13.0: el respaldo automático, apagado de fábrica en el teléfono nuevo (lo del viejo no vino).
+    respaldoAuto: false, carpetaDeRespaldo: "", intentoDeRespaldo: "", falloDeRespaldo: "" });
   // Sin tema guardado (un respaldo de antes de la 0.8.0), la app sigue al teléfono.
   assert.equal(leerAjustes(base()).tema, "automatico");
   // De fábrica el compañero flota, abajo a la derecha, y un lugar mal escrito se ignora.

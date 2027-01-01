@@ -20,6 +20,7 @@ import { entradaDeAtuendo, especieDe, nombreDelCompanero, planDeCuidado, ropaDe 
 import { Criatura, Premio } from "../interfaz/criatura";
 import { Barra, Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
 import type { ClaveDeReto } from "../nucleo/retos";
+import { GESTOS, type TipoDeGesto } from "../nucleo/gestos";
 import { F, letra, radio, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
@@ -187,6 +188,8 @@ export function Companero() {
     a.decir({ texto: lista.length === 1 ? `Le diste ${cuantosDe(lista[0]![0], lista[0]![1])} a ${nombre}` : `Le diste ${total} premios a ${nombre}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "descuidar", id: clave }) } });
   }
 
+  const [visto, ver] = useState<TipoDeGesto | null>(null);
+
   /** Elegir el reto de la semana entre los dos. Se guarda con una orden y se puede deshacer. */
   function elegirReto(clave: ClaveDeReto) {
     if (clave === c.reto.clave && c.reto.elegido) return;
@@ -298,6 +301,17 @@ export function Companero() {
           </View>
         )}
         <Text style={s.txt}>Cambia cada lunes. Si una semana no sale, no pasa nada: el lunes hay otro.</Text>
+      </View>
+
+      <Seccion t="Sus gestos" />
+      <View testID="gestos" style={s.panel}>
+        <Text style={s.txt}>{nombre} se mueve cuando pasa algo: una sola vez y menos de un segundo. Toca un gesto para verlo.</Text>
+        <View style={s.envuelve}>
+          {GESTOS.map((g) => (
+            <Chip key={g.tipo} t={g.nombre} prueba={"gesto-" + g.tipo} activo={visto === g.tipo} fn={() => { ver(g.tipo); a.gesticular(g.tipo); }} />
+          ))}
+        </View>
+        <Text testID="gesto-cuando" style={s.txt}>{GESTOS.find((g) => g.tipo === visto)?.cuando ?? "Con «reducir movimiento» encendido en tu teléfono, se queda quieto."}</Text>
       </View>
 
       <Boton t="Mi avance" tono="claro" prueba="abrir-avance" fn={() => a.abrir({ tipo: "avance" })} />

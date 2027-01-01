@@ -16,7 +16,7 @@ import type { Propuesta } from "../nucleo/guardian";
 import { aprobar as aprobarEnLaBase, deshacerAprobada, rechazar as rechazarEnLaBase, type Aprobacion, type OrdenConClave } from "../datos/aprobar";
 import { claudeListo, preguntar as preguntarEnLaBase, type Contestado } from "../datos/platica";
 import { hayInternetEnEstaInstalacion, llamarAClaude } from "../nativo/claude";
-import { leerLlaveDeClaude } from "../nativo/secreto";
+import { leerClaveDeRespaldo, leerLlaveDeClaude } from "../nativo/secreto";
 import { sonar } from "../nativo/sonidos";
 import { objetivoDe, textoDePremio } from "../nucleo/catalogo";
 import type { EstadoDeCuidado } from "../nucleo/cuidado";
@@ -28,6 +28,9 @@ import type { Periodo } from "../nucleo/reporte";
 import type { PapelElegido } from "../nativo/papeles";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
 import { VERSION_DE_AXIOM, type Marco } from "../nucleo/textos";
+import { nombreDeCarpeta, TEXTO_DE_FALLO, tocaRespaldar } from "../nucleo/respaldoAuto";
+import { gestoAlLlegar, gestoDeOrden } from "../nucleo/gestos";
+import { respaldarSolo, type RespaldoSolo } from "./respaldoSolo";
 
 // La barra de abajo desde la 0.12.0: cuatro lugares y el micrófono al centro. Cada lugar tiene sus secciones a la vista
 // (nada queda escondido en el engrane): Plan junta Agenda, Metas y Hábitos; Biblioteca, los papeles, las notas y lo que
@@ -178,6 +181,8 @@ export interface Axiom extends Marco {
   conciliar(): void;
   /** Todo lo guardado, para hacer un respaldo. Solo lee. */
   exportar(): Contenido;
+  /** Crea ahora el respaldo automático en la carpeta elegida (0.13.0). Devuelve el nombre del archivo o por qué no se pudo. */
+  respaldarSolo(): Promise<RespaldoSolo>;
   /** Reemplaza lo guardado por un respaldo. Devuelve lo que había, por si se quiere deshacer; o el motivo si no se pudo. */
   restaurar(c: Contenido): { ok: true; previo: Contenido } | { ok: false; error: string };
 }
@@ -288,6 +293,9 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
             gesticular("festeja");
           }
         }
+        // Guardar algo nuevo: el compañero asiente. Elegir el reto: da una vuelta. (Cumplir ya tiene su festejo.)
+        const gesto = r.repetida || r.sinCambios ? null : gestoDeOrden(o.tipo);
+        if (gesto) gesticular(gesto);
         refrescar();
         conciliar();
         return { ok: true, r };
@@ -303,10 +311,11 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
     (o: Orden, clave?: string): Resultado | null => {
       const i = intentar(o, clave);
       if (i.ok) return i.r;
+      gesticular("duda");
       ponerMensaje({ texto: i.error.message, tono: "error" });
       return null;
     },
-    [intentar],
+    [intentar, gesticular],
   );
 
   const ajustar = useCallback(
@@ -326,6 +335,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   const listo = useMemo(() => claudeListo(base, { llamar: hayInternetEnEstaInstalacion() ? llamarAClaude : null, hayLlave: leerLlaveDeClaude() !== null }), [base, estado]);
   const preguntar = useCallback(
     async (frase: string, clave: string): Promise<Contestado> => {
+      gesticular("piensa");
       const r = await preguntarEnLaBase(base, frase, clave, { llamar: hayInternetEnEstaInstalacion() ? llamarAClaude : null, hayLlave: leerLlaveDeClaude() !== null, reloj: () => Date.now(), ahora: leerReloj, zona: zonaDelTelefono() });
       refrescar();
       return r;
@@ -369,6 +379,46 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   );
 
   const exportarTodo = useCallback(() => exportar(base, leerReloj(), zonaDelTelefono(), VERSION_DE_AXIOM), [base]);
+
+  // --- El respaldo automático de cada semana ---
+  const respaldando = useRef(false);
+  const respaldar = useCallback(async (): Promise<RespaldoSolo> => {
+    if (respaldando.current) return { ok: false, fallo: "otro" };
+    respaldando.current = true;
+    try {
+      return await respaldarSolo(base, zonaDelTelefono());
+    } finally {
+      respaldando.current = false;
+      refrescar();
+    }
+  }, [base, refrescar]);
+  /** Al abrir o volver al frente: si ya pasó una semana del último respaldo, se crea el de esta. */
+  const revisarRespaldo = useCallback(() => {
+    let ajustes: Ajustes;
+    try {
+      ajustes = leerAjustes(base);
+    } catch {
+      return;
+    }
+    if (!tocaRespaldar({ activo: ajustes.respaldoAuto, carpeta: ajustes.carpetaDeRespaldo, hayClave: leerClaveDeRespaldo() !== null, ultimo: ajustes.ultimoRespaldo, intento: ajustes.intentoDeRespaldo, ahora: leerReloj() })) return;
+    void respaldar().then((r) => {
+      if (r.ok) ponerMensaje({ texto: `Respaldo de la semana guardado en ${nombreDeCarpeta(ajustes.carpetaDeRespaldo)}`, tono: "ok" });
+      else ponerMensaje({ texto: TEXTO_DE_FALLO[r.fallo], tono: "alerta", accion: { t: "Revisar", fn: () => ponerVistas([{ tipo: "respaldo" }]) } });
+    });
+  }, [base, respaldar]);
+  useEffect(() => {
+    // Unos segundos después de abrir: primero se pinta la app y se concilian los avisos.
+    let espera: ReturnType<typeof setTimeout> | null = setTimeout(revisarRespaldo, 3000);
+    const sub = AppState.addEventListener("change", (v) => {
+      if (v !== "active") return;
+      if (espera) clearTimeout(espera);
+      espera = setTimeout(revisarRespaldo, 3000);
+    });
+    return () => {
+      if (espera) clearTimeout(espera);
+      sub.remove();
+    };
+  }, [revisarRespaldo]);
   const restaurar = useCallback(
     (c: Contenido): { ok: true; previo: Contenido } | { ok: false; error: string } => {
       try {
@@ -399,7 +449,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
     ponerDicho(null);
     ponerGlobo(true);
     const hora = Number(horaLocal(leerReloj(), zonaDelTelefono()).slice(0, 2));
-    gesticular(hora >= 21 || hora < 6 ? "bosteza" : "saluda");
+    gesticular(gestoAlLlegar(hora));
   }, [base, gesticular]);
   useEffect(() => llegar(), [llegar]);
 
@@ -512,9 +562,10 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       ajustar,
       conciliar,
       exportar: exportarTodo,
+      respaldarSolo: respaldar,
       restaurar,
     }),
-    [base, estado, recordatorios, companero, festejo, cerrarFestejo, cuidado, turno, globo, dicho, hablar, gesto, gesticular, reloj, hoy, pestana, ir, seccion, irA, platicar, encargo, listo, preguntar, aprobar, rechazar, deshacerPropuesta, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
+    [base, respaldar, estado, recordatorios, companero, festejo, cerrarFestejo, cuidado, turno, globo, dicho, hablar, gesto, gesticular, reloj, hoy, pestana, ir, seccion, irA, platicar, encargo, listo, preguntar, aprobar, rechazar, deshacerPropuesta, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

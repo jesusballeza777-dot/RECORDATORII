@@ -6,9 +6,11 @@ import { textoDeInstanteCompleto, marcaDeArchivo } from "../dominio/fechas";
 import { esErrorDeAxiom } from "../datos/base";
 import { cuentaDe, estaVacia, leerContenido, type Contenido, type Cuenta } from "../datos/respaldo";
 import { abrir, cerrar, claveSuficiente, esErrorDeCofre, leerSobre, CLAVE_MINIMA } from "../nucleo/cofre";
-import { azar, elegirArchivo, guardarArchivo, DONDE_QUEDA } from "../nativo/archivos";
+import { DIAS_ENTRE_RESPALDOS, nombreDeCarpeta, proximoRespaldo, TEXTO_DE_FALLO } from "../nucleo/respaldoAuto";
+import { borrarClaveDeRespaldo, guardarClaveDeRespaldo, leerClaveDeRespaldo } from "../nativo/secreto";
+import { azar, elegirArchivo, elegirCarpeta, guardarArchivo, DONDE_QUEDA } from "../nativo/archivos";
 import { ahora as leerReloj } from "../nativo/reloj";
-import { Barra, Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
+import { Barra, Boton, Campo, Chip, Encabezado, Interruptor, Nota, Seccion } from "../interfaz/piezas";
 import { useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
@@ -86,6 +88,57 @@ export function Respaldo() {
     }
   }
 
+  // --- Automático, cada semana ---
+  const [claveAuto, ponerClaveAuto] = useState("");
+  const [repiteAuto, ponerRepiteAuto] = useState("");
+  const [armando, armar] = useState(false);
+  const [trabajando, trabajar] = useState(false);
+  const [avisoAuto, ponerAvisoAuto] = useState<Aviso>(null);
+  const autoListo = a.ajustes.respaldoAuto && !!a.ajustes.carpetaDeRespaldo && leerClaveDeRespaldo() !== null;
+
+  /** Crea el respaldo ahora mismo en la carpeta elegida y dice cómo quedó. */
+  async function respaldarYa(alEncender = false) {
+    trabajar(true);
+    const r = await a.respaldarSolo();
+    trabajar(false);
+    if (r.ok) ponerAvisoAuto({ t: `${alEncender ? "Encendido. El primero ya quedó" : "Listo. Quedó"} guardado y comprobado: ${r.nombre}`, tono: "info" });
+    else ponerAvisoAuto({ t: TEXTO_DE_FALLO[r.fallo], tono: "alerta" });
+  }
+
+  async function encender() {
+    if (!claveSuficiente(claveAuto)) return ponerAvisoAuto({ t: `La contraseña necesita al menos ${CLAVE_MINIMA} letras o números.`, tono: "error" });
+    if (claveAuto !== repiteAuto) return ponerAvisoAuto({ t: "Las dos contraseñas no son iguales.", tono: "error" });
+    ponerAvisoAuto(null);
+    const carpeta = await elegirCarpeta();
+    if (!carpeta.ok) return ponerAvisoAuto({ t: carpeta.motivo === "cancelado" ? "No elegiste la carpeta. El respaldo automático sigue apagado." : "No se pudo usar esa carpeta. Elige otra.", tono: "alerta" });
+    if (!guardarClaveDeRespaldo(claveAuto)) return ponerAvisoAuto({ t: "El teléfono no dejó guardar la contraseña en su almacén seguro. El respaldo automático sigue apagado.", tono: "error" });
+    a.ajustar("carpetaDeRespaldo", carpeta.direccion);
+    a.ajustar("intentoDeRespaldo", "");
+    a.ajustar("falloDeRespaldo", "");
+    a.ajustar("respaldoAuto", true);
+    ponerClaveAuto("");
+    ponerRepiteAuto("");
+    armar(false);
+    // El primero se crea en este momento, para ver que la carpeta y la contraseña funcionan.
+    await respaldarYa(true);
+  }
+
+  async function cambiarCarpeta() {
+    const carpeta = await elegirCarpeta();
+    if (!carpeta.ok) return;
+    a.ajustar("carpetaDeRespaldo", carpeta.direccion);
+    a.ajustar("intentoDeRespaldo", "");
+    a.ajustar("falloDeRespaldo", "");
+    ponerAvisoAuto({ t: `Desde ahora se guarda en ${nombreDeCarpeta(carpeta.direccion)}. Los respaldos anteriores siguen donde estaban.`, tono: "info" });
+  }
+
+  async function apagar() {
+    await borrarClaveDeRespaldo();
+    a.ajustar("respaldoAuto", false);
+    armar(false);
+    ponerAvisoAuto({ t: "Apagado. La contraseña se quitó de este teléfono. Los archivos que ya se crearon siguen en su carpeta.", tono: "info" });
+  }
+
   // --- Restaurar ---
   const [elegido, ponerElegido] = useState<{ nombre: string; texto: string; creado: string } | null>(null);
   const [claveDeAbrir, ponerClaveDeAbrir] = useState("");
@@ -160,6 +213,43 @@ export function Respaldo() {
       <Text testID="respaldo-ultimo" style={s.fuerte}>
         {a.ajustes.ultimoRespaldo ? `Último respaldo creado aquí: ${textoDeInstanteCompleto(a.ajustes.ultimoRespaldo, a.zona)}.` : "Todavía no has creado ningún respaldo en este teléfono."}
       </Text>
+
+      <Seccion t="Automático, cada semana" />
+      <View style={s.panel} testID="respaldo-auto">
+        <Interruptor
+          titulo="Respaldo automático cada semana"
+          detalle={autoListo ? `Encendido. Se guarda en ${nombreDeCarpeta(a.ajustes.carpetaDeRespaldo)}.` : "Eliges una carpeta y una contraseña una sola vez. Después Nemi deja ahí un archivo cifrado nuevo cada 7 días, al abrir la app."}
+          valor={autoListo || armando}
+          prueba="respaldo-auto-interruptor"
+          alCambiar={(v) => (v ? armar(true) : void apagar())}
+        />
+        {a.ajustes.respaldoAuto && !autoListo && !armando && <Nota tono="alerta" t={TEXTO_DE_FALLO[a.ajustes.carpetaDeRespaldo ? "clave" : "carpeta"]} />}
+        {autoListo && (
+          <>
+            <Text testID="respaldo-auto-proximo" style={s.txt}>
+              {(() => {
+                const proximo = proximoRespaldo(a.ajustes.ultimoRespaldo);
+                return !proximo || proximo <= a.ahora ? "El siguiente se crea la próxima vez que abras Nemi." : `El siguiente toca a partir del ${textoDeInstanteCompleto(proximo, a.zona)}, cuando abras Nemi.`;
+              })()}
+            </Text>
+            {!!a.ajustes.falloDeRespaldo && <Nota tono="alerta" t={TEXTO_DE_FALLO[a.ajustes.falloDeRespaldo]} />}
+            <Boton t={trabajando ? "Creando el respaldo…" : "Respaldar ahora"} tono="claro" prueba="respaldo-auto-ahora" apagado={trabajando} fn={() => void respaldarYa()} />
+            <Boton t="Cambiar la carpeta" tono="linea" prueba="respaldo-auto-carpeta" apagado={trabajando} fn={() => void cambiarCarpeta()} />
+          </>
+        )}
+        {armando && !autoListo && (
+          <>
+            <Campo nombre="Contraseña del respaldo automático" testID="respaldo-auto-clave" placeholder={`Contraseña (mínimo ${CLAVE_MINIMA})`} secureTextEntry={!visible} autoCapitalize="none" autoCorrect={false} value={claveAuto} onChangeText={ponerClaveAuto} />
+            <Campo nombre="Repite la contraseña" testID="respaldo-auto-clave2" placeholder="Repítela" secureTextEntry={!visible} autoCapitalize="none" autoCorrect={false} value={repiteAuto} onChangeText={ponerRepiteAuto} />
+            <Nota tono="alerta" t="Apunta la contraseña en un lugar seguro: con ella se abren todos los respaldos automáticos. Queda guardada solo en el almacén seguro de este teléfono, para no pedírtela cada semana." />
+            <Boton t="Elegir la carpeta y encender" prueba="respaldo-auto-encender" apagado={!claveAuto || !repiteAuto || trabajando} fn={() => void encender()} />
+            <Boton t="No encender" tono="linea" fn={() => { armar(false); ponerAvisoAuto(null); }} />
+          </>
+        )}
+        {trabajando && <Text style={s.txt}>Cifrando y comprobando que abre… tarda unos segundos.</Text>}
+        {!!avisoAuto && <Nota tono={avisoAuto.tono === "info" ? undefined : avisoAuto.tono} t={avisoAuto.t} />}
+        <Text style={s.txt}>Cada semana es un archivo nuevo; Nemi nunca borra los anteriores ni sube nada a internet. Si un día cambias de teléfono, copia esa carpeta a tu PC.</Text>
+      </View>
 
       <Seccion t="Crear un respaldo" />
       {paso === "listo" && archivo ? (

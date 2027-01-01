@@ -14,6 +14,10 @@ import { entradaDelCompanero } from "../datos/companero.ts";
 import { retosElegidos } from "../datos/consultas.ts";
 import { saberDe } from "../datos/saber.ts";
 import { exportar, restaurar, leerContenido } from "../datos/respaldo.ts";
+import { tocaRespaldar, proximoRespaldo, nombreDeRespaldoAuto, nombreDeCarpeta, DIAS_ENTRE_RESPALDOS, HORAS_ENTRE_INTENTOS, TEXTO_DE_FALLO } from "../nucleo/respaldoAuto.ts";
+import { guardarAjuste, leerAjustes } from "../datos/consultas.ts";
+import { GESTOS, gestoAlLlegar, gestoDeOrden } from "../nucleo/gestos.ts";
+import { readFileSync } from "node:fs";
 import { ZONA, DIA, a, base, ejecutar, leer, historial } from "./apoyo.mjs";
 
 const dia = (n) => new Date(Date.UTC(2027, 0, 4 + n)).toISOString().slice(0, 10);
@@ -209,4 +213,54 @@ test("F14 la medalla de la semana sale del reto elegido, las semanas sin elecci�
   restaurar(nueva, leerContenido(JSON.stringify(exportar(b, a("10:00"), ZONA, "0.13.0"))), a("11:00"));
   assert.deepEqual(retosElegidos(nueva), { [dia(0)]: otra.clave });
   assert.equal(estado(nueva, dia(0)).reto.clave, otra.clave);
+});
+
+test("F15 el respaldo automático toca a los 7 días del último (a mano o solo), nunca sin carpeta o sin contraseña, y no insiste tras un fallo", () => {
+  const e = (extra = {}) => ({ activo: true, carpeta: "content://x/tree/primary%3ADocuments", hayClave: true, ultimo: a("10:00", dia(0)), intento: "", ahora: a("10:00", dia(7)), ...extra });
+  assert.equal(DIAS_ENTRE_RESPALDOS, 7);
+  assert.equal(tocaRespaldar(e()), true, "a los siete días justos");
+  assert.equal(tocaRespaldar(e({ ahora: a("09:59", dia(7)) })), false, "un minuto antes todavía no");
+  assert.equal(tocaRespaldar(e({ ultimo: null })), true, "si nunca hubo uno, toca");
+  for (const falta of [{ activo: false }, { carpeta: "" }, { hayClave: false }]) assert.equal(tocaRespaldar(e(falta)), false, JSON.stringify(falta));
+  assert.equal(tocaRespaldar(e({ ultimo: a("10:00", dia(20)) })), false, "con el reloj atrasado no se dispara");
+  // Tras un fallo se espera casi un día antes de volver a intentar.
+  assert.equal(tocaRespaldar(e({ intento: a("09:00", dia(7)) })), false);
+  assert.equal(tocaRespaldar(e({ intento: a("09:00", dia(7)), ahora: a("09:00", dia(8)) })), HORAS_ENTRE_INTENTOS <= 24);
+  assert.equal(proximoRespaldo(a("10:00", dia(0))), a("10:00", dia(7)));
+  assert.equal(proximoRespaldo(null), null);
+});
+
+test("F16 el archivo semanal tiene nombre propio, la carpeta se dice en claro y cada fallo tiene su explicación", () => {
+  assert.equal(nombreDeRespaldoAuto("2027-01-11-0830"), "nemi-respaldo-semanal-2027-01-11-0830.nemi");
+  assert.equal(nombreDeCarpeta("content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FRespaldos%20de%20Nemi"), "Documents/Respaldos de Nemi");
+  assert.equal(nombreDeCarpeta("content://com.android.externalstorage.documents/tree/1A2B-3C4D%3ANemi"), "Nemi");
+  assert.equal(nombreDeCarpeta(""), "");
+  assert.equal(nombreDeCarpeta("content://x/tree/%E0%A4%A"), "la carpeta que elegiste", "una dirección rota no truena");
+  for (const k of ["carpeta", "clave", "otro"]) assert.ok(TEXTO_DE_FALLO[k].length > 20);
+});
+
+test("F17 los ajustes del respaldo automático son de este teléfono: se guardan aquí y no viajan en el respaldo", () => {
+  const b = base();
+  assert.deepEqual([leerAjustes(b).respaldoAuto, leerAjustes(b).carpetaDeRespaldo, leerAjustes(b).falloDeRespaldo], [false, "", ""], "apagado de fábrica");
+  guardarAjuste(b, "respaldoAuto", true, a("10:00"));
+  guardarAjuste(b, "carpetaDeRespaldo", "content://x/tree/primary%3ADocuments", a("10:00"));
+  guardarAjuste(b, "intentoDeRespaldo", a("10:00"), a("10:00"));
+  guardarAjuste(b, "falloDeRespaldo", "carpeta", a("10:00"));
+  const aj = leerAjustes(b);
+  assert.deepEqual([aj.respaldoAuto, aj.carpetaDeRespaldo, aj.intentoDeRespaldo, aj.falloDeRespaldo], [true, "content://x/tree/primary%3ADocuments", a("10:00"), "carpeta"]);
+  const claves = exportar(b, a("11:00"), ZONA, "0.13.0").tablas.ajuste.map((x) => x.clave);
+  for (const k of ["respaldo_auto", "carpeta_de_respaldo", "intento_de_respaldo", "fallo_de_respaldo"]) assert.ok(!claves.includes(k), k + " no viaja");
+});
+
+test("F18 diez gestos, cada uno con su momento y su movimiento; el de llegada depende de la hora y guardar algo hace asentir", () => {
+  assert.equal(GESTOS.length, 10);
+  assert.equal(new Set(GESTOS.map((g) => g.tipo)).size, 10, "ninguno repetido");
+  for (const g of GESTOS) assert.ok(g.nombre.length >= 4 && g.cuando.length >= 12, g.tipo);
+  // Cada gesto tiene su movimiento dibujado (menos «saluda», que abre la cadena con su propio giro).
+  const dibujo = readFileSync(new URL("../interfaz/gestos.tsx", import.meta.url), "utf8");
+  for (const g of GESTOS) assert.ok(dibujo.includes(`tipo === "${g.tipo}"`), `falta el movimiento de «${g.tipo}»`);
+  assert.deepEqual([0, 5, 6, 9, 10, 15, 20, 21, 23].map(gestoAlLlegar), ["bosteza", "bosteza", "estira", "estira", "saluda", "saluda", "saluda", "bosteza", "bosteza"]);
+  for (const t of ["alta", "apunte", "papel", "meta", "habito", "recuerdo"]) assert.equal(gestoDeOrden(t), "asiente", t);
+  assert.equal(gestoDeOrden("reto"), "gira");
+  for (const t of ["cerrar", "marcar", "cuidar", "cancelar", "mover", "papel_borrar"]) assert.equal(gestoDeOrden(t), null, t + " no trae gesto de guardar");
 });

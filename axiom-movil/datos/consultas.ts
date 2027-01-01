@@ -248,13 +248,21 @@ export interface Ajustes {
   topeDeClaude: number;
   /** El instante en que la persona aceptó el aviso de qué sale del teléfono con Claude. Vacío = no lo ha aceptado. De este teléfono. */
   permisoDeClaude: string;
+  /** Respaldo automático cada semana (0.13.0). Apagado de fábrica. De este teléfono: no viaja en el respaldo. */
+  respaldoAuto: boolean;
+  /** La carpeta elegida para el respaldo automático (su dirección en ESTE teléfono). Vacío = no hay. */
+  carpetaDeRespaldo: string;
+  /** Cuándo falló el último intento automático. Vacío = no ha fallado desde el último que salió bien. */
+  intentoDeRespaldo: string;
+  /** Por qué falló: «carpeta», «clave» u «otro». Vacío = no falló. */
+  falloDeRespaldo: "" | "carpeta" | "clave" | "otro";
 }
 
 /** La hora de fábrica del repaso del día. La eligió el dueño. */
 /** 22:00 desde la 0.9.1: a las 21:30 el dueño ya tiene su aviso de «Meditar 30 minutos» y pidió no juntarlos. */
 export const REPASO_DE_FABRICA = "22:00";
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude" };
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude", respaldoAuto: "respaldo_auto", carpetaDeRespaldo: "carpeta_de_respaldo", intentoDeRespaldo: "intento_de_respaldo", falloDeRespaldo: "fallo_de_respaldo" };
 
 /** Tope de fábrica del gasto mensual en Claude: tres dólares. */
 export const TOPE_DE_CLAUDE_DE_FABRICA = 300;
@@ -285,6 +293,10 @@ export function leerAjustes(b: Base): Ajustes {
     modeloDeClaude: v[CLAVES.modeloDeClaude] === "rapido" ? "rapido" : v[CLAVES.modeloDeClaude] === "capaz" ? "capaz" : "automatico",
     topeDeClaude: /^\d{1,6}$/.test(v[CLAVES.topeDeClaude] ?? "") ? Number(v[CLAVES.topeDeClaude]) : TOPE_DE_CLAUDE_DE_FABRICA,
     permisoDeClaude: v[CLAVES.permisoDeClaude] ?? "",
+    respaldoAuto: v[CLAVES.respaldoAuto] === "1",
+    carpetaDeRespaldo: v[CLAVES.carpetaDeRespaldo] ?? "",
+    intentoDeRespaldo: /^\d{4}-\d{2}-\d{2}T/.test(v[CLAVES.intentoDeRespaldo] ?? "") ? v[CLAVES.intentoDeRespaldo]! : "",
+    falloDeRespaldo: (["carpeta", "clave", "otro"] as const).find((x) => x === v[CLAVES.falloDeRespaldo]) ?? "",
   };
 }
 

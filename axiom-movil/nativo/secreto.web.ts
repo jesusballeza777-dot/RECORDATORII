@@ -18,3 +18,29 @@ export async function borrarLlaveDeClaude(): Promise<boolean> {
   llave = null;
   return true;
 }
+
+// La contraseña del respaldo automático en la vista previa: vive en la sesión de la pestaña (para poder probar «cerrar
+// y abrir»). Es una vista previa con datos de ejemplo: en el teléfono vive en el almacén seguro (nativo/secreto.ts).
+const NOMBRE_DE_RESPALDO = "nemi.previa.respaldo.clave";
+const sesion = (): Storage | null => {
+  try {
+    return globalThis.sessionStorage ?? null;
+  } catch {
+    return null;
+  }
+};
+let claveDeRespaldo: string | null = sesion()?.getItem(NOMBRE_DE_RESPALDO) ?? null;
+
+export const leerClaveDeRespaldo = (): string | null => claveDeRespaldo;
+
+export function guardarClaveDeRespaldo(clave: string): boolean {
+  claveDeRespaldo = clave;
+  sesion()?.setItem(NOMBRE_DE_RESPALDO, clave);
+  return true;
+}
+
+export async function borrarClaveDeRespaldo(): Promise<boolean> {
+  claveDeRespaldo = null;
+  sesion()?.removeItem(NOMBRE_DE_RESPALDO);
+  return true;
+}

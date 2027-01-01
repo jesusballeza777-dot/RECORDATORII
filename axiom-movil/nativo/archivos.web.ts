@@ -14,8 +14,12 @@ interface Archivos {
   aElegir: { nombre: string; texto: string } | null;
   /** "cancelar" simula que la persona cerró el selector de carpeta. */
   alGuardar: "ok" | "cancelar" | "error";
+  /** Lo que el respaldo automático ha dejado en «la carpeta» de la vista previa. */
+  enCarpeta: { carpeta: string; nombre: string; texto: string }[];
+  /** "falla" simula que la carpeta elegida ya no existe. */
+  carpeta: "ok" | "falla";
 }
-const archivos: Archivos = { guardado: null, aElegir: null, alGuardar: "ok" };
+const archivos: Archivos = { guardado: null, aElegir: null, alGuardar: "ok", enCarpeta: [], carpeta: "ok" };
 (globalThis as unknown as { axiom: { archivos: Archivos } }).axiom.archivos = archivos;
 
 export async function guardarArchivo(nombre: string, texto: string): Promise<Guardado> {
@@ -33,6 +37,20 @@ export async function guardarArchivo(nombre: string, texto: string): Promise<Gua
   } catch {
     /* sin descargas (vista incrustada): el archivo queda en window.axiom.archivos.guardado */
   }
+  return { ok: true, nombre };
+}
+
+export type CarpetaElegida = { ok: true; direccion: string } | { ok: false; motivo: "cancelado" | "error" };
+
+/** En la vista previa no hay carpetas: se entrega una de mentira y lo escrito queda en window.axiom.archivos.enCarpeta. */
+export async function elegirCarpeta(): Promise<CarpetaElegida> {
+  if (archivos.alGuardar !== "ok") return { ok: false, motivo: archivos.alGuardar === "cancelar" ? "cancelado" : "error" };
+  return { ok: true, direccion: "content://vista.previa/tree/primary%3ADocuments%2FRespaldos%20de%20Nemi" };
+}
+
+export async function guardarEnCarpeta(direccion: string, nombre: string, texto: string): Promise<Guardado> {
+  if (archivos.carpeta !== "ok" || !direccion) return { ok: false, motivo: "error" };
+  archivos.enCarpeta.push({ carpeta: direccion, nombre, texto });
   return { ok: true, nombre };
 }
 
