@@ -1120,7 +1120,7 @@ Ninguna se debilitó ni se borró.
 | `npm run previa && npm run pantallas` | **86 de 86** recorridos (78 de antes + P79 a P86). En la primera corrida completa fueron 84 de 86 (P76 y P47, contados arriba) |
 | `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,783 toques · 543 dictados · 373 reaperturas · **0 fallas** |
 | `npm run demo` | `dist-web/nemi-demo.html` (4.9 MB). Abierta como archivo: micrófono → «Tomar una foto» → «Recibo de luz · Fecha límite de pago: miércoles 20 de enero de 2027 · Total: $842» → propone «Pagar la luz ($842)» para el sábado 16 → «Papel guardado. Pendiente creado…»; Platicar saluda con el resumen; «¿Qué me toca hoy en el gym?» contesta con la rutina de ejemplo; la meta dicha abre «Nueva meta» ya llena. Sin errores de la app |
-| GitHub | `84dca47` (respaldo automático y gestos), corrida 53206950866 de «APK de Android»: **en verde**. La compilación del punto final de la 0.13.0 se anota aquí cuando termine |
+| GitHub | `fe5b00b` (punto final de la 0.13.0), corrida 53213937158 de «APK de Android»: **los tres trabajos en verde** («APK local», «APK nube» y «APK prueba»), con las revisiones nuevas: el APK trae el lector de letras, el permiso de cámara y el de micrófono, y no trae el camino de estadísticas de ML Kit. Salieron `Nemi-apk`, `Nemi-con-Claude-apk` y `Nemi-PRUEBA-apk` (unos 29 MB cada uno; el lector de letras los hizo crecer). Antes, la primera corrida con el lector (53203801772) había fallado por el `.gitignore`, contado arriba |
 
 Detalle: `evidencia/resultados-0.13.0.txt`. Fotos nuevas: `evidencia/pantallas/135` a `143`.
 

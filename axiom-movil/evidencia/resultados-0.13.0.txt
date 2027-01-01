@@ -521,3 +521,6 @@ Errores de la app: ninguno. Cinco avisos del navegador por las letras propias, q
 Primera corrida completa de recorridos: 84 de 86. P76 encontró un defecto real (un papel con órdenes escondidas habría propuesto un pendiente de pago) y P47 buscaba el texto de la versión anterior.
 Primera compilación en GitHub con el lector de fotos: falló (el .gitignore dejaba fuera la carpeta android del módulo).
 M168 falló al agregar los ajustes del respaldo automático.
+
+== GitHub ==
+fe5b00b · corrida 53213937158 de «APK de Android»: APK local, APK nube y APK prueba en verde. Archivos: Nemi-apk, Nemi-con-Claude-apk, Nemi-PRUEBA-apk.
