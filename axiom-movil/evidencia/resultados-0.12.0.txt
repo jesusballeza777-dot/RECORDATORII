@@ -508,6 +508,7 @@ Errores de página: 0. Peticiones sin respuesta: 5 letras pedidas por su ruta (v
 
 == GitHub ==
 9d355ae (primer punto de la 0.12.0) · corrida 53192144331 de «APK de Android»: APK local, APK nube y APK prueba terminaron en verde. Artefactos: Nemi-apk, Nemi-con-Claude-apk, Nemi-PRUEBA-apk.
+c9a5921 (punto final, con las correcciones de la auditoría) · corrida 53199525150: APK local, APK nube y APK prueba terminaron en verde.
 
 == Por probar en el teléfono ==
 Todo lo de Claude con una llave real, leer una foto o un PDF de verdad, instalar «Nemi con Claude» encima de «Nemi», los ocho avisos diarios en MagicOS,
