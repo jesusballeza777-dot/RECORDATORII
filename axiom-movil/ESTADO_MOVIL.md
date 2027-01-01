@@ -420,6 +420,7 @@ Ninguna se debilitó. Cambiaron las que describían el diseño anterior, porque 
 | `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,838 toques · 537 dictados · 348 reaperturas · 0 fallas |
 | `expo prebuild` con la variante «local» | Cinco letras dentro del proyecto Android · icono adaptable con capa de un color · arranque `#0F4454` (noche `#12323D`) · icono y color de aviso · tema DayNight · sin INTERNET, con USE_EXACT_ALARM |
 | GitHub, fase 0 (`155cce8`) | «APK prueba» **compiló y pasó** todas sus revisiones. «APK local» compiló, pasó la revisión de permisos e identificador y **falló en «Revisar la firma»**, como debe mientras el dueño no cargue su llave. «Instalador de Windows»: pasó. |
+| GitHub, fase 1 (`1706307`) | «APK prueba» **compiló con las letras y los iconos nuevos y pasó** sus revisiones (archivo `AXIOM-desarrollo-PRUEBA-apk`, 18 MB). «APK local» volvió a detenerse en «Revisar la firma»: faltan los secretos del dueño. |
 
 Detalle renglón por renglón: `evidencia/resultados-0.8.0.txt`.
 

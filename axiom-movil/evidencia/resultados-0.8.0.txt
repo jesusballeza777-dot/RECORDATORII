@@ -376,6 +376,10 @@ Tema Theme.AppCompat.DayNight.NoActionBar; la actividad declara uiMode en config
 Manifiesto sin INTERNET y con USE_EXACT_ALARM (igual que en la 0.7.0).
 Aviso de Expo: «userInterfaceStyle: Install expo-system-ui…». No se instaló (no está en la lista del plan); por probar en el teléfono.
 
+== GitHub, corrida del punto 1706307 (flujo «APK de Android») ==
+APK prueba (variante desarrollo): completado con éxito; archivo AXIOM-desarrollo-PRUEBA-apk de 18 MB.
+APK local (variante del dueño): compiló y se detuvo en «Revisar la firma», como debe mientras no existan los cuatro secretos.
+
 == Lo que NO se ejecutó ==
 Nada en un teléfono: letras reales de Android, tema automático, icono en el lanzador, pantalla de inicio, borde a borde, letra grande del sistema, TalkBack.
 El APK con la llave del dueño (faltan sus cuatro secretos en GitHub).
