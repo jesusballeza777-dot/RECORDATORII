@@ -2908,6 +2908,7 @@ caso("P78 mi compañero con todo: su nombre, los días contigo, el ropero (se po
   const [, tiene, de] = /Su cuarto tiene (\d+) de (\d+) cosas/.exec(cuarto) ?? [];
   if (!(Number(tiene) >= 1 && Number(de) >= 10 && Number(tiene) < Number(de))) throw new Error("El cuarto no empieza con algo y por llenar: " + cuarto);
   await cabeYSeToca(pg, "El compañero con ropero y cuarto");
+  await pg.getByTestId("cuarto").scrollIntoViewIfNeeded();
   await foto(pg, "133-cuarto");
   // En la plática y en el tablero es él, con su nombre y su ropa.
   await toca(pg, "regresar");

@@ -36,7 +36,7 @@ Abre con doble clic el archivo `dist-web/nemi-demo.html`. Trae pendientes, metas
 **El asistente (0.12.0).** La demo trae cuatro papeles de mentira (una póliza, un recibo de luz, una cotización y una receta) y tres recuerdos, para que puedas preguntarle:
 
 1. Abajo hay cinco lugares: **Hoy · Plan · micrófono · Biblioteca · Progreso**. Toca el **micrófono** y arriba elige **Platicar**.
-2. Escribe **¿Cuándo vence mi póliza?** y toca la flecha. Contesta con la fecha, un numerito y abajo **de qué papel y de qué página salió**. Toca esa fuente: abre el papel en esa página.
+2. Escribe **¿Cuál es el teléfono de siniestros?** y toca **Enviar**. Contesta con el dato, un numerito y abajo **de qué papel y de qué página salió** («Póliza del auto, página 2»). Toca esa fuente: abre el papel en esa página.
 3. Escribe **Recuérdame pagar la luz el 18 de enero**. No lo guarda: te enseña una tarjeta con **Aprobar** y **No**. Toca **Aprobar** y luego mira que aparece **Deshacer**.
 4. Escribe **¿Cuánto tengo en el banco?**: como no lo has guardado, lo dice y no inventa nada.
 5. Toca **Qué puedo hacer**: son veinte funciones; toca cualquiera y la pregunta con tus datos.

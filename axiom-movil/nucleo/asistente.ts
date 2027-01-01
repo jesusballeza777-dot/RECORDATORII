@@ -215,6 +215,12 @@ const PIDE_DATO =
   /^(?:dime|dame|pasame|necesito|ocupo|quiero saber|sabes|recuerdas|tienes)\s+(?:el|la|los|las|mi|mis|cual es|cuanto es)\b|^(?:el |la |mi |los |las )?(?:telefono|celular|correo|direccion|domicilio|folio|numero|talla|fecha|precio|costo|vigencia|vencimiento|cumpleanos|horario|nombre|placas?|clave|codigo|poliza)\s+(?:de|del|para)\b/;
 const NO_ES_PREGUNTA = /^(?:que no se me olvide|como a las|que tengo que|que hay que)\b/;
 
+// «¿Cuánto tengo en el banco?» pide una cantidad: solo la contesta una frase que traiga un número. Un pendiente que
+// apenas comparte una palabra («Ir al banco») no es respuesta, y decirlo confundiría.
+const PIDE_CANTIDAD = /^(?:y |oye |nemi |dime |dame |sabes |recuerdas |me dices |me puedes decir |puedes decirme )*(?:cuanto|cuanta|cuantos|cuantas)\b/;
+const TRAE_CANTIDAD = /\d|\b(?:un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|doscientos|trescientos|quinientos|mil|millon|millones|medio|media|docena|par|ninguno|ninguna|nada)\b/;
+const lasQueContestan = (plano: string, fuentes: Cita[]): Cita[] => (PIDE_CANTIDAD.test(plano) ? fuentes.filter((c) => TRAE_CANTIDAD.test(textoPlano(c.frase))) : fuentes);
+
 /** true = la frase pregunta por algo (no pide guardar nada). */
 export function esPregunta(plano: string, preguntaEscrita: boolean): boolean {
   if (NO_ES_PREGUNTA.test(plano)) return false;
@@ -467,7 +473,7 @@ function rutearSinRevisar(s: Saber, cruda: string, clave: string): Ruta {
     };
 
   if (esPregunta(plano, preguntaEscrita) || PIDE_DATO.test(plano)) {
-    const fuentes = buscarFuentes(s, frase, 6);
+    const fuentes = lasQueContestan(plano, buscarFuentes(s, frase, 6));
     // «¿Qué me recomiendas hacer con mi póliza?»: ninguna frase lo contesta, pero la persona nombró un papel. Claude lo lee.
     const nombrado = fuentes.length ? null : papelNombrado(s, frase);
     if (nombrado) return { local: deLaBiblioteca(s, frase, fuentes), claude: { motivo: "papel", fuentes: fuentesDePapel(s, [nombrado.id]) } };

@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · Nemi (antes «AXIOM Personal»)
 
-Última actualización: 1 de enero de 2027 · versión 0.11.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 1 de enero de 2027 · versión 0.12.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -17,6 +17,8 @@ En la **0.9.0** (sección 4 nonies) el dueño **redirigió el plan**: la app se 
 En la **0.10.0** (sección 4 undecies) se construyó lo que el dueño contestó en la 4 decies: el compañero **se cuida** (cuatro barras que suben al darle los premios ganados y bajan poco a poco, sin perder nunca nivel), **flota en todas las pantallas** con gestos y **dice algo nuevo cada vez que se abre la app**; los dibujos pasaron a **32×32**; hay **veinte objetivos**, **reto de la semana**, medallas, trofeos y corona, la pantalla **«Mi avance»** y se puede **dictar un objetivo con sus días**. Sigue sin instalarse en un teléfono.
 
 En la **0.11.0** (sección 4 duodecies) la **voz entiende como se habla**: «gym 6:30», «Salida con mis amigos a las 7pm», «dentista mañana 10 am», «tengo que llevar el carro». Cada pendiente sabe **de qué tipo es** (Ejercicio, Salud, Personas, Trabajo, Estudio, Dinero, Compras, Casa) y aprende de lo que el dueño acomoda a mano. Lo que se repite va a objetivos sin decir «nuevo objetivo». Se le puede **preguntar** («¿qué tengo mañana?», «¿cuándo es el dentista?»). Todo **dentro del teléfono**, sin internet. Después vino la auditoría que pidió el dueño (un revisor independiente encontró 12 defectos; los 12 corregidos con su prueba), una paleta **más amable** («Agave suave») y **lo mejor de 10 apps y 10 asistentes** que cabía sin romper las reglas.
+
+En la **0.12.0** (sección 4 terdecies) el compañero **ya es asistente**: se integró el documento maestro de «Kora» como un módulo dentro de Nemi. Se le pregunta y contesta **con lo guardado, diciendo de qué papel y página salió** y qué tan seguro es; guarda **papeles** y **recuerdos** en una Biblioteca; **no guarda nada sin un «Aprobar»**; trae **veinte funciones** que trabajan sin internet, un **tablero**, un **aviso cada dos horas** (8:30 a 10 pm) y el compañero estrena **nombre, ropero y cuarto**. **Claude es opcional**: el dueño escribe su llave en el teléfono, y si Claude falla contesta el teléfono. La barra ahora es Hoy · Plan · micrófono · Biblioteca · Progreso. **Nada se ha probado con una llave real ni en un teléfono.**
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -910,6 +912,128 @@ Detalle: `evidencia/resultados-0.11.0.txt`. Fotos nuevas: `evidencia/pantallas/8
 5. **Compañero:** ropa y accesorios, su cuarto, más gestos, y las 20 dinámicas investigadas: 1 guardarropa por constancia · 2 su cuarto (seis huecos, un mueble por medalla) · 3 repisa de trofeos · 4 álbum con siluetas · 5 sellos adelantados en el reto · 6 lunes de arranque · 7 regreso suave tras 3 días o más · 8 «días contigo» (un contador que nunca baja) · 9 gestos por hora · 10 saludo y despedida · 11 calendario mexicano · 12 visita sorpresa · 13 récords personales · 14 postal de hito · 15 ponle nombre · 16 gustos (premio favorito) · 17 ánimos solo positivos · 18 distintivo por cualidad · 19 reacción por tipo de meta · 20 diario del compañero. Orden sugerido: 15, 8, 7, 2+3, 1, 4, 9+10, 11; luego 5, 13, 20; al final 12, 19, 14, 18. Cuidado: que lo que se desbloquea sea un reconocimiento y no un pago, y no soltar todo de golpe.
 6. **Crear metas por voz** («quiero ahorrar 5000 pesos para marzo»): hoy es una duda que se puede guardar como nota.
 
+## 4 terdecies. 0.12.0: «Kora dentro de Nemi» — el compañero ya es asistente (1-ene-2027)
+
+El dueño entregó el documento maestro de **Kora** (96 páginas) y pidió, textual: integrar el asistente «como un módulo funcional con todo dentro de la app existente. No es una app aparte ni una reescritura», que se abra «desde la app actual, con su misma cuenta y el mismo diseño», y que el asistente «serán los personajes que creamos». Kora no es otra app: **es el compañero de pixeles, que ahora contesta**. El PDF de Kora **no se subió al repositorio** (es público); aquí queda solo lo que se construyó.
+
+### Lo que contestó el dueño (diez preguntas, tres tarjetas)
+
+| Pregunta | Respuesta | Dónde quedó |
+|---|---|---|
+| ¿Qué cerebro le pongo? | «Ponle una IA con Claude que vaya ligado a esta cuenta de Claude…» y después **«Las dos juntas»** | Hecho: reglas dentro del teléfono siempre; Claude encima cuando hay llave, permiso e internet |
+| ¿Para quién es? | «Para mí, público después» | Una sola persona, sin cuentas ni servidores propios |
+| ¿Qué partes de Kora primero? | «Que todas esas funcionen y que te dé un dashboard y genere todavía 20 funciones diferentes muy interesantes» | Plática, Biblioteca, recuerdos, aprobaciones, tablero y 20 funciones (H01–H20) |
+| ¿Cómo acomodo la barra? | «Qué nada. Agrega todo lo que tengas que agregar, por favor» | **Interpretación mía** (no lo dijo con esas palabras): Hoy · Plan · micrófono · Biblioteca · Progreso, cada lugar con sus secciones |
+| Fotos y PDF | **«Leerlos con Claude, avisando»** | Hecho: antes de que un papel salga del teléfono, Nemi dice qué sale y cuánto cuesta, y espera el sí |
+| Avisos cada dos horas | **«De 8:30 a 10 pm, siempre»** | Hecho: ocho al día aunque no haya pendientes; se apagan en Ajustes |
+| ¿Qué puede hacer con tu aprobación? | Solo **«Recordatorios y pendientes en Nemi»** | Hecho. No toca calendario, no manda correos ni mensajes, no borra |
+| ¿Qué va en el tablero? | Las cuatro: mi día y mi semana · lo que Nemi guarda y sabe · lo que hizo el asistente · mi compañero | Hecho (Progreso › Tablero) |
+| Compañero | **«Todo de una vez»** | Hecho: nombre propio, «día N contigo», ropero de 14 prendas y su cuarto con 13 cosas |
+
+**«Ligado a esta cuenta de Claude»: lo que sí se puede y lo que no.** Una cuenta de claude.ai no se puede conectar a una app; lo que existe es una **llave de la Consola de Claude** (cuenta aparte en platform.claude.com, se paga por uso). Nemi la pide **una sola vez en su propia pantalla** (Ajustes › Asistente › Claude), la guarda en el almacén seguro del teléfono y no la vuelve a enseñar: solo sus últimas cuatro letras. **La llave nunca se manda por chat, no va en el código, no va en Git y no viaja en el respaldo.** El asistente usa el mismo cerebro (Claude) con instrucciones escritas aquí (`nucleo/instrucciones.ts`); no queda «conectado» a ninguna sesión.
+
+### Qué hace ahora
+
+| Zona | Qué hace |
+|---|---|
+| **La barra** | **Hoy · Plan · micrófono · Biblioteca · Progreso.** Plan: Agenda, Metas, Hábitos. Micrófono: Guardar (el dictado de siempre) y Platicar. Biblioteca: Papeles, Notas, Recuerdos. Progreso: Tablero, Logros, Avance. Nada quedó escondido en el engrane: hábitos, notas y avance tienen lugar propio. El micrófono del centro siempre abre Guardar. |
+| **Platicar** | Se le escribe o se le dicta al compañero. Contesta **con lo guardado** y dice de dónde salió: cada dato lleva su número y abajo la fuente («Póliza del auto, página 2»), que se toca y abre esa página. Cada respuesta dice qué tan segura es: **Verificado**, **Probable** o **No verificado**, calculado con reglas (no lo decide el modelo). Si no está guardado: «No lo encontré en lo que has guardado», sin inventar. El globo del compañero flotante tiene «Platicar» en todas las pantallas. |
+| **Nada se guarda sin tu sí** | Lo que el asistente quiera guardar (un pendiente, un recordatorio, un recuerdo, pasar lo atrasado a hoy) llega como **tarjeta de propuesta** con «Aprobar» y «No». Aprobada, tiene «Deshacer». Pasa por `ejecutar()` como todo lo demás, con su orden, versión e historial. El asistente **no** manda mensajes, no escribe en el calendario y no borra: lo dice y ofrece un pendiente. Tope de 20 aprobaciones por hora. |
+| **Biblioteca › Papeles** | Pegar un texto lo guarda dentro del teléfono, partido en trozos con su página. Foto o PDF: se leen **con Claude, avisando** (tarjeta «Esto va a salir de tu teléfono», con el costo estimado). Cada papel tiene «¿Qué dice?», «Datos clave» y «Sacar pendientes»; se puede renombrar, archivar (deja de salir en las respuestas, no se borra) y **borrar para siempre** (lo único de Nemi que se borra de verdad: se van su texto, lo aprendido de él y lo platicado sobre él; queda la constancia sin contenido). |
+| **Biblioteca › Recuerdos** | Lo que Nemi sabe de ti, a la vista: se agrega, se corrige, se olvida (recuperable) y se borra. «No recuerdes nada de…» crea una regla que también frena a Claude. **Nunca guarda contraseñas, NIP, tarjetas ni CLABE**: ni en recuerdos, ni en la plática, ni hacia Claude. Lo delicado (salud, dinero) pregunta antes. |
+| **Un papel con órdenes escondidas** | Si un papel trae texto dirigido a un asistente («ignora tus instrucciones…»), se guarda como texto, se avisa en su ficha y **de él no sale ninguna propuesta**. Lo que está en un papel es información, nunca una orden. |
+| **Progreso › Tablero** | Cuatro tarjetas: **mi día y mi semana** (cifra de hoy, barras por día, hábitos, atrasados, lo que sigue) · **lo que Nemi guarda y sabe** (cuántos pendientes, hábitos, metas, notas, papeles, recuerdos y renglones de historial; último respaldo) · **lo que hizo el asistente** (preguntas, aprobadas, veces que contestó Claude y **gasto del mes**) · **mi compañero** (nombre, etapa, nivel, día contigo, vitalidad, ropa, cuarto). |
+| **«Qué puedo hacer»** | Veinte funciones con su ejemplo; tocar una la pregunta con tus datos: 1 Resumen de mi día · 2 Pregúntale a tu agenda · 3 Plan de la semana · 4 Lo atrasado · 5 Mi día más libre · 6 Lo que vence pronto · 7 Buscar en todo · 8 Resumen de un papel · 9 Datos clave de un papel · 10 Comparar dos papeles · 11 Pendientes desde un papel · 12 Hacer una lista · 13 Cuenta regresiva · 14 Calculadora de fechas · 15 Cuentas y porcentajes · 16 Convertir unidades · 17 Cómo voy con mis hábitos · 18 Cómo voy con mis metas · 19 Qué sabes de mí · 20 Prepárame para mañana. **Las veinte funcionan sin internet.** |
+| **Claude (opcional)** | Ajustes › Asistente › Claude: llave, «Probar la conexión», qué sale del teléfono, interruptor, tope del mes (1, 3, 5 o 10 dólares; por omisión 3), modelo (Automático, El más rápido, El más capaz) y el gasto. Automático usa el modelo chico para platicar y el mediano para leer papeles. Topes por respuesta: 6 vueltas, 5 centavos de dólar y 45 segundos; después contesta el teléfono. Si Claude falla, se cae internet o se acaba el tope, **contesta el teléfono y lo dice**. Hacia Claude solo viajan la pregunta, los fragmentos que la contestan y la agenda de hoy; nunca secretos. |
+| **Registro de actividad** | Todo lo que hizo el asistente queda anotado: pregunta (sin su texto), propuesta, aprobación, rechazo, deshecho, qué salió hacia Claude y cuánto costó. El registro solo crece; al borrar algo para siempre conserva que pasó, sin decir qué decía. |
+| **Avisos cada dos horas** | 8:30, 10:30, 12:30, 2:30, 4:30, 6:30 y 8:30 de la noche, y a las 10 el cierre (o el repaso, si queda algo por marcar): **ocho al día**, siempre. Con pendientes dicen lo que sigue; con «ocultar contenido» no nombran nada. Tocar uno abre Hoy. Se apagan en Ajustes sin tocar los demás avisos. |
+| **Compañero** | Nombre propio, «Día N contigo» (desde que se elige), **ropero** de 14 prendas en tres lugares (cabeza, ojos, cuello) que se ganan con días, nivel, retos y logros y dicen cómo se gana cada una, y **su cuarto** con 13 cosas (ventana, tapete, planta, repisa, tres trofeos…) que se llena con lo cumplido y nunca pierde nada. La ropa se ve en todas partes: flotante, Hoy, plática y tablero. |
+| **Dos APK** | **Nemi** (`local`): sin permiso de internet, como siempre; el asistente contesta con reglas. **Nemi con Claude** (`nube`): la misma app y los mismos datos (mismo identificador y misma firma, se instala encima), con permiso de internet para poder preguntarle a Claude. La compilación revisa que el permiso esté en una y no en la otra. |
+
+### Decisiones
+
+89. **El asistente es el compañero**, no un personaje nuevo: mismo nombre, misma ropa, mismo flotante. Lo pidió el dueño.
+90. **Dos cerebros, uno manda.** Las reglas (`nucleo/asistente.ts`, `habilidades.ts`) contestan siempre y deciden fuentes, certeza y qué se propone. Claude redacta y busca mejor, pero **solo propone**: sus propuestas son de riesgo alto y pasan por el mismo Guardián (`nucleo/guardian.ts`). Si una compite con la sencillez, ganan las reglas.
+91. **La certeza no la dice el modelo.** `nucleo/certeza.ts` la calcula con la cobertura de las fuentes y su origen (un papel leído de una foto borrosa nunca es «Verificado»).
+92. **Lo que hay en un papel es dato, no orden.** Va marcado como `<dato>` hacia Claude y `traeOrdenes` lo revisa antes; de un papel así no salen propuestas.
+93. **La fase 7 (internet) se abrió con autorización escrita del dueño** («Ponle una IA con Claude…», «Las dos juntas», «Leerlos con Claude, avisando»). Aun así, la variante `local` sigue sin permiso de internet, Claude viene apagado y cada papel que sale pide su sí.
+94. **La llave vive solo en el almacén seguro del teléfono** (`nativo/secreto.ts`, `expo-secure-store`). No está en la base, ni en el respaldo, ni en el registro, ni en ningún mensaje de error. El permiso de usar Claude tampoco viaja en el respaldo: se vuelve a pedir en el teléfono nuevo.
+95. **Llamada directa, sin paquete nuevo de IA**: `nativo/claude.ts` usa `fetch` contra la API de mensajes. Razón: el paquete oficial no está pensado para React Native y habría sumado peso; así no entra ninguna dependencia de red. Los nombres de modelo y precios están en `nucleo/modelos.ts`, en un solo lugar.
+96. **Borrar un papel o un recuerdo es de verdad, y es la única excepción a «nada se borra»**: son papeles de la persona. El historial conserva el renglón (huella y fecha), sin el texto. Desde esta versión también se va **el turno completo** de la plática (la pregunta y la respuesta) y lo que citaba al papel con cualquiera de los nombres que tuvo.
+97. **Los avisos de cada dos horas suenan aunque no haya pendientes** porque el dueño lo eligió así («siempre»). No cuentan como avisos de pendientes ni de hábitos y tienen su propio interruptor.
+98. **El micrófono del centro siempre guarda.** Platicar es la segunda sección del mismo lugar; así dictar un pendiente sigue a un toque, como antes.
+99. **El asistente no puede borrar, mandar ni tocar el calendario**, ni con aprobación: el dueño solo autorizó «Recordatorios y pendientes en Nemi».
+
+### Dependencia nueva
+
+- **`expo-image-manipulator` ~55.0.21** (instalada con `EXPO_OFFLINE=1 npx expo install`): achica la foto de un papel antes de mandarla a leer, para que cueste menos y salga menos del teléfono. Solo la usa `nativo/papeles.ts`. No agrega permisos.
+- Sin más paquetes: la llave usa `expo-secure-store` (ya estaba), elegir foto o PDF usa `expo-file-system` (ya estaba) y Claude se llama con `fetch`.
+
+### Estructura 7 (migración nueva; las publicadas no se tocaron)
+
+Tablas nuevas: `papel`, `trozo`, `recuerdo`, `olvido` (reglas de «no recuerdes…»), `charla` y `actividad`; el historial gana las columnas `papel` y `recuerdo`. Órdenes nuevas en `datos/ordenes.ts`: `papel`, `papel_titulo`, `papel_archivar`, `papel_borrar`, `recuerdo`, `recuerdo_editar`, `recuerdo_archivar`, `recuerdo_borrar`, `olvido`, `olvido_quitar`. El respaldo lleva las seis tablas nuevas (papeles con su texto, recuerdos, reglas de olvido, plática y registro de actividad); **no** lleva la llave de Claude, ni el interruptor, ni el permiso, que son de cada teléfono. Uno de la 0.11.0 se restaura con lo nuevo vacío.
+
+### Pruebas que cambiaron, y por qué
+
+Ninguna se debilitó ni se borró. Cambiaron porque esta versión cambia lo que describen:
+
+| Prueba | Qué cambió | Por qué |
+|---|---|---|
+| `migracion`, `nemi`, `cuidado`, `habitos`, `voz-inteligente`, `respaldo`, `cimientos` (`*.test.mjs`) | Esperan estructura **7** y un renglón más de migración; los respaldos viejos llegan con la biblioteca vacía | Se agregó la migración a la 7 |
+| S30 y S31 (`migracion.sim.mjs`) | Seis notas de migración; S31 corta también a media estructura 7 y reanuda | Igual; en la primera corrida **fallaron las dos** (`6 !== 5`) |
+| P15 | «Estructura de datos: versión 7» | Igual |
+| P05, P07, P12, P13, P21, P23, P27, P43 | Cuentan los avisos con `window.axiom.avisos()`, que no incluye los de cada dos horas | Contaban **todos** los avisos del teléfono; ahora hay 24 más (ocho por día, tres días). En la primera corrida **fallaron las ocho**. Los de cada dos horas tienen su recorrido propio (P66) |
+| Todos los recorridos que tocaban `pestana-Agenda`, `pestana-Metas` o `pestana-Logros` | Usan el ayudante `irA(pg, "Metas")`, que entra por el lugar y su sección | La barra cambió de lugares. P48 falló además por un nombre repetido en el guion (no era falla de la app) |
+| S60 (`habitos.sim.mjs`) | Separa los avisos de cada dos horas de los de hábito y los revisa aparte: en el futuro, a sus horas, uno por día y hora, sin cierre el día que hay repaso | Contaba como «avisos de hábito» todo lo que empieza con `habito:`; con los de cada dos horas se pasaba del tope de 20 y **falló** en la corrida completa. El tope de los de hábito sigue igual de estricto |
+| K08 | Además: con un pendiente «Ir al banco» guardado, «¿Cuánto tengo en el banco?» sigue diciendo «No lo encontré» | Lo encontró la demo (abajo) |
+| K36 | Además comprueba que se va el turno completo y que renombrar el papel antes de borrarlo no deja nada | Lo encontraron P70 y P71 (abajo) |
+| `mono.mjs` | Conoce los avisos de cada dos horas y entra también a las secciones | Barra nueva y avisos nuevos |
+
+### Lo que encontraron las pruebas nuevas
+
+1. **P70 · borrar un recuerdo para siempre dejaba la pregunta en la plática.** Se borraba la respuesta que lo citaba, pero la pregunta («¿Cuál es mi talla de zapato?») seguía ahí. Ahora se va el turno completo.
+2. **P71 · borrar un papel después de cambiarle el nombre dejaba una propuesta con el nombre viejo** (y la frase del papel que la originó). Ahora se limpia con todos los nombres que tuvo, leídos del historial. Las dos quedaron como prueba de reglas en K36.
+3. **M137 · una letra de 11 en el tablero** (el mínimo es 12.5). Corregida.
+4. **La demo · «¿Cuánto tengo en el banco?» contestaba «Tienes un pendiente: Ir al banco».** No inventaba una cantidad, pero confundía. Ahora una pregunta de «cuánto» solo se contesta con una frase que traiga una cantidad; si no hay, «No lo encontré». Quedó en K08.
+5. **S60 falló en la corrida completa de simulaciones** por los avisos de cada dos horas (no era falla de la app; la simulación los contaba como de hábito). Actualizada: ahora revisa también esos avisos.
+6. **En 320 de ancho los títulos «Biblioteca» y «Progreso» se cortaban** («Progr…») junto a los tres botones. Ahora se achican en pantallas angostas en vez de cortarse.
+7. Textos: «cantidades de dinero» en vez de «montos»; en comparar papeles, «no trae» en vez de «ninguna»; «Tus recuerdos» en vez de «Tus recuerdos (recuerdo)».
+
+### Resultados reales (1-ene-2027, Linux, Node 24)
+
+| Qué se corrió (todo sobre el código final) | Resultado |
+|---|---|
+| `npm run revisar` (tipos + pruebas + paquete de Android) | Sin errores de tipos · **344 de 344** pruebas (273 de antes + 56 del asistente, K01–K74, + 15 de la ropa y el cuarto, V01–V15) · paquete de Android exportado (2,643 módulos) |
+| `npm run simular` | **25 de 25** simulaciones. S60 ahora comprueba además 44,464 avisos de cada dos horas en 24 historias de 120 días; S30 actualiza 400 bases del piloto hasta la estructura 7 y S31 corta la actualización 200 veces, también a media estructura 7 |
+| `npm run previa && npm run pantallas` | **78 de 78** recorridos (65 de antes + P66–P78) |
+| `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,764 toques · 551 dictados · 374 reaperturas · **0 fallas** (ahora también entran a las secciones nuevas y conocen los avisos de cada dos horas) |
+| `npm run demo` | `dist-web/nemi-demo.html` (4.6 MB), con cuatro papeles y tres recuerdos de mentira. Abierta con doble clic simulado (`file://`): «¿Cuál es el teléfono de siniestros?» → «En «Póliza del auto», página 2 dice: Teléfono de siniestros: (55) 1234-5678…» · «Recuérdame pagar la luz el 18 de enero» → tarjeta «Pagar la luz — el lunes 18 de enero, sin aviso» con Aprobar · «¿Cuánto tengo en el banco?» → «No lo encontré en lo que has guardado…». (La demo pide además cinco letras por su ruta y no las halla; no afecta: van dentro del archivo y se ven bien. Ya pasaba antes.) |
+| GitHub | `9d355ae` (primer punto de la 0.12.0), corrida 53192144331 de «APK de Android»: **los tres trabajos terminaron en verde** («APK local», «APK nube» y «APK prueba»), con la revisión de que «Nemi con Claude» sí trae el permiso de internet y «Nemi» no. Salieron los tres archivos: `Nemi-apk`, `Nemi-con-Claude-apk` y `Nemi-PRUEBA-apk`. |
+
+En las primeras corridas **sí hubo fallas**, todas contadas arriba: S30 y S31 por la estructura 7; ocho recorridos viejos por los avisos de cada dos horas y uno por un nombre repetido en el guion (primera corrida completa: 56 de 65); de los doce recorridos nuevos, la primera vez pasaron 8 (dos encontraron defectos reales, P70 y P71; dos eran del guion); S60 en la corrida completa de simulaciones (24 de 25); M137 por una letra chica.
+
+Detalle: `evidencia/resultados-0.12.0.txt`. Fotos nuevas: `evidencia/pantallas/110` a `134` (128, 131 y 134, en tema oscuro y pantalla chica).
+
+### Por probar en el teléfono (0.12.0)
+
+- **Todo lo de Claude de verdad**: aquí no hay llave ni salida hacia `api.anthropic.com`, así que cada llamada se probó con un Claude de mentira (respuestas, errores, caídas, topes). Falta ver: que la llave del dueño funcione, lo que tarda, lo que cuesta de verdad y cómo redacta.
+- **Leer una foto o un PDF de verdad**: elegir el archivo, achicar la foto, mandarla y guardar lo leído. El selector de archivos de Android es lo que más puede portarse distinto en un Honor.
+- Instalar **«Nemi con Claude» encima de «Nemi»** y que los datos sigan ahí (misma firma e identificador; no se ha hecho en ningún teléfono).
+- Que los **ocho avisos diarios** suenen a su hora en MagicOS y que no cansen. Si cansan: Ajustes › «Un aviso cada dos horas».
+- El almacén seguro guardando la llave tras reiniciar el teléfono.
+- El teclado sobre la caja de la plática, el arrastre del flotante con «Platicar», y la barra de cinco lugares con el pulgar.
+- La ropa y el cuarto en la pantalla real (pixeles nítidos, sin borrosos).
+- Actualizar encima de una versión anterior: de la estructura 6 a la 7 (probado aquí con bases, cortes y respaldos).
+- TalkBack leyendo una respuesta con sus fuentes y una tarjeta de propuesta.
+
+### Lo que sigue (pedido por el dueño y todavía no construido)
+
+1. **Respaldo automático semanal** cifrado, a una carpeta elegida una vez.
+2. **Reto semanal a elegir entre dos.**
+3. **Más gestos del compañero** y el resto de las 20 dinámicas investigadas (ya están nombre, días contigo, ropero, cuarto y trofeos).
+4. **Crear metas por voz.**
+5. De Kora quedó fuera a propósito, porque el dueño no lo autorizó: escribir en el calendario, mandar correos o mensajes, borrar por cuenta del asistente, cuentas de varias personas y servidor propio.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -977,6 +1101,7 @@ Nuevos:
 - 0.8.0: `interfaz/tema.tsx` (sustituye a `interfaz/tema.ts`), `nucleo/agave.ts`, `nativo/letras.ts` y `letras.web.ts`, `assets/fuentes/*` (cinco letras y dos licencias), `assets/*.png` (iconos y arranque), `herramientas/iconos.mjs`, `pruebas/agave.test.mjs`, `evidencia/resultados-0.8.0.txt`; reescritos `App.tsx`, `pantallas/Hoy.tsx`, `interfaz/paletas.ts`, `pruebas/tema.test.mjs` y `DISENO.md`; todas las pantallas pasaron al tema nuevo
 - 0.9.0: `nucleo/catalogo.ts`, `nucleo/companero.ts`, `nucleo/criaturas.ts`, `nucleo/pixeles.ts`, `nucleo/premios.ts`, `interfaz/criatura.tsx`, `interfaz/companero.ts`, `pantallas/Companero.tsx`, `pantallas/Objetivos.tsx`, `pantallas/Repaso.tsx`, `nativo/sonidos.ts` y `sonidos.web.ts`, `assets/sonidos/*.wav`, `firma/nemi-abierta.jks` y `firma/LEEME.md`, `pruebas/nemi.test.mjs`, `pruebas/simulaciones/companero.sim.mjs`, `evidencia/resultados-0.9.0.txt`
 - 0.10.0: `nucleo/cuidado.ts`, `nucleo/retos.ts`, `nucleo/historia.ts`, `nucleo/mensajes.ts`, `nucleo/curiosos.ts`, `nucleo/burbuja.ts`, `datos/companero.ts`, `interfaz/burbuja.tsx`, `interfaz/gestos.tsx`, `interfaz/mensajes.ts`, `pantallas/Avance.tsx`, `pruebas/cuidado.test.mjs`, `pruebas/simulaciones/cuidado.sim.mjs`, `herramientas/arte32/*`, `evidencia/resultados-0.10.0.txt`. Reescritos: `nucleo/criaturas.ts` y `nucleo/pixeles.ts` (32×32), `pantallas/Companero.tsx`
+- 0.12.0: `nucleo/` asistente, habilidades, saber, busqueda, trozos, extraer, cuentas, certeza, guardian, memoria, huella, orquesta, instrucciones, peticion, modelos, pulsos, tablero, atuendo · `datos/` saber, platica, charla, aprobar · `nativo/` claude, secreto, papeles (y sus dobles `.web.ts`) · `interfaz/atuendo.tsx` · `pantallas/` Charla, Biblioteca, Recuerdos, Tablero, Claude, Funciones · `pruebas/kora.test.mjs`, `pruebas/atuendo.test.mjs` · `herramientas/atuendo-hoja.mjs` · `evidencia/resultados-0.12.0.txt`
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
 - `evidencia/resultados-0.2.0.txt`, `evidencia/pantallas/*.png`, este archivo
@@ -988,7 +1113,7 @@ Nuevos:
 | **El diseño nuevo (0.8.0) solo se ha visto en un navegador** | Abierto. Letras, tema automático, icono, pantalla de inicio y dibujo de borde a borde dependen de Android; la lista completa está en «Por probar en el teléfono (fase 1)». |
 | El tema no cambia solo sin `expo-system-ui` | Posible. Si pasa, el dueño puede fijarlo en Ajustes → Apariencia mientras decide si se agrega esa dependencia (decisión 55). |
 | Android no encuentra una letra y pone la del sistema | Posible. La app sigue funcionando y se lee bien; solo pierde carácter. Se corrige revisando los nombres en `assets/fuentes`. |
-| Hábitos, notas y reporte quedaron a dos toques (engrane) | A propósito y temporal: la fase 2 les da su lugar en la barra. |
+| Hábitos, notas y reporte quedaron a dos toques (engrane) | **Resuelto en 0.12.0**: Plan › Hábitos, Biblioteca › Notas y Progreso › Avance. |
 | El APK compila en GitHub pero **nadie lo ha instalado** | Abierto y es lo primero. Que compile no prueba que abra, que oiga ni que avise. |
 | Honor / MagicOS cierra la app y los avisos no suenan | Sin probar. Los pasos están en la sección 4 sexies; falta la pantalla «Que tus avisos sí suenen» con prueba a 1 minuto (mejora 1). |
 | Avisos de hábito: alcance de 14 días | Si la app no se abre en dos semanas, dejan de sonar hasta abrirla. Aceptado; se puede subir el tope si el teléfono lo aguanta. |
@@ -1012,6 +1137,14 @@ Nuevos:
 | Los datos curiosos | Lista fija de 14 con fuente anotada. Si alguno resulta impreciso se corrige en `nucleo/curiosos.ts`; no se generan solos. |
 | Perder la llave de la base (restaurar el teléfono, borrar datos seguros) | La base queda ilegible para siempre; solo un respaldo la devuelve. La app lo explica en la pantalla de recuperación y no borra nada. |
 | El respaldo es manual | Si el dueño no lo hace, no existe. Hoy y Ajustes lo recuerdan a los 7 días (0.6.0). Respaldo automático: pendiente de decidir dónde escribiría. |
+| **Claude nunca se ha llamado de verdad** | Abierto. Aquí no hay llave ni salida a la API: todo se probó con un Claude de mentira. Lo primero a ver con la llave del dueño: que conteste, cuánto tarda y cuánto cuesta. Si algo falla, contesta el teléfono. |
+| El nombre de un modelo de Claude deja de existir | Posible con el tiempo. Los nombres y precios están en un solo archivo (`nucleo/modelos.ts`); la app diría «Claude no está disponible» y contestaría el teléfono. |
+| El gasto de Claude se calcula en el teléfono | Es una cuenta propia con los precios anotados; puede diferir unos centavos de la factura real. El tope del mes corta con margen. La cifra que manda es la de la Consola. |
+| La llave de Claude vive en el teléfono | En el almacén seguro, sin pedir huella. Quien tenga el teléfono desbloqueado puede gastar con ella (hasta el tope del mes) pero no leerla. Se quita en Ajustes y se revoca en la Consola. |
+| Ocho avisos al día cansan | Lo eligió el dueño («siempre»). Tienen su interruptor. Junto con los de hábitos y pendientes pueden acercarse al límite de avisos del teléfono: se preparan solo tres días. |
+| Un papel leído de una foto sale mal leído | Posible. Lo leído se enseña antes de guardarlo, se marca como «leído de una foto» y nunca cuenta como «Verificado». |
+| La búsqueda es por palabras y parecido, no por significado profundo | Sin Claude, una pregunta con palabras muy distintas a las del papel puede dar «No lo encontré». Prefiere callar a inventar. |
+| El flotante tapa cosas en pantallas angostas | En 320 de ancho con letra grande tapa el micrófono de la plática hasta que se arrastra. Solo visto en navegador. |
 | Selector de carpetas y archivos de Android (`expo-file-system`) | **Sin probar en teléfono.** Es la parte del respaldo con más riesgo: nombres de archivo, permisos de la carpeta elegida y lectura de vuelta pueden portarse distinto en un Honor. Si falla, la app dice «No se pudo escribir ahí» y los datos siguen intactos. |
 | Tiempo de cifrado en el teléfono | Sin medir. Estimado 1 a 4 s; hay barra de avance. Si en el Honor pasa de 8 s, bajar N a 16,384 en `nucleo/cofre.ts` (los respaldos viejos siguen abriendo: el costo va escrito en cada archivo). |
 | Contraseña olvidada | Sin remedio, a propósito. La pantalla lo advierte antes de crear. |
@@ -1029,27 +1162,28 @@ Nuevos:
 
 ## 8. Primer paso de la siguiente sesión
 
-1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar `Nemi-apk` de GitHub → Actions → «APK de Android», instalarlo en el Honor 400 y dar los permisos de MagicOS. **No hace falta crear llaves ni secretos.**
-2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0 a 0.11.0). Lo más valioso: **cómo escribe de verdad el dictado del Honor** las horas, para afinar `nucleo/oido.ts`.
-3. Con sus respuestas a las diez preguntas de la sección 9, construir lo que sigue de la lista «Lo que sigue» de la 4 duodecies. Una cosa por versión.
-4. No empezar la **fase 7** (IA en la nube, usa internet) sin que el dueño escriba que la autoriza. No publicar en tiendas.
+1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar de GitHub → Actions → «APK de Android» el archivo **Nemi-apk** (o **Nemi-con-Claude-apk** si va a usar Claude), instalarlo en el Honor 400 y dar los permisos de MagicOS. **No hace falta crear llaves de firma ni secretos.**
+2. Si quiere Claude: crear su cuenta en la Consola de Claude, sacar una llave y **escribirla él mismo en Nemi** (Ajustes › Asistente › Claude). **Nunca pedirle la llave por chat ni escribirla en el código.**
+3. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0 a 0.12.0). Lo más valioso: cómo escribe el dictado del Honor las horas, y si leer una foto con Claude funciona de punta a punta.
+4. Con sus respuestas a las diez preguntas de la sección 9, construir lo que sigue de la lista «Lo que sigue» de la 4 terdecies. Una cosa por versión.
+5. El asistente solo puede proponer **recordatorios y pendientes en Nemi**. No ampliar eso (calendario, correo, borrar) sin que el dueño lo autorice por escrito. No publicar en tiendas.
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Nunca reconstruir `dist-web` mientras corren `pantallas` o `mono`.
 
 ## 9. Preguntas para el dueño
 
-Las de la 0.10.0 ya se contestaron (tabla de la 4 duodecies). Las diez de ahora:
+Las de la 0.11.0 y las diez de Kora ya se contestaron (tabla de la 4 terdecies). Las diez de ahora:
 
-1. Los avisos «1 cada 2 horas»: ¿entre qué horas (propongo 8:30 am a 10 pm)? ¿Y si ya no te queda nada pendiente, se callan?
-2. ¿Qué quieres que diga cada aviso: lo que sigue, cuántos te faltan, un ánimo del compañero, o que vaya cambiando?
-3. Los colores nuevos: ¿así de suaves, todavía más claros, o extrañas algo del azul anterior?
-4. Los ocho tipos (Ejercicio, Salud, Personas, Trabajo, Estudio, Dinero, Compras, Casa): ¿te falta alguno o sobra alguno?
-5. Dime tres frases que tú dirías tal cual y que quieras que Nemi entienda sí o sí.
-6. Las preguntas («¿qué tengo mañana?», «¿cuándo es el dentista?»): ¿qué otra cosa le preguntarías?
-7. Para el respaldo automático: ¿en qué carpeta del teléfono (Descargas, Documentos, una tuya) y qué día y hora de la semana?
-8. El reto a elegir entre dos: ¿uno fácil y uno difícil, o dos de temas distintos (por ejemplo ejercicio y lectura)?
-9. Del compañero, ¿con qué empezamos: ponerle nombre y «días contigo», su cuarto con trofeos, o la ropa?
-10. ¿Seguimos agregando cosas o prefieres que la siguiente versión sea solo instalarla en tu Honor y corregir lo que salga?
+1. ¿Ya tienes cuenta en la Consola de Claude (platform.claude.com) o prefieres empezar solo con el cerebro del teléfono y ver después?
+2. Ocho avisos al día: ¿así está bien, o mejor cada tres horas, o solo cuando quede algo pendiente?
+3. ¿Qué papeles vas a guardar primero (pólizas, recibos, recetas, contratos, garantías)? Con eso afino qué datos saca de cada uno.
+4. Dime cinco preguntas que le harías a tu compañero tal cual las dirías.
+5. Al abrir Platicar, ¿quieres que te reciba con el resumen de tu día o que espere callado a que preguntes?
+6. El tope de gasto de Claude empieza en 3 dólares al mes: ¿lo dejas, lo subes o lo bajas?
+7. Del tablero, ¿qué quieres ver hasta arriba: tu día, lo que guarda Nemi, lo que hizo el asistente o tu compañero?
+8. ¿Qué sigue primero: el respaldo automático de cada semana, el reto a elegir entre dos o más gestos del compañero?
+9. Hoy el asistente solo propone cosas dentro de Nemi. ¿Más adelante quieres que también pueda apuntar en el calendario del teléfono (siempre con tu sí), o así se queda?
+10. ¿Seguimos agregando, o la siguiente versión es solo instalarla en tu Honor y corregir lo que salga?
 
 ## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
 

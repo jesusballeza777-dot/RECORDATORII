@@ -181,6 +181,15 @@ test("K08 «¿Cuánto tengo en el banco?» sin ningún dato: dice que no lo sabe
   // Si Claude inventara una cantidad sin fuente, las reglas la marcan «No verificado».
   const r = await conClaude(s, "¿Cuánto tengo en el banco?", "k", ruta, opciones(claudeDeMentira([dice("Tienes $25,000 en tu cuenta.")]).llamar));
   assert.equal(r.respuesta.certeza, "no_verificado");
+  // Un pendiente que solo comparte una palabra («Ir al banco») no contesta «¿cuánto…?»: no trae ninguna cantidad.
+  // (Lo encontró la demo de la 0.12.0: contestaba «Tienes un pendiente: Ir al banco».)
+  ejecutar(b, "f1", { tipo: "alta", titulo: "Ir al banco", dia: DIA, aviso: a("18:00"), meta: null, origen: "voz", zona: ZONA }, a("08:00"));
+  const conPendiente = contestar(saber(b), "¿Cuánto tengo en el banco?", "k2");
+  assert.ok(conPendiente.texto.startsWith(NO_LO_ENCONTRE), conPendiente.texto);
+  assert.doesNotMatch(conPendiente.texto, /Ir al banco|\$|\d/);
+  // Pero «¿qué hay del banco?» sí enseña ese pendiente, y una cantidad guardada sí contesta «¿cuánto…?».
+  assert.match(contestar(saber(b), "¿Qué hay del banco?", "k3").texto, /Ir al banco/);
+  assert.match(contestar(saber(b), "¿Cuánto es la prima de la póliza?", "k4").texto, /12,450/);
 });
 
 test("K09 «Mi esposa es alérgica a la penicilina»: es delicado, así que pregunta antes de guardar", () => {
