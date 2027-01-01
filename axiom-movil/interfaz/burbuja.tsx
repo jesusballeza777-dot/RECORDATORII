@@ -63,6 +63,8 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
   const vivo = useRef({ sitio, franja, a });
   vivo.current = { sitio, franja, a };
   const arrastre = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  /** Cuándo se soltó el último arrastre. */
+  const soltado = useRef(0);
   const manos = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
@@ -70,6 +72,7 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
       onPanResponderGrant: () => vivo.current.a.hablar(false),
       onPanResponderMove: (_, g) => arrastre.setValue({ x: g.dx, y: g.dy }),
       onPanResponderRelease: (_, g) => {
+        soltado.current = Date.now();
         const { sitio: desde, franja: f, a: ax } = vivo.current;
         const nuevo = lugarDe(desde.x + g.dx, desde.y + g.dy, f);
         const hasta = sitioDe(nuevo, f);
@@ -87,6 +90,8 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
   useEffect(() => arrastre.setValue({ x: 0, y: 0 }), [arrastre, ventana.width, ventana.height]);
 
   const tocar = () => {
+    // Soltar un arrastre no es tocar (en el navegador, soltar el ratón encima también cuenta como clic).
+    if (Date.now() - soltado.current < 400) return;
     if (a.globo) a.hablar(false);
     else {
       a.hablar(true);
@@ -101,7 +106,8 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
   const verlo = !!especie && accion?.ir !== "companero" && accion?.ir !== "cuidar";
 
   return (
-    <View testID="burbuja-capa" style={{ pointerEvents: "box-none", position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}>
+    // Sin capa que lo envuelva: el globo y el disco flotan sueltos, así lo demás de la pantalla se sigue tocando.
+    <>
       {a.globo && (
         <View
           testID="globo"
@@ -116,7 +122,7 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
             <Text numberOfLines={1} style={{ flexShrink: 1, color: color.acento, fontSize: letra.minima, fontFamily: F.negrita, letterSpacing: 0.6, textTransform: "uppercase" }}>
               {especie ? nombre : "Tu compañero"}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar lo que dice" testID="globo-cerrar" onPress={() => a.hablar(false)} style={({ pressed }) => ({ width: 48, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.5 : 1 })}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar lo que dice" testID="globo-cerrar" onPress={() => a.hablar(false)} style={({ pressed }) => ({ width: 48, height: 48, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.5 : 1 })}>
               <X size={20} color={color.suave} />
             </Pressable>
           </View>
@@ -169,6 +175,6 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
           {pide && <View testID="burbuja-pide" style={{ position: "absolute", top: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: color.calido, borderWidth: 2, borderColor: color.panel }} />}
         </Pressable>
       </Animated.View>
-    </View>
+    </>
   );
 }

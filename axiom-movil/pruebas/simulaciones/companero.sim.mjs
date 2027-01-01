@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { ejecutar } from "../../datos/ordenes.ts";
 import { leer } from "../../datos/consultas.ts";
 import { exportar, restaurar, leerContenido } from "../../datos/respaldo.ts";
-import { OBJETIVOS } from "../../nucleo/catalogo.ts";
+import { OBJETIVOS, PREMIOS_RAROS } from "../../nucleo/catalogo.ts";
+import { entradaDelCompanero } from "../../datos/companero.ts";
 import { energiaDelNivel, estadoDelCompanero, etapaDe, nivelDe } from "../../nucleo/companero.ts";
 import { diasDe, estadoDeHabito, tocaEseDia } from "../../nucleo/habitos.ts";
 import { habitoCuentaHoy } from "../../nucleo/agave.ts";
@@ -19,16 +20,12 @@ const SEMILLAS = 30;
 const DIAS = 90;
 const zona = "America/Monterrey";
 
-const estadoDe = (b, hoy) => {
-  const t = leer(b);
-  const de = (h, archivado) => ({ ...h, creadoEl: hoyLocal(h.creado, zona), archivado });
-  return estadoDelCompanero({
-    habitos: [...t.habitos.map((h) => de(h, false)), ...t.habitosDeAntes.map((h) => de(h, true))],
-    marcas: t.marcas,
-    cerrados: t.fichas.filter((f) => f.hecha).map((f) => (f.cerrada ? hoyLocal(f.cerrada, zona) : f.dia)),
-    hoy,
-  });
-};
+// El mismo camino que usa la app: de lo guardado a las reglas del compañero.
+const estadoDe = (b, hoy) => estadoDelCompanero(entradaDelCompanero(leer(b), zona, hoy));
+/** Los premios raros (medalla, trofeo, corona) no salen de una marca: se cuentan aparte. */
+const RAROS = new Set(PREMIOS_RAROS);
+/** Lo que archivar no debe tocar. El reto de esta semana sí puede cambiar: ya no pide lo del objetivo archivado. */
+const loGanado = (e) => [e.energia, e.nivel, e.premios.filter((p) => !RAROS.has(p.premio)), e.atributos, e.semanas, e.trofeos];
 
 test("S62 el compañero: 30 historias de 90 días; nunca pierde energía por faltar, deshacer y archivar cuadran, y el respaldo lo trae idéntico", () => {
   let marcas = 0;
@@ -36,6 +33,8 @@ test("S62 el compañero: 30 historias de 90 días; nunca pierde energía por fal
   let tristes = 0;
   let dormidos = 0;
   let niveles = 0;
+  let archivados = 0;
+  let maximoDeMedallas = 0;
   for (let semilla = 1; semilla <= SEMILLAS; semilla++) {
     const r = azar(semilla * 7919);
     const b = base(instantesDe("2027-01-04", "07:00", zona)[0]);
@@ -46,6 +45,13 @@ test("S62 el compañero: 30 historias de 90 días; nunca pierde energía por fal
       const hoy = diaMas("2027-01-04", d);
       const [manana] = instantesDe(hoy, "08:00", zona);
       const [noche] = instantesDe(hoy, "20:00", zona);
+      // 0.10.0: al despertar, antes de tocar nada, las medallas y los trofeos son los de anoche. Un reto cumplido no se
+      // pierde por cambiar de semana, ni aunque haya objetivos archivados.
+      if (anterior) {
+        const alDespertar = estadoDe(b, hoy);
+        assert.equal(alDespertar.medallas, anterior.medallas, `semilla ${semilla}, día ${d}: cambió de medallas mientras dormía`);
+        assert.equal(alDespertar.trofeos, anterior.trofeos, `semilla ${semilla}, día ${d}: cambió de trofeos mientras dormía`);
+      }
       // De vez en cuando nace un objetivo del catálogo, con días elegidos al azar.
       if (d === 0 || r.si(0.05)) {
         const o = r.uno(OBJETIVOS);
@@ -101,7 +107,8 @@ test("S62 el compañero: 30 historias de 90 días; nunca pierde energía por fal
         const antes = estadoDe(b, hoy);
         orden({ tipo: "habito_archivar", id: h.id, archivado: true }, noche);
         const sin = estadoDe(b, hoy);
-        assert.deepEqual([sin.energia, sin.nivel, sin.premios, sin.atributos, sin.semanas], [antes.energia, antes.nivel, antes.premios, antes.atributos, antes.semanas]);
+        assert.deepEqual(loGanado(sin), loGanado(antes));
+        archivados++;
         if (r.si(0.5)) orden({ tipo: "habito_archivar", id: h.id, archivado: false }, noche);
       }
       const e = estadoDe(b, hoy);
@@ -111,7 +118,13 @@ test("S62 el compañero: 30 historias de 90 días; nunca pierde energía por fal
       assert.equal(Object.values(e.atributos).reduce((x, y) => x + y, 0), e.energia);
       assert.ok(e.avance.tiene >= 0 && e.avance.tiene < e.avance.pide);
       assert.equal(energiaDelNivel(e.nivel) + e.avance.tiene, e.energia);
-      assert.equal(e.premios.reduce((x, p) => x + p.cuantos, 0), leer(b).marcas.filter((m) => m.dia <= hoy).length + leer(b).fichas.filter((f) => f.hecha).length, "un premio por cada marca y por cada pendiente hecho");
+      // 0.10.0: además de un premio por marca y por pendiente, hay premios raros (una medalla por reto cumplido y un trofeo
+      // por cada cuatro semanas cumplidas). Se cuentan por separado; los raros no dan energía.
+      const deRaros = (p) => e.premios.find((x) => x.premio === p)?.cuantos ?? 0;
+      assert.equal(e.premios.filter((p) => !RAROS.has(p.premio)).reduce((x, p) => x + p.cuantos, 0), leer(b).marcas.filter((m) => m.dia <= hoy).length + leer(b).fichas.filter((f) => f.hecha).length, "un premio por cada marca y por cada pendiente hecho");
+      assert.deepEqual([deRaros("medalla"), deRaros("trofeo")], [e.medallas, e.trofeos], "una medalla por reto cumplido y un trofeo por cada cuatro semanas");
+      assert.equal(e.trofeos, Math.floor(e.semanas / 4));
+      maximoDeMedallas = Math.max(maximoDeMedallas, e.medallas);
       // Las reglas de días elegidos: un hábito con días pesa en Hoy solo en sus días, y el repaso solo suena si algo falta.
       const t = leer(b);
       for (const h of t.habitos) {
@@ -138,5 +151,6 @@ test("S62 el compañero: 30 historias de 90 días; nunca pierde energía por fal
     assert.deepEqual(estadoDe(otro, fin), estadoDe(b, fin));
   }
   console.log(`    ${marcas} marcas, ${deshechas} deshechas, ${niveles} subidas de nivel, ${tristes} amaneceres tristes y ${dormidos} dormidos: nunca perdió energía`);
-  assert.ok(marcas > 1000 && deshechas > 50 && niveles > 30 && tristes > 10 && dormidos > 0);
+  console.log(`    ${archivados} objetivos archivados a media historia; la historia con más medallas juntó ${maximoDeMedallas}`);
+  assert.ok(marcas > 1000 && deshechas > 50 && niveles > 30 && tristes > 10 && dormidos > 0 && archivados > 20 && maximoDeMedallas >= 5);
 });

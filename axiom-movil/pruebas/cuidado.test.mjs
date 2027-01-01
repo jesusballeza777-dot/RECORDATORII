@@ -401,3 +401,34 @@ test("M283 un respaldo de la 0.9.1 (estructura 4) se restaura en esta versión, 
   restaurar(raro, leerContenido(JSON.stringify(torcido)), a("23:30", dia(1)));
   assert.deepEqual(leer(raro).cuidados[0].premios, {});
 });
+
+test("M285 una medalla ganada no se pierde al cambiar de semana, aunque esa semana se haya archivado un objetivo", () => {
+  // Se busca una semana cuyo reto sea «marca N veces»: su meta sale de lo que la persona se propuso.
+  let lunes = 0;
+  while (retoDe(dia(lunes), 10).clave !== "marcas") lunes += 7;
+  const b = base(a("08:00", dia(lunes - 7)));
+  habito(b, "leer", "Leer", { clase: "leer" }, a("07:00", dia(lunes - 7)));
+  habito(b, "gym", "Ir al gimnasio", { ritmo: "semanal", veces: 3, clase: "gimnasio" }, a("07:00", dia(lunes - 7)));
+  // Con los dos objetivos la semana pide 10 marcas y el reto, 8.
+  assert.deepEqual([estado(b, dia(lunes)).reto.clave, estado(b, dia(lunes)).reto.meta], ["marcas", 8]);
+  for (let d = 0; d < 3; d++) marcar(b, "g" + d, "gym", dia(lunes + d));
+  assert.equal(estado(b, dia(lunes + 2)).reto.cumplido, false, "con 3 de 8 todavía no");
+  // El miércoles se archiva «leer»: la semana ya solo pide las 3 del gimnasio, y con 3 marcas el reto queda cumplido.
+  ejecutar(b, "arch", { tipo: "habito_archivar", id: "leer", archivado: true }, a("21:00", dia(lunes + 2)));
+  const enLaSemana = estado(b, dia(lunes + 4));
+  assert.deepEqual([enLaSemana.reto.meta, enLaSemana.reto.cumplido, enLaSemana.medallas], [3, true, 1]);
+  // El lunes siguiente, y un mes después, la medalla sigue ahí: el reto de esa semana pide lo mismo que pidió mientras corría.
+  assert.equal(estado(b, dia(lunes + 7)).medallas, 1, "el lunes siguiente");
+  assert.equal(estado(b, dia(lunes + 35)).medallas, 1, "un mes después");
+  // Y se le puede dar: darla y que luego desapareciera sería perder algo ganado.
+  cuidar(b, "dar-medalla", { medalla: 1 }, dia(lunes + 8));
+  assert.equal(cuidado(b, dia(lunes + 8)).guardados.find((p) => p.premio === "medalla"), undefined);
+  // La semana anterior al archivo sí esperaba los dos objetivos: lo archivado cuenta mientras estuvo vivo.
+  const e = entradaDelCompanero(leer(b), ZONA, dia(lunes + 7));
+  assert.deepEqual(e.habitos.map((h) => [h.id, h.archivado, h.archivadoEl]), [["gym", false, null], ["leer", true, dia(lunes + 2)]]);
+  // Recuperarlo y volverlo a archivar después toma la fecha más reciente.
+  ejecutar(b, "rec", { tipo: "habito_archivar", id: "leer", archivado: false }, a("09:00", dia(lunes + 20)));
+  assert.equal(entradaDelCompanero(leer(b), ZONA, dia(lunes + 21)).habitos.find((h) => h.id === "leer").archivadoEl, null);
+  ejecutar(b, "arch2", { tipo: "habito_archivar", id: "leer", archivado: true }, a("09:00", dia(lunes + 22)));
+  assert.equal(entradaDelCompanero(leer(b), ZONA, dia(lunes + 23)).habitos.find((h) => h.id === "leer").archivadoEl, dia(lunes + 22));
+});

@@ -98,7 +98,7 @@ test(`S30 actualizar ${BASES} bases del piloto al azar: nada se pierde, nada cam
     const sinNota = plano(db.prepare("SELECT id,orden,datos,instante FROM historial WHERE tipo IS NULL OR tipo<>'migracion' ORDER BY id").all());
     assert.deepEqual(sinNota, antes.movimientos, `${donde}: historial`);
     const vacia = antes.fichas.length + antes.metas.length + antes.lecturas.length + antes.movimientos.length === 0;
-    assert.equal(db.prepare("SELECT COUNT(*) n FROM historial WHERE tipo='migracion'").get().n, vacia ? 0 : 3, `${donde}: una nota por cada paso de la actualización (a la 2, a la 3 y, desde la 0.9.0, a la 4)`);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM historial WHERE tipo='migracion'").get().n, vacia ? 0 : 4, `${donde}: una nota por cada paso de la actualización (a la 2, a la 3, desde la 0.9.0 a la 4 y desde la 0.10.0 a la 5)`);
 
     // 2. Lo que se ve: cada meta muestra su último total; cada tarea, su mismo día y estado.
     const todo = leer(b);
@@ -185,6 +185,7 @@ test("S31 la actualización interrumpida en cualquier paso no deja nada a medias
   let cortes = 0;
   let enLaDos = 0;
   let enLaTres = 0;
+  let enLaCuatro = 0;
   for (let semilla = 1; semilla <= 25; semilla++) {
     const db = baseDelPiloto(azar(3100 + semilla));
     const antes = JSON.stringify(vieja(db));
@@ -197,11 +198,12 @@ test("S31 la actualización interrumpida en cualquier paso no deja nada a medias
     c.runSync = (...x) => (pasos++, contar(...x));
     preparar(c, AHORA);
     const final = JSON.stringify(vieja(copia));
-    // Primero, cortes dentro del primer paso (la base vuelve a ser el piloto cada vez). Después, un corte en la penúltima
-    // escritura: el paso a la 2 ya quedó completo y se corta el de la 3. Al final, un corte en la segunda escritura de lo
-    // que falta (el paso a la 3 termina y se corta el de la 4): las escrituras se cuentan desde donde quedó la base.
-    const delPrimerPaso = [...new Set([0, 1, Math.floor(pasos / 2)].filter((x) => x >= 0 && x < pasos - 2))];
-    for (const corte of [...delPrimerPaso, pasos - 2, 1]) {
+    // Primero, cortes dentro del primer paso (la base vuelve a ser el piloto cada vez). Después, un corte en la
+    // antepenúltima escritura: el paso a la 2 ya quedó completo y se corta el de la 3. Luego, dos veces, un corte en la
+    // segunda escritura de lo que falta: el paso a la 3 termina y se corta el de la 4; y (desde la 0.10.0, que agregó el
+    // paso a la 5) el paso a la 4 termina y se corta el de la 5. Las escrituras se cuentan desde donde quedó la base.
+    const delPrimerPaso = [...new Set([0, 1, Math.floor(pasos / 2)].filter((x) => x >= 0 && x < pasos - 3))];
+    for (const corte of [...delPrimerPaso, pasos - 3, 1, 1]) {
       let n = 0;
       const real = b.runSync;
       b.runSync = (...x) => {
@@ -212,7 +214,7 @@ test("S31 la actualización interrumpida en cualquier paso no deja nada a medias
       b.runSync = real;
       // La actualización va por pasos completos (de la 1 a la 2, de la 2 a la 3, de la 3 a la 4). Un corte deja la base en
       // el último paso que terminó entero: o sigue siendo el piloto, intacto, o es una versión 2 completa, o (desde la
-      // 0.9.0, que agregó el paso a la 4) una versión 3 completa. Nunca algo a medias.
+      // 0.9.0, que agregó el paso a la 4) una versión 3 completa, o (desde la 0.10.0) una versión 4 completa. Nunca algo a medias.
       const tablas = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((x) => x.name);
       if (versionDe(b) === 0) {
         assert.equal(JSON.stringify(vieja(db)), antes, `base ${semilla}, corte ${corte}: quedó a medias`);
@@ -221,23 +223,28 @@ test("S31 la actualización interrumpida en cualquier paso no deja nada a medias
         assert.deepEqual(tablas, ["ajuste", "aviso", "ficha", "historial", "lectura", "meta"], "la 2 completa y nada de la 3");
         assert.ok(!db.prepare("PRAGMA table_info(historial)").all().some((c) => c.name === "habito"), "ninguna columna de la 3");
         enLaDos++;
-      } else {
-        assert.equal(versionDe(b), 3, `base ${semilla}, corte ${corte}: quedó en una versión que no existe`);
+      } else if (versionDe(b) === 3) {
         assert.deepEqual(tablas, ["ajuste", "apunte", "aviso", "ficha", "habito", "historial", "lectura", "marca", "meta"], "la 3 completa");
         const columnas = db.prepare("PRAGMA table_info(habito)").all().map((c) => c.name);
         assert.ok(!columnas.includes("dias") && !columnas.includes("clase"), "ninguna columna de la 4");
         enLaTres++;
+      } else {
+        assert.equal(versionDe(b), 4, `base ${semilla}, corte ${corte}: quedó en una versión que no existe`);
+        assert.deepEqual(tablas, ["ajuste", "apunte", "aviso", "ficha", "habito", "historial", "lectura", "marca", "meta"], "la 4 completa y nada de la 5 (sin tabla de cuidados)");
+        const columnas = db.prepare("PRAGMA table_info(habito)").all().map((c) => c.name);
+        assert.ok(columnas.includes("dias") && columnas.includes("clase"), "las dos columnas de la 4");
+        enLaCuatro++;
       }
       cortes++;
     }
     const reanudada = preparar(b, AHORA);
-    // Se reanuda desde donde quedó el último corte: el piloto (1), la 2 o, desde la 0.9.0, la 3.
-    assert.ok(reanudada.a === VERSION_DEL_ESQUEMA && [1, 2, 3].includes(reanudada.de));
+    // Se reanuda desde donde quedó el último corte: el piloto (1), la 2, la 3 o, desde la 0.10.0, la 4.
+    assert.ok(reanudada.a === VERSION_DEL_ESQUEMA && [1, 2, 3, 4].includes(reanudada.de));
     assert.equal(versionDe(b), VERSION_DEL_ESQUEMA);
     assert.equal(JSON.stringify(vieja(db)), final, `base ${semilla}: tras el corte el resultado es otro`);
   }
-  console.log(`S31 · ${cortes} cortes a media actualización (${enLaDos} con el primer paso ya completo, ${enLaTres} con dos)`);
-  assert.ok(enLaDos > 0 && enLaTres > 0, "hubo cortes en cada paso de la actualización");
+  console.log(`S31 · ${cortes} cortes a media actualización (${enLaDos} con el primer paso ya completo, ${enLaTres} con dos, ${enLaCuatro} con tres)`);
+  assert.ok(enLaDos > 0 && enLaTres > 0 && enLaCuatro > 0, "hubo cortes en cada paso de la actualización");
 });
 
 test("S32 bases que no son de Nemi o son de una versión futura: se rechazan sin tocar un solo byte", () => {

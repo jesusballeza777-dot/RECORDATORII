@@ -25,6 +25,8 @@ export interface HabitoDelCompanero extends HabitoMedible {
   creadoEl: string;
   /** Un hábito archivado ya no se espera, pero lo que dio se conserva. */
   archivado?: boolean;
+  /** Día local en que se archivó, si se sabe. Sirve para que el reto de una semana pasada no cambie después. */
+  archivadoEl?: string | null;
 }
 
 export interface EntradaDelCompanero {
@@ -133,8 +135,11 @@ export function estadoDelCompanero(x: EntradaDelCompanero): EstadoDelCompanero {
   const esperadasEn = (lunes: string): number => {
     const domingo = sumarDias(lunes, 6);
     let n = 0;
-    // Un objetivo archivado ya no se espera esta semana, pero sí contó en las semanas en que estuvo vivo.
-    for (const h of x.habitos) if (h.creadoEl <= domingo && (!h.archivado || lunes < esteLunes)) n += metaDeSemana(h, lunes, h.creadoEl);
+    // Un objetivo archivado ya no se espera desde la semana en que se archivó, pero sí contó en las semanas anteriores.
+    // Así el reto de una semana pide lo mismo mientras corre y cuando ya pasó: una medalla ganada no se pierde el lunes.
+    // (Si no se sabe cuándo se archivó, se toma que fue esta semana.)
+    const vivo = (h: HabitoDelCompanero): boolean => !h.archivado || (h.archivadoEl ? h.archivadoEl > domingo : lunes < esteLunes);
+    for (const h of x.habitos) if (h.creadoEl <= domingo && vivo(h)) n += metaDeSemana(h, lunes, h.creadoEl);
     return n;
   };
   const cuentaDe = (lunes: string): SemanaDeReto => {

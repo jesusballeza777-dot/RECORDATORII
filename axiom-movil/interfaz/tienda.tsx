@@ -161,6 +161,16 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
     ponerGlobo(abierto);
     if (!abierto) ponerDicho(null);
   }, []);
+  // El globo es de la pantalla donde apareció: al pasar a otra se cierra, para no tapar un formulario. El festejo por
+  // cumplir algo sí acompaña (dura poco y trae el premio recién ganado).
+  const lugarDelGlobo = `${pestana}|${vistas.length}|${vistas[vistas.length - 1]?.tipo ?? ""}`;
+  const lugarPrevio = useRef(lugarDelGlobo);
+  const festejando = !!dicho?.alCumplir;
+  useEffect(() => {
+    if (lugarPrevio.current === lugarDelGlobo) return;
+    lugarPrevio.current = lugarDelGlobo;
+    if (!festejando) ponerGlobo(false);
+  }, [lugarDelGlobo, festejando]);
   const reloj0 = useRef(reloj);
   /** Cuántas cosas se han cumplido en esta sesión: rota la frase de festejo. */
   const cuenta = useRef(0);

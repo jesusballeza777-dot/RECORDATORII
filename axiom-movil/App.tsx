@@ -35,6 +35,9 @@ import { Reporte } from "./pantallas/Reporte";
 const ICONO: Record<Pestana, typeof Sun> = { Hoy: Sun, Agenda: CalendarDays, Voz: Mic, Metas: Target, Logros: Trophy };
 const LEMA: Record<Pestana, string> = { Hoy: "Lo que sigue y cómo va tu día", Agenda: "Tu tiempo y lo que viene", Voz: "Dilo y queda guardado", Metas: "Lo que quieres lograr, medido", Logros: "Lo que ya conseguiste" };
 
+/** Lo que el micrófono sobresale de la barra (24 puntos más su borde): el compañero flotante y su globo quedan por encima. */
+const SALIENTE_DEL_MICROFONO = 30;
+
 function Contenido() {
   const a = useAxiom();
   const v = a.vista;
@@ -121,7 +124,7 @@ function Marco() {
   // El mensaje flota sobre la barra; la página deja ese hueco al final para que nunca tape la última fila ni un botón.
   // Si el compañero descansa abajo, la página deja también su hueco: al llegar al final nada queda debajo de él.
   const abajo = flota && leerLugar(a.ajustes.lugarDeBurbuja).altura > 0.75;
-  const hueco = barra + 28 + (m ? altoDelMensaje + 12 : 0) + (abajo ? DISCO_DE_BURBUJA + ORILLA_DE_BURBUJA : 0);
+  const hueco = barra + 28 + (m ? altoDelMensaje + 12 : 0) + (abajo ? DISCO_DE_BURBUJA + ORILLA_DE_BURBUJA + SALIENTE_DEL_MICROFONO - 28 : 0);
   return (
     <View style={s.fondo}>
       <StatusBar translucent backgroundColor="transparent" barStyle={enHoy || color.oscura ? "light-content" : "dark-content"} />
@@ -187,7 +190,7 @@ function Marco() {
       )}
 
       {/* El compañero flotante: encima de la página y del mensaje, nunca sobre la barra. */}
-      {flota && <Burbuja arriba={margen.top} abajo={barra + (m ? altoDelMensaje + 12 : 0)} />}
+      {flota && <Burbuja arriba={margen.top} abajo={Math.max(barra + SALIENTE_DEL_MICROFONO, barra + (m ? altoDelMensaje + 12 : 0))} />}
 
       {/* La barra de abajo: plana, de orilla a orilla, con el micrófono al centro. */}
       {!teclado && (

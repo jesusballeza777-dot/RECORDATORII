@@ -1,13 +1,13 @@
-# DISEÑO · Nemi 0.9.0 — «el agave del día» y el compañero
+# DISEÑO · Nemi 0.10.0 — «el agave del día» y el compañero
 
-Última actualización: 1 de enero de 2027 · versión 0.9.0 (la app cambió de nombre: antes «AXIOM Personal»).
+Última actualización: 1 de enero de 2027 · versión 0.10.0 (la app cambió de nombre en la 0.9.0: antes «AXIOM Personal»).
 
 Este documento dice **cómo se ve Nemi y por qué**, para que quien cambie una pantalla no rompa el conjunto.
-Lo nuevo de la 0.9.0 está en el apartado **4 bis** (el compañero, los objetivos y el repaso del día).
+Lo de la 0.9.0 está en el apartado **4 bis** (el compañero, los objetivos y el repaso del día) y lo de la 0.10.0 en el **4 ter** (cuidarlo, que flote, lo que dice y «Mi avance»).
 Sustituye al diseño «Órbita» (0.3.0–0.7.0): se quitaron la bruma animada, la órbita que giraba, el Pulso, los atajos y el anillo del día.
 
 Las capturas están en `evidencia/pantallas/`. Las más útiles para entender el diseño:
-`00-resumen-0.9.0.png` (lo nuevo: compañero, objetivos y repaso), `00-resumen-0.8.0.png` (seis pantallas juntas), `52-hoy-honor-dia.png`, `54-hoy-honor-noche.png`, `57-*.png` (cinco tamaños, dos temas, letra al 130 %) y `58-mensaje-no-tapa.png`.
+`00-resumen-0.10.0.png` (flotante, cuidado, mensajes y «Mi avance»), `00-companeros-32.png` (los diez compañeros y los premios), `00-resumen-0.9.0.png` (compañero, objetivos y repaso), `00-resumen-0.8.0.png` (seis pantallas juntas), `52-hoy-honor-dia.png`, `54-hoy-honor-noche.png`, `57-*.png` (cinco tamaños, dos temas, letra al 130 %) y `58-mensaje-no-tapa.png`.
 Las hojas `00-antes-y-ahora`, `00-paleta`, `00-resumen` y `00-tamanos` son del diseño anterior y se conservan solo como historia.
 
 ---
@@ -91,17 +91,17 @@ El dueño pidió que cumplir se sienta «casi como un juego», con personajes de
 
 ### El compañero
 
-- **Diez, a elegir uno:** ajolote, colibrí, xolo, jaguar, teporingo, tlacuache, tortuga, tecolote, monarca y nopal. Arte original de cuadritos (16 × 16), con fauna y flora de México; ninguno copia a un personaje existente.
+- **Diez, a elegir uno:** ajolote, colibrí, xolo, jaguar, teporingo, tlacuache, tortuga, tecolote, monarca y nopal. Arte original de cuadritos (16 × 16 en la 0.9.0; **32 × 32 desde la 0.10.0**), con fauna y flora de México; ninguno copia a un personaje existente.
 - **Tres etapas:** cría (nivel 1), joven (nivel 3) y grande (nivel 6). Cada etapa es un dibujo más grande y con más detalle.
 - **Cuatro ánimos**, con la misma cara: *feliz* (hoy ya cumpliste algo; respira más alto), *tranquilo*, *triste* (ayer tocaba algo y no se marcó nada: chapitas apagadas y una lágrima) y *dormido* (tres días o más sin nada: ojos cerrados).
 - **Antes de elegir es un huevo.** Lo cumplido antes de elegirlo también cuenta: nace con la energía que ya te ganaste.
 - **Todo sale de lo guardado** (`nucleo/companero.ts`, puro): no hay tabla de puntos. Por eso Deshacer una marca también deshace su premio, y un respaldo trae al compañero idéntico.
-- **Dónde vive:** en el encabezado de Hoy, parado sobre la tarjeta «Lo que sigue», dentro de un disco claro para que se distinga del fondo hondo. Se toca y abre su pantalla. Si no cabe (teléfono bajo, acostado o letra muy grande) no se pinta ahí; su tarjeta sigue en Hábitos y en Logros.
+- **Dónde vive:** desde la 0.10.0 **flota** en todas las pantallas (apartado 4 ter). Si el dueño lo guarda en Ajustes, vuelve a donde vivía en la 0.9.0: en el encabezado de Hoy, parado sobre la tarjeta «Lo que sigue», dentro de un disco claro para que se distinga del fondo hondo. Se toca y abre su pantalla. Si no cabe (teléfono bajo, acostado o letra muy grande) no se pinta ahí; su tarjeta sigue en Hábitos y en Logros.
 - **Colores del dibujo:** viven en `nucleo/criaturas.ts`, junto al dibujo, como los de una foto. Es la única excepción a «los colores solo en `paletas.ts`». Premios y compañero se pintan sobre un disco o una tarjeta clara en los dos temas.
 
 ### Los objetivos
 
-- **«¿Qué quieres lograr?»** ofrece catorce, agrupados por cualidad (fuerza, salud, mente y orden), más «Otro: lo escribo yo».
+- **«¿Qué quieres lograr?»** ofrece veinte (catorce en la 0.9.0), agrupados por cualidad (fuerza, salud, mente y orden), más «Otro: lo escribo yo».
 - Al tocar uno se eligen **los días** (siete botones redondos: L M X J V S D), **con cuántos cumple la semana** («con 4» si un día no se puede), **la hora aproximada** y si avisa. Abajo se lee el resumen antes de guardar.
 - Un objetivo es un hábito de siempre con dos datos más (días y clase): todo lo que ya funcionaba (voz, avisos, reportes, respaldo) sigue igual.
 - Con días elegidos, el objetivo aparece en Hoy **solo esos días**. Si un día no se pudo, dice «Puedes reponerlo otro día de esta semana».
@@ -114,6 +114,38 @@ El dueño pidió que cumplir se sienta «casi como un juego», con personajes de
 ### Sonido
 
 - Dos sonidos cortitos hechos para Nemi (menos de un segundo, tipo marimba): uno al ganar un premio y otro al subir de nivel. Se apagan en Ajustes. **Salen por el volumen de multimedia del teléfono (con ese volumen en cero no se oyen) y no interrumpen tu música.** Nemi sigue sin vibrar y sin hablar.
+
+## 4 ter. Cuidarlo, que flote y lo que dice (0.10.0)
+
+Lo pidió el dueño con sus palabras: «flotando en la aplicación, quiero que tenga gestos dinámicos y te dé mensajes sobre algo a mejorar o un pendiente», y que los premios sirvan para «mantenerlo saludable en diversos aspectos y que queden de registro de mi avance».
+
+### El compañero flotante
+
+- **Un disco de 72** con borde del color de acento, sobre el disco claro de siempre (los dibujos se pintan igual en los dos temas). Dentro, el compañero a 64.
+- **Dónde puede estar:** pegado a la orilla izquierda o derecha (a 10 puntos), a la altura que el dueño elija dentro de una franja: debajo del encabezado (64 puntos libres) y encima de la barra, del micrófono y del mensaje con Deshacer. Las cuentas están en `nucleo/burbuja.ts` y se prueban en cinco tamaños (M284, P48).
+- **No aparece** en su propia pantalla ni en la de elegirlo, ni con el teclado abierto.
+- **Un toque** abre o cierra el globo. **Arrastrarlo** lo cambia de lugar y el lugar se recuerda. Arrastrar no es tocar.
+- **Puntito ámbar:** tiene premios guardados que le hacen falta. Es el único aviso; no hay números ni rojo.
+- **Se puede guardar** (Ajustes → «Compañero flotante»). Si compite con la sencillez, gana la sencillez.
+
+### El globo
+
+- Tarjeta clara con borde de acento, junto al compañero, del lado donde haya espacio; arriba o abajo de él según dónde quepa. Nunca más ancha que la columna de lectura.
+- Arriba, el nombre en versalitas; el texto (máximo 150 letras); un botón con lo que propone («Darle premios», «Marcar», «Verlo»…); y «Cómo está» cuando el botón no lleva ya a su pantalla. ✕ de 48×48.
+- **Se va solo**: a los 14 segundos, a los 9 si es un festejo, y al cambiar de pantalla.
+- **Tono:** motivador, de tú, con signos de admiración sin abusar. Nunca «fallaste», «deberías» ni «tienes que». Nunca promete avisar.
+
+### Cómo está (las barras)
+
+- Cuatro barras delgadas con su nombre y, a la derecha, el número y una palabra: «68 · Bien». **Nunca solo color:** Baja, Bien o Alta siempre se leen. Sin estrenar dice «Sin estrenar»; sin objetivos de esa cualidad, «En pausa» (atenuada).
+- La barra baja **no se pinta de rojo**: usa el mismo color de acento que las demás, más corta. La frase de arriba lo dice con cariño («A Balam le falta fuerza. Con un premio se repone.»).
+- Los premios guardados son discos de 32 con su cuenta. Tocar uno se lo da. «Darle lo que necesita» es el botón principal de la pantalla cuando hay algo que darle.
+- **Radiante:** un brillo pequeño junto al dibujo. **Cansado:** ojos entrecerrados. **Corona:** desde el nivel 10, sobre la cabeza, calculada a partir de los ojos del dibujo.
+
+### Mi avance
+
+- Una sola columna, de lo general a lo particular: cuatro números grandes, las últimas ocho semanas en barras (una medida, un solo color, con el número encima), récords, premios ganados, la línea de tiempo de cómo ha crecido y el registro de lo que se le ha dado. Al final, las fuentes de los datos curiosos.
+- Vacía, invita a empezar («Aquí se va a escribir tu historia»); no muestra ceros.
 
 ## 5. Hoy, de arriba abajo (medido en 412 × 892)
 
@@ -148,11 +180,14 @@ El mismo sistema, para que no parezcan dos apps:
 
 ## 7. Movimiento
 
-- Máximo **300 ms** (`MS` en `interfaz/vivo.tsx`) y nunca bloquea un toque: nada animado recibe toques.
+- Máximo **300 ms** por paso (`MS` en `interfaz/vivo.tsx`) y nunca bloquea un toque: nada animado recibe toques.
+- El movimiento vive en **dos archivos** y en ningún otro (M141): `interfaz/vivo.tsx` (pantalla que entra, palomita, penca, anillo, latido) e `interfaz/gestos.tsx` (gestos del compañero, parpadeo y el acomodo del flotante al soltarlo).
 - Se mueve poco: la pantalla que entra (220 ms), la palomita al completar, la penca que se pinta, el anillo de una meta.
-- **Lo único que se mueve sin parar** son dos cosas, con el mismo ciclo (`useLatido`): las barras y el halo del micrófono **mientras escucha**, y el compañero, que **respira** apenas un par de puntos mientras está despierto (feliz o tranquilo). Triste o dormido se queda quieto.
-- Al ganar energía el compañero da **un brinquito** (260 ms), una sola vez.
-- Con «reducir movimiento» del teléfono, todo cambia sin animación desde el primer instante (recorrido P41).
+- **Lo que se mueve sin parar** son dos cosas, con el mismo ciclo (`useLatido`): las barras y el halo del micrófono **mientras escucha**, y el compañero, que **respira** apenas un par de puntos mientras está despierto. Triste o dormido se queda quieto.
+- **Gestos (0.10.0):** de **un solo disparo**, 4 pasos de 220 ms: *saluda* al abrir, *bosteza* si es de noche, *festeja* al cumplir y *come* al recibir un premio. Ninguno se repite solo.
+- **Parpadeo (0.10.0):** cada 2.6 a 5.4 segundos cierra los ojos 130 ms. Es un cambio de dibujo, no una animación.
+- Al soltar el flotante se acomoda en su orilla en 200 ms.
+- Con «reducir movimiento» del teléfono, todo cambia sin animación desde el primer instante: sin gestos, sin parpadeo y sin acomodo (P41, P48, M284).
 - La app no vibra y no habla. Desde la 0.9.0 puede hacer dos sonidos cortos, que se apagan en Ajustes.
 
 ## 8. Icono y arranque
@@ -198,18 +233,19 @@ El mismo sistema, para que no parezcan dos apps:
 - **Los cuadritos del compañero en la pantalla del Honor:** que se vean nítidos (no borrosos) y que respire suave.
 - **Los dos sonidos:** volumen, que con multimedia en cero no se oigan y que no corten la música.
 - **El aviso «¿Cumpliste hoy?»** a las 10:00 pm y que al tocarlo abra el repaso.
+- **El flotante con el dedo (0.10.0):** arrastrarlo, soltarlo, que se esconda con el teclado; gestos y parpadeo en la pantalla real; los dibujos de 32×32 dentro del disco de 72.
 
-## 12. Diez preguntas para el dueño (sobre lo nuevo de la 0.9.0)
+## 12. Diez preguntas para el dueño (sobre lo nuevo de la 0.10.0)
 
-El dueño ya contestó varias en tarjetas (tamaño, detalle del dibujo, premios, tono, repaso). Sus respuestas y lo que cambian están en `ESTADO_MOVIL.md`, sección 4 decies.
+Las de la 0.9.0 ya se contestaron y con eso se hizo esta versión (`ESTADO_MOVIL.md`, sección 4 decies). Las de ahora:
 
-1. De los diez compañeros, ¿cuál elegiste y por qué? ¿Hay alguno que no te guste o que cambiarías por otro animal?
-2. ¿El estilo de cuadritos es lo que imaginabas, o lo quieres más detallado (dibujos más grandes, más colores)?
-3. ¿Está bien que el compañero viva en el encabezado de Hoy, chiquito, o lo quieres más grande y protagonista?
-4. ¿El ritmo de crecer te parece bien? Hoy, cumpliendo unas cinco cosas al día, pasa a «joven» en unas dos semanas y a «grande» en unas seis.
-5. Cuando se pone triste, ¿se siente como un empujoncito amable o como regaño?
-6. ¿Los premios (pesa, libro, gota…) te dicen algo, o prefieres que además sirvan para algo: darle de comer, vestirlo, decorar su cuarto?
-7. ¿Los dos sonidos te gustan? ¿Más fuertes, más suaves, otro tipo de sonido?
-8. El repaso llegaba a las 9:30 pm, la misma hora que tu aviso de «Meditar 30 minutos». **Contestado: pasa a las 10:00 pm (0.9.1).**
-9. ¿Faltan objetivos en la lista? Dime cuáles usarías tú (por ejemplo: piano, tender la cama, no refresco, ahorrar).
-10. ¿El nombre «Nemi» se queda, o después de verlo en tu teléfono quieres probar otro?
+1. ¿El compañero flotante te queda bien de tamaño, o lo quieres más chico o más grande?
+2. ¿Dónde lo dejaste al final: abajo a la derecha, como viene, o en otro lado?
+3. ¿El globo con su mensaje se queda el tiempo justo, o se va muy rápido o estorba?
+4. De los gestos (saluda, bosteza, festeja, come, parpadea), ¿cuál te gustó y cuál sobra? ¿Qué otro gesto le pondrías?
+5. Los dibujos de 32×32: ¿ya tienen el detalle que querías? ¿Cuál compañero mejorarías primero?
+6. Las barras dicen «68 · Bien». ¿Prefieres ver el número, solo la palabra, o caritas?
+7. Cuando una barra está baja no se pinta de rojo, solo se acorta. ¿Se entiende, o quieres que se note más?
+8. Los premios nuevos (medalla, trofeo, corona, hoja, corazón): ¿se distinguen bien en chiquito?
+9. «Mi avance»: ¿se lee fácil de arriba abajo? ¿Qué pondrías hasta arriba?
+10. ¿El tema oscuro con el compañero flotante se ve bien de noche, o el disco claro brilla demasiado?

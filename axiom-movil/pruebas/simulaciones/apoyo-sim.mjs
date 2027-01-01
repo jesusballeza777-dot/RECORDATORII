@@ -155,5 +155,21 @@ export function invariantes(b, ahora, { metas, heredada = false } = {}) {
     if (esperado !== null) assert.ok(esperado >= 0 && esperado <= 1_000_000_000, `meta ${m.id}: valor fuera de rango`);
     assert.ok(m.fin > 0 && m.base >= 0 && m.base < m.fin, `meta ${m.id}: objetivo o base inválidos`);
   }
-  return fichas.length + avisos.length + historial.length + lecturas.length;
+  // Cuidados (0.10.0): bien formados, cada uno con su orden en el historial, y un deshecho con la orden que lo deshizo.
+  const hayCuidados = q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cuidado'").length > 0;
+  const cuidados = hayCuidados ? q("SELECT * FROM cuidado") : [];
+  const ordenesDeCuidado = new Set(historial.filter((h) => h.tipo === "cuidar").map((h) => h.orden));
+  const deshechos = hayCuidados ? q("SELECT COUNT(*) n FROM historial WHERE tipo='descuidar'")[0].n : 0;
+  for (const c of cuidados) {
+    assert.ok(typeof c.id === "string" && c.id.trim().length > 0, "cuidado sin clave");
+    assert.equal(diaMas(c.dia, 0), c.dia, `cuidado ${c.id}: el día ${c.dia} no existe`);
+    assert.ok(c.anulado === 0 || c.anulado === 1, `cuidado ${c.id}: anulado`);
+    assert.ok(iso(Date.parse(c.instante)) === c.instante, `cuidado ${c.id}: instante mal formado`);
+    const premios = Object.entries(JSON.parse(c.premios));
+    assert.ok(premios.length > 0 && premios.every(([p, n]) => /^[a-z]{2,16}$/.test(p) && Number.isInteger(n) && n >= 1 && n <= 9999), `cuidado ${c.id}: premios ${c.premios}`);
+    assert.ok(ordenesDeCuidado.has(c.id), `cuidado ${c.id}: existe sin su orden en el historial`);
+  }
+  assert.equal(ordenesDeCuidado.size, cuidados.length, "una orden de cuidar en el historial no dejó su renglón");
+  assert.equal(cuidados.filter((c) => c.anulado).length, deshechos, "cuidados deshechos y órdenes de deshacer no cuadran");
+  return fichas.length + avisos.length + historial.length + lecturas.length + cuidados.length;
 }

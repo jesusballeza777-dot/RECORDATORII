@@ -406,7 +406,7 @@ caso("P15 actualizar desde la base del piloto: los datos siguen ahí", async (ab
   await dice(pg, "120 de 240 páginas");
   await dice(pg, "50 % · Faltan 120 páginas");
   await toca(pg, "ajustes");
-  await dice(pg, "Estructura de datos: versión 4");
+  await dice(pg, "Estructura de datos: versión 5"); // la 5 llegó con la 0.10.0 (cuidados del compañero)
   await toca(pg, "abrir-buscar");
   await escribe(pg, "buscar-texto", "mama");
   await dice(pg, "Pendiente · Hoy");
@@ -1275,7 +1275,7 @@ caso("P40 zonas de toque: todo lo que se toca mide 48 o más, en las pantallas p
   await toca(pg, "regresar");
   await toca(pg, "ajustes");
   await revisar("Ajustes");
-  for (const [boton, nombre] of [["abrir-habitos", "Hábitos"], ["abrir-notas", "Notas"], ["abrir-reporte", "Reporte"], ["abrir-respaldo", "Respaldo"], ["abrir-diagnostico", "Diagnóstico"], ["abrir-buscar", "Buscar"]]) {
+  for (const [boton, nombre] of [["abrir-habitos", "Hábitos"], ["abrir-notas", "Notas"], ["abrir-reporte", "Reporte"], ["abrir-respaldo", "Respaldo"], ["abrir-diagnostico", "Diagnóstico"], ["abrir-buscar", "Buscar"], ["abrir-avance", "Mi avance"], ["abrir-companero", "Compañero"]]) {
     await toca(pg, boton);
     await revisar(nombre);
     await toca(pg, "regresar");
@@ -1332,6 +1332,19 @@ const enFecha = async (pg, instante, extra = "") => {
 };
 const sonidos = (pg) => pg.evaluate(() => [...(window.axiom.sonidos ?? [])]);
 const repasos = (pg) => pg.evaluate(() => Object.keys(window.axiom.telefono()).filter((id) => id.startsWith("habito:@repaso:")).sort());
+/**
+ * Guarda al compañero flotante desde Ajustes. Desde la 0.10.0 el compañero flota en todas las pantallas y ya no se
+ * repite en el encabezado de Hoy; los recorridos P42 a P47 siguen probando al del encabezado, que es el que se ve
+ * cuando la persona guarda al flotante. El flotante tiene sus propios recorridos (P48 en adelante).
+ */
+async function guardaFlotante(pg) {
+  await toca(pg, "ajustes");
+  igual(await pg.getByTestId("ajuste-burbuja").getAttribute("aria-checked"), "true", "el compañero flotante viene encendido");
+  await toca(pg, "ajuste-burbuja");
+  await dice(pg, "Guardado. Lo sigues viendo en Hoy y en su pantalla.");
+  igual(await pg.getByTestId("burbuja").count(), 0, "guardado, ya no flota");
+  await toca(pg, "regresar");
+}
 /** Elige compañero desde el huevo del encabezado de Hoy. */
 async function eligeCompanero(pg, especie, nombre = "") {
   await toca(pg, "companero-de-hoy");
@@ -1353,6 +1366,11 @@ async function eligeObjetivo(pg, clave) {
 
 caso("P42 el compañero: de huevo a elegido entre diez, con nombre; se conserva al volver a abrir y se puede cambiar sin perder nada", async (abrir, ir) => {
   const pg = await abrir();
+  // De fábrica (0.10.0) el huevo flota y saluda; en el encabezado de Hoy no se repite.
+  await etiqueta(pg, "burbuja", "Tu compañero dice: ¡Hola! Todavía soy un huevo.", "empieza");
+  igual(await pg.getByTestId("companero-de-hoy").count(), 0, "con el flotante a la vista, el del encabezado sobra");
+  igual(await pg.getByTestId("criatura-huevo").count(), 1, "sin elegir, se ve el huevo (una sola vez)");
+  await guardaFlotante(pg);
   await etiqueta(pg, "companero-de-hoy", "Elige a tu compañero");
   igual(await pg.getByTestId("criatura-huevo").count(), 1, "sin elegir, se ve el huevo");
   await toca(pg, "companero-de-hoy");
@@ -1390,7 +1408,7 @@ caso("P43 «¿Qué quieres lograr?»: gimnasio con sus días y su hora; queda en
   const pg = await abrir();
   await toca(pg, "hoy-objetivos");
   await dice(pg, "¿Qué quieres lograr?");
-  igual(await pg.locator('[data-testid^="objetivo-"]').count(), 15, "catorce objetivos y «Otro: lo escribo yo»");
+  igual(await pg.locator('[data-testid^="objetivo-"]').count(), 21, "veinte objetivos (eran catorce hasta la 0.9.1) y «Otro: lo escribo yo»");
   await foto(pg, "62-objetivos");
   await toca(pg, "objetivo-gimnasio");
   await dice(pg, "Nuevo objetivo");
@@ -1442,6 +1460,7 @@ caso("P43 «¿Qué quieres lograr?»: gimnasio con sus días y su hora; queda en
 
 caso("P44 cumplir da premio: «+1 pesa», el compañero se pone feliz y suena cortito; Deshacer quita el premio; sin sonidos no suena", async (abrir) => {
   const pg = await abrir();
+  await guardaFlotante(pg);
   await eligeCompanero(pg, "jaguar", "Balam");
   await eligeObjetivo(pg, "gimnasio");
   await etiqueta(pg, "companero-de-hoy", "Balam, nivel 1. Balam está tranquilo, listo para hoy. Abrir");
@@ -1456,7 +1475,9 @@ caso("P44 cumplir da premio: «+1 pesa», el compañero se pone feliz y suena co
   await etiqueta(pg, "companero-de-hoy", "Balam, nivel 1. Balam está tranquilo, listo para hoy. Abrir");
   await toca(pg, "companero-de-hoy");
   await dice(pg, "0 de energía · faltan 20 para el nivel 2");
-  await dice(pg, "Todavía nada.");
+  // Sin premios guardados (0.10.0: antes decía «Todavía nada.»), la pantalla explica de dónde salen.
+  igual(await pg.getByTestId("guardados").count(), 0, "al deshacer la marca, la pesa ya no está guardada");
+  await dice(pg, "Cada objetivo que marcas deja aquí un premio para dárselo");
   await toca(pg, "regresar");
   // Se vuelve a marcar y se completa un pendiente: pesa y chispa, fuerza y orden.
   await toca(pg, "habito-Ir al gimnasio-marcar");
@@ -1470,9 +1491,14 @@ caso("P44 cumplir da premio: «+1 pesa», el compañero se pone feliz y suena co
   igual(await sonidos(pg), ["premio", "premio", "premio"], "cada premio suena una vez");
   await toca(pg, "companero-de-hoy");
   await dice(pg, "3 de energía · faltan 17 para el nivel 2");
-  igual(await pg.getByTestId("premio-pesa").count(), 1, "una pesa");
-  igual(await pg.getByTestId("premio-chispa").count(), 1, "una chispa por el pendiente");
-  igual([(await textoDe(pg, "cualidad-fuerza")).trim(), (await textoDe(pg, "cualidad-orden")).trim()], ["2", "1"], "fuerza y orden");
+  // Desde la 0.10.0 los premios ganados quedan guardados para dárselos, y las cualidades son barras de cuidado
+  // (antes eran un conteo). Sin haberle dado nada, las barras están sin estrenar. El total ganado vive en «Mi avance».
+  igual([(await textoDe(pg, "guardado-pesa")).trim(), (await textoDe(pg, "guardado-chispa")).trim()], ["1", "1"], "una pesa y una chispa por el pendiente, guardadas");
+  igual([(await textoDe(pg, "barra-fuerza")).trim(), (await textoDe(pg, "barra-orden")).trim()], ["Sin estrenar", "Sin estrenar"], "fuerza y orden");
+  await toca(pg, "abrir-avance");
+  igual(await pg.getByTestId("premio-pesa").count(), 1, "una pesa ganada");
+  igual(await pg.getByTestId("premio-chispa").count(), 1, "una chispa ganada");
+  await toca(pg, "regresar");
   await foto(pg, "65-companero-con-premios");
   await toca(pg, "regresar");
   // Con los sonidos apagados no suena, y la elección se conserva.
@@ -1490,6 +1516,7 @@ caso("P44 cumplir da premio: «+1 pesa», el compañero se pone feliz y suena co
 
 caso("P45 crece con los días: sube de nivel con festejo y su sonido; un día sin cumplir amanece triste, y tras varios, dormido, sin perder nada", async (abrir) => {
   const pg = await abrir();
+  await guardaFlotante(pg);
   await eligeCompanero(pg, "ajolote");
   await eligeObjetivo(pg, "agua");
   await eligeObjetivo(pg, "leer");
@@ -1535,6 +1562,7 @@ caso("P45 crece con los días: sube de nivel con festejo y su sonido; un día si
 
 caso("P46 repaso del día: tocar el aviso «¿Cumpliste hoy?» abre el repaso, ahí se marca con un toque y el aviso de hoy se retira; la hora se cambia o se apaga", async (abrir) => {
   const pg = await abrir();
+  await guardaFlotante(pg);
   await eligeCompanero(pg, "tecolote");
   await eligeObjetivo(pg, "meditar");
   await eligeObjetivo(pg, "agua");
@@ -1577,13 +1605,14 @@ caso("P46 repaso del día: tocar el aviso «¿Cumpliste hoy?» abre el repaso, a
 
 caso("P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nemi y las pantallas nuevas caben y se tocan bien en claro y en oscuro", async (abrir) => {
   const pg = await abrir("datos=completo");
+  await guardaFlotante(pg);
   await eligeCompanero(pg, "nopal");
   // Con tres semanas de datos ya tiene energía: lo cumplido antes de elegirlo también cuenta.
   await toca(pg, "companero-de-hoy");
   const avance = (await textoDe(pg, "companero-avance")).trim();
   if (!/^\d+ de energía · faltan? \d+ para el nivel \d+$/.test(avance)) throw new Error("El avance no se lee bien: " + avance);
   if (Number(avance.split(" ")[0]) < 20) throw new Error("Con tres semanas de datos debería pasar del nivel 1: " + avance);
-  igual(await pg.getByTestId("premios").count(), 1, "ya tiene premios");
+  igual(await pg.getByTestId("guardados").count(), 1, "ya tiene premios guardados para darle");
   await foto(pg, "70-companero-con-historia");
   // Ninguna pantalla dice AXIOM.
   const revisar = async (donde) => {
@@ -1601,7 +1630,7 @@ caso("P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nem
   await revisar("Ajustes");
   await dice(pg, "«Nemi nota»");
   await toca(pg, "abrir-diagnostico");
-  await dice(pg, "0.9.1 (vista previa)");
+  await dice(pg, "0.10.0 (vista previa)");
   await revisar("Diagnóstico");
   await toca(pg, "regresar");
   await toca(pg, "abrir-respaldo");
@@ -1660,6 +1689,258 @@ caso("P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nem
   const boton = await pg.getByTestId("mensaje-accion").boundingBox();
   if (boton.x + boton.width > ancho[1]) throw new Error("Deshacer quedó fuera de la pantalla");
 }, { viewport: { width: 412, height: 892 } });
+
+
+// --- 0.10.0: el compañero flotante, lo que dice, cuidarlo, «Mi avance» y dictar un objetivo con sus días ---------------
+
+/** La caja de una pieza en pantalla (o null si no está). */
+const cajaDe = (pg, id) => pg.evaluate((i) => { const e = document.querySelector(`[data-testid="${i}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, d: r.right, b: r.bottom }; }, id);
+const seTocan = (p, q) => !!p && !!q && p.x < q.d - 0.5 && q.x < p.d - 0.5 && p.y < q.b - 0.5 && q.y < p.b - 0.5;
+/** Elige compañero desde el globo del huevo flotante. */
+async function eligeDesdeElGlobo(pg, especie, nombre = "") {
+  await toca(pg, "globo-accion");
+  await dice(pg, "Elige a tu compañero");
+  await toca(pg, "especie-" + especie);
+  if (nombre) await escribe(pg, "companero-nombre-campo", nombre);
+  await toca(pg, "companero-guardar");
+  await dice(pg, "ya es tu compañero");
+}
+const globo = async (pg) => ((await pg.getByTestId("globo-texto").count()) ? (await textoDe(pg, "globo-texto")).trim() : null);
+
+caso("P48 el compañero flota en todas las pantallas, nunca tapa el micrófono, la barra ni «Deshacer», se arrastra y recuerda su lugar", async (abrir, ir) => {
+  const pg = await abrir("datos=completo");
+  igual(await globo(pg), "¡Hola! Todavía soy un huevo. Elige quién quieres que salga de aquí.", "al abrir, el huevo saluda");
+  await foto(pg, "75-huevo-flotante");
+  await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
+  igual(await pg.getByTestId("criatura-ajolote").count(), 1, "en Hoy flota el ajolote, una sola vez");
+  // Está en las cinco pestañas y en las pantallas interiores; en su propia pantalla y en la de elegirlo no se repite.
+  const libre = async (donde) => {
+    await pg.waitForTimeout(250);
+    const b = await cajaDe(pg, "burbuja");
+    if (!b) throw new Error(`${donde}: el compañero no flota`);
+    for (const otra of ["pestana-Hoy", "pestana-Voz", "pestana-Logros", "mensaje", "regresar", "ajustes", "buscar", "nuevo"]) if (seTocan(b, await cajaDe(pg, otra))) throw new Error(`${donde}: el compañero tapa «${otra}»`);
+    const g = await cajaDe(pg, "globo");
+    for (const otra of ["pestana-Hoy", "pestana-Voz", "pestana-Logros", "mensaje"]) if (seTocan(g, await cajaDe(pg, otra))) throw new Error(`${donde}: el globo tapa «${otra}»`);
+    const ancho = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    if (ancho[0] > ancho[1] + 0.5 || b.x < 0 || b.d > ancho[1] + 0.5 || (g && (g.x < 0 || g.d > ancho[1] + 0.5))) throw new Error(`${donde}: el compañero o su globo se salen a lo ancho`);
+  };
+  for (const [ancho, alto] of [[320, 568], [360, 740], [390, 844], [412, 892], [800, 1280]]) {
+    await pg.setViewportSize({ width: ancho, height: alto });
+    for (const p of ["Hoy", "Agenda", "Voz", "Metas", "Logros"]) {
+      await toca(pg, "pestana-" + p);
+      await libre(`${p} en ${ancho}×${alto}`);
+      // Con el globo abierto tampoco tapa nada.
+      await toca(pg, "burbuja");
+      await pg.getByTestId("globo").waitFor();
+      await libre(`${p} en ${ancho}×${alto} con el globo`);
+      await toca(pg, "burbuja");
+      igual(await pg.getByTestId("globo").count(), 0, "tocarlo otra vez cierra el globo");
+    }
+  }
+  await pg.setViewportSize({ width: 390, height: 844 });
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "ajustes");
+  await libre("Ajustes");
+  await toca(pg, "abrir-habitos");
+  await libre("Hábitos");
+  await toca(pg, "regresar");
+  await toca(pg, "abrir-companero");
+  igual(await pg.getByTestId("burbuja").count(), 0, "en su pantalla ya se le ve en grande: no flota");
+  await toca(pg, "elegir-companero");
+  igual(await pg.getByTestId("burbuja").count(), 0, "en la de elegirlo tampoco");
+  await toca(pg, "regresar");
+  await toca(pg, "regresar");
+  await toca(pg, "regresar");
+  // Al cumplir algo aparece el mensaje con «Deshacer»: el compañero se sube y no lo tapa.
+  await toca(pg, "hoy-ver-hechas");
+  await toca(pg, "ficha-Leer 10 páginas-marcar");
+  await dice(pg, "Completada · Leer 10 páginas");
+  await libre("Hoy con «Deshacer» a la vista");
+  const [b, m] = [await cajaDe(pg, "burbuja"), await cajaDe(pg, "mensaje")];
+  if (b.b > m.y) throw new Error(`El compañero no quedó por encima del mensaje (termina en ${Math.round(b.b)} y el mensaje empieza en ${Math.round(m.y)})`);
+  await foto(pg, "76-flotante-sobre-deshacer");
+  await toca(pg, "mensaje-cerrar");
+  await toca(pg, "globo-cerrar");
+  // Se arrastra a la otra orilla, arriba; queda pegado a la orilla y no se abre nada por arrastrarlo.
+  const antes = await cajaDe(pg, "burbuja");
+  await pg.mouse.move((antes.x + antes.d) / 2, (antes.y + antes.b) / 2);
+  await pg.mouse.down();
+  await pg.mouse.move(200, 500, { steps: 6 });
+  await pg.mouse.move(70, 260, { steps: 6 });
+  await pg.mouse.up();
+  await pg.waitForTimeout(400);
+  const despues = await cajaDe(pg, "burbuja");
+  if (despues.x > 20 || despues.y > 330 || despues.y < 180) throw new Error(`Arrastrado a la izquierda y arriba quedó en ${Math.round(despues.x)},${Math.round(despues.y)}`);
+  igual(await pg.getByTestId("globo").count(), 0, "arrastrar no es tocar: el globo no se abre");
+  igual(await pg.getByTestId("titulo-de-pantalla").count(), 0, "arrastrar no abre ninguna pantalla");
+  await libre("Hoy, con el compañero a la izquierda");
+  await foto(pg, "77-flotante-a-la-izquierda");
+  // Nunca se puede dejar sobre la barra ni sobre el encabezado: soltarlo ahí lo deja en la orilla de su franja.
+  for (const [x, y] of [[300, 840], [300, 5]]) {
+    const c = await cajaDe(pg, "burbuja");
+    await pg.mouse.move((c.x + c.d) / 2, (c.y + c.b) / 2);
+    await pg.mouse.down();
+    await pg.mouse.move(x, y, { steps: 8 });
+    await pg.mouse.up();
+    await pg.waitForTimeout(400);
+    await libre(`Hoy, soltado en ${x},${y}`);
+  }
+  // Su lugar se conserva al volver a abrir.
+  const lugar = await cajaDe(pg, "burbuja");
+  await ir(pg, "datos=completo");
+  await pg.getByTestId("burbuja").waitFor();
+  const alVolver = await cajaDe(pg, "burbuja");
+  igual([Math.round(alVolver.x), Math.round(alVolver.y)], [Math.round(lugar.x), Math.round(lugar.y)], "al volver a abrir sigue donde se dejó");
+  // Con «reducir movimiento» sigue ahí y se puede tocar; no hace gestos ni parpadea (M284 revisa la regla).
+  await pg.emulateMedia({ reducedMotion: "reduce" });
+  await ir(pg, "datos=completo");
+  await pg.getByTestId("burbuja").waitFor();
+  await pg.waitForTimeout(600);
+  const quieto = await pg.evaluate(() => { const e = document.querySelector('[data-testid="burbuja"] [data-testid^="criatura-"] > div'); return e ? getComputedStyle(e).transform : "no está"; });
+  if (!/none|matrix\(1, 0, 0, 1, 0, 0\)/.test(quieto)) throw new Error("Con «reducir movimiento» el compañero se movió al abrir: " + quieto);
+  // Se puede guardar en Ajustes y vuelve el del encabezado de Hoy.
+  await pg.emulateMedia({ reducedMotion: "no-preference" });
+  await guardaFlotante(pg);
+  await etiqueta(pg, "companero-de-hoy", "Pipo, nivel", "empieza");
+});
+
+caso("P49 lo que dice: un mensaje distinto cada vez que se abre, con su botón; al cumplir algo festeja; nunca regaña", async (abrir, ir) => {
+  const pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "colibri", "Chispa");
+  const dichos = [];
+  for (let i = 0; i < 7; i++) {
+    await ir(pg, "datos=completo");
+    await pg.getByTestId("globo-texto").waitFor();
+    dichos.push(await globo(pg));
+  }
+  for (let i = 1; i < dichos.length; i++) if (dichos[i] === dichos[i - 1]) throw new Error(`Dos aperturas seguidas dijeron lo mismo: «${dichos[i]}»`);
+  if (new Set(dichos).size < 6) throw new Error("En siete aperturas casi no cambió lo que dice: " + dichos.join(" | "));
+  if (!dichos.some((d) => d.startsWith("¿Sabías que…?"))) throw new Error("En siete aperturas no contó ningún dato curioso: " + dichos.join(" | "));
+  if (!dichos.some((d) => /Ir al banco|Hoy faltan \d+ objetivos|para hoy/.test(d))) throw new Error("Nunca dijo lo que sigue hoy: " + dichos.join(" | "));
+  if (!dichos.some((d) => /Reto de la semana|Ya llevas/.test(d))) throw new Error("Nunca felicitó ni habló del reto: " + dichos.join(" | "));
+  for (const d of dichos) if (/fallaste|no cumpliste|deber[ií]as|tienes que|te aviso|te recuerdo|culpa/i.test(d) || d.length > 150) throw new Error("Mensaje fuera de tono o muy largo: " + d);
+  await foto(pg, "78-globo-con-mensaje");
+  // El botón del mensaje lleva a donde dice. Se busca el de darle premios.
+  let vueltas = 0;
+  while (!(await globo(pg)).includes("premios") && vueltas++ < 6) await ir(pg, "datos=completo").then(() => pg.getByTestId("globo-texto").waitFor());
+  igual((await textoDe(pg, "globo-accion")).trim(), "Darle premios", "el mensaje de los premios trae su botón");
+  await toca(pg, "globo-accion");
+  await dice(pg, "Premios guardados · toca uno para dárselo");
+  await toca(pg, "regresar");
+  igual(await pg.getByTestId("globo").count(), 0, "después de usar su botón, el globo se cierra");
+  // Al cumplir algo: festeja con una frase corta y el mensaje con «Deshacer» sigue en su lugar.
+  await toca(pg, "habito-Meditar 30 minutos-marcar");
+  await dice(pg, "Hecho hoy · Meditar 30 minutos");
+  const festejo = await globo(pg);
+  if (!/\+1 loto/.test(festejo ?? "")) throw new Error("Al cumplir no festejó con el premio: " + festejo);
+  igual(await pg.getByTestId("mensaje-accion").count(), 1, "«Deshacer» sigue a la vista");
+  await foto(pg, "79-festeja-al-cumplir");
+  await toca(pg, "globo-cerrar");
+  await toca(pg, "burbuja");
+  // «Cómo está» abre su pantalla (si el mensaje ya trae un botón que lleva ahí, no se repite).
+  await pg.getByTestId("globo").waitFor();
+  await toca(pg, (await pg.getByTestId("globo-verlo").count()) ? "globo-verlo" : "globo-accion");
+  await dice(pg, "Premios guardados");
+});
+
+caso("P50 cuidarlo: darle un premio sube su barra y se puede deshacer; si pasan los días baja poco a poco, sin perder nivel; «Darle lo que necesita»", async (abrir) => {
+  const pg = await abrir();
+  await eligeDesdeElGlobo(pg, "jaguar", "Balam");
+  await eligeObjetivo(pg, "gimnasio");
+  await toca(pg, "habito-Ir al gimnasio-marcar");
+  await dice(pg, "Hecho hoy · Ir al gimnasio · 1 de 4 esta semana · +1 pesa");
+  const aSuPantalla = async () => { await toca(pg, "ajustes"); await toca(pg, "abrir-companero"); await dice(pg, "Cómo está"); };
+  await aSuPantalla();
+  igual((await textoDe(pg, "cuidado-frase")).trim(), "Dale a Balam su primer premio y verás cómo se pone.", "sin darle nada, no está «mal»: está esperando");
+  igual([(await textoDe(pg, "barra-fuerza")).trim(), (await textoDe(pg, "guardado-pesa")).trim()], ["Sin estrenar", "1"], "la pesa ganada está guardada");
+  const energia = (await textoDe(pg, "companero-avance")).trim();
+  await foto(pg, "80-companero-con-premio-guardado");
+  await toca(pg, "dar-pesa");
+  await dice(pg, "Le diste 1 pesa a Balam");
+  igual((await textoDe(pg, "barra-fuerza")).trim(), "68 · Bien", "50 de arranque más 18 de una pesa (plan de 4 por semana)");
+  igual(await pg.getByTestId("dar-pesa").count(), 0, "ya no queda ninguna guardada");
+  await dice(pg, "Ya le diste todo lo que tenías.");
+  igual((await textoDe(pg, "companero-avance")).trim(), energia, "darle premios no cambia la energía ni el nivel");
+  await foto(pg, "81-companero-cuidado");
+  // Deshacer: la pesa vuelve a estar guardada y la barra, sin estrenar.
+  await toca(pg, "mensaje-accion");
+  igual([(await textoDe(pg, "barra-fuerza")).trim(), (await textoDe(pg, "guardado-pesa")).trim()], ["Sin estrenar", "1"], "deshacer devuelve la pesa");
+  await toca(pg, "dar-pesa");
+  await dice(pg, "Le diste 1 pesa a Balam");
+  // Pasan los días sin darle nada: baja 8 por día, hasta el piso de 10. Nunca pierde nivel ni energía.
+  await enFecha(pg, "2027-01-07T14:00:00Z");
+  await aSuPantalla();
+  igual((await textoDe(pg, "barra-fuerza")).trim(), "44 · Bien", "tres días después: 68 − 24");
+  await enFecha(pg, "2027-01-20T14:00:00Z");
+  await etiqueta(pg, "burbuja", "Balam dice:", "empieza");
+  igual(await pg.getByTestId("burbuja-pide").count(), 0, "sin premios guardados no hay nada que pedirle al dueño");
+  await aSuPantalla();
+  igual((await textoDe(pg, "barra-fuerza")).trim(), "10 · Baja", "no baja del piso");
+  igual((await textoDe(pg, "cuidado-frase")).trim(), "A Balam le falta fuerza. Con un premio se repone.", "lo dice sin regaños");
+  igual((await textoDe(pg, "companero-avance")).trim(), energia, "descuidarlo no le quita energía");
+  igual((await textoDe(pg, "companero-ficha")).trim(), "Jaguar · Cría · Nivel 1", "ni nivel");
+  await foto(pg, "82-companero-con-fuerza-baja");
+  // Mi avance guarda el registro: lo que se le dio y lo que se deshizo.
+  await toca(pg, "abrir-avance");
+  const registro = (await textoDe(pg, "avance-cuidados")).replace(/\s+/g, " ");
+  if ((registro.match(/1 pesa/g) ?? []).length !== 2 || (registro.match(/se deshizo/g) ?? []).length !== 1) throw new Error("El registro de cuidados no trae las dos veces (una deshecha): " + registro);
+});
+
+caso("P51 «Darle lo que necesita» llena sus barras de un toque y se deshace de un toque; «Mi avance» cuenta la misma historia que el compañero", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "tortuga");
+  igual(await pg.getByTestId("burbuja-pide").count(), 1, "con premios guardados y sin estrenar, lleva su puntito");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-companero");
+  const antes = Number((await textoDe(pg, "guardado-libro")).trim());
+  await toca(pg, "dar-lo-que-necesita");
+  await dice(pg, "premios a Tortuga");
+  await dice(pg, "Tortuga está radiante: lo tienes muy bien cuidado.");
+  for (const c of ["fuerza", "salud", "mente", "orden"]) igual((await textoDe(pg, "barra-" + c)).trim(), "100 · Alta", c);
+  igual(await pg.getByTestId("radiante").count(), 1, "radiante, con su brillo");
+  igual(await pg.getByTestId("dar-lo-que-necesita").count(), 0, "lleno, ya no pide nada");
+  const quedan = Number((await textoDe(pg, "guardado-libro")).trim());
+  if (!(quedan > 0 && quedan < antes)) throw new Error(`Debió gastar solo los libros necesarios: había ${antes} y quedan ${quedan}`);
+  await foto(pg, "83-companero-radiante");
+  await toca(pg, "mensaje-accion");
+  igual((await textoDe(pg, "barra-mente")).trim(), "Sin estrenar", "deshacer lo devuelve todo");
+  igual(Number((await textoDe(pg, "guardado-libro")).trim()), antes, "los libros vuelven");
+  // El reto de la semana está a la vista, con su cuenta.
+  if (!/^(Llevas \d+ de \d+ · Premio: una medalla|¡Cumplido! Ganaste una medalla\.)$/.test((await textoDe(pg, "reto-avance")).trim())) throw new Error("El reto no se lee bien: " + (await textoDe(pg, "reto-avance")));
+  // Mi avance: la misma energía y el mismo nivel que se ven en el compañero.
+  const [energia] = (await textoDe(pg, "companero-avance")).trim().split(" ");
+  const nivel = (await textoDe(pg, "companero-ficha")).trim().split("Nivel ")[1];
+  await toca(pg, "abrir-avance");
+  igual((await textoDe(pg, "avance-energia")).trim(), `Todo eso suma ${energia} de energía: por eso Tortuga va en el nivel ${nivel}.`, "la historia y el compañero coinciden");
+  for (const id of ["avance-dias", "avance-marcas", "avance-pendientes", "avance-semanas"]) if (!(Number((await textoDe(pg, id)).trim()) > 0)) throw new Error(id + " debería tener algo con tres semanas de datos");
+  await foto(pg, "85-mi-avance");
+  await dice(pg, "Tus últimas ocho semanas");
+  await dice(pg, "Tu mejor día");
+  await dice(pg, "Tortuga subió al nivel");
+  await dice(pg, "Gaceta UNAM");
+  // Lo deshecho no cuenta como dado, pero sí queda en el registro: el historial no se borra.
+  const registro = (await textoDe(pg, "avance-cuidados")).replace(/\s+/g, " ");
+  if (!/se deshizo/.test(registro)) throw new Error("El registro no conserva lo deshecho: " + registro);
+});
+
+caso("P52 «Nuevo objetivo gimnasio lunes, miércoles y viernes a las 7 de la mañana» abre su formulario con esos días; vacío, «Mi avance» invita a empezar", async (abrir) => {
+  const pg = await abrir();
+  igual(await pg.getByTestId("globo").count(), 1, "al abrir, el compañero saluda");
+  await toca(pg, "pestana-Logros");
+  igual(await pg.getByTestId("globo").count(), 0, "al pasar a otra pantalla, el globo se cierra solo");
+  await toca(pg, "logros-avance");
+  await dice(pg, "Aquí se va a escribir tu historia");
+  await toca(pg, "regresar");
+  await dicta(pg, "Nuevo objetivo gimnasio lunes, miércoles y viernes a las 7 de la mañana");
+  await dice(pg, "Esto fue lo que entendí. Revísalo y guárdalo.");
+  igual(await pg.getByTestId("habito-nombre").inputValue(), "Gimnasio", "el nombre, sin los días ni la hora");
+  igual(await pg.getByTestId("globo").count(), 0, "el saludo del compañero se cerró al cambiar de pantalla: no tapa el formulario");
+  igual(await pg.getByTestId("burbuja").count(), 1, "pero él sigue ahí");
+  igual(await Promise.all([1, 2, 3, 4, 5, 6, 7].map((d) => pg.getByTestId("dia-" + d).getAttribute("aria-checked"))), ["true", "false", "true", "false", "true", "false", "false"], "lunes, miércoles y viernes");
+  await foto(pg, "84-objetivo-dictado-con-dias");
+  await toca(pg, "habito-guardar");
+  await dice(pg, "Hábito creado · Gimnasio · lun, mié y vie");
+});
 
 
 servidor.listen(0, async () => {

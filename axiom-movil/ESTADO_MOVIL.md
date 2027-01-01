@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · Nemi (antes «AXIOM Personal»)
 
-Última actualización: 1 de enero de 2027 · versión 0.9.1 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 1 de enero de 2027 · versión 0.10.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -13,6 +13,8 @@ En la **0.5.0** (sección 4 quinquies) la voz entiende días de la semana, fecha
 Desde la **0.7.0** el trabajo sigue el **plan 1.0** por fases. Fase 0 (sección 4 septies): variantes, firma propia, base cifrada y Diagnóstico. **Fase 1, versión 0.8.0 (sección 4 octies): lo visual** — tema de día y de noche, letras propias, el agave del día, Hoy con «Lo que sigue», icono nuevo. Siguen las fases 2 a 8. **Nadie ha instalado la app en un teléfono todavía.**
 
 En la **0.9.0** (sección 4 nonies) el dueño **redirigió el plan**: la app se llama **Nemi**, ya no hay que crear llave ni cargar secretos para instalarla (llave abierta del proyecto), y cumplir objetivos hace crecer a un **compañero de pixeles** elegido entre diez, con premios, niveles, dos sonidos cortos y un repaso a las 9:30 pm. La «fase 2» del plan (cuatro lugares en la barra) quedó pospuesta, no cancelada.
+
+En la **0.10.0** (sección 4 undecies) se construyó lo que el dueño contestó en la 4 decies: el compañero **se cuida** (cuatro barras que suben al darle los premios ganados y bajan poco a poco, sin perder nunca nivel), **flota en todas las pantallas** con gestos y **dice algo nuevo cada vez que se abre la app**; los dibujos pasaron a **32×32**; hay **veinte objetivos**, **reto de la semana**, medallas, trofeos y corona, la pantalla **«Mi avance»** y se puede **dictar un objetivo con sus días**. Sigue sin instalarse en un teléfono.
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -628,6 +630,117 @@ Contestó «todo», así que va en una sola versión, pero se construye y se pru
 - **Que un mensaje nunca prometa algo falso.** «Aviso programado» solo si el teléfono lo confirmó (regla 2 del plan).
 - Sigue pendiente lo primero de todo: **instalar `Nemi-apk` en el Honor 400**. Nada de esto se ha visto en un teléfono.
 
+## 4 undecies. 0.10.0: cuidar al compañero, que flote y hable, dibujos de 32×32 y «Mi avance» (1-ene-2027)
+
+El dueño escribió «Sí, adelante, empieza la 0.10.0». Se construyó completa, en el orden que recomendaba la sección 4 decies. Estructura de datos **5**. Sin dependencias nuevas en la app.
+
+### Qué cambió
+
+**A. Cuidar al compañero.**
+- Pantalla **Tu compañero** rehecha: sección **«Cómo está»** con cuatro barras (fuerza, salud, mente y orden) y una frase; **«Premios guardados»** (lo ganado que todavía no se le da; se toca uno para dárselo) con el botón **«Darle lo que necesita»**, que llena las barras de un toque sin gastar de más; **«Reto de la semana»**; y accesos a «Mi avance» y al repaso.
+- **Reglas (`nucleo/cuidado.ts`, puras):** una barra sin estrenar vale 50 y **no baja** hasta recibir su primer premio. Después baja **8 por día**, con **piso de 10**; tope 100. Cada premio sube según el plan de la propia persona (con cumplir cuatro quintas partes de lo que se propuso, la barra se sostiene): entre 6 y 60 por premio; chispa +6, medalla +8 y trofeo +15 a todas. Menos de 35 es «Baja», menos de 75 «Bien», de ahí «Alta». Una cualidad sin ningún objetivo vivo queda **«En pausa»** y no cuenta.
+- **Cómo se ve:** cansado (ojos entrecerrados) si el promedio baja de 40; **radiante** (con un brillo) desde 75. Nunca se muere, nunca pierde energía, nivel, etapa ni premios ganados.
+- **Datos:** tabla nueva `cuidado` (migración 5) y dos órdenes por `ejecutar()`: **`cuidar`** (solo da lo que hay guardado; repetir la orden no lo da dos veces) y **`descuidar`** (Deshacer: el renglón no se borra, queda anulado). Todo con historial. El respaldo lleva la tabla, también lo deshecho.
+
+**B. Compañero flotante (`interfaz/burbuja.tsx`, reglas de lugar en `nucleo/burbuja.ts`).**
+- Un disco de 72 con el compañero, en **todas las pantallas** menos la suya y la de elegirlo (ahí ya se ve en grande). Se **arrastra**, se pega a la orilla izquierda o derecha y **recuerda su lugar**. Vive en la franja entre el encabezado y la barra: no se puede dejar sobre el micrófono, la barra ni los botones de arriba, y cuando aparece el mensaje con **Deshacer** se sube para no taparlo. Con el teclado abierto se esconde.
+- **Gestos** de un solo disparo (4 pasos de 220 ms): **saluda** al abrir, **bosteza** si abres de noche (de 9 pm a 6 am), **festeja** al cumplir y **come** cuando le das un premio. **Parpadea** cada 2.6 a 5.4 segundos. Con «reducir movimiento» no hace gestos ni parpadea.
+- Un puntito ámbar avisa que hay premios guardados que le hacen falta.
+- Se puede **guardar** en Ajustes → «Compañero flotante». Guardado, vuelve el compañero del encabezado de Hoy (como en la 0.9.0).
+
+**C. Lo que dice (`nucleo/mensajes.ts`, puro).**
+- **Uno nuevo cada vez que se abre la app** (o se vuelve a ella) y otro **al cumplir** algo («¡Bien hecho! +1 pesa.»). Globo junto al compañero, con un botón que lleva a lo que dice («Darle premios», «Marcar», «Verlo», «Elegir»…), su ✕ y «Cómo está». Se cierra solo a los 14 segundos (9 el festejo) y al cambiar de pantalla.
+- **Cinco clases que se turnan:** lo que sigue, algo a mejorar (sale de los patrones de «Nemi nota»), felicitaciones y reto, cómo se siente él, y **datos curiosos**. Dos aperturas seguidas nunca dicen lo mismo.
+- **Tono:** motivador, de tú, máximo 150 letras. Hay prueba de que ninguno regaña ni promete («fallaste», «deberías», «te aviso»…).
+- **Sin nube:** son plantillas con los datos de la propia app. Los **14 datos curiosos** son una lista fija (`nucleo/curiosos.ts`), uno por cada compañero y cuatro sobre hábitos, cada uno con su fuente; la lista de fuentes se ve al final de «Mi avance».
+- Se leen, no se oyen (regla 10).
+
+**D. Dibujos.** Los diez compañeros en sus tres etapas y el huevo a **32×32**; veinte premios a **16×16** (nuevos: hoja, corazón, medalla, trofeo y corona). Las caras (triste con lágrima, dormido, cansado, parpadeo) se calculan a partir de los ojos del dibujo (`nucleo/pixeles.ts`). Los dibujos se generaron con `herramientas/arte32/` (Python con PIL; **no** es dependencia de la app: solo hace falta si se quieren redibujar).
+
+**E. Lo demás.**
+- **Veinte objetivos** (seis nuevos: practicar piano, escribir un diario, no tomar refresco, tiempo con la familia, tender la cama y ahorrar).
+- **Dictar un objetivo con sus días:** «Nuevo objetivo gimnasio lunes, miércoles y viernes a las 7 de la mañana» abre el formulario con nombre, días y hora; nunca guarda solo.
+- **Reto de la semana:** cambia cada lunes entre cuatro (cumplir en N días distintos, cerrar 7 pendientes, cumplir la semana completa de un objetivo, marcar N veces) y nunca pide más de lo que el plan de la persona permite. Cumplirlo da una **medalla**. Cada cuatro semanas de objetivo cumplidas, un **trofeo**. En el nivel 10 el compañero gana su **corona**. No hacer el reto no quita nada.
+- **«Mi avance»** (Ajustes, Logros y Compañero): días con algo cumplido, marcas, pendientes cerrados, semanas cumplidas, las últimas ocho semanas en barras, récords, premios ganados, cómo ha crecido (cada nivel y etapa con su fecha), el registro de lo que se le ha dado y las fuentes de los datos curiosos.
+
+### Decisiones de esta versión
+
+76. **Dar un premio sí se guarda.** Es una decisión de la persona, no un cálculo: tabla `cuidado`, orden `cuidar` por la puerta de escritura, con historial y Deshacer. Las barras **no** se guardan: se recalculan repasando los cuidados día por día.
+77. **Se afina la 67 («nunca pierde»):** el avance (energía, nivel, etapa, premios ganados) no baja nunca. Lo que sube y baja es cómo está hoy. Con piso, sin rojo y sin regaños.
+78. **Una barra sin estrenar no baja**, y una cualidad sin objetivos queda en pausa: así nadie «empieza perdiendo» ni carga con una barra que no puede alimentar.
+79. **Cuánto sube un premio depende del plan de cada quien.** Con un objetivo de 4 veces por semana, una pesa sube 18; con uno diario, 10. Cumplir cuatro quintas partes sostiene la barra; cumplir todo la llena.
+80. **El flotante sustituye al compañero del encabezado de Hoy** (decisión 72) y se puede guardar; guardado, vuelve el del encabezado. Nunca se ven los dos.
+81. **El lugar del flotante y el turno de los mensajes son del teléfono:** no viajan en el respaldo (`AJUSTES_DEL_TELEFONO`). El interruptor de mostrarlo u ocultarlo sí viaja.
+82. **Mensajes por plantilla, sin IA.** La fase 7 sigue sin autorizar. Los datos curiosos solo entran con fuente anotada.
+83. **El movimiento tiene una segunda casa:** `interfaz/gestos.tsx` (gestos, parpadeo y el acomodo del flotante). La regla M141 se actualizó para permitirla y M284 fija sus reglas: gestos de un solo disparo, nada se repite sin parar salvo el parpadeo (que es un cambio de dibujo, no una animación) y todo se apaga con «reducir movimiento».
+84. **Los premios raros no dan energía.** Medalla, trofeo y corona son para cuidarlo y para presumir; el nivel sigue saliendo solo de lo cumplido.
+85. **El reto de una semana pasada no cambia.** Un objetivo archivado deja de esperarse desde la semana en que se archivó (la fecha se lee del historial), así una medalla ganada no se pierde el lunes siguiente.
+86. **El globo es de la pantalla donde apareció:** al cambiar de pantalla se cierra para no tapar un formulario. El festejo por cumplir sí acompaña unos segundos.
+87. **«Mi avance» se calcula** (`nucleo/historia.ts`) de lo mismo que el compañero: su energía y su nivel coinciden siempre (M278, P51).
+88. **El generador de dibujos queda en el repositorio** (`herramientas/arte32/`) para poder redibujar, pero la app no lo necesita ni lo incluye.
+
+### Reglas del plan que cambiaron, y por qué
+
+- **«Lo único que se mueve sin parar» (DISENO §7, M141):** ahora también hay gestos de un disparo y parpadeo. Lo pidió el dueño («gestos dinámicos»). Se mantiene el máximo de 300 ms por paso y el apagado con «reducir movimiento».
+- **«El compañero se calcula, no se guarda» (decisión 66):** sigue siendo cierto para energía, nivel y premios ganados. Lo único guardado es lo que la persona decide darle.
+
+### Pruebas que cambiaron y por qué
+
+Ninguna se debilitó ni se borró. Cambiaron porque describían algo que esta versión cambia a propósito:
+
+| Prueba | Qué decía | Qué dice ahora y por qué |
+|---|---|---|
+| M171, M186, M187, M188, M201, M229 | Estructura de datos 4; respaldos de la 2 a la 4 | Estructura **5** y respaldos de la 2 a la 5 (tabla `cuidado`) |
+| M264, M266, M267 | Catorce objetivos; premios de la 0.9.0 | **Veinte** objetivos y sus premios nuevos |
+| M271 | Dibujos de 16×16, ojo de dos cuadritos | **32×32** (premios 16×16), con reglas de ojos, caras y corona |
+| M81, M83, M168 | Ajustes de la 0.9.1 | Además: el interruptor del flotante viaja en el respaldo; su lugar y el turno, no |
+| M141 | El movimiento vive solo en `interfaz/vivo.tsx` | También en `interfaz/gestos.tsx` (decisión 83) |
+| S30, S31 | Tres pasos de actualización desde el piloto | **Cuatro**; S31 corta también el paso nuevo (a la 5) |
+| S62 | «Un premio por cada marca y por cada pendiente» | Igual, **más** medallas y trofeos contados aparte; usa el mismo camino que la app y revisa que no cambien «mientras duerme» |
+| P15, P43 | «Versión 4»; 15 tarjetas de objetivo | «Versión 5»; 21 (veinte y el libre) |
+| P42, P44–P47 | Tocaban al compañero del encabezado de Hoy | Con el flotante encendido, el encabezado ya no lo repite: P42 revisa al huevo flotante y luego lo guarda; P44–P47 guardan el flotante primero y siguen probando el del encabezado. P44 revisa premios guardados y barras en vez de la lista «Lo que ha ganado», que pasó a «Mi avance» |
+
+Nuevas: **M272–M281, M283–M285** (13 pruebas), **S63** (simulación del cuidado) y **P48–P52** (5 recorridos). Los invariantes de todas las simulaciones y del mono ahora revisan también la tabla `cuidado`.
+
+### Lo que encontraron las pruebas nuevas (todo corregido)
+
+1. **El flotante se comía todos los toques** en el navegador: su capa de pantalla completa los interceptaba. Ahora no hay capa: solo el disco y el globo.
+2. **El globo tapaba la parte alta del micrófono.** Se reservó ese saliente (30 puntos).
+3. **Dos compañeros en Hoy** (encabezado y flotante). Ahora solo uno.
+4. **El ✕ del globo medía 48×44** (P40 lo encontró). Ahora 48×48.
+5. **Soltar el arrastre contaba también como toque** y abría el globo (P48). Corregido.
+6. **Una medalla ganada podía perderse el lunes** si esa semana se había archivado un objetivo: la semana pasada «recordaba» al objetivo archivado y pedía más (lo encontró S62 al actualizarla). Decisión 85 y prueba M285.
+7. **El saludo seguía abierto sobre los formularios** (se vio en la captura de P52). Decisión 86.
+8. Una letra de 11.5 en «Mi avance» (M137 pide 12.5 como mínimo) y un texto de objetivo demasiado largo (M267).
+9. Una prueba mía (M284) podía «pasar» sin probar nada si fallaba una importación. Se movió la cuenta del lugar a `nucleo/burbuja.ts` y la prueba la usa directo.
+
+### Resultados reales (1-ene-2027, Linux, Node 24)
+
+| Qué se corrió (todo sobre el código final) | Resultado |
+|---|---|
+| `npm run revisar` (tipos + pruebas + paquete de Android) | Sin errores de tipos · **251 de 251** pruebas (238 de antes + 13 nuevas: M272–M281, M283–M285) · **sin fallas** · paquete de Android exportado (2,600 módulos) |
+| `npm run simular` | **23 de 23** simulaciones (22 de antes + S63). S63: 24 historias de 70 días, 727 veces que se le dieron premios, 163 deshechas, 155 intentos de dar de más rechazados sin dejar rastro, 3,331 bajadas de barra revisadas (ninguna de golpe, ninguna bajo el piso). S62: 57 objetivos archivados a media historia sin perder una medalla. S31: 150 cortes de la actualización, en cada uno de sus **cuatro** pasos. S60: 49,693 avisos de hábito y 18,310 repasos · **sin fallas**. (Corridas antes del último cambio, que fue solo de pantalla: cerrar el globo al cambiar de pantalla; ese cambio no toca nada de lo que las simulaciones ejercitan) |
+| `npm run previa && npm run pantallas` | **52 de 52** recorridos en el navegador (47 de antes + P48–P52) |
+| `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,812 toques · 543 dictados · 354 reaperturas · **0 fallas** |
+| `npm run demo` | `dist-web/nemi-demo.html` (4.4 MB). Abierta con doble clic simulado (`file://`): huevo que saluda → elegir ajolote → «Darle lo que necesita» → radiante → «Mi avance» → marcar un objetivo y festejo. Sin errores de la app (solo el aviso conocido de las letras por ruta, que van dentro del archivo) |
+| GitHub | @@GITHUB@@ |
+
+En las primeras corridas de esta versión **sí hubo fallas**, todas esperadas o corregidas: 12 pruebas viejas que describían la estructura 4 o los dibujos de 16×16 (actualizadas, ver tabla de arriba); recorridos 39 de 47 con el flotante recién puesto (los 8 que tocaban al compañero del encabezado); simulaciones 19 de 22 (S30, S31 y S62, actualizadas); y las nueve cosas de «Lo que encontraron las pruebas nuevas».
+
+Detalle: `evidencia/resultados-0.10.0.txt`. Hojas visuales: `evidencia/pantallas/00-resumen-0.10.0.png` y `00-companeros-32.png`.
+
+### Por probar en el teléfono (0.10.0)
+
+- **Arrastrar al compañero** con el dedo: que siga al dedo, se pegue a la orilla y no se abra el globo al soltarlo.
+- Que con el **teclado** abierto se esconda y vuelva al cerrarlo.
+- **Gestos y parpadeo**: que se vean fluidos y no cansen. Con «reducir movimiento» del teléfono, que se quede quieto.
+- Que al **volver a la app** desde otra (no solo al abrirla) salude con un mensaje nuevo.
+- Que los dibujos de 32×32 se vean **nítidos** en el disco de 72 y en grande.
+- Los 14 segundos del globo: si alcanza para leer o se siente largo.
+- Dictar «nuevo objetivo gimnasio lunes, miércoles y viernes a las 7 de la mañana» con el **dictado real** del Honor (cómo escribe los días y la hora).
+- Actualizar **encima** de una 0.9.x ya instalada, si algún día se instaló: debe pasar de la estructura 4 a la 5 sin perder nada (probado aquí con bases y respaldos, no en teléfono).
+- TalkBack leyendo al flotante («Pipo dice: … Toca para leerlo.»).
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -694,6 +807,7 @@ Nuevos:
 - 0.6.0: `nucleo/habitos.ts`, `nucleo/dichos.ts`, `nucleo/reporte.ts`, `nucleo/patrones.ts`, `nucleo/recordatorios.ts`, `interfaz/acciones.ts`, `pantallas/Habitos.tsx`, `pantallas/Notas.tsx`, `pantallas/Reporte.tsx`, `pruebas/habitos.test.mjs`, `pruebas/dichos.test.mjs`, `pruebas/reporte.test.mjs`, `pruebas/simulaciones/habitos.sim.mjs`, `evidencia/resultados-0.6.0.txt`, `../.github/workflows/apk-android.yml`. Sin dependencias nuevas. Cambiaron `datos/` (migración 3, órdenes, consultas, conciliar, respaldo, forma), `nucleo/captura.ts`, `nucleo/textos.ts`, `nativo/avisos*.ts`, `nativo/base.web.ts` (datos de ejemplo `?datos=completo`), `interfaz/tienda.tsx`, `App.tsx` y las pantallas Hoy, Voz, Ajustes, Respaldo y NuevaTarea
 - 0.8.0: `interfaz/tema.tsx` (sustituye a `interfaz/tema.ts`), `nucleo/agave.ts`, `nativo/letras.ts` y `letras.web.ts`, `assets/fuentes/*` (cinco letras y dos licencias), `assets/*.png` (iconos y arranque), `herramientas/iconos.mjs`, `pruebas/agave.test.mjs`, `evidencia/resultados-0.8.0.txt`; reescritos `App.tsx`, `pantallas/Hoy.tsx`, `interfaz/paletas.ts`, `pruebas/tema.test.mjs` y `DISENO.md`; todas las pantallas pasaron al tema nuevo
 - 0.9.0: `nucleo/catalogo.ts`, `nucleo/companero.ts`, `nucleo/criaturas.ts`, `nucleo/pixeles.ts`, `nucleo/premios.ts`, `interfaz/criatura.tsx`, `interfaz/companero.ts`, `pantallas/Companero.tsx`, `pantallas/Objetivos.tsx`, `pantallas/Repaso.tsx`, `nativo/sonidos.ts` y `sonidos.web.ts`, `assets/sonidos/*.wav`, `firma/nemi-abierta.jks` y `firma/LEEME.md`, `pruebas/nemi.test.mjs`, `pruebas/simulaciones/companero.sim.mjs`, `evidencia/resultados-0.9.0.txt`
+- 0.10.0: `nucleo/cuidado.ts`, `nucleo/retos.ts`, `nucleo/historia.ts`, `nucleo/mensajes.ts`, `nucleo/curiosos.ts`, `nucleo/burbuja.ts`, `datos/companero.ts`, `interfaz/burbuja.tsx`, `interfaz/gestos.tsx`, `interfaz/mensajes.ts`, `pantallas/Avance.tsx`, `pruebas/cuidado.test.mjs`, `pruebas/simulaciones/cuidado.sim.mjs`, `herramientas/arte32/*`, `evidencia/resultados-0.10.0.txt`. Reescritos: `nucleo/criaturas.ts` y `nucleo/pixeles.ts` (32×32), `pantallas/Companero.tsx`
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
 - `evidencia/resultados-0.2.0.txt`, `evidencia/pantallas/*.png`, este archivo
@@ -721,7 +835,12 @@ Nuevos:
 | El compañero y sus sonidos solo se han visto y «oído» en un navegador | Abierto. En la vista previa el sonido es un doble que solo anota cuál habría sonado; `expo-audio` no ha sonado en ningún teléfono. Si falla, la app sigue igual (está envuelto para no estorbar). |
 | El repaso de las 9:30 pm coincide con el aviso «Meditar 30 minutos» del dueño | Posible: llegarían dos avisos juntos. Se cambia en Ajustes (9:00 o 10:00); es la pregunta 8. |
 | El juego puede cansar o sentirse infantil | Sin datos: depende del dueño. No hay nada que «mantener vivo», así que ignorarlo no cuesta nada. |
-| Dictar un objetivo con sus días («lunes, miércoles y viernes») | **No está hecho.** La voz sigue creando hábitos por veces a la semana; los días se eligen tocando. |
+| Dictar un objetivo con sus días («lunes, miércoles y viernes») | **Hecho en 0.10.0** con texto (M281, P52). Falta ver cómo escribe el dictado real los días y la hora. |
+| El flotante estorba o cansa | Sin datos: depende del dueño. Se arrastra y se puede guardar en Ajustes. Arrastre, teclado y gestos **solo se han visto en un navegador**. |
+| Las barras que bajan se sienten castigo | Cuidado en el diseño (piso, sin rojo, una barra sin estrenar no baja, nunca pierde nivel), pero solo el dueño lo dirá tras unos días de uso. |
+| Los mensajes se repiten con pocos datos | Con pocos objetivos hay menos plantillas que turnar. Dos seguidos nunca son iguales; tras una semana puede sentirse repetido. Ampliar plantillas con lo que diga el dueño. |
+| Un objetivo nuevo a media semana sube la meta del reto de **esa** semana | Aceptado: el reto sigue al plan vigente. Las semanas pasadas ya no cambian (decisión 85). |
+| Los datos curiosos | Lista fija de 14 con fuente anotada. Si alguno resulta impreciso se corrige en `nucleo/curiosos.ts`; no se generan solos. |
 | Perder la llave de la base (restaurar el teléfono, borrar datos seguros) | La base queda ilegible para siempre; solo un respaldo la devuelve. La app lo explica en la pantalla de recuperación y no borra nada. |
 | El respaldo es manual | Si el dueño no lo hace, no existe. Hoy y Ajustes lo recuerdan a los 7 días (0.6.0). Respaldo automático: pendiente de decidir dónde escribiría. |
 | Selector de carpetas y archivos de Android (`expo-file-system`) | **Sin probar en teléfono.** Es la parte del respaldo con más riesgo: nombres de archivo, permisos de la carpeta elegida y lectura de vuelta pueden portarse distinto en un Honor. Si falla, la app dice «No se pudo escribir ahí» y los datos siguen intactos. |
@@ -741,24 +860,28 @@ Nuevos:
 
 ## 8. Primer paso de la siguiente sesión
 
-1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar `Nemi-apk` de GitHub → Actions → «APK de Android», instalarlo en el Honor 400 y dar los permisos de MagicOS. **Ya no hace falta crear llaves ni secretos.**
-2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0, 0.8.0 y 0.9.0).
-3. **Construir la 0.10.0** tal como quedó especificada en la sección **4 decies** (cuidar al compañero, burbuja flotante con mensajes, dibujos de 32×32 y lo demás), en el orden que ahí se recomienda. El dueño ya contestó qué quiere; falta su «adelante» para empezar.
-4. Después, la **fase 2 del plan** (cuatro lugares: Hoy, Plan, Notas, Progreso), si el dueño la sigue queriendo con el compañero flotante ya en la app.
+1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar `Nemi-apk` de GitHub → Actions → «APK de Android», instalarlo en el Honor 400 y dar los permisos de MagicOS. **No hace falta crear llaves ni secretos.**
+2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0, 0.8.0, 0.9.0 y 0.10.0).
+3. Con sus respuestas a las diez preguntas de la sección 9, afinar el cuidado y los mensajes (más plantillas, ritmo de las barras, tamaño del flotante).
+4. Después, la **fase 2 del plan** (cuatro lugares: Hoy, Plan, Notas, Progreso), si el dueño la sigue queriendo ahora que «Mi avance» y el flotante ya existen.
 5. No empezar la **fase 7** (IA en la nube, usa internet) sin que el dueño escriba que la autoriza. No publicar en tiendas.
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Cada cambio que se sube en `axiom-movil/` vuelve a compilar los dos APK en GitHub.
 
 ## 9. Preguntas para el dueño
 
-Las diez de la 0.9.0 sobre el juego ya se contestaron (sección 4 decies). Quedan abiertas, para cuando instale:
+Las de la 0.9.0 ya se contestaron (sección 4 decies) y con eso se hizo la 0.10.0. Las diez de ahora:
 
-1. ¿Pudiste bajar `Nemi-apk` e instalarlo en tu Honor 400? Si te atoraste, ¿en qué paso y qué decía la pantalla?
-2. ¿Qué compañero elegiste y cómo le pusiste?
-3. En tu teléfono, ¿los cuadritos se ven nítidos? ¿Sonaron los dos sonidos?
-4. ¿Llegó el aviso «¿Cumpliste hoy?» a las 10:00 pm y abrió el repaso al tocarlo?
-5. ¿Qué objetivos tuyos faltan en la lista, además de piano, no refresco, ahorrar y tender la cama?
-6. ¿Dejas abierta la llave de firma como pediste, o haces privado el repositorio?
+1. ¿Ya pudiste instalar `Nemi-apk` en tu Honor 400? Si te atoraste, ¿en qué paso y qué decía la pantalla?
+2. El compañero flotante: ¿te gusta su tamaño y dónde aparece, o lo quieres más chico, más grande o en otro lado?
+3. Sus barras bajan 8 puntos por día sin premio. ¿Lo sientes bien, muy rápido o muy lento?
+4. Al abrir la app te dice una cosa distinta cada vez. ¿Qué clase de mensaje te sirve más: lo que sigue, felicitaciones, algo a mejorar, cómo está él o datos curiosos? ¿Quitarías alguna?
+5. ¿El tono te suena a ti? Dime una frase que sí dirías y una que te suene falsa.
+6. Los dibujos nuevos: ¿cuál compañero te gustó más y cuál mejorarías? (A mí los que menos me convencen son el xolo y el teporingo.)
+7. El reto de la semana da una medalla. ¿Quieres retos más difíciles, más fáciles, o poder elegir entre dos?
+8. «Mi avance»: ¿qué número te importa más ver ahí? ¿Falta alguno?
+9. ¿Qué objetivos tuyos siguen faltando en la lista de veinte?
+10. ¿Qué sigue para ti: reacomodar la app en cuatro lugares (fase 2 del plan), que el compañero tenga más cosas (ropa, cuarto, más gestos), o pulir lo que ya hay usando el teléfono unos días?
 
 ## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
 

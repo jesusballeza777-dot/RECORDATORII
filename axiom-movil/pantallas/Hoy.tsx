@@ -248,7 +248,8 @@ export function Hoy() {
            </View>
           </View>
           {/* Va al final para quedar encima y recibir el toque. En pantallas bajas o con letra muy grande no cabe y no se pinta. */}
-          {alturaDelCompanero > 0 && (
+          {/* Si el compañero flota (0.10.0), aquí no se repite: se pinta solo cuando el flotante está guardado. */}
+          {alturaDelCompanero > 0 && !a.ajustes.burbuja && (
             <View style={{ position: "absolute", left: MARGEN - ORILLA_DEL_COMPANERO / 2, bottom: -holgura + 4 }}>
               <CompaneroDeHoy lado={alturaDelCompanero} />
             </View>

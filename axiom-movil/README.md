@@ -1,4 +1,4 @@
-# Nemi · móvil 0.9.1
+# Nemi · móvil 0.10.0
 
 > Hasta la 0.8.0 esta app se llamó «AXIOM Personal». El dueño pidió un nombre más tranquilo y amigable: desde la 0.9.0 es **Nemi** (del náhuatl *nemi*, «vivir»). La carpeta se sigue llamando `axiom-movil/` y por dentro quedan nombres como `axiom.db` o `AXIOM_VARIANTE`: cambiarlos no le sirve a nadie y rompería respaldos y compilaciones. El programa de escritorio de la carpeta de arriba **sigue siendo AXIOM** y no se tocó.
 
@@ -8,7 +8,7 @@ La prueba central: tocar el micrófono, decir **«Agrega a mis pendientes de hoy
 
 > Dónde vamos, qué se probó de verdad y qué falta: **[ESTADO_MOVIL.md](ESTADO_MOVIL.md)**. Léelo antes de continuar el trabajo.
 >
-> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** («el agave del día» y, desde la 0.9.0, el compañero y los objetivos).
+> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** («el agave del día», desde la 0.9.0 el compañero y los objetivos, y desde la 0.10.0 cuidarlo, que flote y lo que dice).
 
 ## Probarla en cinco minutos, sin teléfono
 
@@ -21,16 +21,16 @@ npm run demo
 
 Abre con doble clic el archivo `dist-web/nemi-demo.html`. Trae pendientes, metas, hábitos y notas de ejemplo (tres semanas ficticias). Cada vez que tocas el micrófono «escucha» una frase de ejemplo distinta.
 
-1. Mira **Hoy**: arriba dice cuántas llevas («1 de 7»). Junto a la tarjeta **Lo que sigue** hay un **huevo**: tócalo.
+1. Mira **Hoy**: arriba dice cuántas llevas («1 de 7»). Abajo a la derecha **flota un huevo** con un globo: «¡Hola! Todavía soy un huevo…». Toca **Elegir compañero**.
 2. **Elige a tu compañero** entre diez (ajolote, colibrí, xolo, jaguar…), ponle nombre si quieres y toca **Este es mi compañero**.
-3. Ya nació. Como la demo trae tres semanas de cosas cumplidas, ya tiene energía, nivel y premios (pesas, libros, gotas…). Toca **Elegir otro objetivo**.
-4. En **¿Qué quieres lograr?** toca **Ir al gimnasio**: elige los días tocando las letras (L M X J V S D), una hora y **Crear objetivo**.
-5. De regreso en **Hoy**, toca el círculo del objetivo: dice «Hecho hoy · Ir al gimnasio · … · **+1 pesa**» con **Deshacer**, y tu compañero se pone feliz.
-6. Toca **Hecho** en la tarjeta «Lo que sigue»: la penca del agave se pinta y el compañero gana una chispa.
-7. Si aparece **«Quedaron 2 de otros días»**, toca **Decidir**: nada se pasó solo a hoy; tú eliges.
-8. Toca el **micrófono** de abajo y otra vez el micrófono grande: aparece «Guardado en Hoy · Llamar a mamá». Toca **Deshacer**.
-9. Toca el **engrane** (arriba a la derecha): en **Compañero y objetivos** están el interruptor de **sonidos** y la hora del **repaso del día** («¿Cumpliste hoy?», 10:00 pm de fábrica).
-10. En el mismo engrane → **Respaldo en un archivo cifrado**: pon una contraseña dos veces y crea el archivo (en la vista previa se descarga).
+3. Ya nació y flota en todas las pantallas. **Arrástralo** a donde no te estorbe: se pega a la orilla y se queda ahí.
+4. **Tócalo**: te dice algo (cada vez algo distinto) y trae botones. Toca **Cómo está** (o **Darle premios**, si sale).
+5. En **Tu compañero** mira **Cómo está** (cuatro barras sin estrenar) y, como la demo trae tres semanas de premios ganados, toca **Darle lo que necesita**: las barras se llenan, se pone radiante y aparece «Le diste … premios» con **Deshacer**.
+6. Más abajo está el **Reto de la semana**. Toca **Mi avance**: ahí está tu historia (días, semanas, récords, cómo ha crecido y lo que le has dado).
+7. Regresa a **Hoy** y toca el círculo de un objetivo: dice «Hecho hoy · …» con su premio («+1 pesa», «+1 libro»…) y **Deshacer**, y tu compañero festeja.
+8. Cierra la pestaña y vuelve a abrir el archivo: te saluda con **otro mensaje**. Cada vez dice algo distinto (a veces un dato curioso).
+9. Toca el **micrófono** de abajo y otra vez el micrófono grande: aparece «Guardado en Hoy · Llamar a mamá». Toca **Deshacer**.
+10. Toca el **engrane** (arriba a la derecha): en **Compañero y objetivos** están **Compañero flotante** (para guardarlo), los **sonidos** y la hora del **repaso del día**. Ahí mismo, **Elegir otro objetivo** muestra los veinte.
 11. Para ver el tema oscuro, en el engrane → **Apariencia** → **Oscuro**.
 
 ## Instalarla en un teléfono Android
@@ -98,13 +98,13 @@ Hoy el repositorio es público. No trae datos reales, pero cualquiera puede ver 
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 238 pruebas de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
-| `npm run simular` | 22 simulaciones con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
+| `npm test` | 251 pruebas de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
+| `npm run simular` | 23 simulaciones con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
-| `npm run pantallas` | 47 recorridos automáticos sobre la vista previa (P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run pantallas` | 52 recorridos automáticos sobre la vista previa (P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
 | `npm run demo` | Vista previa en un solo archivo, con las letras dentro: `dist-web/nemi-demo.html`. |
 | `npm run iconos` | Vuelve a dibujar el icono, el icono de aviso y la pantalla de inicio (`assets/*.png`) con la geometría del agave y los colores de la paleta. Solo hace falta si cambia alguno de los dos. |
 | `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
@@ -116,7 +116,8 @@ dominio/     9 archivos tomados del AXIOM de escritorio (fechas, cálculos). No 
 nucleo/      Reglas puras: no conocen reloj, pantalla ni base. Reciben la hora como dato.
              entender (frases) · correccion (corregir hablando) · captura (sesión de dictado) · medicion · avisos · dia · avance · libre · textos · entrada · pulso
              agave (qué cuenta hoy, la frase y la geometría de las pencas) · diagnostico
-             catalogo (los 14 objetivos y su premio) · companero (energía, nivel, etapa y ánimo, calculados de lo guardado)
+             catalogo (los 20 objetivos y su premio) · companero (energía, nivel, etapa, ánimo, reto, medallas y trofeos, calculados de lo guardado)
+             cuidado (las cuatro barras) · retos · historia («Mi avance») · mensajes y curiosos (lo que dice) · burbuja (dónde flota)
              criaturas (los dibujos de cuadritos: 10 compañeros × 3 etapas, huevo y premios) · pixeles (la cara según el ánimo) · premios
              habitos (semana y meta) · dichos (notas, «ya lo hice», hábito nuevo, preguntas) · recordatorios (avisos de hábito y repaso del día) · reporte · patrones («Nemi nota»)
              cofre (cifrado del respaldo: scrypt + AES-256-GCM)
@@ -156,6 +157,14 @@ Reglas que no se rompen:
 - La base (`axiom.db`) va **cifrada con SQLCipher**. Su llave son 32 bytes al azar guardados en el almacén seguro del teléfono (Android Keystore), sin pedir huella: así los avisos se pueden conciliar con la pantalla bloqueada. Al abrir, la app comprueba que el cifrado de verdad esté activo; si no, no guarda nada. Si la base está pero la llave se perdió, no crea otra por su cuenta: enseña una pantalla de recuperación. La vista previa del navegador y las pruebas en Node **no cifran** (solo llevan datos ficticios). Desinstalar la app borra los datos, salvo que hayas creado un **respaldo**: un archivo cifrado con tu contraseña (scrypt + AES-256-GCM) que tú guardas donde quieras. La app no lo sube a ningún lado y no pide permiso de almacenamiento. Si olvidas la contraseña, no hay forma de abrirlo.
 - No importa nada del AXIOM de escritorio (ni `axiom.db`, ni proveedores, ni facturas).
 - Avisos a la hora exacta: se declara `USE_EXACT_ALARM`, que Android 13 o posterior concede solo. Aun así un Honor puede retrasarlos si no se ajusta el inicio de aplicaciones (paso 7 de la instalación). **Ojo si algún día se publica en Google Play:** ese permiso está reservado a apps cuya función central es alarma, temporizador o calendario, y Google pide declararlo; Nemi no se publica en tiendas, así que hoy no aplica.
+
+## Archivos agregados en 0.10.0 (sin dependencias nuevas)
+
+| Qué | Para qué | Licencia |
+|---|---|---|
+| `nucleo/criaturas.ts` (reescrito) | Los dibujos a 32×32 y los premios a 16×16. Arte original hecho para Nemi. | Propio del proyecto |
+| `herramientas/arte32/` | El programa con el que se dibujaron (Python con la biblioteca PIL). **No es parte de la app** ni se instala con ella: solo hace falta si se quiere redibujar. | Propio del proyecto |
+| `nucleo/curiosos.ts` | Los 14 datos curiosos, cada uno con su fuente. Lista fija: la app no baja nada de internet. | Textos propios; las fuentes se citan |
 
 ## Dependencias y archivos agregados en 0.9.0
 

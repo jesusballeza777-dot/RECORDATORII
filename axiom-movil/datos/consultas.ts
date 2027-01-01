@@ -15,7 +15,7 @@ export interface Todo {
   /** Notas vigentes, de la más nueva a la más vieja. */
   apuntes: Apunte[];
   /** Hábitos archivados: ya no se esperan, pero lo que dieron al compañero se conserva. */
-  habitosDeAntes: Habito[];
+  habitosDeAntes: HabitoDeAntes[];
   /** Las veces que se le dieron premios al compañero (sin las deshechas), de la más vieja a la más nueva. */
   cuidados: CuidadoLeido[];
 }
@@ -63,7 +63,11 @@ export function leer(b: Base): Todo {
   };
 }
 
-export const habitosArchivados = (b: Base): Habito[] => b.getAllSync<Habito>("SELECT * FROM habito WHERE archivado=1 ORDER BY rowid");
+/** Un hábito archivado, con el instante en que se archivó (sale del historial; null si el historial no lo trae). */
+export type HabitoDeAntes = Habito & { archivado_en: string | null };
+
+export const habitosArchivados = (b: Base): HabitoDeAntes[] =>
+  b.getAllSync<HabitoDeAntes>("SELECT h.*, (SELECT MAX(x.instante) FROM historial x WHERE x.habito=h.id AND x.tipo='habito_archivar') AS archivado_en FROM habito h WHERE h.archivado=1 ORDER BY h.rowid");
 export const apuntesArchivados = (b: Base): Apunte[] => b.getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=1 ORDER BY creado DESC, rowid DESC LIMIT 200");
 export const historialDeHabito = (b: Base, id: string): Movimiento[] => b.getAllSync<Movimiento>("SELECT * FROM historial WHERE habito=? ORDER BY id DESC LIMIT 200", id);
 
