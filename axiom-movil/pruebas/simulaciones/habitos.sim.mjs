@@ -160,18 +160,18 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
       // Desde la 0.9.0 la misma vuelta lleva el repaso del día («¿Cumpliste hoy?»): uno por día como mucho, siete días,
       // siempre en el futuro, a la hora de fábrica (22:00 locales), y nunca en un día en que ya está todo marcado.
       const losDeRepaso = todosLosDeHabito.filter(esDeRepaso);
-      // Desde la 0.12.0 la misma vuelta lleva también el aviso de cada dos horas. No es de ningún hábito: se cuenta aparte
+      // Desde la 0.12.0 la misma vuelta lleva también el aviso de cada tres horas. No es de ningún hábito: se cuenta aparte
       // y no entra en el tope de los avisos de hábito. Siempre en el futuro, a sus horas locales, uno por día y hora,
       // y como mucho los de tres días (siete al día, más el cierre de las diez si ese día no hay repaso).
       const losDePulso = todosLosDeHabito.filter(esDePulso);
-      assert.ok(losDePulso.length > 0 && losDePulso.length <= DIAS_DE_PULSO * (HORAS_DE_PULSO.length + 1), `avisos de cada dos horas: ${losDePulso.length}`);
+      assert.ok(losDePulso.length > 0 && losDePulso.length <= DIAS_DE_PULSO * (HORAS_DE_PULSO.length + 1), `avisos de cada tres horas: ${losDePulso.length}`);
       const vistosDePulso = new Set();
       for (const id of losDePulso) {
         const x = t.guardados.get(id);
         const l = local(x.instante, zona);
-        assert.ok(x.instante > noche, "ningún aviso de cada dos horas en el pasado");
-        assert.ok(HORAS_DE_PULSO.includes(l.hora) || l.hora === HORA_DE_CIERRE, `aviso de cada dos horas a una hora rara: ${id} · ${l.hora}`);
-        assert.ok(!vistosDePulso.has(`${l.dia} ${l.hora}`), `dos avisos de cada dos horas a la misma hora: ${id}`);
+        assert.ok(x.instante > noche, "ningún aviso de cada tres horas en el pasado");
+        assert.ok(HORAS_DE_PULSO.includes(l.hora) || l.hora === HORA_DE_CIERRE, `aviso de cada tres horas a una hora rara: ${id} · ${l.hora}`);
+        assert.ok(!vistosDePulso.has(`${l.dia} ${l.hora}`), `dos avisos de cada tres horas a la misma hora: ${id}`);
         vistosDePulso.add(`${l.dia} ${l.hora}`);
         // A las diez suena uno solo: si ese día hay repaso, no hay cierre.
         if (l.hora === HORA_DE_CIERRE) assert.ok(!losDeRepaso.some((r) => local(t.guardados.get(r).instante, zona).dia === l.dia), `cierre y repaso el mismo día: ${id}`);
@@ -233,7 +233,7 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
     assert.deepEqual(mudado.pedidos, viejo.pedidos);
     assert.deepEqual(otro.lista().filter((id) => id.startsWith("habito:")).sort(), t.lista().filter((id) => id.startsWith("habito:")).sort());
   }
-  console.log(`    ${ordenes} órdenes aplicadas, ${rechazos} rechazadas sin dejar rastro, ${avisosVistos} avisos de hábito, ${repasosVistos} repasos del día y ${pulsosVistos} avisos de cada dos horas comprobados`);
+  console.log(`    ${ordenes} órdenes aplicadas, ${rechazos} rechazadas sin dejar rastro, ${avisosVistos} avisos de hábito, ${repasosVistos} repasos del día y ${pulsosVistos} avisos de cada tres horas comprobados`);
   assert.ok(ordenes > SEMILLAS * DIAS && rechazos > SEMILLAS && avisosVistos > 0 && repasosVistos > 0 && pulsosVistos > 0);
 });
 

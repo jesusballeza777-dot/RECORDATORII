@@ -104,7 +104,7 @@ test("M263 la vuelta de avisos encarga el repaso, lo retira al marcar todo y lo 
   // 0.9.1: el dueño la pasó de las 21:30 a las 22:00 para que no llegue junto con su aviso de «Meditar 30 minutos».
   assert.equal(REPASO_DE_FABRICA, "22:00", "la hora que eligió el dueño");
   habito(b, "leer", "Leer"); // sin aviso propio
-  // Desde la 0.12.0 la misma vuelta encarga el aviso de cada dos horas. Aquí se apaga para contar solo los repasos, que
+  // Desde la 0.12.0 la misma vuelta encarga el aviso de cada tres horas. Aquí se apaga para contar solo los repasos, que
   // es lo que esta prueba mide; cómo conviven los dos (a las 10 suena uno solo) lo prueban K42 y K44.
   guardarAjuste(b, "pulsos", false, a("07:00"));
   ejecutar(b, "f1", { tipo: "alta", titulo: "Ir al dentista", dia: DIA, aviso: a("18:00"), meta: null, origen: "voz", zona: ZONA }, a("07:00"));

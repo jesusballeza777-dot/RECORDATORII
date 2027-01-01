@@ -85,8 +85,8 @@ function decir(frase: string, o: { parciales?: string[]; finales?: number; sesio
   fallar: (fallo: FalloDeVoz) => (previa.sesion && previa.alDictar ? (previa.alDictar({ sesion: previa.sesion, tipo: "fallo", fallo }), true) : false),
   tocarAviso: (clave: string) => previa.alTocar?.(clave),
   telefono: () => JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as unknown,
-  /** Lo mismo, sin los avisos de cada dos horas (0.12.0): los de los pendientes, los hábitos y el repaso. */
+  /** Lo mismo, sin los avisos de cada tres horas (0.12.0): los de los pendientes, los hábitos y el repaso. */
   avisos: () => Object.fromEntries(Object.entries(JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as Record<string, unknown>).filter(([id]) => !id.startsWith("habito:@pulso:"))),
-  /** Solo los avisos de cada dos horas. */
+  /** Solo los avisos de cada tres horas. */
   pulsos: () => Object.fromEntries(Object.entries(JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as Record<string, unknown>).filter(([id]) => id.startsWith("habito:@pulso:"))),
 };

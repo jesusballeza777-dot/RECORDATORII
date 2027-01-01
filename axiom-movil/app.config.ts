@@ -76,6 +76,11 @@ export function configuracion(env: Entorno): ExpoConfig {
     ["expo-notifications", { icon: "./assets/aviso.png", color: COLORES_DE_ARRANQUE.agave }],
     ["expo-calendar", { calendarPermission: "Consulta horarios de los calendarios que elijas para encontrar tiempo libre.", remindersPermission: false }],
     ["expo-speech-recognition", { microphonePermission: "Dicta pendientes al tocar el micrófono.", speechRecognitionPermission: "Convierte tu voz en un pendiente." }],
+    // La cámara solo se abre al tocar «Tomar una foto» (0.13.0). OJO: aquí el micrófono NO se pone en false, porque
+    // este plugin bloquearía el permiso que usa el dictado.
+    ["expo-image-picker", { cameraPermission: "Toma la foto de un recibo o de un papel para guardarlo.", photosPermission: "Elige la foto de un papel para guardarlo.", microphonePermission: "Dicta pendientes al tocar el micrófono." }],
+    // El lector de letras (modules/nemi-lector) no manda estadísticas a nadie: se le quita su camino de salida.
+    "./herramientas/sin-telemetria.plugin.cjs",
   ];
   // La firma propia va en las variantes que se instalan de verdad. «desarrollo» conserva la llave de pruebas.
   if (variante !== "desarrollo") plugins.push("./herramientas/firma.plugin.cjs");

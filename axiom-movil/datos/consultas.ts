@@ -216,7 +216,7 @@ export interface Ajustes {
   atuendo: string;
   /** El día (AAAA-MM-DD) en que se eligió al compañero: de ahí salen los «días contigo». Vacío = no se sabe. */
   companeroDesde: string;
-  /** Los avisos de cada dos horas, de la hora en que empieza el día a la hora en que cierra (0.12.0). Encendidos de fábrica. */
+  /** Los avisos de cada tres horas, de la hora en que empieza el día a la hora en que cierra (0.12.0). Encendidos de fábrica. */
   pulsos: boolean;
   /** Usar a Claude por internet cuando haya una llave guardada en ESTE teléfono. Apagado de fábrica; no viaja en el respaldo. */
   claude: boolean;

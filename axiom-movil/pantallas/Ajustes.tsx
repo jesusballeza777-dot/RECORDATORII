@@ -84,7 +84,7 @@ export function Ajustes() {
       <Seccion t="Voz" />
       <Interruptor prueba="ajuste-revisar" titulo="Revisar siempre antes de guardar" detalle="Si lo enciendes, ningún dictado se guarda sin tu confirmación." valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
       <Seccion t="Avisos" />
-      <Interruptor prueba="ajuste-pulsos" titulo="Un aviso cada dos horas" detalle={a.ajustes.pulsos ? "De 8:30 de la mañana a 10 de la noche tu compañero te dice cómo vas: lo que sigue, lo que falta o una palabra de ánimo. Nunca marca nada por ti." : "Apagado. Siguen sonando los avisos de tus pendientes, de tus hábitos y el repaso."} valor={a.ajustes.pulsos} alCambiar={(v) => a.ajustar("pulsos", v)} />
+      <Interruptor prueba="ajuste-pulsos" titulo="Un aviso cada tres horas" detalle={a.ajustes.pulsos ? "De 8:30 de la mañana a 10 de la noche tu compañero te dice cómo vas: lo que sigue, lo que falta o una palabra de ánimo. Nunca marca nada por ti." : "Apagado. Siguen sonando los avisos de tus pendientes, de tus hábitos y el repaso."} valor={a.ajustes.pulsos} alCambiar={(v) => a.ajustar("pulsos", v)} />
       <Interruptor prueba="ajuste-ocultar" titulo="Ocultar el contenido de los avisos" detalle={a.ajustes.ocultarContenido ? "El aviso solo dice «Tienes un recordatorio» o «Tienes un hábito por hoy». Nadie lee tu tarea en la pantalla bloqueada." : "El aviso muestra el título de la tarea, también con la pantalla bloqueada."} valor={a.ajustes.ocultarContenido} alCambiar={(v) => a.ajustar("ocultarContenido", v)} />
       {permiso && <Nota tono={permiso === "denegado" ? "alerta" : "info"} t={PERMISO[permiso]} />}
       {fallidos > 0 && (

@@ -418,7 +418,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       // El aviso de un hábito abre la lista de hábitos, y el del repaso, el repaso. No marcan nada: ver un aviso no es cumplirlo.
       (habito) => {
         refrescar();
-        // El aviso de cada dos horas abre Hoy: ahí está lo que sigue y cómo va el día.
+        // El aviso de cada tres horas abre Hoy: ahí está lo que sigue y cómo va el día.
         if (habito === ID_DE_PULSO) {
           ponerVistas([]);
           ponerPestana("Hoy");

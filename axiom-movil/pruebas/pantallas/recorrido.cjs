@@ -73,8 +73,8 @@ async function dicta(pg, frase, opciones = {}) {
   const entro = await pg.evaluate(([f, o]) => window.axiom.decir(f, o), [frase, opciones]);
   if (!entro) throw new Error("El micrófono simulado no tenía sesión abierta");
 }
-// Desde la 0.12.0 el teléfono trae además un aviso cada dos horas (de 8:30 a 22:00), haya o no pendientes. Estos recorridos
-// cuentan los avisos de pendientes, hábitos y repaso, así que miran el teléfono sin esos; los de cada dos horas tienen su
+// Desde la 0.12.0 el teléfono trae además un aviso cada tres horas (de 8:30 a 22:00), haya o no pendientes. Estos recorridos
+// cuentan los avisos de pendientes, hábitos y repaso, así que miran el teléfono sin esos; los de cada tres horas tienen su
 // propio recorrido (P66), que los cuenta uno por uno.
 const telefono = (pg) => pg.evaluate(() => window.axiom.avisos());
 const pulsos = (pg) => pg.evaluate(() => window.axiom.pulsos());
@@ -2403,35 +2403,36 @@ async function pregunta(pg, frase, espera) {
 const primerTurno = (pg) => pg.getByTestId("turno").first();
 const cuenta12 = (pg, sql) => pg.evaluate((s) => window.axiom.consulta(s), sql);
 
-caso("P66 un aviso cada dos horas, de 8:30 a 10 de la noche, haya o no pendientes: sin enseñar tus cosas, se apaga en Ajustes y tocarlo abre Hoy", async (abrir) => {
+// (0.13.0) El dueño los espació de cada tres horas a cada tres: seis al día en vez de ocho.
+caso("P66 un aviso cada tres horas, de 8:30 a 10 de la noche, haya o no pendientes: sin enseñar tus cosas, se apaga en Ajustes y tocarlo abre Hoy", async (abrir) => {
   const pg = await abrir();
   const todos = Object.entries(await pulsos(pg)).map(([id, a]) => ({ id, ...a })).sort((a, b) => (a.instante < b.instante ? -1 : 1));
-  // Lunes 8:00: hoy faltan 8:30, 10:30, 12:30, 14:30, 16:30, 18:30, 20:30 y el cierre de las 22:00.
+  // Lunes 8:00: hoy faltan 8:30, 11:30, 14:30, 17:30, 20:30 y el cierre de las 22:00.
   const deHoy = todos.filter((a) => a.id.startsWith("habito:@pulso:2027-01-04:"));
-  igual(deHoy.map((a) => a.id.split(":")[3].slice(0, 4)), ["0830", "1030", "1230", "1430", "1630", "1830", "2030", "2200"], "las horas de hoy");
+  igual(deHoy.map((a) => a.id.split(":")[3].slice(0, 4)), ["0830", "1130", "1430", "1730", "2030", "2200"], "las horas de hoy");
   igual(deHoy[0].instante, "2027-01-04T14:30:00Z", "el primero, a las 8:30 de Monterrey");
-  if (todos.length !== 24) throw new Error(`Esperaba tres días de avisos (24) y hay ${todos.length}`);
-  for (const a of todos) if (!a.titulo || !a.cuerpo || a.ficha) throw new Error("Un aviso de cada dos horas salió sin texto o pegado a un pendiente: " + JSON.stringify(a));
+  if (todos.length !== 18) throw new Error(`Esperaba tres días de avisos (18) y hay ${todos.length}`);
+  for (const a of todos) if (!a.titulo || !a.cuerpo || a.ficha) throw new Error("Un aviso de cada tres horas salió sin texto o pegado a un pendiente: " + JSON.stringify(a));
   // Con un pendiente con hora, el aviso dice que hay algo, pero no cuál: el contenido va oculto de fábrica.
   await teclea(pg, "pagar la renta secreta hoy a las 7 pm");
   await toca(pg, "previa-guardar");
   await dice(pg, "Guardado en Hoy");
   await pg.waitForFunction(() => Object.values(window.axiom.pulsos()).some((a) => /1 pendiente/.test(a.cuerpo)));
   for (const a of Object.values(await pulsos(pg))) if (/renta/i.test(a.titulo + a.cuerpo)) throw new Error("El aviso enseñó el título del pendiente con el contenido oculto: " + a.cuerpo);
-  igual(Object.keys(await telefono(pg)).length, 1, "aparte de los de cada dos horas, solo el aviso del pendiente");
+  igual(Object.keys(await telefono(pg)).length, 1, "aparte de los de cada tres horas, solo el aviso del pendiente");
   // Tocarlo abre Hoy.
   await irA(pg, "Agenda");
   await pg.evaluate((id) => window.axiom.tocarAviso(id), deHoy[1].id);
   await dice(pg, "Lo que sigue");
   // Se apagan en Ajustes y el teléfono los suelta; los demás avisos siguen.
   await toca(pg, "ajustes");
-  await dice(pg, "Un aviso cada dos horas");
+  await dice(pg, "Un aviso cada tres horas");
   await toca(pg, "ajuste-pulsos");
   await pg.waitForFunction(() => Object.keys(window.axiom.pulsos()).length === 0);
   igual(Object.keys(await telefono(pg)).length, 1, "el aviso del pendiente no se tocó");
   await dice(pg, "Apagado. Siguen sonando los avisos de tus pendientes");
   await toca(pg, "ajuste-pulsos");
-  await pg.waitForFunction(() => Object.keys(window.axiom.pulsos()).length === 24);
+  await pg.waitForFunction(() => Object.keys(window.axiom.pulsos()).length === 18);
 });
 
 caso("P67 la barra nueva: Hoy, Plan, el micrófono, Biblioteca y Progreso; cada lugar enseña sus secciones y nada queda escondido", async (abrir) => {

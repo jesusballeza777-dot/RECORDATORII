@@ -1,4 +1,5 @@
-// El aviso de cada dos horas. El dueño lo pidió así: «De 8:30 a 10 pm, siempre»: suena aunque no haya nada pendiente, y
+// El aviso de cada tres horas. El dueño lo pidió «De 8:30 a 10 pm, siempre» (0.12.0, cada tres horas) y después lo
+// espació a «Cada tres horas» (0.13.0): suena aunque no haya nada pendiente, y
 // entonces el compañero da un ánimo o cuenta un dato. Regla pura.
 // Viaja con los avisos de hábitos (misma vuelta, mismo prefijo) con un «hábito» reservado, igual que el repaso.
 // El texto de un aviso queda fijo cuando se le encarga al teléfono, así que la clave lleva una huella del texto: si
@@ -10,8 +11,8 @@ import { tocaEseDia, type HabitoMedible } from "./habitos.ts";
 import { PREFIJO_DE_HABITO, type Recordatorio } from "./recordatorios.ts";
 
 export const ID_DE_PULSO = "@pulso";
-/** De 8:30 de la mañana a 8:30 de la noche, cada dos horas. A las 10 de la noche va el cierre. */
-export const HORAS_DE_PULSO: readonly string[] = ["08:30", "10:30", "12:30", "14:30", "16:30", "18:30", "20:30"];
+/** De 8:30 de la mañana a 8:30 de la noche, cada tres horas. A las 10 de la noche va el cierre. Seis avisos al día. */
+export const HORAS_DE_PULSO: readonly string[] = ["08:30", "11:30", "14:30", "17:30", "20:30"];
 export const HORA_DE_CIERRE = "22:00";
 export const DIAS_DE_PULSO = 3;
 
@@ -80,13 +81,13 @@ export function textoDePulso(x: EntradaDePulsos, dia: string, hora: string, turn
   }
   if (sigue) return x.ocultar ? { titulo: firma, cuerpo: "Tienes algo más tarde. Toca para verlo." } : { titulo: `Sigue: ${sigue.titulo}`, cuerpo: `A las ${horaLocal(sigue.aviso!, x.zona)}. ${firma} te avisa a su hora.` };
   if (sinHora.length && turno % 2 === 0) return x.ocultar ? { titulo: firma, cuerpo: `Te ${sinHora.length === 1 ? "queda 1 pendiente" : `quedan ${sinHora.length} pendientes`} por hoy. Toca para ${sinHora.length === 1 ? "verlo" : "verlos"}.` } : { titulo: `Te ${sinHora.length === 1 ? "queda 1 pendiente" : `quedan ${sinHora.length} pendientes`} por hoy`, cuerpo: `Por ejemplo: ${sinHora[0]!.titulo}.` };
-  if (habitos.length && turno % 3 === 1 && hora >= "16:30") return x.ocultar ? { titulo: firma, cuerpo: "Te falta un hábito por hoy. Toca para verlo." } : { titulo: `¿Ya hiciste «${habitos[0]!.nombre}»?`, cuerpo: "Si ya, toca para marcarlo. Si no, todavía hay tiempo." };
+  if (habitos.length && turno % 3 === 1 && hora >= "17:30") return x.ocultar ? { titulo: firma, cuerpo: "Te falta un hábito por hoy. Toca para verlo." } : { titulo: `¿Ya hiciste «${habitos[0]!.nombre}»?`, cuerpo: "Si ya, toca para marcarlo. Si no, todavía hay tiempo." };
   // Nada que recordar: un ánimo o un dato, alternados. Los datos son de una lista comprobada, nunca inventados.
   if (turno % 2 === 0) return { titulo: `${firma} dice`, cuerpo: ANIMOS[turno % ANIMOS.length]! };
   return { titulo: `${firma}: ¿sabías que…?`, cuerpo: DATOS_CURIOSOS[turno % DATOS_CURIOSOS.length]!.texto };
 }
 
-/** Los avisos de cada dos horas de los próximos días, del más cercano al más lejano. */
+/** Los avisos de cada tres horas de los próximos días, del más cercano al más lejano. */
 export function pulsosDe(x: EntradaDePulsos, dias: number = DIAS_DE_PULSO): Pulso[] {
   if (!x.activos) return [];
   const hoy = hoyLocal(x.ahora, x.zona);

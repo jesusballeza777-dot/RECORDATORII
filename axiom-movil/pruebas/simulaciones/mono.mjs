@@ -137,9 +137,9 @@ for (let semilla = PRIMERA; semilla < PRIMERA + MONOS; semilla++) {
       const pulsosApagados = b.getAllSync("SELECT valor FROM ajuste WHERE clave='pulsos'")[0]?.valor === "0";
       for (const clave of Object.keys(telefono)) {
         if (clave.startsWith("habito:@pulso:")) {
-          // Desde la 0.12.0: el aviso de cada dos horas. No depende de ningún hábito; solo sobra si se apagó en Ajustes
+          // Desde la 0.12.0: el aviso de cada tres horas. No depende de ningún hábito; solo sobra si se apagó en Ajustes
           // (y, como arriba, en una sesión «apagada» se queda hasta la siguiente apertura normal, que lo retira).
-          if (pulsosApagados && !extra.includes("telefono=apagado")) throw new Error(`el teléfono tiene un aviso de cada dos horas y están apagados: ${clave}`);
+          if (pulsosApagados && !extra.includes("telefono=apagado")) throw new Error(`el teléfono tiene un aviso de cada tres horas y están apagados: ${clave}`);
         } else if (clave.startsWith("habito:@repaso:")) {
           // Igual que abajo: en una sesión «apagada» el repaso sobra hasta la siguiente apertura normal, que lo retira.
           if ((!vivos || repasoApagado) && !extra.includes("telefono=apagado")) throw new Error(`el teléfono tiene un repaso que no debería existir: ${clave}`);

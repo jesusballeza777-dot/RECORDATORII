@@ -288,7 +288,7 @@ test("M190 la vuelta de avisos de hábito deja el teléfono como debe y no se me
   // Desde la 0.9.0 la misma vuelta encarga el repaso del día («¿Cumpliste hoy?»). Aquí se apaga para contar solo los
   // avisos del hábito, que es lo que esta prueba mide; el repaso tiene sus propias pruebas (M262 y M263).
   guardarAjuste(b, "repaso", "", a("07:00"));
-  // Desde la 0.12.0 también viaja aquí el aviso de cada dos horas. Se apaga por lo mismo; sus pruebas son K40 a K45.
+  // Desde la 0.12.0 también viaja aquí el aviso de cada tres horas. Se apaga por lo mismo; sus pruebas son K40 a K45.
   guardarAjuste(b, "pulsos", false, a("07:00"));
   ejecutar(b, "f1", { tipo: "alta", titulo: "Ir al dentista", dia: DIA, aviso: a("18:00"), meta: null, origen: "voz", zona: ZONA }, a("07:00"));
   habito(b, "med", "Meditar 30 minutos", { hora: "21:30" });

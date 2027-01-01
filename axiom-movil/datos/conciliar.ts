@@ -82,7 +82,7 @@ export async function conciliarHabitos(b: Base, t: Telefono, ahora: () => string
   // El repaso del día («¿Cumpliste hoy?») viaja en la misma vuelta: mira todos los hábitos vigentes, tengan aviso o no.
   const vigentes = b.getAllSync<Habito>("SELECT * FROM habito WHERE archivado=0 ORDER BY rowid");
   const repasos = repasosDe(vigentes, marcas, ahora(), zona, ajustes.repaso || null);
-  // El aviso de cada dos horas (0.12.0) viaja aquí mismo. Mira los pendientes sin hacer de los próximos días.
+  // El aviso de cada tres horas (0.12.0) viaja aquí mismo. Mira los pendientes sin hacer de los próximos días.
   const hoy = hoyLocal(ahora(), zona);
   const pulsos: Pulso[] = pulsosDe({
     ahora: ahora(),

@@ -773,33 +773,34 @@ test("K37 lo que se le manda a Claude está bien formado, y lo que contesta se t
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// El aviso de cada dos horas
+// El aviso de cada tres horas
 // ---------------------------------------------------------------------------------------------------------------------
 
 const entradaDePulsos = (extra = {}) => ({ ahora: a("07:00"), zona: ZONA, activos: true, ocultar: false, nombre: "Pipo", fichas: [], habitos: [], marcas: [], diasConRepaso: new Set(), horaDeRepaso: "22:00", ...extra });
 
-test("K40 de 8:30 a 10 de la noche, cada dos horas, siempre: ocho avisos al día aunque no haya nada pendiente", () => {
+// (0.13.0) El dueño los espació: de cada tres horas (ocho al día) a cada tres (seis al día). Por eso cambian las cuentas.
+test("K40 de 8:30 a 10 de la noche, cada tres horas, siempre: seis avisos al día aunque no haya nada pendiente", () => {
   const p = pulsosDe(entradaDePulsos());
-  assert.equal(p.length, 24, "tres días");
+  assert.equal(p.length, 18, "tres días");
   const hoy = p.filter((x) => x.dia === DIA);
-  assert.deepEqual(hoy.map((x) => x.id.split(":")[3].slice(0, 4)), ["0830", "1030", "1230", "1430", "1630", "1830", "2030", "2200"]);
+  assert.deepEqual(hoy.map((x) => x.id.split(":")[3].slice(0, 4)), ["0830", "1130", "1430", "1730", "2030", "2200"]);
   assert.deepEqual(hoy.map((x) => x.instante), [...HORAS_DE_PULSO, "22:00"].map((h) => a(h)));
   assert.ok(p.every((x) => esDePulso(x.id) && x.titulo && x.cuerpo));
   assert.match(hoy[0].titulo, /^Buenos días, de parte de Pipo$/);
   // Sin nada pendiente, lo que dice sale de las dos listas fijas: un ánimo o un dato comprobado. Nada inventado.
   const fijos = new Set([...ANIMOS, ...DATOS_CURIOSOS.map((d) => d.texto)]);
-  for (const x of hoy.slice(1, 7)) assert.ok(fijos.has(x.cuerpo), x.cuerpo);
-  assert.ok(new Set(hoy.slice(1, 7).map((x) => x.cuerpo)).size >= 4, "y va cambiando a lo largo del día");
+  for (const x of hoy.slice(1, 5)) assert.ok(fijos.has(x.cuerpo), x.cuerpo);
+  assert.ok(new Set(hoy.slice(1, 5).map((x) => x.cuerpo)).size >= 3, "y va cambiando a lo largo del día");
   assert.equal(pulsosDe(entradaDePulsos({ activos: false })).length, 0, "apagados en Ajustes, no suena ninguno");
-  assert.deepEqual(pulsosDe(entradaDePulsos({ ahora: a("15:00") })).filter((x) => x.dia === DIA).map((x) => x.id.split(":")[3].slice(0, 4)), ["1630", "1830", "2030", "2200"], "lo que ya pasó no se encarga");
+  assert.deepEqual(pulsosDe(entradaDePulsos({ ahora: a("15:00") })).filter((x) => x.dia === DIA).map((x) => x.id.split(":")[3].slice(0, 4)), ["1730", "2030", "2200"], "lo que ya pasó no se encarga");
 });
 
 test("K41 con pendientes, el aviso dice lo que sigue; y con «ocultar contenido» no nombra nada", () => {
   const fichas = [{ titulo: "Dentista", dia: DIA, aviso: a("17:00") }, { titulo: "Comprar tóner", dia: DIA, aviso: null }];
   const x = entradaDePulsos({ fichas });
   assert.deepEqual(textoDePulso(x, DIA, "08:30", 0), { titulo: "Buenos días: hoy tienes 2 pendientes", cuerpo: "Primero: Dentista, a las 17:00." });
-  assert.deepEqual(textoDePulso(x, DIA, "12:30", 0), { titulo: "Sigue: Dentista", cuerpo: "A las 17:00. Pipo te avisa a su hora." });
-  assert.deepEqual(textoDePulso(x, DIA, "18:30", 0), { titulo: "Te queda 1 pendiente por hoy", cuerpo: "Por ejemplo: Comprar tóner." });
+  assert.deepEqual(textoDePulso(x, DIA, "11:30", 0), { titulo: "Sigue: Dentista", cuerpo: "A las 17:00. Pipo te avisa a su hora." });
+  assert.deepEqual(textoDePulso(x, DIA, "20:30", 0), { titulo: "Te queda 1 pendiente por hoy", cuerpo: "Por ejemplo: Comprar tóner." });
   const oculto = entradaDePulsos({ fichas, ocultar: true });
   for (const h of HORAS_DE_PULSO) assert.doesNotMatch(JSON.stringify(textoDePulso(oculto, DIA, h, 0)), /Dentista|tóner/, h);
   assert.equal(textoDePulso(entradaDePulsos({ habitos: [{ id: "h", nombre: "Leer", ritmo: "diario", veces: 7 }] }), DIA, "08:30", 0).cuerpo, "Hoy no tienes pendientes. Te espera un hábito.");
@@ -807,7 +808,7 @@ test("K41 con pendientes, el aviso dice lo que sigue; y con «ocultar contenido�
 
 test("K42 a las diez suena uno solo: el repaso si queda algo por marcar, y si no, el cierre del día", () => {
   const conRepaso = pulsosDe(entradaDePulsos({ diasConRepaso: new Set([DIA]) })).filter((x) => x.dia === DIA);
-  assert.equal(conRepaso.length, 7);
+  assert.equal(conRepaso.length, 5);
   assert.ok(!conRepaso.some((x) => x.id.includes(":2200-")));
   const sin = pulsosDe(entradaDePulsos()).filter((x) => x.dia === DIA).at(-1);
   assert.deepEqual([sin.titulo, sin.cuerpo], ["Pipo: cierre del día", "Toca para ver cómo te fue hoy y dejar listo mañana."]);
@@ -816,13 +817,13 @@ test("K42 a las diez suena uno solo: el repaso si queda algo por marcar, y si no
   assert.ok(pulsosDe(entradaDePulsos({ horaDeRepaso: "21:30" })).some((x) => x.id.includes(`:${DIA}:2130-`)));
 });
 
-test("K43 la vuelta de avisos encarga los de cada dos horas, no los duplica y los renueva cuando cambia lo que hay que decir", async () => {
+test("K43 la vuelta de avisos encarga los de cada tres horas, no los duplica y los renueva cuando cambia lo que hay que decir", async () => {
   const b = base();
   const t = telefono();
   guardarAjuste(b, "nombreDelCompanero", "Pipo", a("07:00"));
   const r1 = await conciliarHabitos(b, t, a("07:00"));
-  assert.deepEqual([r1.pedidos.length, r1.confirmados.length, r1.error], [24, 24, null]);
-  assert.equal(t.lista().filter(esDePulso).length, 24);
+  assert.deepEqual([r1.pedidos.length, r1.confirmados.length, r1.error], [18, 18, null]);
+  assert.equal(t.lista().filter(esDePulso).length, 18);
   const llamadas = t.llamadas.programar;
   await conciliarHabitos(b, t, a("07:01"));
   assert.equal(t.llamadas.programar, llamadas, "una segunda vuelta no vuelve a encargar nada");
@@ -838,27 +839,27 @@ test("K43 la vuelta de avisos encarga los de cada dos horas, no los duplica y lo
   await conciliarHabitos(b, t, a("07:03"));
   assert.equal(t.guardados.get(t.lista().find((id) => id.includes(`:${DIA}:0830-`))).titulo, "Buenos días: hoy tienes 1 pendiente");
   assert.ok([...t.guardados.values()].some((x) => /Dentista/.test(x.titulo + x.cuerpo)), "con el contenido a la vista, el aviso sí lo nombra");
-  assert.equal(t.lista().filter(esDePulso).length, 24, "y sigue habiendo uno por hora, no dos");
+  assert.equal(t.lista().filter(esDePulso).length, 18, "y sigue habiendo uno por hora, no dos");
   // Al completar el pendiente, el aviso deja de nombrarlo.
   ejecutar(b, "c1", { tipo: "cerrar", id: "f1" }, a("07:04"));
   await conciliarHabitos(b, t, a("07:05"));
   assert.ok(![...t.guardados.values()].some((x) => /Dentista/.test(x.titulo + x.cuerpo)));
 });
 
-test("K44 el repaso y los avisos de cada dos horas conviven, y apagar unos no toca a los otros", async () => {
+test("K44 el repaso y los avisos de cada tres horas conviven, y apagar unos no toca a los otros", async () => {
   const b = base();
   const t = telefono();
   ejecutar(b, "h1", { tipo: "habito", nombre: "Leer", ritmo: "diario", veces: 7 }, a("07:00"));
   await conciliarHabitos(b, t, a("07:00"));
   const repasos = t.lista().filter((id) => id.startsWith("habito:@repaso:"));
   assert.equal(repasos.length, 7);
-  assert.equal(t.lista().filter(esDePulso).length, 21, "los tres días llevan repaso: siete avisos de cada dos horas por día, sin cierre");
+  assert.equal(t.lista().filter(esDePulso).length, 15, "los tres días llevan repaso: cinco avisos de cada tres horas por día, sin cierre");
   guardarAjuste(b, "pulsos", false, a("07:01"));
   await conciliarHabitos(b, t, a("07:02"));
   assert.deepEqual([t.lista().filter(esDePulso).length, t.lista().filter((id) => id.startsWith("habito:@repaso:")).length], [0, 7]);
   guardarAjuste(b, "pulsos", true, a("07:03"));
   await conciliarHabitos(b, t, a("07:04"));
-  assert.equal(t.lista().filter(esDePulso).length, 21);
+  assert.equal(t.lista().filter(esDePulso).length, 15);
 });
 
 test("K45 sin permiso de notificaciones no se dice «programado»: la vuelta lo reporta", async () => {

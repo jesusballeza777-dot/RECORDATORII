@@ -217,7 +217,7 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
   guardarAjuste(nuevo, "turno", 3, a("08:00"));
   restaurar(nuevo, contenido, a("10:00"));
   assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}", tema: "oscuro", companero: "", nombreDelCompanero: "", sonidos: true, repaso: "22:00", burbuja: false, lugarDeBurbuja: "der:0.5", turno: 3,
-    // Desde la 0.12.0: la ropa del compañero, los avisos cada dos horas y lo de Claude, todo de fábrica (nada de esto venía en el respaldo).
+    // Desde la 0.12.0: la ropa del compañero, los avisos cada tres horas y lo de Claude, todo de fábrica (nada de esto venía en el respaldo).
     atuendo: "", companeroDesde: "", pulsos: true, claude: false, modeloDeClaude: "automatico", topeDeClaude: 300, permisoDeClaude: "" });
   // Sin tema guardado (un respaldo de antes de la 0.8.0), la app sigue al teléfono.
   assert.equal(leerAjustes(base()).tema, "automatico");

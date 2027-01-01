@@ -150,6 +150,16 @@ jobs:
           for prohibido in WRITE_CALENDAR READ_CONTACTS WRITE_CONTACTS SYSTEM_ALERT_WINDOW READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
             if grep -q "android.permission.$prohibido'" permisos.txt; then echo "::error::El APK trae el permiso prohibido $prohibido."; exit 1; fi
           done
+          grep -q "android.permission.CAMERA'" permisos.txt || { echo "::error::Falta el permiso de camara: no se podria tomar la foto de un recibo."; exit 1; }
+          grep -q "android.permission.RECORD_AUDIO'" permisos.txt || { echo "::error::Falta el permiso de microfono: no se podria dictar."; exit 1; }
+          # El lector de letras (ML Kit) no debe poder mandar estadisticas de uso: su camino de salida se quita al compilar.
+          "$herramientas/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > manifiesto.txt
+          if grep -q "CctBackendFactory" manifiesto.txt; then echo "::error::El APK trae el camino de salida de estadisticas de ML Kit (CctBackendFactory)."; exit 1; fi
+          echo "Sin camino de salida de estadisticas."
+          # El lector debe venir dentro del APK (modelo incluido), no depender de una descarga.
+          unzip -l "$apk" | grep -i "mlkit" || true
+          unzip -l "$apk" | grep -qi "mlkit.*ocr" || { echo "::error::El APK no trae el lector de letras de ML Kit."; exit 1; }
+          echo "El lector de letras viene dentro del APK."
           if [ "${{ matrix.variante }}" = "local" ]; then
             if grep -q "android.permission.INTERNET'" permisos.txt; then echo "::error::La variante local trae permiso de INTERNET."; exit 1; fi
             echo "Variante local: sin permiso de internet."
