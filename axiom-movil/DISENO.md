@@ -24,23 +24,25 @@ Cuando una función nueva compite con la sencillez, gana la sencillez. Por eso e
 Los colores viven **solo** en `interfaz/paletas.ts`. Ninguna pantalla escribe un color a mano (lo vigila la prueba M136).
 Se conserva el azul agave de la 0.4.0; no hay tema oscuro con neones.
 
+**Desde la 0.11.0, «Agave suave».** El dueño pidió cambiar «un poco» la paleta por colores más amables. Es la misma familia con menos peso: el agave hondo del encabezado se aclaró (de `#0F4454` a `#1F6977`), la tinta dejó de ser casi negra (de `#10252C` a `#1A2F34`), el fondo perdió frío (de `#EFF4F6` a `#F2F6F6`) y el cempasúchil se volvió color miel (de `#F0BE5A` a `#F4C56E`). Nada perdió lectura: todas las parejas de letra y fondo pasan el contraste (M130), y M133 mide que el encabezado de verdad pesa menos.
+
 | Pieza | De día | De noche | Para qué |
 |---|---|---|---|
-| Fondo | `#EFF4F6` | `#0E191D` | La página |
-| Panel | `#FFFFFF` | `#16252B` | Tarjetas, barra de abajo, campos |
-| Tinta | `#10252C` | `#E6EFF1` | Texto principal |
-| Suave | `#4C6068` | `#9DB2B9` | Texto de apoyo |
-| Agave | `#1E6479` | `#86C6D8` | Botón principal, enlaces, lo elegido |
-| Letra sobre agave | `#FFFFFF` | `#0E191D` | Texto del botón principal |
-| Agave hondo | `#0F4454` | `#12323D` | Encabezado de Hoy, micrófono, icono |
-| Agave claro | `#D6EAF1` | `#1D3C47` | Botón secundario, «Quedaron 2 de otros días» |
-| Línea | `#D5E0E4` | `#24383F` | Separadores finos |
-| Contorno | `#6F838A` | `#6E878F` | Círculos que se tocan |
-| Cempasúchil | `#F0BE5A` | `#F0BE5A` | **Solo** «lo que sigue» y el icono |
-| Penca cumplida | `#7FBBCB` | `#6FB0C2` | Lo ya hecho, en el agave |
-| Penca que falta | `#1A5566` | `#1B424F` | Lo que falta, en el agave |
-| Atención | `#7C500F` sobre `#FCEED6` | `#EEC474` sobre `#2F2512` | Avisos que piden algo |
-| Error | `#A83634` sobre `#FEEBEB` | `#F4918E` sobre `#3A1D1C` | Lo que falló |
+| Fondo | `#F2F6F6` | `#111C1F` | La página |
+| Panel | `#FFFFFF` | `#19282C` | Tarjetas, barra de abajo, campos |
+| Tinta | `#1A2F34` | `#E8F0F1` | Texto principal |
+| Suave | `#4F6468` | `#A1B5B9` | Texto de apoyo |
+| Agave | `#1F6C7E` | `#8FCAD8` | Botón principal, enlaces, lo elegido |
+| Letra sobre agave | `#FFFFFF` | `#111C1F` | Texto del botón principal |
+| Agave hondo | `#1F6977` | `#17393F` | Encabezado de Hoy, micrófono, icono |
+| Agave claro | `#DCEEF1` | `#203F46` | Botón secundario, «Quedaron 2 de otros días» |
+| Línea | `#D9E4E4` | `#283C41` | Separadores finos |
+| Contorno | `#718689` | `#72898D` | Círculos que se tocan |
+| Cempasúchil | `#F4C56E` | `#F4C56E` | **Solo** «lo que sigue» y el icono |
+| Penca cumplida | `#9DD0D8` | `#78B7C2` | Lo ya hecho, en el agave |
+| Penca que falta | `#2C7C8A` | `#1F4750` | Lo que falta, en el agave |
+| Atención | `#7A5212` sobre `#FCF0DA` | `#EEC77C` sobre `#312714` | Avisos que piden algo |
+| Error | `#A63D3B` sobre `#FDEDEC` | `#F39A97` sobre `#3B201F` | Lo que falló |
 
 Reglas:
 
@@ -249,3 +251,13 @@ Las de la 0.9.0 ya se contestaron y con eso se hizo esta versión (`ESTADO_MOVIL
 8. Los premios nuevos (medalla, trofeo, corona, hoja, corazón): ¿se distinguen bien en chiquito?
 9. «Mi avance»: ¿se lee fácil de arriba abajo? ¿Qué pondrías hasta arriba?
 10. ¿El tema oscuro con el compañero flotante se ve bien de noche, o el disco claro brilla demasiado?
+
+## La voz que se ve (0.11.0)
+
+- **«Entendí»**: lo que Nemi leyó va en tres fichas (día, hora, tipo). Tocar una abre su panel ahí mismo; nada se guarda hasta confirmar. La idea viene de las apps que resaltan lo que entendieron de la frase.
+- **El tipo** es una etiqueta chica con icono y palabra, en el color de apoyo. Nunca es solo color. «General» no se pinta: sin etiqueta también se entiende. En pantalla acostada no se pinta en «Lo que sigue», porque empuja los botones.
+- **Una pregunta, dos botones**: «Hoy 18:30 / Mañana 06:30». Nunca una lista larga.
+- **La respuesta a una pregunta** es una tarjeta con una frase y los pendientes de los que habla, para abrirlos. No es un mensaje que desaparece.
+- **Partes del día** en Hoy: letreros «En la tarde · 2» solo cuando hay cuatro o más pendientes y al menos dos partes.
+- **Posponer**: fichas «Mañana · El sábado · El lunes · Elegir otro día». Solo las que son un día distinto y cercano.
+- **«Lo que Nemi sabe de ti»**: cada cosa aprendida dice de dónde salió y tiene su «Olvidar».

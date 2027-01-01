@@ -50,7 +50,15 @@ const noDice = (pg, texto) => dice(pg, texto, false);
 const igual = (a, b, que) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${que}: esperaba ${JSON.stringify(b)} y hubo ${JSON.stringify(a)}`);
 };
-const toca = (pg, id) => pg.getByTestId(id).first().click();
+/** Toca una pieza por su identificador. Si no se puede, el error dice cuál era y qué había en pantalla. */
+const toca = async (pg, id) => {
+  try {
+    await pg.getByTestId(id).first().click();
+  } catch (e) {
+    const visto = (await pg.locator("body").innerText().catch(() => "")).replace(/\n+/g, " | ").slice(0, 500);
+    throw new Error(`No pude tocar «${id}»: ${String(e.message).split("\n")[0]} Pantalla: ${visto}`);
+  }
+};
 const escribe = (pg, id, texto) => pg.getByTestId(id).first().fill(texto);
 /** Espera a que termine la entrada de la pantalla (unos 320 ms) para que la foto no salga a medio aparecer. */
 const foto = async (pg, nombre) => {
@@ -92,6 +100,17 @@ const nuevoConTeclado = async (pg) => {
 };
 /** Lo que dice una pieza de la pantalla. */
 const textoDe = (pg, id) => pg.getByTestId(id).first().innerText();
+/**
+ * Lo que Nemi entendió, en sus fichas. Hasta la 0.10.0 era un renglón («Mañana · Aviso 18:00»); desde la 0.11.0 son
+ * fichas que se corrigen con un toque, así que se lee cada una. Espera a que digan lo esperado.
+ */
+async function entendio(pg, dia, hora) {
+  try {
+    await pg.waitForFunction(([d, h]) => { const t = (i) => document.querySelector(`[data-testid="${i}"]`)?.innerText.trim(); return t("entendi-dia") === d && t("entendi-hora") === h; }, [dia, hora], { timeout: 6000 });
+  } catch {
+    throw new Error(`Las fichas de «Entendí» debían decir «${dia}» y «${hora}», y dicen «${await textoDe(pg, "entendi-dia").catch(() => "?")}» y «${await textoDe(pg, "entendi-hora").catch(() => "?")}»`);
+  }
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -179,7 +198,7 @@ caso("P05 «Mañana a las seis correr» ofrece 06:00 y 18:00; el aviso queda «p
   await dice(pg, "18:00");
   await foto(pg, "07-elegir-hora");
   await toca(pg, "hora-18:00");
-  await dice(pg, "Mañana · Aviso 18:00");
+  await entendio(pg, "Mañana", "Aviso 18:00");
   await toca(pg, "previa-guardar");
   await dice(pg, "Guardado en Mañana · Correr");
   await dice(pg, "Mañana · Aviso programado · 18:00");
@@ -406,7 +425,7 @@ caso("P15 actualizar desde la base del piloto: los datos siguen ahí", async (ab
   await dice(pg, "120 de 240 páginas");
   await dice(pg, "50 % · Faltan 120 páginas");
   await toca(pg, "ajustes");
-  await dice(pg, "Estructura de datos: versión 5"); // la 5 llegó con la 0.10.0 (cuidados del compañero)
+  await dice(pg, "Estructura de datos: versión 6"); // la 6 llegó con la 0.11.0 (el tipo de cada pendiente)
   await toca(pg, "abrir-buscar");
   await escribe(pg, "buscar-texto", "mama");
   await dice(pg, "Pendiente · Hoy");
@@ -568,24 +587,24 @@ caso("P21 «El viernes a las 5 de la tarde ir al dentista» se corrige hablando:
   const pg = await abrir();
   await dicta(pg, "El viernes a las 5 de la tarde ir al dentista");
   await dice(pg, "Revisa antes de guardar");
-  await dice(pg, "Viernes 8 de enero de 2027 · Aviso 17:00");
+  await entendio(pg, "Viernes 8 de enero de 2027", "Aviso 17:00");
   await dice(pg, "Corregir con voz");
   await foto(pg, "26-voz-el-viernes");
   await corrige(pg, "mejor el sábado");
   await dice(pg, "Cambié el día: sábado 9 de enero.");
-  await dice(pg, "Sábado 9 de enero de 2027 · Aviso 17:00");
+  await entendio(pg, "Sábado 9 de enero de 2027", "Aviso 17:00");
   // Sin decir si es de mañana o de tarde, pregunta; y la pregunta también se contesta hablando.
   await corrige(pg, "no, mejor a las siete");
   await dice(pg, "¿A qué hora?");
   await dice(pg, "¿De mañana o de tarde?");
   await corrige(pg, "de la tarde");
   await dice(pg, "Quedó a las 19:00.");
-  await dice(pg, "Sábado 9 de enero de 2027 · Aviso 19:00");
+  await entendio(pg, "Sábado 9 de enero de 2027", "Aviso 19:00");
   await foto(pg, "27-voz-corregida");
   // Lo que no se entiende como corrección no destruye la propuesta, y un «sí» suelto no guarda.
   await corrige(pg, "eh este mmm");
   await dice(pg, "Oí «eh este mmm» y no supe qué corregir.");
-  await dice(pg, "Sábado 9 de enero de 2027 · Aviso 19:00");
+  await entendio(pg, "Sábado 9 de enero de 2027", "Aviso 19:00");
   await corrige(pg, "sí");
   await dice(pg, "Para guardar di «guárdalo» o toca el botón.");
   igual(await telefono(pg), {}, "antes de confirmar no hay ningún aviso en el teléfono");
@@ -608,7 +627,7 @@ caso("P22 varias tareas se ajustan hablando («quita la segunda», «también…
   await corrige(pg, "también llamar a Ana el viernes");
   await dice(pg, "Agregué «Llamar a Ana».");
   await dice(pg, "Entendí 3 tareas");
-  await dice(pg, "Viernes 8 de enero de 2027 · Sin alarma");
+  await dice(pg, "Viernes 8 de enero de 2027 · Sin alarma"); // la lista de varias tareas sigue diciéndolo en un renglón
   await foto(pg, "28-voz-varias-corregidas");
   await corrige(pg, "guárdalas");
   await dice(pg, "Guardadas 3 tareas");
@@ -621,7 +640,7 @@ caso("P22 varias tareas se ajustan hablando («quita la segunda», «también…
   await dice(pg, "martes 12 de enero");
   await foto(pg, "29-voz-en-ocho-dias");
   await toca(pg, "dia-2027-01-11");
-  await dice(pg, "Lunes 11 de enero de 2027 · Sin alarma");
+  await entendio(pg, "Lunes 11 de enero de 2027", "Sin alarma");
   await corrige(pg, "descarta");
   await dice(pg, "Descartado. No se guardó nada.");
   await noDice(pg, "Revisa antes de guardar");
@@ -1077,7 +1096,7 @@ const caja = (pg, id) =>
 /** El color de fondo de una pieza, como lo pinta el navegador. */
 const fondoDe = (pg, id) => pg.evaluate((i) => getComputedStyle(document.querySelector(`[data-testid="${i}"]`)).backgroundColor, id);
 const DE_DIA = "rgb(255, 255, 255)"; // panel de día  (#FFFFFF)
-const DE_NOCHE = "rgb(22, 37, 43)"; // panel de noche (#16252B)
+const DE_NOCHE = "rgb(25, 40, 44)"; // panel de noche (#19282C, «Agave suave» desde la 0.11.0)
 /**
  * Letra grande del sistema: agranda cada texto (y su interlínea) por un factor, como hace Android con la letra al 130 %.
  * Es más duro que el teléfono, porque aquí no se respeta ningún tope por texto.
@@ -1630,7 +1649,7 @@ caso("P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nem
   await revisar("Ajustes");
   await dice(pg, "«Nemi nota»");
   await toca(pg, "abrir-diagnostico");
-  await dice(pg, "0.10.0 (vista previa)");
+  await dice(pg, "0.11.0 (vista previa)");
   await revisar("Diagnóstico");
   await toca(pg, "regresar");
   await toca(pg, "abrir-respaldo");
@@ -2090,6 +2109,262 @@ caso("P58 «Prueba decir…» enseña tres frases que sí se entienden; de noche
   await dice(pg, "Guardado en Mañana · Gym");
 });
 
+
+// ── 0.11.0 · Lo mejor de las apps de pendientes y de los asistentes, dentro del teléfono ─────────────────────────────
+
+caso("P59 preguntas como a un asistente: «¿qué tengo mañana?», «¿cuándo es el dentista?» y «¿qué sigue?» se contestan con lo guardado y no guardan nada", async (abrir) => {
+  const pg = await abrir();
+  for (const frase of ["dentista mañana 10 am", "Salida con mis amigos a las 7pm"]) {
+    await dicta(pg, frase);
+    await dice(pg, "Entendí esto.");
+    await toca(pg, "previa-guardar");
+    await dice(pg, "Guardado en");
+  }
+  await dicta(pg, "¿Qué tengo mañana?");
+  await dice(pg, "Esto es lo que tienes");
+  igual((await textoDe(pg, "respuesta-texto")).trim(), "Para mañana martes 5 de enero tienes 1 pendiente. El primero con hora: Dentista, a las 10:00.", "la respuesta sale de lo guardado");
+  igual(await pg.getByTestId("respuesta-Dentista").count(), 1, "trae el pendiente para abrirlo");
+  igual(await pg.getByTestId("respuesta-Salida con mis amigos").count(), 0, "lo de hoy no es de mañana");
+  await foto(pg, "97-pregunta-que-tengo-manana");
+  await toca(pg, "respuesta-listo");
+  await dicta(pg, "cuándo es el dentista");
+  igual((await textoDe(pg, "respuesta-texto")).trim(), "Dentista es mañana martes 5 de enero a las 10:00.", "día y hora tal cual");
+  await dicta(pg, "qué sigue");
+  await dice(pg, "Sigue Salida con mis amigos, a las 19:00 (en 11 horas).");
+  // Desde la respuesta se abre el pendiente.
+  await toca(pg, "respuesta-Salida con mis amigos-abrir");
+  await dice(pg, "Personas");
+  await toca(pg, "regresar");
+  // Lo que no existe se dice, y la frase no se pierde: se puede guardar como nota.
+  await dicta(pg, "cuándo es el vuelo");
+  await dice(pg, "No encontré ningún pendiente con «vuelo».");
+  await toca(pg, "respuesta-como-nota");
+  await dice(pg, "Nota guardada");
+  // Preguntar no creó pendientes: siguen siendo dos.
+  await toca(pg, "pestana-Agenda");
+  await dice(pg, "Hoy · 1");
+  await dice(pg, "Mañana · 1");
+});
+
+caso("P60 posponer con buenas opciones (mañana, el sábado o el lunes) y lo de hoy por mañana, tarde y noche, con lo que no tiene hora aparte", async (abrir) => {
+  const pg = await abrir();
+  await teclea(pg, "lavar el carro");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Hoy");
+  await toca(pg, "pestana-Hoy");
+  // Con pocos pendientes no hay letreros de mañana, tarde o noche.
+  await noDice(pg, "Sin hora ·");
+  // Posponer: es lunes, así que se ofrecen mañana, el sábado y el lunes que viene.
+  await toca(pg, "sigue-mover");
+  igual(await Promise.all(["sigue-manana", "sigue-sabado", "sigue-lunes", "sigue-otro-dia"].map((id) => pg.getByTestId(id).count())), [1, 1, 1, 1], "las opciones para pasar de día");
+  await foto(pg, "99-posponer-opciones");
+  await toca(pg, "sigue-sabado");
+  await dice(pg, "Lavar el carro · pasó al sábado");
+  await dice(pg, "Planea tu día"); // hoy quedó libre
+  // Y se puede deshacer: vuelve a hoy.
+  await toca(pg, "mensaje-accion");
+  igual((await textoDe(pg, "sigue-titulo")).trim(), "Lavar el carro", "Deshacer lo regresa a hoy");
+  // Otra vez al sábado, ahora sí: en la Agenda aparece en su día.
+  await toca(pg, "sigue-mover");
+  await toca(pg, "sigue-sabado");
+  await toca(pg, "pestana-Agenda");
+  await dice(pg, "Sáb 9 ene · 1");
+  await dice(pg, "Hoy · 0");
+  await toca(pg, "agenda-Lavar el carro-abrir");
+  await toca(pg, "regresar");
+  for (const frase of ["junta a las 9 am", "comida con Ana a las 2 pm", "cine a las 8 pm", "comprar leche", "pagar la luz"]) {
+    await teclea(pg, frase);
+    await dice(pg, "Entendí esto.");
+    await toca(pg, "previa-guardar");
+    await dice(pg, "Guardado en Hoy");
+  }
+  await toca(pg, "pestana-Hoy");
+  igual((await textoDe(pg, "sigue-titulo")).trim(), "Junta", "lo que sigue es lo de la hora más cercana");
+  await dice(pg, "En la tarde · 1");
+  await dice(pg, "En la noche · 1");
+  await dice(pg, "Sin hora · 2");
+  igual(await pg.getByTestId("parte-manana").count(), 0, "la de la mañana ya está arriba, en «Lo que sigue»");
+  igual(await pg.getByTestId("parte-tarde").getByTestId("ficha-Comida con Ana").count(), 1, "cada una en su parte");
+  igual(await pg.getByTestId("parte-noche").getByTestId("ficha-Cine").count(), 1, "cada una en su parte");
+  igual(await pg.getByTestId("parte-sin_hora").locator('[data-testid^="ficha-"][data-testid$="-abrir"]').count(), 2, "las que no tienen hora van juntas, sin hora inventada");
+  await foto(pg, "98-hoy-por-partes");
+});
+
+caso("P61 el cierre de la noche: en el repaso, cada pendiente que quedó se pasa a mañana o a otro día con un toque; lo que no se toca conserva su fecha", async (abrir) => {
+  const pg = await abrir("", "2027-01-05T04:10:00Z"); // lunes 22:10 en Monterrey
+  await guardaFlotante(pg);
+  await eligeCompanero(pg, "colibri");
+  for (const frase of ["lavar el carro", "comprar leche"]) {
+    await teclea(pg, frase);
+    await toca(pg, "previa-guardar");
+    await dice(pg, "Guardado en Hoy");
+  }
+  await toca(pg, "pestana-Hoy");
+  await abre(pg, "companero");
+  await toca(pg, "abrir-repaso");
+  await dice(pg, "¿Cumpliste hoy?");
+  await dice(pg, "Pendientes de hoy · 2");
+  await dice(pg, "Lo que no toques se queda con su fecha: nada se pasa solo a mañana.");
+  await foto(pg, "100-cierre-de-la-noche");
+  await toca(pg, "repaso-manana-Lavar el carro");
+  await dice(pg, "Lavar el carro · pasó a mañana");
+  await dice(pg, "Pendientes de hoy · 1");
+  await toca(pg, "repaso-listo");
+  await toca(pg, "pestana-Agenda");
+  await dice(pg, "Hoy · 1"); // «Comprar leche» no se tocó: sigue en hoy
+  await dice(pg, "Mañana · 1");
+  igual(await pg.getByTestId("agenda-Comprar leche").count(), 1, "lo que no se tocó conserva su fecha");
+});
+
+caso("P62 listas por tipo: en la Agenda se ve solo un tipo con un toque, y quitar el filtro regresa todo", async (abrir) => {
+  const pg = await abrir();
+  for (const frase of ["gym", "comprar leche", "cena con mi mamá mañana"]) {
+    await teclea(pg, frase);
+    await toca(pg, "previa-guardar");
+    await dice(pg, "Guardado");
+  }
+  await toca(pg, "pestana-Agenda");
+  igual((await textoDe(pg, "filtro-todo")).includes("Todo · 3"), true, "cuenta todo lo pendiente");
+  igual(await Promise.all(["filtro-ejercicio", "filtro-compras", "filtro-personas", "filtro-trabajo"].map((id) => pg.getByTestId(id).count())), [1, 1, 1, 0], "solo los tipos que sí hay");
+  await toca(pg, "filtro-compras");
+  igual(await Promise.all(["agenda-Comprar leche", "agenda-Gym", "agenda-Cena con mi mamá"].map((id) => pg.getByTestId(id).count())), [1, 0, 0], "solo compras");
+  await dice(pg, "Sin pendientes de Compras para los próximos días.");
+  await foto(pg, "101-agenda-por-tipo");
+  await toca(pg, "filtro-personas");
+  await dice(pg, "Nada de Personas para hoy.");
+  igual(await pg.getByTestId("agenda-Cena con mi mamá").count(), 1, "la cena de mañana");
+  await toca(pg, "filtro-todo");
+  igual(await Promise.all(["agenda-Comprar leche", "agenda-Gym", "agenda-Cena con mi mamá"].map((id) => pg.getByTestId(id).count())), [1, 1, 1], "todo de vuelta");
+});
+
+caso("P63 «Lo que Nemi sabe de ti»: muestra lo que aprendió y de dónde, se puede olvidar con un toque y deshacer", async (abrir) => {
+  const pg = await abrir();
+  await abre(pg, "aprendido");
+  await dice(pg, "Lo que Nemi sabe de ti");
+  await dice(pg, "Todavía ninguna.");
+  await dice(pg, "Nemi no guarda tu voz");
+  await toca(pg, "aprendido-listo");
+  await toca(pg, "regresar");
+  await teclea(pg, "ensayo con la banda");
+  await dice(pg, "Entendí esto.");
+  await toca(pg, "entendi-tipo");
+  await toca(pg, "clase-personas");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Hoy");
+  // Ya lo aprendió: otro pendiente con «banda» llega como Personas.
+  await teclea(pg, "foto de la banda");
+  igual(await textoDe(pg, "entendi-tipo"), "Personas", "aprendió de la corrección");
+  await toca(pg, "pestana-Hoy");
+  await abre(pg, "aprendido");
+  await dice(pg, "«banda» va en Personas");
+  await dice(pg, "Lo aprendí de 1 pendiente que acomodaste.");
+  await foto(pg, "102-lo-que-nemi-sabe");
+  await toca(pg, "olvidar-banda");
+  await dice(pg, "Olvidé que «banda» va en Personas");
+  await dice(pg, "Todavía ninguna.");
+  await toca(pg, "mensaje-accion"); // Deshacer
+  await dice(pg, "«banda» va en Personas");
+});
+
+caso("P64 lo que corrigió la auditoría, en pantalla: una duración no es alarma, «sin alarma» de noche se queda en hoy y un dato se vuelve pendiente leyendo su fecha", async (abrir) => {
+  const pg = await abrir("", "2027-01-05T04:40:00Z"); // lunes 22:40 en Monterrey
+  await teclea(pg, "ayuno de 16 horas");
+  await dice(pg, "Entendí esto.");
+  igual([await pg.getByTestId("previa-titulo").inputValue(), await textoDe(pg, "entendi-dia"), await textoDe(pg, "entendi-hora")], ["Ayuno de 16 horas", "Hoy", "Sin alarma"], "16 horas es lo que dura, no una hora");
+  await dicta(pg, "gym 6:30");
+  await dice(pg, "Hoy ya pasó esa hora");
+  await toca(pg, "hora-sin-alarma");
+  igual([await textoDe(pg, "entendi-dia"), await textoDe(pg, "entendi-hora")], ["Hoy", "Sin alarma"], "sin alarma no se pasa solo a mañana");
+  // Un dato se propone como nota; «Mejor como pendiente» vuelve a leer la frase.
+  await teclea(pg, "la clave del portón es 4521");
+  await dice(pg, "Nota · revisa antes de guardar");
+  await toca(pg, "apunte-como-pendiente");
+  await dice(pg, "Entendí esto.");
+  igual(await pg.getByTestId("previa-titulo").inputValue(), "La clave del portón es 4521", "como pendiente conserva lo dicho");
+  // Un dato con fecha ya llega como pendiente, con su día.
+  await teclea(pg, "el seguro vence el 30");
+  await dice(pg, "Entendí esto.");
+  igual([await pg.getByTestId("previa-titulo").inputValue(), (await textoDe(pg, "entendi-dia")).includes("30")], ["El seguro vence", true], "conserva el día 30");
+  // Y una palabra rara en el título no rompe ninguna pantalla.
+  await teclea(pg, "llamar al constructor");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Hoy · Llamar al constructor");
+  await toca(pg, "pestana-Hoy");
+  await dice(pg, "Llamar al constructor");
+  await toca(pg, "pestana-Agenda");
+  await toca(pg, "agenda-Llamar al constructor-abrir");
+  await dice(pg, "Tipo");
+});
+
+/** Nada se sale a lo ancho y todo lo que se toca mide 48 o más (la misma medida que usa P47). */
+async function cabeYSeToca(pg, nombre) {
+  const m = await pg.evaluate(() => {
+    const ancho = document.documentElement.clientWidth;
+    const chicos = [];
+    for (const e of document.querySelectorAll('[role="button"],[role="radio"],[role="checkbox"],[role="switch"],input')) {
+      const r = e.getBoundingClientRect();
+      if (r.width === 0 || r.bottom < 0) continue;
+      if (r.width < 47.5 || r.height < 47.5) chicos.push(`${e.getAttribute("data-testid") ?? e.getAttribute("aria-label")} ${Math.round(r.width)}×${Math.round(r.height)}`);
+    }
+    return { desborda: document.documentElement.scrollWidth > ancho + 0.5, chicos };
+  });
+  if (m.desborda) throw new Error(`${nombre} se sale a lo ancho`);
+  if (m.chicos.length) throw new Error(`${nombre} tiene zonas de toque chicas: ${m.chicos.slice(0, 4).join(" · ")}`);
+}
+
+caso("P65 lo nuevo de la 0.11.0 cabe y se toca bien en claro y en oscuro: «Entendí» con sus paneles, la respuesta, Hoy por partes, la ficha con su tipo, el filtro y «Lo que Nemi sabe de ti»", async (abrir) => {
+  const pg = await abrir();
+  for (const frase of ["junta a las 9 am", "comida con Ana a las 2 pm", "cine a las 8 pm", "comprar leche", "pagar la luz"]) {
+    await teclea(pg, frase);
+    await toca(pg, "previa-guardar");
+    await dice(pg, "Guardado en Hoy");
+  }
+  for (const tema of ["claro", "oscuro"]) {
+    const noche = tema === "oscuro";
+    await toca(pg, "pestana-Hoy");
+    await toca(pg, "ajustes");
+    await toca(pg, "ajuste-tema-" + tema);
+    await toca(pg, "abrir-aprendido");
+    await dice(pg, "Lo que Nemi sabe de ti");
+    await cabeYSeToca(pg, `«Lo que Nemi sabe», ${tema}`);
+    await toca(pg, "aprendido-listo");
+    await toca(pg, "regresar");
+    // Hoy con sus partes del día. «Mover» en un pendiente con aviso abre su ficha (ahí se decide qué pasa con el aviso).
+    await dice(pg, "En la tarde · 1");
+    await cabeYSeToca(pg, `Hoy por partes, ${tema}`);
+    if (noche) await foto(pg, "103-hoy-por-partes-noche");
+    await toca(pg, "sigue-mover");
+    await dice(pg, "Nemi lo puso en Trabajo por «junta».");
+    await cabeYSeToca(pg, `La ficha con su tipo, ${tema}`);
+    await toca(pg, "regresar");
+    // La Agenda con su filtro por tipo.
+    await toca(pg, "pestana-Agenda");
+    await toca(pg, "filtro-compras");
+    await cabeYSeToca(pg, `Agenda con filtro, ${tema}`);
+    await toca(pg, "filtro-todo");
+    // La respuesta a una pregunta.
+    await dicta(pg, "¿Qué sigue?");
+    await dice(pg, "Esto es lo que tienes");
+    await cabeYSeToca(pg, `La respuesta, ${tema}`);
+    if (noche) await foto(pg, "104-respuesta-noche");
+    await toca(pg, "respuesta-listo");
+    // «Entendí» y cada uno de sus tres paneles.
+    await teclea(pg, "dentista mañana 10 am");
+    await dice(pg, "Entendí esto.");
+    await cabeYSeToca(pg, `«Entendí», ${tema}`);
+    for (const ficha of ["entendi-dia", "entendi-hora", "entendi-tipo"]) {
+      await toca(pg, ficha);
+      await cabeYSeToca(pg, `El panel de ${ficha}, ${tema}`);
+      if (noche && ficha === "entendi-tipo") await foto(pg, "105-entendi-tipo-noche");
+      await toca(pg, ficha);
+    }
+    // La pregunta de una sola vez: hoy o mañana.
+    await teclea(pg, "gym 6:30");
+    await dice(pg, "Gym");
+    await cabeYSeToca(pg, `Elegir la hora, ${tema}`);
+    if (noche) await foto(pg, "106-elegir-hora-noche");
+  }
+});
 
 servidor.listen(0, async () => {
   const url = "http://localhost:" + servidor.address().port;

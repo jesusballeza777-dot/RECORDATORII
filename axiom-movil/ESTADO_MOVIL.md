@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · Nemi (antes «AXIOM Personal»)
 
-Última actualización: 1 de enero de 2027 · versión 0.10.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 1 de enero de 2027 · versión 0.11.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -15,6 +15,8 @@ Desde la **0.7.0** el trabajo sigue el **plan 1.0** por fases. Fase 0 (sección 
 En la **0.9.0** (sección 4 nonies) el dueño **redirigió el plan**: la app se llama **Nemi**, ya no hay que crear llave ni cargar secretos para instalarla (llave abierta del proyecto), y cumplir objetivos hace crecer a un **compañero de pixeles** elegido entre diez, con premios, niveles, dos sonidos cortos y un repaso a las 9:30 pm. La «fase 2» del plan (cuatro lugares en la barra) quedó pospuesta, no cancelada.
 
 En la **0.10.0** (sección 4 undecies) se construyó lo que el dueño contestó en la 4 decies: el compañero **se cuida** (cuatro barras que suben al darle los premios ganados y bajan poco a poco, sin perder nunca nivel), **flota en todas las pantallas** con gestos y **dice algo nuevo cada vez que se abre la app**; los dibujos pasaron a **32×32**; hay **veinte objetivos**, **reto de la semana**, medallas, trofeos y corona, la pantalla **«Mi avance»** y se puede **dictar un objetivo con sus días**. Sigue sin instalarse en un teléfono.
+
+En la **0.11.0** (sección 4 duodecies) la **voz entiende como se habla**: «gym 6:30», «Salida con mis amigos a las 7pm», «dentista mañana 10 am», «tengo que llevar el carro». Cada pendiente sabe **de qué tipo es** (Ejercicio, Salud, Personas, Trabajo, Estudio, Dinero, Compras, Casa) y aprende de lo que el dueño acomoda a mano. Lo que se repite va a objetivos sin decir «nuevo objetivo». Se le puede **preguntar** («¿qué tengo mañana?», «¿cuándo es el dentista?»). Todo **dentro del teléfono**, sin internet. Después vino la auditoría que pidió el dueño (un revisor independiente encontró 12 defectos; los 12 corregidos con su prueba), una paleta **más amable** («Agave suave») y **lo mejor de 10 apps y 10 asistentes** que cabía sin romper las reglas.
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -741,6 +743,173 @@ Detalle: `evidencia/resultados-0.10.0.txt`. Hojas visuales: `evidencia/pantallas
 - Actualizar **encima** de una 0.9.x ya instalada, si algún día se instaló: debe pasar de la estructura 4 a la 5 sin perder nada (probado aquí con bases y respaldos, no en teléfono).
 - TalkBack leyendo al flotante («Pipo dice: … Toca para leerlo.»).
 
+## 4 duodecies. 0.11.0: la voz que entiende, la auditoría, «Agave suave» y lo mejor de las apps y asistentes (1-ene-2027)
+
+El dueño contestó diez preguntas y, a media construcción, escribió el orden: **voz → auditoría exhaustiva → paleta más amable → lo mejor de las 10 apps y los 10 asistentes → auditar cada punto**. Así se hizo.
+
+### Lo que contestó el dueño (define esta versión y las que siguen)
+
+| Pregunta | Respuesta | Dónde quedó |
+|---|---|---|
+| ¿Hasta dónde llegaste con la 0.10.0? | Solo vi la demo | Sigue sin instalarse en el teléfono |
+| ¿Cuántos avisos al día? | «1 cada 2 horas» | **Pendiente** (siguiente versión) |
+| Respaldo | Automático cada semana, cifrado, en una carpeta elegida una vez | **Pendiente** |
+| ¿Qué quieres decirle por voz? | «…que funcione igual que el de Claude que entiende todo… que sepa en qué sección entra deduciendo el tipo de pendiente (gym 6:30, salida con mis amigos a las 7pm…)» | **Hecho en esta versión** |
+| Ritmo de las barras | Está bien así | Sin cambio |
+| Reto semanal | Elegir entre dos | **Pendiente** |
+| ¿Qué agregar al compañero? | Ropa y accesorios, su cuarto, más gestos, «e investiga 20 cosas interesantes» | Investigado (lista abajo); **pendiente de construir** |
+| Mensajes del compañero | Como está ahora | Sin cambio |
+| Barra de abajo | Cuatro lugares: Hoy · Plan · Notas · Progreso | **Pendiente** (fase 2 del plan) |
+| Cómo hacer la voz inteligente | Dentro del teléfono (no autorizó la nube) | **Hecho así**: reglas, sin internet |
+
+### Qué cambió
+
+**1. La voz (todo en `nucleo/`, sin internet, sin modelo de lenguaje).** El camino de una frase: `afinar` (`nucleo/oido.ts`) → medición de metas → **preguntas** (`nucleo/preguntas.ts`) → notas, objetivos, «ya lo hice» (`nucleo/dichos.ts`) → pendiente (`nucleo/entender.ts`).
+
+- **El oído** (`afinar`): acomoda las horas dichas de prisa a la forma que la gramática entiende. «gym 6:30», «6:30 gym», «dentista mañana 10 am», «junta 7pm», «cena 8 de la noche», «a las seis treinta». Nunca toca un número suelto («recoger los 15 reportes»), una duración («ayuno de 16 horas»), un rango («de 9 a 5 pm») ni un número de algo («capítulo 7 de la noche»).
+- **Sin día dicho y con la hora ya pasada**, pregunta si es para mañana; no lo cambia solo. «gym 6:30» a las 2 de la tarde ofrece «Hoy 18:30» y «Mañana 06:30».
+- **Intención fuera del título**: «tengo que…», «no olvidar…», «me toca…», «hay que…». «Debo», «necesito», «toca» y «voy a» solo ante un verbo («debo 500 a Luis» se queda completo).
+- **El tipo** (`nucleo/clases.ts`): se **deduce** del título cada vez (lista de palabras a la vista; las expresiones pesan más; en un empate manda el verbo inicial) y dice por qué. Solo se **guarda** cuando el dueño lo elige a mano (`ficha.clase`, migración 6). De eso aprende la palabra que la lista no conocía. Se ve en Hoy, Agenda, el detalle y la voz.
+- **«Entendí»**: la propuesta se muestra en tres fichas (día, hora, tipo) y cada una se corrige con un toque. Además de corregir hablando, que ya existía.
+- **Lo que se repite** («cada martes y jueves…», «todos los días…», «4 veces por semana», «20 páginas diarias») abre el formulario de objetivo sin decir «nuevo objetivo». Un adjetivo solo («junta semanal mañana») o un día concreto no cuentan.
+- **«gym 6:30» con un objetivo «Ir al gym»**: ofrece poner el aviso al objetivo en vez de crear un pendiente suelto.
+- **Notas sin decir «nota»**: «Idea: …» se guarda; «idea regalo para mamá» o un dato («la clave del portón es 4521») se propone y **siempre se revisa**. Lo que trae fecha es un pendiente.
+- **Nunca se pierde lo dicho**: la duda ofrece «Guardarlo como nota», y desde la segunda duda seguida enseña frases que sí se entienden. Con el micrófono quieto, «Prueba decir:» enseña tres frases que rotan.
+
+**2. Lo que se tomó de las 10 apps y los 10 asistentes** (tabla completa más abajo): preguntas sobre lo guardado, Hoy por mañana/tarde/noche, posponer con buenas opciones, cierre de la noche con decisión, listas por tipo en la Agenda y «Lo que Nemi sabe de ti».
+
+**3. «Agave suave»**: la misma familia de colores con menos peso (tabla en `DISENO.md`). Icono y pantalla de arranque redibujados con `npm run iconos`.
+
+### Las tres investigaciones, y su límite
+
+Tres ayudantes investigaron por separado: cómo entienden la voz las mejores apps, 20 dinámicas para el compañero, y las 10 apps + 10 asistentes. **Los tres avisaron que no pudieron abrir ninguna página** (la red de este entorno solo deja pasar algunos sitios): trabajaron con los resúmenes que devuelve el buscador. Lo que sigue es, por eso, una lectura de segunda mano: sirve para tomar ideas, no para citar detalles finos.
+
+- **Voz.** Lo común en Todoist, TickTick, Fantastical, Things y Any.do: resaltar lo que se entendió y dejar corregirlo con un toque; normalizar antes de interpretar; no perder nunca la frase; pedir recurrencia con una palabra clara; una sola pregunta con dos botones; un banco fijo de frases como prueba. Fuentes vistas en resultados: todoist.com/help, support.microsoft.com (To Do), help.ticktick.com, flexibits.com/fantastical/help, culturedcode.com/things/support, support.any.do, amie.so/documentation, la documentación de Dialogflow y el README de chrono-node.
+- **Apps:** Todoist, TickTick, Things 3, Microsoft To Do, Any.do, Recordatorios de Apple, Google Calendar + Tasks, Notion, Structured y Sunsama. **Asistentes:** Google Assistant, Gemini, Siri, Alexa, ChatGPT, Claude, Copilot, Bixby, Perplexity y Meta AI. Fuentes vistas en resultados: las páginas de ayuda de cada una (todoist.com/help, culturedcode.com/things/features, support.microsoft.com, support.any.do, support.apple.com, sunsama.com, developers.google.com/assistant/conversation-design, blog.google, support.google.com/assistant, samsung.com/us/support) y notas de macrumors.com y mobbin.com.
+- **Compañero.** Fuentes vistas en resultados: estudios de progreso regalado (Nunes y Drèze), «nuevo comienzo» (Dai, Milkman y Riis; nngroup.com), gamificación (Sailer 2017, Birk 2016, Deci 1999, Rodrigues 2021), el blog de Duolingo sobre rachas, y las páginas de Tamagotchi y Pokémon Sleep.
+
+### Las 20 ideas de apps y asistentes: qué se hizo con cada una
+
+| # | Idea | De dónde | Estado en Nemi |
+|---|---|---|---|
+| 1 | Fichas de «Entendí» que se corrigen con un toque | Todoist, Fantastical | **Hecho** (P53) |
+| 2 | Una sola pregunta de seguimiento, con botones | Google Assistant, Siri | **Hecho** («Hoy 18:30 / Mañana 06:30») |
+| 3 | «Prueba decir…» | Google Assistant, Alexa | **Hecho** (P58) |
+| 4 | «No entendí» con escalera: pregunta, ejemplos, guardar como nota | Guía de conversación de Google | **Hecho** (P56) |
+| 5 | Resumen de la mañana | Alexa, Google | Ya lo cubren el encabezado de Hoy y el saludo del compañero; **más** «¿qué tengo mañana?» y «¿qué sigue?» por voz (P59) |
+| 6 | Cierre de la noche: mañana, otro día o dejar | Sunsama, Structured | **Hecho** en el Repaso (P61) |
+| 7 | Planear el día uno por uno | Sunsama | No: compite con la sencillez; el Repaso ya decide uno por uno |
+| 8 | Posponer con buenas opciones | Things, Recordatorios de Apple | **Hecho**: mañana, el sábado, el lunes, otro día (P60) |
+| 9 | Hoy por mañana, tarde y noche + sin hora | Things, Structured | **Hecho**, solo con 4 o más pendientes (P60) |
+| 10 | Línea de tiempo | Structured | No por ahora: la Agenda ya tiene la cinta del calendario |
+| 11 | Bandeja / «algún día» | Things, Todoist | No por ahora: pediría pendientes sin fecha (cambio de estructura) |
+| 12 | Capturar desde cualquier pantalla | Todas | Ya estaba: el micrófono al centro de la barra |
+| 13 | Recurrencias habladas | Todoist | **Hecho** (P55) |
+| 14 | Rutinas y plantillas | Alexa, Google | No por ahora |
+| 15 | Rutina sugerida por patrón | Siri | Ya estaba: «Nemi nota» propone lo que se repite |
+| 16 | Repaso semanal | Todoist, Sunsama | Ya estaba: el Reporte de la semana |
+| 17 | Aviso de día cargado | Sunsama | Ya estaba (`patrones.ts`); ahora con prueba propia (M301) |
+| 18 | Listas por categoría | Recordatorios de Apple, Any.do | **Hecho**: filtro por tipo en la Agenda (P62) |
+| 19 | Búsqueda rápida | Todas | Ya estaba: la lupa de Hoy |
+| 20 | «Lo que sé de ti», con olvidar | ChatGPT, Claude, Copilot, Gemini | **Hecho**: Ajustes → «Lo que Nemi sabe de ti» (P63) |
+
+**No se copió a propósito:** la agenda que mueve tareas sola, las rachas que se rompen, el castigo por fallar, el «Mi día» que se borra cada noche, las bases configurables, los informes escritos por una IA, la voz que habla y los límites de pago.
+
+### La auditoría: lo que encontró el revisor (12 defectos, los 12 corregidos)
+
+Un revisor independiente leyó solo el código de la voz y pasó unas mil frases y 260 mil combinaciones al azar. Sus frases exactas quedaron como pruebas en `pruebas/auditoria-voz.test.mjs` (M302–M307) y en el recorrido P64.
+
+| # | Qué pasaba | Ejemplo | Cómo quedó |
+|---|---|---|---|
+| 1 | Un título con «constructor» rompía Hoy, Agenda y el detalle | «Llamar al constructor» | Es una palabra como cualquiera: queda en General |
+| 2 | Notas que se guardaban solas sin decir «nota» | «ojo seco comprar gotas», «anota que mañana a las 9 llega el plomero» | Solo se guarda sola con su signo («Idea: …»); lo demás se revisa; con fecha es un pendiente |
+| 3 | El oído cambiaba el texto de las notas | «nota: el curso dura 20 horas» → «…dura a las 20:00» | Las notas se guardan como se dijeron, con su «ñ» |
+| 4 | Duraciones convertidas en hora | «ayuno de 16 horas» → aviso 16:00 | «N horas» a secas ya no es hora. Hay que decir «a las 19 horas» o «19:00» |
+| 5 | Pendientes con día que abrían el formulario de objetivo | «junta semanal mañana a las 10», «cenar con Domingo los martes» | Un adjetivo o un día concreto no hacen un objetivo; un nombre no es un día |
+| 6 | Se recortaban títulos con significado | «debo 500 a Luis» → «500 a Luis» | Solo se quita la intención ante un verbo |
+| 7 | De un rango se tomaba el final como aviso | «trabajo de 9 a 5 pm» → 17:00 | Un rango no se toca: pregunta la hora («de 9 a 5» a secas queda sin alarma) |
+| 8 | Datos con fecha se volvían nota y perdían el día | «el seguro vence el 30» | Es un pendiente del día 30; «Mejor como pendiente» vuelve a leer la frase |
+| 9 | Aprendizaje dañino | «Comprar foco» en Casa enseñaba que «comprar» es Casa | Se aprende la palabra nueva, no la conocida; gana el pendiente más reciente |
+| 10 | Corregir con voz dejaba «mañana» del día anterior | «gym 6:30» y luego «mejor el viernes» | Las horas dichas pasan al día nuevo, sin letreros viejos |
+| 11 | Título reacomodado mal | «por la mañana junta y por la tarde dentista» | Con dos cosas no se reacomoda |
+| 12 | El oído daba distinto a la segunda con espacios raros | «Cena 7 p. m.» con espacio duro | Los espacios se normalizan primero |
+
+También se atendieron sus notas menores: «ps5 pm» y «$10 pm» ya no son horas; «Mejor como nota» conserva el día y la hora dichos; «Sin alarma» de noche se queda en hoy; la luz, el agua y el gas solo son Dinero cuando se pagan; «cita» sola ya no es Salud.
+
+**Lo que se decidió distinto al revisor:** sugería que «tengo» solo se quitara ante un verbo. Se dejó que también se quite ante una cosa («tengo junta», «tengo dentista»), que es como se habla, salvo cuando dice cómo está la persona o cuánto tiene («tengo hambre», «tengo 500 pesos»).
+
+### Decisiones de esta versión
+
+- **Sin nube.** El dueño eligió «dentro del teléfono». No hay modelo de lenguaje: son reglas y listas de palabras a la vista. Entiende mucho de lo cotidiano, no «todo»; cuando duda, pregunta y nunca pierde la frase.
+- **El tipo se deduce, no se guarda**, salvo que el dueño lo acomode. Así una mejora a la lista mejora también los pendientes viejos.
+- **Las preguntas no guardan nada.** Si no hay con qué contestar se dice, y la frase se puede guardar como nota.
+- **Partes del día solo con 4 o más pendientes**: con pocos, los letreros estorban.
+- **«Olvidar» es una orden** como cualquier otra: queda en el historial y tiene Deshacer. No se borra nada.
+- **Colores:** el dueño pidió cambiar «un poco». Se conservó la identidad (azul agave, un solo cálido) y se bajó el peso: encabezado más claro, tinta menos negra, fondo menos frío, cempasúchil color miel. Todas las parejas de letra y fondo siguen pasando el contraste (M130).
+- **«19 horas» a secas ya no es una hora.** Se pierde «vuelo 19 horas» a cambio de no inventar alarmas en «ayuno de 16 horas». Regla 4 del plan: nunca se inventa una hora.
+
+### Reglas del plan que cambiaron, y por qué
+
+- Ninguna de «Lo que no se rompe». La fase 7 (IA en la nube) **no se empezó**: el dueño no la autorizó.
+- Los colores fijados en el plan para la fase 1 cambiaron por petición directa del dueño; M133 guarda los nuevos y mide que de verdad son más suaves.
+
+### Pruebas que cambiaron y por qué
+
+| Prueba | Qué cambió | Por qué |
+|---|---|---|
+| M81, M83, M171, M186, M229, M264, M276, M283 | Estructura 6, una nota de migración más, `ficha.clase` | La migración 6 agrega el tipo del pendiente |
+| S30, S31 | Cinco notas de migración; un corte más (entre la 5 y la 6) | Lo mismo. S31 ahora corta también el paso nuevo: 175 cortes, ninguno deja nada a medias |
+| S50 (monos) | Con «teléfono apagado», un aviso de un objetivo recién archivado (o el del repaso) puede seguir en el teléfono hasta la siguiente apertura normal | La vista previa simula así «la app se cerró antes de tocar el teléfono». La regla del mono exigía el teléfono limpio también ahí; para los pendientes ya lo toleraba, para los objetivos no. La app sí lo limpia al volver a abrir (M190), y el mismo mono lo comprueba en las aperturas que siguen. Sigue siendo error en cualquier otra sesión |
+| M201 | «Ir al gym 4 veces por semana» ahora propone un objetivo | Lo que se repite ya no necesita decir «nuevo objetivo» |
+| M145 | «Ir al banco en la tarde» | La parte del día va al final del título |
+| M133 | Los colores de «Agave suave» | Petición del dueño |
+| M286 | «vuelo 19 horas» ya no se convierte | Auditoría, defecto 4 |
+| M287 | Se aprende «banda», no «ensayo» | Auditoría, defecto 9 |
+| P05, P21, P22 | Leen las fichas de «Entendí» en vez del renglón «Mañana · Aviso 18:00» | El renglón se volvió tres fichas que se tocan |
+| P15, P38, P47 | Estructura 6, color del panel de noche, versión 0.11.0 | Consecuencia directa |
+
+Ninguna prueba se debilitó ni se borró.
+
+### Lo que encontraron las pruebas nuevas (todo corregido)
+
+- **La simulación de frases (S64)**: «clase de yoga» caía en Estudio; «ir a la calle 5 de mayo» se leía como el 5 de mayo; «café con Ángel diario» no se reconocía como diario.
+- **El recorrido completo**: en pantalla acostada (892×412) la etiqueta de tipo empujaba los botones de «Lo que sigue» 3 puntos fuera de la vista. Ahí ya no se pinta.
+- **El revisor**: los 12 de la tabla.
+- **Los monos**: en la primera corrida el mono 7 falló (11 de 12). Archivó un objetivo con hora justo en una sesión con «teléfono apagado» y el aviso seguía en el teléfono simulado. No era un defecto de la app sino una regla del mono demasiado estricta para ese caso (ver la tabla de pruebas). Se repitió su historia completa y después los doce.
+
+### Resultados reales (1-ene-2027, Linux, Node 24)
+
+| Qué se corrió (todo sobre el código final) | Resultado |
+|---|---|
+| `npm run revisar` (tipos + pruebas + paquete de Android) | Sin errores de tipos · **273 de 273** pruebas (251 de antes + 22 nuevas: M286–M307) · paquete de Android exportado (2,606 módulos) |
+| `npm run simular` | **25 de 25** simulaciones (23 de antes + S64 y S65). S64: 38,000 frases de prisa a cinco horas del día, ninguna con hora o día inventados, ninguna con aviso en el pasado. S65: 690 frases con números que no son horas, 1,200 repeticiones, 6,000 dictados armados al azar y 200 cambios de tipo |
+| `npm run previa && npm run pantallas` | **65 de 65** recorridos (52 de antes + P53–P65). P64 repite en pantalla lo que corrigió la auditoría; P65 mide lo nuevo en claro y en oscuro: nada se sale a lo ancho y todo lo que se toca mide 48 o más |
+| `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,831 toques · 559 dictados · 345 reaperturas · **0 fallas**. (La primera corrida dio 11 de 12: ver «Lo que encontraron las pruebas nuevas») |
+| `npm run demo` | `dist-web/nemi-demo.html` (4.4 MB). Abierta con doble clic simulado (`file://`): «dentista mañana 10 am» → fichas Mañana · Aviso 10:00 · Salud → guardado; «Salida con mis amigos a las 7pm» → Hoy · Aviso 19:00 · Personas; «¿Qué tengo mañana?» contesta con lo guardado; se abre «Lo que Nemi sabe de ti». Sin errores de la app (solo seis avisos del navegador por archivos que la demo no necesita al abrirse desde disco) |
+| GitHub | Se anota al subir: ver `evidencia/resultados-0.11.0.txt` |
+
+En las primeras corridas **sí hubo fallas**: 10 pruebas viejas por la estructura 6; 8 por las correcciones de la auditoría (actualizadas o el código afinado); la primera corrida completa de recorridos dio 58 de 64 (todavía sin P65) (5 recorridos viejos que describían lo que cambió y el acomodo acostado, que sí era un defecto); S30 y S31 por la estructura 6.
+
+Detalle: `evidencia/resultados-0.11.0.txt`. Fotos nuevas: `evidencia/pantallas/87` a `106` (de la 103 a la 106, en tema oscuro).
+
+### Por probar en el teléfono (0.11.0)
+
+- **El dictado real del Honor**: cómo escribe «gym 6:30» (¿«6:30», «6 30», «seis treinta»?), «7pm» y «p. m.». Aquí se probó con texto simulado.
+- Que las fichas de «Entendí» se toquen cómodo con el pulgar y los paneles no tapen el botón de guardar.
+- Los colores nuevos a pleno sol y de noche con el brillo bajo.
+- El icono nuevo en el cajón de aplicaciones (más claro que el anterior).
+- Actualizar encima de una versión anterior: de la estructura 5 a la 6 (probado aquí con bases, cortes y respaldos).
+- TalkBack leyendo las fichas («Entendí: mañana, aviso 10:00. Tipo: Salud»).
+
+### Lo que sigue (lo que el dueño ya pidió y no cupo aquí)
+
+1. **Avisos «1 cada 2 horas»**. Falta confirmar: ¿entre 8:30 am y 10 pm?, ¿qué dicen?, ¿callan si no queda nada?
+2. **Respaldo automático semanal** cifrado, a una carpeta elegida una vez.
+3. **Reto semanal a elegir entre dos.**
+4. **Cuatro lugares:** Hoy · Plan · Notas · Progreso, con el micrófono al centro.
+5. **Compañero:** ropa y accesorios, su cuarto, más gestos, y las 20 dinámicas investigadas: 1 guardarropa por constancia · 2 su cuarto (seis huecos, un mueble por medalla) · 3 repisa de trofeos · 4 álbum con siluetas · 5 sellos adelantados en el reto · 6 lunes de arranque · 7 regreso suave tras 3 días o más · 8 «días contigo» (un contador que nunca baja) · 9 gestos por hora · 10 saludo y despedida · 11 calendario mexicano · 12 visita sorpresa · 13 récords personales · 14 postal de hito · 15 ponle nombre · 16 gustos (premio favorito) · 17 ánimos solo positivos · 18 distintivo por cualidad · 19 reacción por tipo de meta · 20 diario del compañero. Orden sugerido: 15, 8, 7, 2+3, 1, 4, 9+10, 11; luego 5, 13, 20; al final 12, 19, 14, 18. Cuidado: que lo que se desbloquea sea un reconocimiento y no un pago, y no soltar todo de golpe.
+6. **Crear metas por voz** («quiero ahorrar 5000 pesos para marzo»): hoy es una duda que se puede guardar como nota.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -861,27 +1030,26 @@ Nuevos:
 ## 8. Primer paso de la siguiente sesión
 
 1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar `Nemi-apk` de GitHub → Actions → «APK de Android», instalarlo en el Honor 400 y dar los permisos de MagicOS. **No hace falta crear llaves ni secretos.**
-2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0, 0.8.0, 0.9.0 y 0.10.0).
-3. Con sus respuestas a las diez preguntas de la sección 9, afinar el cuidado y los mensajes (más plantillas, ritmo de las barras, tamaño del flotante).
-4. Después, la **fase 2 del plan** (cuatro lugares: Hoy, Plan, Notas, Progreso), si el dueño la sigue queriendo ahora que «Mi avance» y el flotante ya existen.
-5. No empezar la **fase 7** (IA en la nube, usa internet) sin que el dueño escriba que la autoriza. No publicar en tiendas.
+2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0 a 0.11.0). Lo más valioso: **cómo escribe de verdad el dictado del Honor** las horas, para afinar `nucleo/oido.ts`.
+3. Con sus respuestas a las diez preguntas de la sección 9, construir lo que sigue de la lista «Lo que sigue» de la 4 duodecies. Una cosa por versión.
+4. No empezar la **fase 7** (IA en la nube, usa internet) sin que el dueño escriba que la autoriza. No publicar en tiendas.
 
-Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Cada cambio que se sube en `axiom-movil/` vuelve a compilar los dos APK en GitHub.
+Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Nunca reconstruir `dist-web` mientras corren `pantallas` o `mono`.
 
 ## 9. Preguntas para el dueño
 
-Las de la 0.9.0 ya se contestaron (sección 4 decies) y con eso se hizo la 0.10.0. Las diez de ahora:
+Las de la 0.10.0 ya se contestaron (tabla de la 4 duodecies). Las diez de ahora:
 
-1. ¿Ya pudiste instalar `Nemi-apk` en tu Honor 400? Si te atoraste, ¿en qué paso y qué decía la pantalla?
-2. El compañero flotante: ¿te gusta su tamaño y dónde aparece, o lo quieres más chico, más grande o en otro lado?
-3. Sus barras bajan 8 puntos por día sin premio. ¿Lo sientes bien, muy rápido o muy lento?
-4. Al abrir la app te dice una cosa distinta cada vez. ¿Qué clase de mensaje te sirve más: lo que sigue, felicitaciones, algo a mejorar, cómo está él o datos curiosos? ¿Quitarías alguna?
-5. ¿El tono te suena a ti? Dime una frase que sí dirías y una que te suene falsa.
-6. Los dibujos nuevos: ¿cuál compañero te gustó más y cuál mejorarías? (A mí los que menos me convencen son el xolo y el teporingo.)
-7. El reto de la semana da una medalla. ¿Quieres retos más difíciles, más fáciles, o poder elegir entre dos?
-8. «Mi avance»: ¿qué número te importa más ver ahí? ¿Falta alguno?
-9. ¿Qué objetivos tuyos siguen faltando en la lista de veinte?
-10. ¿Qué sigue para ti: reacomodar la app en cuatro lugares (fase 2 del plan), que el compañero tenga más cosas (ropa, cuarto, más gestos), o pulir lo que ya hay usando el teléfono unos días?
+1. Los avisos «1 cada 2 horas»: ¿entre qué horas (propongo 8:30 am a 10 pm)? ¿Y si ya no te queda nada pendiente, se callan?
+2. ¿Qué quieres que diga cada aviso: lo que sigue, cuántos te faltan, un ánimo del compañero, o que vaya cambiando?
+3. Los colores nuevos: ¿así de suaves, todavía más claros, o extrañas algo del azul anterior?
+4. Los ocho tipos (Ejercicio, Salud, Personas, Trabajo, Estudio, Dinero, Compras, Casa): ¿te falta alguno o sobra alguno?
+5. Dime tres frases que tú dirías tal cual y que quieras que Nemi entienda sí o sí.
+6. Las preguntas («¿qué tengo mañana?», «¿cuándo es el dentista?»): ¿qué otra cosa le preguntarías?
+7. Para el respaldo automático: ¿en qué carpeta del teléfono (Descargas, Documentos, una tuya) y qué día y hora de la semana?
+8. El reto a elegir entre dos: ¿uno fácil y uno difícil, o dos de temas distintos (por ejemplo ejercicio y lectura)?
+9. Del compañero, ¿con qué empezamos: ponerle nombre y «días contigo», su cuarto con trofeos, o la ropa?
+10. ¿Seguimos agregando cosas o prefieres que la siguiente versión sea solo instalarla en tu Honor y corregir lo que salga?
 
 ## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
 

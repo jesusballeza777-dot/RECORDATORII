@@ -282,7 +282,8 @@ export function Hoy() {
                   </Text>
                 )}
               </Pressable>
-              {claseDeFicha(sigue, aprendidas) !== "otro" && (
+              {/* Con el teléfono acostado no cabe un renglón más sin empujar los botones fuera de la vista: ahí el tipo no se pinta. */}
+              {!bajo && claseDeFicha(sigue, aprendidas) !== "otro" && (
                 <View testID={"ficha-" + sigue.titulo + "-tipo"} style={{ marginTop: -6 }}>
                   <EtiquetaDeClase clase={claseDeFicha(sigue, aprendidas)} />
                 </View>

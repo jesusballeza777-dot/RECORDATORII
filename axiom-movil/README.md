@@ -1,4 +1,4 @@
-# Nemi · móvil 0.10.0
+# Nemi · móvil 0.11.0
 
 > Hasta la 0.8.0 esta app se llamó «AXIOM Personal». El dueño pidió un nombre más tranquilo y amigable: desde la 0.9.0 es **Nemi** (del náhuatl *nemi*, «vivir»). La carpeta se sigue llamando `axiom-movil/` y por dentro quedan nombres como `axiom.db` o `AXIOM_VARIANTE`: cambiarlos no le sirve a nadie y rompería respaldos y compilaciones. El programa de escritorio de la carpeta de arriba **sigue siendo AXIOM** y no se tocó.
 
@@ -8,7 +8,7 @@ La prueba central: tocar el micrófono, decir **«Agrega a mis pendientes de hoy
 
 > Dónde vamos, qué se probó de verdad y qué falta: **[ESTADO_MOVIL.md](ESTADO_MOVIL.md)**. Léelo antes de continuar el trabajo.
 >
-> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** («el agave del día», desde la 0.9.0 el compañero y los objetivos, y desde la 0.10.0 cuidarlo, que flote y lo que dice).
+> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** («el agave del día», desde la 0.9.0 el compañero y los objetivos, desde la 0.10.0 cuidarlo, que flote y lo que dice, y desde la 0.11.0 la paleta «Agave suave» y la voz que se ve).
 
 ## Probarla en cinco minutos, sin teléfono
 
@@ -98,13 +98,13 @@ Hoy el repositorio es público. No trae datos reales, pero cualquiera puede ver 
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 251 pruebas de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
-| `npm run simular` | 23 simulaciones con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
+| `npm test` | 273 pruebas de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
+| `npm run simular` | 25 simulaciones (desde la 0.11.0, S64 y S65: 38,000 frases dichas de prisa y 690 con números que no son horas) y con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
-| `npm run pantallas` | 52 recorridos automáticos sobre la vista previa (P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run pantallas` | 65 recorridos automáticos sobre la vista previa (P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
 | `npm run demo` | Vista previa en un solo archivo, con las letras dentro: `dist-web/nemi-demo.html`. |
 | `npm run iconos` | Vuelve a dibujar el icono, el icono de aviso y la pantalla de inicio (`assets/*.png`) con la geometría del agave y los colores de la paleta. Solo hace falta si cambia alguno de los dos. |
 | `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
@@ -157,6 +157,33 @@ Reglas que no se rompen:
 - La base (`axiom.db`) va **cifrada con SQLCipher**. Su llave son 32 bytes al azar guardados en el almacén seguro del teléfono (Android Keystore), sin pedir huella: así los avisos se pueden conciliar con la pantalla bloqueada. Al abrir, la app comprueba que el cifrado de verdad esté activo; si no, no guarda nada. Si la base está pero la llave se perdió, no crea otra por su cuenta: enseña una pantalla de recuperación. La vista previa del navegador y las pruebas en Node **no cifran** (solo llevan datos ficticios). Desinstalar la app borra los datos, salvo que hayas creado un **respaldo**: un archivo cifrado con tu contraseña (scrypt + AES-256-GCM) que tú guardas donde quieras. La app no lo sube a ningún lado y no pide permiso de almacenamiento. Si olvidas la contraseña, no hay forma de abrirlo.
 - No importa nada del AXIOM de escritorio (ni `axiom.db`, ni proveedores, ni facturas).
 - Avisos a la hora exacta: se declara `USE_EXACT_ALARM`, que Android 13 o posterior concede solo. Aun así un Honor puede retrasarlos si no se ajusta el inicio de aplicaciones (paso 7 de la instalación). **Ojo si algún día se publica en Google Play:** ese permiso está reservado a apps cuya función central es alarma, temporizador o calendario, y Google pide declararlo; Nemi no se publica en tiendas, así que hoy no aplica.
+
+## Qué se le puede decir (0.11.0)
+
+Todo se entiende **dentro del teléfono**, con reglas: sin internet y sin enviar la voz a ningún lado. Si duda, pregunta; nunca inventa una hora ni un día.
+
+| Dices | Qué hace |
+|---|---|
+| «gym 6:30» · «dentista mañana 10 am» · «Salida con mis amigos a las 7pm» | Un pendiente con su día, su aviso y su tipo (Ejercicio, Salud, Personas…). Lo enseña en tres fichas que se corrigen con un toque |
+| «tengo que llevar el carro al taller el viernes» | Quita el «tengo que» y guarda «Llevar el carro al taller» el viernes |
+| «cada martes y jueves gym a las 7» · «leer 20 páginas diarias» | Abre el formulario de objetivo ya lleno |
+| «Idea: regalo para mamá» · «nota: la clave es 4521» | Una nota |
+| «¿qué tengo mañana?» · «¿qué sigue?» · «¿cuándo es el dentista?» | Contesta con lo que ya guardaste; no guarda nada |
+| «mejor a las siete» · «mejor el viernes» · «sin alarma» · «guárdalo» | Corrige la propuesta hablando |
+| «ya fui al gym» | Marca el objetivo de hoy |
+
+Lo que **no** entiende todavía: crear metas con cantidad («quiero ahorrar 5000 pesos para marzo») y horarios de tal a tal hora («junta de 10:00 a 11:00», «trabajo de 9 a 5 pm»). Ahí pregunta en vez de adivinar, y ofrece guardar la frase como nota. «Trabajo de 9 a 5», sin más, queda como pendiente de hoy sin alarma.
+
+## Archivos agregados en 0.11.0 (sin dependencias nuevas)
+
+| Qué | Para qué | Licencia |
+|---|---|---|
+| `nucleo/oido.ts` | Acomoda las horas dichas de prisa antes de interpretarlas | Propio del proyecto |
+| `nucleo/clases.ts` | Deduce el tipo de cada pendiente con una lista de palabras a la vista y aprende de lo que el dueño acomoda | Propio del proyecto |
+| `nucleo/preguntas.ts` | Contesta preguntas sobre lo guardado | Propio del proyecto |
+| `nucleo/sugerencias.ts` | Las frases de «Prueba decir…» | Propio del proyecto |
+| `pantallas/Aprendido.tsx` | «Lo que Nemi sabe de ti», con «Olvidar» | Propio del proyecto |
+| Migración 6 (`datos/migraciones.ts`) | Agrega a cada pendiente su tipo, vacío mientras no se elija a mano | Propio del proyecto |
 
 ## Archivos agregados en 0.10.0 (sin dependencias nuevas)
 

@@ -11,7 +11,7 @@
 import type { ExpoConfig } from "expo/config";
 
 /** Debe coincidir con package.json y con nucleo/textos.ts (lo comprueba la prueba M220). */
-export const VERSION = "0.10.0";
+export const VERSION = "0.11.0";
 
 export const VARIANTES = ["desarrollo", "local", "nube"] as const;
 export type Variante = (typeof VARIANTES)[number];

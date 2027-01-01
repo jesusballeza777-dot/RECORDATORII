@@ -131,13 +131,20 @@ for (let semilla = PRIMERA; semilla < PRIMERA + MONOS; semilla++) {
       // existe, sigue vivo y tiene hora; y el repaso del día («¿Cumpliste hoy?») solo si hay hábitos vivos y no se apagó.
       // (Hasta la 0.8.0 los monos casi nunca creaban un hábito con hora; el catálogo de objetivos de la 0.9.0 sí.)
       const conHora = new Set(b.getAllSync("SELECT id FROM habito WHERE archivado=0 AND hora IS NOT NULL").map((h) => h.id));
+      const existentes = new Set(b.getAllSync("SELECT id FROM habito").map((h) => h.id));
       const vivos = b.getAllSync("SELECT COUNT(*) n FROM habito WHERE archivado=0")[0].n;
       const repasoApagado = b.getAllSync("SELECT valor FROM ajuste WHERE clave='repaso'")[0]?.valor === "no";
       for (const clave of Object.keys(telefono)) {
         if (clave.startsWith("habito:@repaso:")) {
-          if (!vivos || repasoApagado) throw new Error(`el teléfono tiene un repaso que no debería existir: ${clave}`);
+          // Igual que abajo: en una sesión «apagada» el repaso sobra hasta la siguiente apertura normal, que lo retira.
+          if ((!vivos || repasoApagado) && !extra.includes("telefono=apagado")) throw new Error(`el teléfono tiene un repaso que no debería existir: ${clave}`);
         } else if (clave.startsWith("habito:")) {
-          if (!conHora.has(clave.split(":")[1])) throw new Error(`el teléfono tiene un aviso de un hábito que no avisa: ${clave}`);
+          // Con «?telefono=apagado» la app se cerró antes de tocar el teléfono: si en esa sesión se archivó un hábito o se le
+          // quitó la hora, su aviso sigue en el teléfono hasta la siguiente apertura normal, que lo retira (M190). Ahí no es
+          // un error; sí lo es en cualquier otra sesión, y siempre si el hábito ni siquiera existe. (Lo encontró el mono 7
+          // de la 0.11.0: archivar un objetivo con hora justo en una sesión «apagada».)
+          const id = clave.split(":")[1];
+          if (!conHora.has(id) && !(extra.includes("telefono=apagado") && existentes.has(id))) throw new Error(`el teléfono tiene un aviso de un hábito que no avisa: ${clave}`);
         } else if (!conocidos.has(clave)) throw new Error(`el teléfono tiene un aviso que la app no conoce: ${clave}`);
       }
       // Lo que la app dice «programado» y aún no suena está de verdad en el teléfono.

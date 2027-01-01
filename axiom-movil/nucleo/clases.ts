@@ -119,11 +119,14 @@ export function aprendidasDe(fichas: readonly { titulo: string; clase?: string |
 
 /**
  * Lo que enseña un pendiente acomodado a mano: la primera palabra de su título que la lista de fábrica NO conoce.
- * De una palabra conocida no se aprende nada: si «Comprar foco» se pone en Casa, se aprende «foco», no que comprar es Casa.
+ * De una palabra conocida entre varias no se aprende: si «Comprar tornillos» se pone en Casa, se aprende «tornillos»,
+ * no que comprar es Casa.
  */
 function ensenanza(f: { titulo: string; clase?: string | null }): { palabra: string; clase: Clase } | null {
   if (!esClase(f.clase)) return null;
-  const palabra = palabrasDe(f.titulo).find((p) => claseDe(p).clase === "otro");
+  const palabras = palabrasDe(f.titulo);
+  // …y si el título es una sola palabra («Gym» puesto en Salud), esa es: no hay a qué más atribuirlo.
+  const palabra = palabras.find((p) => claseDe(p).clase === "otro") ?? (palabras.length === 1 && claseDe(palabras[0]!).clase !== f.clase ? palabras[0] : undefined);
   return palabra ? { palabra, clase: f.clase } : null;
 }
 
