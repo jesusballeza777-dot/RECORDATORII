@@ -71,7 +71,7 @@ function charla(s: Saber, plano: string): Respuesta | null {
   if (AYUDA.test(plano))
     return respuestaDe(`Puedo hacer ${HABILIDADES.length} cosas con lo que guardas. Por ejemplo: decirte cómo viene tu día, buscar en tus papeles y decirte de qué página salió, avisarte qué vence pronto, recordar lo que me digas, hacer cuentas y proponerte pendientes. Nada se guarda sin tu sí.`, {
       sugerencias: ["¿Cómo viene mi día?", "¿Qué vence pronto?", "¿Cuánto es 15% de 2,400?"],
-      ir: { a: "funciones", rotulo: "Ver las 20 funciones" },
+      ir: { a: "funciones", rotulo: "Ver las 21 funciones" },
     });
   if (ACTIVIDAD.test(plano)) return respuestaDe("Todo lo que hago queda anotado: lo que propuse, lo que aprobaste y lo que salió del teléfono.", { ir: { a: "actividad", rotulo: "Ver mi actividad" } });
   if (REPORTE.test(plano)) return respuestaDe("Te armo un reporte de tu avance en texto, para que lo copies y se lo pegues a Claude si quieres platicarlo con él. No sale nada del teléfono hasta que tú lo copies.", { ir: { a: "reporte", rotulo: "Ver el reporte" } });

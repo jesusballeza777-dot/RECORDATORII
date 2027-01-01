@@ -1,4 +1,4 @@
-// «Qué puedo hacer»: las veinte funciones del asistente, cada una con un ejemplo listo para tocar. Tocar una la pregunta
+// «Qué puedo hacer»: las funciones del asistente (veintiuna desde la 0.13.0), cada una con un ejemplo listo para tocar. Tocar una la pregunta
 // en la plática con tus datos de verdad.
 import React from "react";
 import { Pressable, Text, View } from "react-native";
@@ -15,7 +15,7 @@ export function Funciones() {
   return (
     <>
       <Encabezado titulo="Qué puedo hacer" atras={a.cerrar} />
-      <Text style={s.txt}>Veinte cosas que tu compañero hace con lo que guardas. Todas funcionan sin internet. Toca una para probarla.</Text>
+      <Text style={s.txt}>Veintiuna cosas que tu compañero hace con lo que guardas. Todas funcionan sin internet. Toca una para probarla.</Text>
       {GRUPOS.map((g) => (
         <React.Fragment key={g}>
           <Seccion t={g} />

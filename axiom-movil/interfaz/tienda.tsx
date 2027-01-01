@@ -25,6 +25,7 @@ import { companeroDe, cuidadoDe } from "./companero";
 import type { GestoPedido, TipoDeGesto } from "./gestos";
 import type { Ritmo } from "../nucleo/habitos";
 import type { Periodo } from "../nucleo/reporte";
+import type { PapelElegido } from "../nativo/papeles";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
 import { VERSION_DE_AXIOM, type Marco } from "../nucleo/textos";
 
@@ -65,7 +66,8 @@ export type Vista =
   | { tipo: "avance" }
   | { tipo: "reporte"; periodo?: Periodo; atras?: number }
   | { tipo: "papel"; id: string; pagina?: number | null }
-  | { tipo: "papel_nuevo" }
+  /** `foto`: la foto ya tomada desde el micrófono (0.13.0). */
+  | { tipo: "papel_nuevo"; foto?: Extract<PapelElegido, { ok: true; clase: "pdf" | "foto" }> }
   | { tipo: "actividad" }
   | { tipo: "claude" }
   | { tipo: "funciones" };

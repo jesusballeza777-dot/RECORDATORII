@@ -17,6 +17,7 @@ import { detalleDeFicha, mayuscula, textoDeDiaCorto } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
 import { avisoDeVoz, useDictado } from "../nativo/voz";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
+import { elegirFoto, tomarFoto, type PapelElegido } from "../nativo/papeles";
 import { Boton, Campo, Chip, Fila, Interruptor, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeHora } from "../interfaz/selectores";
 import { EtiquetaDeClase, FichaEntendida, SelectorDeClase } from "../interfaz/clases";
@@ -360,6 +361,18 @@ export function Voz() {
     ponerTexto(frase);
     a.ajustar("borrador", frase);
     resolver(s, frase);
+  }
+
+  /** Con una foto: se toma o se elige aquí y se revisa en «Guardar un papel», donde se ve lo leído y el pendiente propuesto. */
+  async function conFoto(pedir: () => Promise<PapelElegido>) {
+    const r = await pedir();
+    if (!r.ok) {
+      if (r.motivo === "sin_permiso") ponerAviso({ t: "Nemi no tiene permiso para usar la cámara. Puedes darlo en los ajustes del teléfono, o elegir una foto que ya tengas.", tono: "alerta" });
+      else if (r.motivo !== "cancelado") ponerAviso({ t: "No se pudo abrir esa foto.", tono: "error" });
+      return;
+    }
+    if (r.clase === "texto") return analizar(r.texto.slice(0, 300));
+    a.abrir({ tipo: "papel_nuevo", foto: r });
   }
 
   const escuchando = sesion?.estado === "escuchando";
@@ -784,6 +797,11 @@ export function Voz() {
       <Seccion t="O escríbelo" />
       <Campo nombre="Escribe tu pendiente o una pregunta" testID="voz-texto" style={{ minHeight: 84, textAlignVertical: "top" }} multiline placeholder="El viernes a las 5 de la tarde ir al dentista" value={texto} onChangeText={(t) => { ponerTexto(t); if (propuesta) limpiar(); }} onBlur={() => a.ajustar("borrador", texto)} />
       <Boton t="Revisar y guardar" prueba="voz-analizar" apagado={!texto.trim()} fn={() => analizar(texto)} />
+
+      <Seccion t="O con una foto" />
+      <Text style={s.txt}>Un recibo, una nota o una cita. Nemi la lee dentro de tu teléfono y te propone el pendiente: en un recibo, 4 días antes de que venza.</Text>
+      <Boton tono="claro" t="Tomar una foto" prueba="voz-foto" fn={() => void conFoto(tomarFoto)} />
+      <Boton tono="linea" t="Elegir una foto que ya tengo" prueba="voz-foto-elegir" fn={() => void conFoto(elegirFoto)} />
 
       <Interruptor prueba="revisar-siempre" titulo="Revisar siempre antes de guardar" detalle={a.ajustes.revisarSiempre ? "Nada se guarda sin que lo confirmes." : "«Agrega a mis pendientes de hoy…» se guarda al instante y puedes deshacerlo."} valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
 

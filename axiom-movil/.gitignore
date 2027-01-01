@@ -2,8 +2,9 @@ node_modules/
 dist/
 dist-ios/
 dist-web/
-android/
-ios/
+# Solo las carpetas nativas generadas en la raíz: la de modules/nemi-lector SÍ se guarda.
+/android/
+/ios/
 .expo/
 *.log
 evidencia/pantallas/FALLO-*.png

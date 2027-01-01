@@ -1,0 +1,22 @@
+// El lector de letras de Nemi: lee el texto de una foto DENTRO del teléfono (0.13.0).
+// Usa el reconocedor de letras latinas de ML Kit en su versión «bundled»: el modelo viaja dentro del APK, así que
+// funciona sin internet y sin depender de los servicios de Google del teléfono. La foto nunca sale del teléfono.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'mx.nemi.lector'
+version = '1.0.0'
+
+android {
+  namespace "mx.nemi.lector"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

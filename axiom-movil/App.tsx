@@ -83,7 +83,7 @@ function Contenido() {
   if (v?.tipo === "avance") return <Avance />;
   if (v?.tipo === "reporte") return <Reporte periodo={v.periodo} atras={v.atras} />;
   if (v?.tipo === "papel") return <DetalleDePapel key={v.id} id={v.id} pagina={v.pagina} />;
-  if (v?.tipo === "papel_nuevo") return <NuevoPapel />;
+  if (v?.tipo === "papel_nuevo") return <NuevoPapel foto={v.foto} />;
   if (v?.tipo === "actividad") return <Actividad />;
   if (v?.tipo === "claude") return <Claude />;
   if (v?.tipo === "funciones") return <Funciones />;

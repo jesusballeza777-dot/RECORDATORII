@@ -1038,9 +1038,10 @@ test("K60 el tablero cuenta con lo guardado: mi día y mi semana, lo que Nemi sa
 // Las veinte funciones y sus piezas
 // ---------------------------------------------------------------------------------------------------------------------
 
-test("K70 son veinte funciones, cada una con su nombre, para qué sirve y un ejemplo que de verdad la despierta", () => {
-  assert.equal(HABILIDADES.length, 20);
-  assert.deepEqual(HABILIDADES_EN_ORDEN.map((h) => h.id), Array.from({ length: 20 }, (_, i) => `H${String(i + 1).padStart(2, "0")}`));
+// (0.13.0) Eran veinte; se agregó la 21, la rutina del gym, que el dueño pidió al contestar qué papeles iba a guardar.
+test("K70 son veintiuna funciones, cada una con su nombre, para qué sirve y un ejemplo que de verdad la despierta", () => {
+  assert.equal(HABILIDADES.length, 21);
+  assert.deepEqual(HABILIDADES_EN_ORDEN.map((h) => h.id), Array.from({ length: 21 }, (_, i) => `H${String(i + 1).padStart(2, "0")}`));
   const b = conPoliza();
   papel(b, "p2", "Cotización del seguro 2027", COTIZACION, { clase: "texto" });
   ejecutar(b, "f1", { tipo: "alta", titulo: "Dentista", dia: dia(1), aviso: a("17:00", dia(1)), meta: null, origen: "voz", zona: ZONA }, a("08:00"));

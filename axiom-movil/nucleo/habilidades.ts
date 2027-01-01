@@ -1,4 +1,4 @@
-// Las veinte funciones del asistente. Cada una reconoce cómo se le pide y contesta con lo guardado en el teléfono:
+// Las funciones del asistente (veinte desde la 0.12.0; la 21, la rutina del gym, llegó en la 0.13.0). Cada una reconoce cómo se le pide y contesta con lo guardado en el teléfono:
 // reglas fijas, sin internet y sin inventar. Cuando algo se puede guardar, no lo guarda: lo propone y espera el sí.
 // Sin React, sin reloj y sin base.
 import { diaDeSemanaDe, diasDeUnDiaAOtro, horaLocal, lunesDe, sumarDias, textoDeDiaHablado } from "../dominio/fechas.ts";
@@ -13,6 +13,7 @@ import { AVISO_DE_ORDENES, proponerAccion, revisarPropuesta, traeOrdenes, type A
 import { diasMarcados, estadoDeHabito, textoDeFalta, textoDeRitmo, textoDeSemana } from "./habitos.ts";
 import { NOMBRE_DE_NIVEL, nivelDe } from "./memoria.ts";
 import { leerPreguntaDeAgenda, responder } from "./preguntas.ts";
+import { claseDePapel } from "./recibos.ts";
 import { buscarFuentes, paginasDe, papelesNombrados, papelNombrado, respuestaDe, textoDeFuente, type Cita, type PapelSabido, type PendienteSabido, type Respuesta, type Saber } from "./saber.ts";
 import { frasesDe } from "./trozos.ts";
 
@@ -94,7 +95,7 @@ function faltaElPapel(s: Saber, id: string, verbo: string): Respuesta {
   return respuestaDe(`¿De cuál papel? Dime su nombre. Tienes: ${enLista(s.papeles.slice(0, 5).map((p) => `«${p.titulo}»`))}.`, { habilidad: id, sugerencias: s.papeles.slice(0, 3).map((p) => `${verbo} ${p.titulo}`) });
 }
 
-// --- Las veinte ---
+// --- Las funciones ---
 
 const H01: Habilidad = {
   id: "H01",
@@ -605,8 +606,71 @@ const H20: Habilidad = {
   },
 };
 
-/** Las veinte, en el orden en que se prueban: primero las que piden algo muy concreto. */
-export const HABILIDADES: readonly Habilidad[] = [H16, H15, H14, H13, H12, H11, H10, H09, H08, H07, H06, H04, H05, H03, H20, H01, H17, H18, H19, H02];
+const DIAS_DE_RUTINA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"] as const;
+const UN_DIA = "(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)";
+const numeroDeDia = (nombre: string): number => DIAS_DE_RUTINA.findIndex((d) => textoPlano(d) === textoPlano(nombre)) + 1;
+
+/**
+ * Una rutina partida por día de la semana (1 = lunes): del renglón que nombra un día al siguiente que nombra otro.
+ * «Lunes y jueves: pecho» vale para los dos. Lo que viene antes del primer día no es de ninguno.
+ */
+export function rutinaPorDia(texto: string): Map<number, string[]> {
+  const salida = new Map<number, string[]>();
+  let actuales: number[] = [];
+  const cabeza = new RegExp(`^${UN_DIA}((?:\\s*(?:,|/|y|e)\\s*${UN_DIA})*)\\b[\\s:.\\-–—]*(.*)$`, "i");
+  for (const crudo of texto.split(/\n+/)) {
+    const renglon = crudo.replace(/\s+/g, " ").trim();
+    if (!renglon) continue;
+    const m = cabeza.exec(renglon);
+    if (m) {
+      const nombres = [m[1]!, ...(m[2] ?? "").split(/\s*(?:,|\/|\by\b|\be\b)\s*/).filter(Boolean)];
+      actuales = [...new Set(nombres.map(numeroDeDia).filter((n) => n > 0))];
+      const resto = (m[m.length - 1] ?? "").trim();
+      for (const d of actuales) salida.set(d, [...(salida.get(d) ?? []), ...(resto ? [resto] : [])]);
+    } else for (const d of actuales) salida.get(d)!.push(renglon);
+  }
+  return salida;
+}
+
+const H21: Habilidad = {
+  id: "H21",
+  nombre: "Tu rutina del gym",
+  para: "Lo que te toca hoy, mañana o el día que digas, según la rutina que guardaste.",
+  ejemplo: "¿Qué me toca hoy en el gym?",
+  grupo: "Tus papeles",
+  hacer: (s, _f, plano) => {
+    if (!/^(?:que|cual|cuales|dime|muestrame|ensename)\b.*\b(?:gym|gimnasio|rutina|entrenamiento|entreno)\b|^(?:mi )?rutina(?: del? (?:gym|gimnasio))?(?: (?:de|del|para|para el))?(?: (?:hoy|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo))?$/.test(plano)) return null;
+    const rutinas = s.papeles.filter((p) => /\b(?:rutina|gym|gimnasio|entrenamiento)\b/.test(textoPlano(p.titulo)) || claseDePapel(paginasDe(s, p.id).map((x) => x.texto).join("\n")) === "rutina");
+    if (!rutinas.length) return respuestaDe("Todavía no has guardado tu rutina. Tómale una foto o escríbela en Biblioteca y te digo qué toca cada día.", { habilidad: "H21", ir: { a: "biblioteca", rotulo: "Ir a Biblioteca" } });
+    // La más reciente manda.
+    const papel = [...rutinas].sort((a, b) => (a.dia < b.dia ? 1 : -1))[0]!;
+    const paginas = paginasDe(s, papel.id);
+    const texto = paginas.map((x) => x.texto).join("\n");
+    const porDia = rutinaPorDia(texto);
+    const c = citador();
+    const citaDe = (frase: string): string => {
+      const pagina = paginas.find((x) => x.texto.includes(frase)) ?? paginas[0];
+      return c.marca(citaDePapel(papel, pagina?.pagina ?? 1, frase, pagina?.texto ?? texto));
+    };
+    const cierre = { habilidad: "H21", citas: c.citas, certeza: nivelDe(papel.certeza) } as const;
+    if (!porDia.size) {
+      const renglones = texto.split(/\n+/).map((r) => r.trim()).filter(Boolean).slice(0, 8);
+      return respuestaDe(`«${papel.titulo}» no viene separada por días. Esto dice:\n${renglones.map((r) => `· ${cortar(r, 90)}`).join("\n")} ${citaDe(renglones[0] ?? texto)}`, cierre);
+    }
+    const nombrado = DIAS_DE_RUTINA.findIndex((d) => new RegExp(`\\b${textoPlano(d)}\\b`).test(plano));
+    const esManana = nombrado < 0 && /\bmanana\b/.test(plano);
+    const dia = nombrado >= 0 ? nombrado + 1 : esManana ? (diaDeSemanaDe(s.hoy) % 7) + 1 : diaDeSemanaDe(s.hoy);
+    const cuando = nombrado >= 0 ? `El ${DIAS_DE_RUTINA[dia - 1]}` : esManana ? `Mañana, ${DIAS_DE_RUTINA[dia - 1]},` : `Hoy, ${DIAS_DE_RUTINA[dia - 1]},`;
+    const toca = porDia.get(dia);
+    const trae = [...porDia.keys()].sort((a, b) => a - b).map((d) => DIAS_DE_RUTINA[d - 1]!);
+    if (!toca) return respuestaDe(`${cuando} no trae nada tu rutina. Trae: ${enLista(trae)}. ${citaDe(texto.split(/\n+/).find((r) => r.trim()) ?? texto)}`, { ...cierre, sugerencias: trae.slice(0, 3).map((d) => `¿Qué me toca el ${d} en el gym?`) });
+    const renglones = toca.length ? toca.slice(0, 12).map((r) => `· ${cortar(r, 90)}`) : ["· (el papel no dice más)"];
+    return respuestaDe(`${cuando} te toca, según «${papel.titulo}»:\n${renglones.join("\n")} ${citaDe(toca[0] ?? DIAS_DE_RUTINA[dia - 1]!)}`, cierre);
+  },
+};
+
+/** Todas, en el orden en que se prueban: primero las que piden algo muy concreto. */
+export const HABILIDADES: readonly Habilidad[] = [H16, H15, H14, H13, H12, H11, H10, H09, H08, H07, H06, H04, H05, H03, H20, H21, H01, H17, H18, H19, H02];
 
 /** Las mismas, en el orden en que se enseñan en «Qué puedo hacer». */
 export const HABILIDADES_EN_ORDEN: readonly Habilidad[] = [...HABILIDADES].sort((a, b) => (a.id < b.id ? -1 : 1));

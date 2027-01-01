@@ -1,25 +1,31 @@
 // La Biblioteca: los papeles que guardas para preguntarle después al compañero (pólizas, recibos, contratos, recetas).
-// Un texto se guarda tal cual, dentro del teléfono. Un PDF o una foto hay que leerlos con Claude, por internet: antes de
-// mandar cada uno, Nemi dice qué sale del teléfono y espera tu sí. Borrar un papel lo borra de verdad.
-import React, { useMemo, useState } from "react";
+// Un texto se guarda tal cual, dentro del teléfono. Una foto se lee dentro del teléfono (0.13.0): no sale a ningún lado.
+// Un PDF, o una foto que se quiera releer mejor, se leen con Claude, por internet: antes de mandar cada uno, Nemi dice
+// qué sale del teléfono y espera tu sí. Si el papel es un recibo, Nemi propone el pendiente de pagarlo unos días antes.
+// Borrar un papel lo borra de verdad.
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { FileText } from "lucide-react-native";
 import type { Papel } from "../datos/base";
 import { anotarActividad } from "../datos/charla";
 import { papelesArchivados, papelPorId, trozosDe } from "../datos/consultas";
 import { disponibleDeClaude } from "../datos/platica";
+import { textoDeDiaCompleto } from "../dominio/fechas";
 import { textoPlano } from "../dominio/texto";
-import { AVISO_DE_ORDENES, traeOrdenes } from "../nucleo/guardian";
+import { AVISO_DE_ORDENES, proponerAccion, traeOrdenes } from "../nucleo/guardian";
 import { CERTEZA_DE_LECTURA, paginasLeidas } from "../nucleo/instrucciones";
 import { NOMBRE_DE_NIVEL, nivelDe } from "../nucleo/memoria";
 import { costoEnMicros, costoEstimado, modeloPara, textoDeMicros, TIEMPO_DE_LECTURA_MS } from "../nucleo/modelos";
 import { CAUSA_DE_FALLA } from "../nucleo/orquesta";
 import { textoDe } from "../nucleo/peticion";
+import { DIAS_ANTES_DE_PAGAR, elegirPago, entenderPapel, esNotaCorta, type Entendido, type FechaDePago } from "../nucleo/recibos";
+import { seLeyoAlgo, textoDeFoto } from "../nucleo/renglones";
 import { cuando, mayuscula } from "../nucleo/textos";
 import { leerConClaude } from "../nativo/claude";
-import { elegirPapel, type PapelElegido } from "../nativo/papeles";
+import { leerFoto } from "../nativo/lector";
+import { elegirPapel, tomarFoto, type PapelElegido } from "../nativo/papeles";
 import { nuevaClave } from "../nativo/reloj";
-import { Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
+import { Boton, Campo, Chip, Encabezado, Interruptor, Nota, Seccion } from "../interfaz/piezas";
 import { F, letra, useTema } from "../interfaz/tema";
 import { useAxiom, useClave } from "../interfaz/tienda";
 
@@ -27,7 +33,7 @@ const CLASE: Record<Papel["clase"], string> = { texto: "Texto", archivo: "Archiv
 const paginasDichas = (n: number): string => (n === 1 ? "1 página" : `${n} páginas`);
 
 /** «PDF · 2 páginas · leído con Claude». */
-export const resumenDePapel = (p: Papel): string => `${CLASE[p.clase]} · ${paginasDichas(p.paginas)}${p.lector === "claude" ? " · leído con Claude" : ""}`;
+export const resumenDePapel = (p: Papel): string => `${CLASE[p.clase]} · ${paginasDichas(p.paginas)}${p.lector === "claude" ? " · leído con Claude" : p.clase === "foto" ? " · leído en tu teléfono" : ""}`;
 
 export function Papeles() {
   const { color, s } = useTema();
@@ -178,35 +184,74 @@ export function DetalleDePapel({ id, pagina }: { id: string; pagina?: number | n
   );
 }
 
-type Leido = { paginas: string[]; certeza: number; ilegibles: number; incompleto: boolean };
+type Leido = { paginas: string[]; certeza: number; ilegibles: number; incompleto: boolean; lector: "telefono" | "claude" };
+type FotoElegida = Extract<PapelElegido, { ok: true; clase: "pdf" | "foto" }>;
+const CAUSA_DE_FOTO: Partial<Record<Extract<PapelElegido, { ok: false }>["motivo"], string>> = {
+  grande: "Ese archivo es demasiado grande. Prueba con una foto de una sola hoja o con un PDF de menos de 12 MB.",
+  desconocido: "Nemi lee archivos de texto, PDF y fotos. Ese archivo es de otra clase.",
+  error: "No se pudo abrir ese archivo.",
+  sin_permiso: "Nemi no tiene permiso para usar la cámara. Puedes darlo en los ajustes del teléfono, o elegir una foto que ya tengas.",
+};
 const tamano = (bytes: number): string => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 const sinExtension = (nombre: string): string => mayuscula(nombre.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_-]+/g, " ").trim()).slice(0, 120);
 
-export function NuevoPapel() {
+export function NuevoPapel({ foto }: { foto?: FotoElegida }) {
   const { color, s } = useTema();
   const a = useAxiom();
   const [clave] = useClave();
   const [titulo, ponerTitulo] = useState("");
   const [texto, ponerTexto] = useState("");
   const [deArchivo, ponerDeArchivo] = useState(false);
-  const [elegido, ponerElegido] = useState<Extract<PapelElegido, { ok: true; clase: "pdf" | "foto" }> | null>(null);
+  const [elegido, ponerElegido] = useState<FotoElegida | null>(null);
   const [leido, ponerLeido] = useState<Leido | null>(null);
   const [leyendo, ponerLeyendo] = useState(false);
+  const [leyendoAqui, ponerLeyendoAqui] = useState(false);
+  /** La foto no se pudo leer dentro del teléfono: se dice por qué y queda el camino de Claude. */
+  const [sinLeer, ponerSinLeer] = useState("");
+  const [conPendiente, ponerConPendiente] = useState(true);
+  /** La fecha de pago que la persona eligió cuando el papel traía más de una. */
+  const [pagoElegido, ponerPagoElegido] = useState<FechaDePago | null>(null);
   const [error, ponerError] = useState("");
 
   const modelo = modeloPara("leer", a.ajustes.modeloDeClaude);
   const estimado = elegido ? costoEstimado(modelo, { paginas: elegido.clase === "pdf" ? Math.max(1, Math.round(elegido.bytes / 90_000)) : 1, salida: 1500 }) : 0;
 
-  async function elegir() {
+  // Lo que se entiende del papel que está en pantalla: el texto escrito o lo que se leyó. Se vuelve a calcular si la
+  // persona corrige algo que se leyó mal.
+  const textoDelPapel = leido ? leido.paginas.join("\n") : elegido ? "" : texto;
+  const entendido = useMemo<Entendido | null>(() => {
+    if (!textoDelPapel.trim()) return null;
+    const e = entenderPapel(textoDelPapel, a.hoy);
+    return pagoElegido && e.pagosEnDuda.some((p) => p.dia === pagoElegido.dia) ? elegirPago(e, pagoElegido, a.hoy) : e;
+  }, [textoDelPapel, a.hoy, pagoElegido]);
+  const nombreSugerido = useRef("");
+
+  /** Lee la foto dentro del teléfono. Si no se puede, queda a la vista el camino de Claude, con su permiso. */
+  async function leerAqui(r: FotoElegida) {
+    ponerSinLeer("");
+    if (r.clase !== "foto" || !r.uri) return;
+    ponerLeyendoAqui(true);
+    const l = await leerFoto(r.uri);
+    ponerLeyendoAqui(false);
+    const dicho = l.ok ? textoDeFoto(l.lineas) : "";
+    if (!l.ok || !seLeyoAlgo(dicho)) return ponerSinLeer(!l.ok && l.motivo === "sin_lector" ? "Este Nemi no trae el lector de fotos." : "No alcancé a leer letras en esta foto. Prueba más de cerca, con buena luz y sin sombras.");
+    ponerLeido({ paginas: [dicho], certeza: CERTEZA_DE_LECTURA.media, ilegibles: 0, incompleto: false, lector: "telefono" });
+    // El nombre sale de lo que se entendió, mientras la persona no haya escrito el suyo.
+    const sugerido = entenderPapel(dicho, a.hoy).tituloSugerido.slice(0, 120);
+    ponerTitulo((actual) => (sugerido && (!actual.trim() || actual === nombreSugerido.current || actual === "Foto") ? ((nombreSugerido.current = sugerido), sugerido) : actual));
+  }
+
+  function recibir(r: PapelElegido) {
     ponerError("");
-    const r = await elegirPapel();
+    ponerSinLeer("");
+    ponerPagoElegido(null);
+    ponerConPendiente(true);
     if (!r.ok) {
-      if (r.motivo === "grande") ponerError("Ese archivo es demasiado grande. Prueba con una foto de una sola hoja o con un PDF de menos de 12 MB.");
-      else if (r.motivo === "desconocido") ponerError("Nemi lee archivos de texto, PDF y fotos. Ese archivo es de otra clase.");
-      else if (r.motivo === "error") ponerError("No se pudo abrir ese archivo.");
+      const causa = CAUSA_DE_FOTO[r.motivo];
+      if (causa) ponerError(causa);
       return;
     }
-    if (!titulo.trim()) ponerTitulo(sinExtension(r.nombre));
+    if (!titulo.trim() && r.nombre !== "Foto") ponerTitulo(sinExtension(r.nombre));
     ponerLeido(null);
     if (r.clase === "texto") {
       ponerElegido(null);
@@ -215,8 +260,19 @@ export function NuevoPapel() {
     } else {
       ponerElegido(r);
       ponerTexto("");
+      void leerAqui(r);
     }
   }
+  const elegir = async () => recibir(await elegirPapel());
+  const tomar = async () => recibir(await tomarFoto());
+  // Cuando se llega desde el micrófono con la foto ya tomada.
+  const recibida = useRef(false);
+  useEffect(() => {
+    if (!foto || recibida.current) return;
+    recibida.current = true;
+    recibir(foto);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foto]);
 
   async function mandarALeer() {
     if (!elegido || leyendo) return;
@@ -240,20 +296,70 @@ export function NuevoPapel() {
     a.refrescar();
     if (r.paro === "refusal" || !lectura.paginas.length) return ponerError("Claude no pudo leer ese papel. Prueba con una foto más clara o escribe aquí lo importante.");
     const incompleto = r.paro === "max_tokens";
-    ponerLeido({ ...lectura, certeza: incompleto ? Math.min(lectura.certeza, CERTEZA_DE_LECTURA.media) : lectura.certeza, incompleto });
+    ponerSinLeer("");
+    ponerLeido({ ...lectura, certeza: incompleto ? Math.min(lectura.certeza, CERTEZA_DE_LECTURA.media) : lectura.certeza, incompleto, lector: "claude" });
   }
 
   function guardar() {
     ponerError("");
     const nombre = titulo.trim();
     if (!nombre) return ponerError("Ponle un nombre al papel, por ejemplo: Póliza del auto.");
-    const orden = leido && elegido ? ({ tipo: "papel", titulo: nombre, clase: elegido.clase, lector: "claude", paginas: leido.paginas, certeza: leido.certeza, dia: a.hoy, origen: "teclado" } as const) : ({ tipo: "papel", titulo: nombre, clase: deArchivo ? "archivo" : "texto", lector: "telefono", paginas: texto.split("\f"), certeza: deArchivo ? 9500 : 10000, dia: a.hoy, origen: "teclado" } as const);
+    const orden = leido && elegido ? ({ tipo: "papel", titulo: nombre, clase: elegido.clase, lector: leido.lector, paginas: leido.paginas.map((p) => p.trim()).filter(Boolean), certeza: leido.certeza, dia: a.hoy, origen: "teclado" } as const) : ({ tipo: "papel", titulo: nombre, clase: deArchivo ? "archivo" : "texto", lector: "telefono", paginas: texto.split("\f"), certeza: deArchivo ? 9500 : 10000, dia: a.hoy, origen: "teclado" } as const);
     const i = a.intentar(orden, clave);
     if (!i.ok) return ponerError(i.error.message);
+    // El pendiente de pagarlo, si la persona lo dejó marcado. Pasa por la misma aprobación que todo lo que propone el
+    // asistente: queda anotado en «Lo que hizo el asistente» y se puede deshacer.
+    const pendiente = conPendiente ? (entendido?.pendiente ?? null) : null;
+    let dicho = "Papel guardado en tu Biblioteca";
+    let deshacer: (() => void) | undefined;
+    if (pendiente) {
+      const p = proponerAccion(`papel:${clave}`, { accion: "pendiente", titulo: pendiente.titulo.slice(0, 200), dia: pendiente.dia, aviso: null }, `${pendiente.titulo} — ${textoDeDiaCompleto(pendiente.dia)}`, "papel", nombre);
+      const r = a.aprobar(p);
+      if (r.ok) {
+        dicho = `Papel guardado. Pendiente creado para el ${textoDeDiaCompleto(pendiente.dia)}`;
+        if (r.deshacer.length) deshacer = () => a.deshacerPropuesta(p.id, p.resumen, r.deshacer);
+      } else dicho = `Papel guardado. El pendiente no se creó: ${r.mensaje}`;
+    }
     a.cerrar();
     a.abrir({ tipo: "papel", id: clave });
-    a.decir({ texto: "Papel guardado en tu Biblioteca", tono: "ok" });
+    a.decir({ texto: dicho, tono: "ok", accion: deshacer ? { t: "Deshacer el pendiente", fn: deshacer } : undefined });
   }
+
+  /** Una nota corta fotografiada («Dentista viernes 5 pm») se puede mandar al micrófono para guardarla como pendiente. */
+  function comoPendiente() {
+    a.ajustar("borrador", textoDelPapel.replace(/\s+/g, " ").trim().slice(0, 300));
+    a.cerrar();
+    a.irA("Voz", "Guardar");
+  }
+
+  const loEntendido = !!entendido && (entendido.clase !== "otro" || !!entendido.pago || !!entendido.pagosEnDuda.length) && (
+    <View testID="entendido" style={[s.panel, { gap: 8 }]}>
+      <Text style={s.marca}>Lo que entendí</Text>
+      <Text style={s.fuerte} testID="entendido-clase">{entendido.nombre}</Text>
+      {!!entendido.pago && <Text style={s.txt} testID="entendido-pago">{entendido.pendiente || entendido.avisos.length ? "Fecha límite de pago" : "Vence"}: {textoDeDiaCompleto(entendido.pago.dia)}</Text>}
+      {!!entendido.total && <Text style={s.txt} testID="entendido-total">Total: {entendido.total.texto}</Text>}
+      {entendido.avisos.map((t) => (
+        <Nota key={t} tono="alerta" t={t} />
+      ))}
+      {!!entendido.pagosEnDuda.length && (
+        <View style={s.envuelve}>
+          {entendido.pagosEnDuda.map((p) => (
+            <Chip key={p.dia} t={mayuscula(textoDeDiaCompleto(p.dia))} prueba={`pago-${p.dia}`} fn={() => ponerPagoElegido(p)} />
+          ))}
+        </View>
+      )}
+      {!!entendido.pendiente && (
+        <Interruptor
+          prueba="papel-con-pendiente"
+          titulo="Crear también el pendiente"
+          detalle={conPendiente ? `${entendido.pendiente.titulo} — ${textoDeDiaCompleto(entendido.pendiente.dia)}. ${entendido.pendiente.porque}` : `No se crea ningún pendiente. Solo se guarda el papel.`}
+          valor={conPendiente}
+          alCambiar={ponerConPendiente}
+        />
+      )}
+      {entendido.delicado && <Nota tono="info" t="Este papel habla de salud. Nemi no guarda recuerdos de él sin preguntarte." />}
+    </View>
+  );
 
   const nivel = leido ? nivelDe(leido.certeza) : null;
   return (
@@ -276,12 +382,21 @@ export function NuevoPapel() {
             }}
           />
           <Text style={s.txt}>Lo que pegues o escribas se guarda dentro de tu teléfono. No sale a ningún lado.</Text>
+          {loEntendido}
           <Boton t="Guardar en mi Biblioteca" prueba="papel-guardar" apagado={!texto.trim()} fn={guardar} />
+          <Boton tono="claro" t="Tomar una foto" prueba="papel-foto" fn={() => void tomar()} />
           <Boton tono="linea" t="Elegir un archivo, un PDF o una foto" prueba="papel-elegir" fn={() => void elegir()} />
+          <Text style={s.txt}>Una foto se lee dentro de tu teléfono: no sale a ningún lado. Si es un recibo, te propongo pagarlo {DIAS_ANTES_DE_PAGAR} días antes de que venza.</Text>
         </>
       )}
 
-      {!!elegido && !leido && (
+      {!!elegido && !leido && leyendoAqui && <Nota tono="info" t="Leyendo la foto dentro de tu teléfono…" />}
+      {!!elegido && !leido && !!sinLeer && (
+        <Nota tono="alerta" t={sinLeer}>
+          <Boton tono="linea" t="Tomar otra foto" prueba="papel-foto-otra" fn={() => void tomar()} />
+        </Nota>
+      )}
+      {!!elegido && !leido && !leyendoAqui && (
         <View testID="permiso-de-lectura" style={[s.propuesta, { gap: 12 }]}>
           <Text style={s.marca}>Antes de mandarlo</Text>
           <Text style={s.fuerte}>
@@ -292,7 +407,7 @@ export function NuevoPapel() {
           </Text>
           {!a.claudeListo ? (
             <>
-              <Nota tono="alerta" t={a.hayInternet ? "Para leer fotos y PDF primero hay que encender Claude y poner tu llave." : "Este Nemi se instaló sin permiso de internet, así que no puede leer fotos ni PDF. Puedes escribir aquí lo importante del papel."} />
+              <Nota tono="alerta" t={a.hayInternet ? "Para mandar fotos y PDF a Claude primero hay que encender Claude y poner tu llave." : "Este Nemi se instaló sin permiso de internet, así que no puede mandar nada a Claude. Puedes tomar otra foto, más de cerca, o escribir aquí lo importante del papel."} />
               {a.hayInternet && <Boton t="Ir a Ajustes de Claude" prueba="permiso-ir-a-claude" fn={() => a.abrir({ tipo: "claude" })} />}
             </>
           ) : (
@@ -304,16 +419,24 @@ export function NuevoPapel() {
 
       {!!leido && !!elegido && (
         <>
-          <Seccion t={`Esto se leyó · ${paginasDichas(leido.paginas.length)}`} />
-          {nivel !== "verificado" && <Nota tono="alerta" t={leido.incompleto ? "El papel es largo y solo se leyó una parte. Lo que salga de él se te presentará como «Probable»." : "La imagen no se leía del todo bien. Lo que salga de este papel se te presentará como «Probable», nunca como verificado."} />}
+          <Seccion t={leido.lector === "telefono" ? "Esto leyó tu teléfono" : `Esto se leyó · ${paginasDichas(leido.paginas.length)}`} />
+          {leido.lector === "telefono" && <Nota tono="info" t="Se leyó dentro de tu teléfono: la foto no salió a ningún lado. Revisa los números y corrige aquí lo que se haya leído mal." />}
+          {leido.lector === "claude" && nivel !== "verificado" && <Nota tono="alerta" t={leido.incompleto ? "El papel es largo y solo se leyó una parte. Lo que salga de él se te presentará como «Probable»." : "La imagen no se leía del todo bien. Lo que salga de este papel se te presentará como «Probable», nunca como verificado."} />}
           {leido.paginas.some(traeOrdenes) && <Nota tono="alerta" t={AVISO_DE_ORDENES} />}
-          {leido.paginas.map((p, i) => (
-            <View key={i} style={s.panel} testID="pagina-leida">
-              <Text style={s.marca}>Página {i + 1}</Text>
-              <Text style={{ color: color.tinta, fontSize: letra.apoyo, lineHeight: 22, fontFamily: F.regular }}>{p}</Text>
-            </View>
-          ))}
-          <Boton t="Guardar en mi Biblioteca" prueba="papel-guardar" fn={guardar} />
+          {leido.lector === "telefono" ? (
+            <Campo nombre="Lo que se leyó en la foto" testID="pagina-leida-texto" style={{ minHeight: 160, textAlignVertical: "top" }} multiline value={leido.paginas[0] ?? ""} onChangeText={(t) => ponerLeido({ ...leido, paginas: [t] })} />
+          ) : (
+            leido.paginas.map((p, i) => (
+              <View key={i} style={s.panel} testID="pagina-leida">
+                <Text style={s.marca}>Página {i + 1}</Text>
+                <Text style={{ color: color.tinta, fontSize: letra.apoyo, lineHeight: 22, fontFamily: F.regular }}>{p}</Text>
+              </View>
+            ))
+          )}
+          {loEntendido}
+          <Boton t="Guardar en mi Biblioteca" prueba="papel-guardar" apagado={!textoDelPapel.trim()} fn={guardar} />
+          {leido.lector === "telefono" && !entendido?.pendiente && esNotaCorta(textoDelPapel) && <Boton tono="claro" t="Guardarlo como pendiente" prueba="papel-como-pendiente" fn={comoPendiente} />}
+          {leido.lector === "telefono" && a.claudeListo && <Boton tono="linea" t="Releer con Claude (por internet)" prueba="papel-releer" fn={() => ponerLeido(null)} />}
           <Boton tono="linea" t="No guardarlo" prueba="papel-descartar" fn={() => (ponerLeido(null), ponerElegido(null))} />
         </>
       )}

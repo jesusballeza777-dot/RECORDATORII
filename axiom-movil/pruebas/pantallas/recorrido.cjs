@@ -2327,9 +2327,16 @@ async function cabeYSeToca(pg, nombre) {
       if (r.width === 0 || r.bottom < 0) continue;
       if (r.width < 47.5 || r.height < 47.5) chicos.push(`${e.getAttribute("data-testid") ?? e.getAttribute("aria-label")} ${Math.round(r.width)}×${Math.round(r.height)}`);
     }
-    return { desborda: document.documentElement.scrollWidth > ancho + 0.5, chicos };
+    // Si algo se sale, se dice qué pieza es: la más ancha de las que pasan del borde.
+    const fuera = [];
+    if (document.documentElement.scrollWidth > ancho + 0.5)
+      for (const e of document.querySelectorAll("body *")) {
+        const r = e.getBoundingClientRect();
+        if (r.width > 0 && r.right > ancho + 0.5) fuera.push(`${e.getAttribute("data-testid") ?? e.tagName.toLowerCase()} hasta ${Math.round(r.right)} «${(e.innerText ?? e.value ?? "").slice(0, 40)}»`);
+      }
+    return { desborda: document.documentElement.scrollWidth > ancho + 0.5, chicos, fuera: fuera.slice(-3) };
   });
-  if (m.desborda) throw new Error(`${nombre} se sale a lo ancho`);
+  if (m.desborda) throw new Error(`${nombre} se sale a lo ancho: ${m.fuera.join(" · ")}`);
   if (m.chicos.length) throw new Error(`${nombre} tiene zonas de toque chicas: ${m.chicos.slice(0, 4).join(" · ")}`);
 }
 
@@ -2789,12 +2796,13 @@ caso("P74 el tablero: mi día y mi semana, lo que Nemi guarda y sabe, lo que hiz
   await foto(pg, "128-tablero-chico-noche");
 });
 
-caso("P75 «Qué puedo hacer»: veinte funciones con su ejemplo; tocar una la pregunta con tus datos", async (abrir) => {
+// (0.13.0) Eran veinte; se agregó la 21, la rutina del gym.
+caso("P75 «Qué puedo hacer»: veintiuna funciones con su ejemplo; tocar una la pregunta con tus datos", async (abrir) => {
   const pg = await abrir("datos=kora");
   await irA(pg, "Platicar");
   await toca(pg, "abrir-funciones");
-  await dice(pg, "Veinte cosas que tu compañero hace con lo que guardas.");
-  igual(await pg.locator('[data-testid^="funcion-H"]').count(), 20, "veinte funciones");
+  await dice(pg, "Veintiuna cosas que tu compañero hace con lo que guardas.");
+  igual(await pg.locator('[data-testid^="funcion-H"]').count(), 21, "veintiuna funciones");
   await cabeYSeToca(pg, "Qué puedo hacer");
   await foto(pg, "129-funciones");
   await toca(pg, "funcion-H08");
@@ -2802,7 +2810,7 @@ caso("P75 «Qué puedo hacer»: veinte funciones con su ejemplo; tocar una la pr
   await pg.getByTestId("respuesta").first().waitFor();
   // Cada una de las veinte contesta algo con estos datos, sin errores en la consola.
   const ejemplos = await pg.evaluate(() => window.axiom.habilidades());
-  igual(ejemplos.length, 20, "veinte ejemplos");
+  igual(ejemplos.length, 21, "veintiún ejemplos");
   for (const e of ejemplos) {
     await escribe(pg, "charla-texto", e.ejemplo);
     await toca(pg, "charla-enviar");
@@ -2941,6 +2949,156 @@ caso("P78 mi compañero con todo: su nombre, los días contigo, el ropero (se po
   }
   await foto(pg, "134-companero-chico-noche");
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 0.13.0 · Fotos que se leen dentro del teléfono y recibos que proponen su pendiente
+// ---------------------------------------------------------------------------------------------------------------------
+const RECIBO_DE_LUZ = ["CFE  Comisión Federal de Electricidad", "TOTAL A PAGAR:  $842", "LÍMITE DE PAGO:  20 ENE 27", "CORTE A PARTIR:  21 ENE 27", "PERIODO FACTURADO: 18 NOV 26 - 18 ENE 27", "Consumo 312 kWh"].join("\n");
+
+caso("P79 la foto de un recibo se lee dentro del teléfono: entiende qué es, cuándo vence y cuánto, y propone pagarlo 4 días antes; nada sale del teléfono y el pendiente se puede deshacer", async (abrir) => {
+  const pg = await abrir("datos=kora&claude=simulado");
+  await irA(pg, "Papeles");
+  await toca(pg, "papel-nuevo");
+  await dice(pg, "Una foto se lee dentro de tu teléfono: no sale a ningún lado.");
+  await pg.evaluate((t) => { window.axiom.papeles.aTomar = { texto: t }; }, RECIBO_DE_LUZ);
+  await toca(pg, "papel-foto");
+  await dice(pg, "Esto leyó tu teléfono");
+  await dice(pg, "Se leyó dentro de tu teléfono: la foto no salió a ningún lado.");
+  // Las columnas llegaron revueltas y se volvieron a armar: el rótulo quedó junto a su dato.
+  const leido = await pg.getByTestId("pagina-leida-texto").inputValue();
+  if (!leido.includes("LÍMITE DE PAGO:  20 ENE 27") || !leido.includes("TOTAL A PAGAR:  $842")) throw new Error("Los renglones no se armaron: " + leido);
+  igual([await textoDe(pg, "entendido-clase"), await textoDe(pg, "entendido-pago"), await textoDe(pg, "entendido-total")], ["Recibo de luz", "Fecha límite de pago: miércoles 20 de enero de 2027", "Total: $842"], "lo que entendió");
+  igual(await pg.getByTestId("papel-titulo").inputValue(), "Recibo de luz · vence mié 20 ene 2027", "el nombre que propone");
+  await dice(pg, "Pagar la luz ($842) · vence mié 20 ene — sábado 16 de enero de 2027. Vence el miércoles 20 de enero de 2027. Te lo propongo 4 días antes.");
+  igual(await pg.getByTestId("papel-con-pendiente").getAttribute("aria-checked"), "true", "el pendiente viene marcado y a la vista");
+  await cabeYSeToca(pg, "La foto leída");
+  await foto(pg, "135-foto-leida");
+  await pg.getByTestId("papel-con-pendiente").scrollIntoViewIfNeeded();
+  await foto(pg, "136-recibo-entendido");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM ficha WHERE titulo LIKE 'Pagar la luz ($842)%'"), [{ n: 0 }], "hasta aquí no se ha guardado nada");
+  await toca(pg, "papel-guardar");
+  await dice(pg, "Papel guardado. Pendiente creado para el sábado 16 de enero de 2027");
+  await dice(pg, "Foto · 1 página · leído en tu teléfono");
+  igual(await cuenta12(pg, "SELECT titulo, dia, aviso, origen FROM ficha WHERE titulo LIKE 'Pagar la luz ($842)%'"), [{ titulo: "Pagar la luz ($842) · vence mié 20 ene", dia: "2027-01-16", aviso: null, origen: "asistente" }], "el pendiente, 4 días antes y sin hora inventada");
+  igual(await cuenta12(pg, "SELECT clase, lector, paginas FROM papel WHERE titulo LIKE 'Recibo de luz · vence%'"), [{ clase: "foto", lector: "telefono", paginas: 1 }], "el papel quedó como leído por el teléfono");
+  igual(await pg.evaluate(() => [window.axiom.claude.lecturas.length, window.axiom.claude.llamadas.length]), [0, 0], "ni la foto ni el texto salieron del teléfono, aun con Claude encendido");
+  await foto(pg, "137-recibo-guardado");
+  // Queda en lo que hizo el asistente.
+  await irA(pg, "Tablero");
+  await dice(pg, "Lo que hizo el asistente");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM actividad WHERE clave LIKE 'si:papel:%'"), [{ n: 1 }], "la aprobación quedó anotada");
+  await pg.close();
+
+  // Deshacer el pendiente deja el papel. Y sin Claude, el compañero ya lo puede citar.
+  const pg2 = await abrir("datos=kora&reiniciar");
+  await irA(pg2, "Papeles");
+  await toca(pg2, "papel-nuevo");
+  await pg2.evaluate((t) => { window.axiom.papeles.aTomar = { texto: t }; }, RECIBO_DE_LUZ);
+  await toca(pg2, "papel-foto");
+  await dice(pg2, "Esto leyó tu teléfono");
+  await toca(pg2, "papel-guardar");
+  await dice(pg2, "Pendiente creado para el sábado 16 de enero de 2027");
+  await pg2.getByText("Deshacer el pendiente").first().click();
+  await pg2.waitForFunction(() => window.axiom.consulta("SELECT COUNT(*) n FROM ficha WHERE titulo LIKE 'Pagar la luz ($842)%' AND cancelada=0")[0].n === 0);
+  igual(await cuenta12(pg2, "SELECT COUNT(*) n FROM papel WHERE titulo LIKE 'Recibo de luz · vence%' AND borrado=0"), [{ n: 1 }], "el papel se queda");
+  await pregunta(pg2, "¿Cuánto es el total a pagar de luz?", "842");
+  // Con el interruptor apagado no se crea ningún pendiente.
+  await irA(pg2, "Papeles");
+  await toca(pg2, "papel-nuevo");
+  await pg2.evaluate(() => { window.axiom.papeles.aTomar = { texto: "Agua y Drenaje de Monterrey\nPague antes del 25/01/2027\nTotal a pagar $318.50" }; });
+  await toca(pg2, "papel-foto");
+  await dice(pg2, "Recibo de agua");
+  await toca(pg2, "papel-con-pendiente");
+  await dice(pg2, "No se crea ningún pendiente. Solo se guarda el papel.");
+  await toca(pg2, "papel-guardar");
+  await dice(pg2, "Papel guardado en tu Biblioteca");
+  igual(await cuenta12(pg2, "SELECT COUNT(*) n FROM ficha WHERE titulo LIKE 'Pagar el agua ($318.50)%'"), [{ n: 0 }], "apagado, no se crea");
+});
+
+caso("P80 un recibo que vence pronto se propone para hoy; uno vencido no propone nada; con dos fechas pregunta cuál; y lo que se leyó mal se corrige a mano", async (abrir) => {
+  const pg = await abrir("datos=kora");
+  const fotografiar = async (texto) => {
+    await irA(pg, "Papeles");
+    await toca(pg, "papel-nuevo");
+    await pg.evaluate((t) => { window.axiom.papeles.aTomar = { texto: t }; }, texto);
+    await toca(pg, "papel-foto");
+    await dice(pg, "Esto leyó tu teléfono");
+  };
+  // Vence en 3 días: 4 días antes ya pasó, así que se propone para hoy y se dice por qué.
+  await fotografiar("TELMEX Internet Infinitum\nFecha límite de pago 07/01/2027\nTotal a pagar $389.00");
+  await dice(pg, "Pagar el internet ($389) · vence jue 7 ene — lunes 4 de enero de 2027. Vence el jueves 7 de enero de 2027: faltan 3 días, así que te lo propongo para hoy.");
+  await toca(pg, "regresar");
+  // Ya venció: se dice y no se propone nada.
+  await fotografiar("CFE kWh\nLímite de pago: 20 DIC 26\nTotal a pagar $500");
+  await dice(pg, "Este papel dice que venció el domingo 20 de diciembre de 2026. No te propongo pendiente.");
+  igual(await pg.getByTestId("papel-con-pendiente").count(), 0, "sobre un recibo vencido no hay pendiente que marcar");
+  await toca(pg, "regresar");
+  // Dos fechas de pago distintas: pregunta cuál y no supone.
+  await fotografiar("Recibo de colegiatura\nFecha límite de pago 15/01/2027\nFecha límite de pago 28/01/2027\nTotal a pagar $4,200.00");
+  await dice(pg, "Encontré más de una fecha de pago. Dime cuál es la buena.");
+  igual(await pg.getByTestId("papel-con-pendiente").count(), 0, "con duda no propone");
+  await toca(pg, "pago-2027-01-28");
+  await dice(pg, "Pagar la colegiatura ($4,200) · vence jue 28 ene — domingo 24 de enero de 2027");
+  await toca(pg, "regresar");
+  // El teléfono leyó mal un número: la persona lo corrige y lo entendido cambia.
+  await fotografiar("Agua y Drenaje de Monterrey\nPague antes del 2S/01/2027\nTotal a pagar $318.50");
+  igual(await pg.getByTestId("entendido-pago").count(), 0, "una fecha mal leída no se adivina");
+  await escribe(pg, "pagina-leida-texto", "Agua y Drenaje de Monterrey\nPague antes del 25/01/2027\nTotal a pagar $318.50");
+  await dice(pg, "Fecha límite de pago: lunes 25 de enero de 2027");
+  await dice(pg, "Pagar el agua ($318.50) · vence lun 25 ene — jueves 21 de enero de 2027");
+  await toca(pg, "regresar");
+  // Una rutina de gym se reconoce y no se «paga».
+  await fotografiar("Rutina de gym\nLunes: pecho y tríceps\nPress de banca 4x10\nMartes: pierna\nSentadilla 4x12");
+  igual(await textoDe(pg, "entendido-clase"), "Rutina de gym", "la clase");
+  igual(await pg.getByTestId("papel-con-pendiente").count(), 0, "una rutina no propone pago");
+  await toca(pg, "papel-guardar");
+  await dice(pg, "Papel guardado en tu Biblioteca");
+  await pregunta(pg, "¿Qué me toca el martes en el gym?", "El martes te toca, según «Rutina de gym»");
+  await dice(pg, "Sentadilla 4x12");
+  await pregunta(pg, "¿Qué me toca hoy en el gym?", "Hoy, lunes, te toca");
+  await dice(pg, "Press de banca 4x10");
+  await pregunta(pg, "¿Qué me toca el domingo en el gym?", "El domingo no trae nada tu rutina. Trae: lunes y martes.");
+});
+
+caso("P81 desde el micrófono: «Tomar una foto» lleva la foto leída a revisar; una nota corta se guarda como pendiente; sin permiso de cámara o sin letras, se dice y no se guarda nada", async (abrir) => {
+  const pg = await abrir("datos=kora");
+  await toca(pg, "pestana-Voz");
+  await dice(pg, "O con una foto");
+  await pg.getByTestId("voz-foto").scrollIntoViewIfNeeded();
+  await foto(pg, "138-voz-con-foto");
+  // Sin permiso de cámara: se dice y no pasa nada más.
+  await pg.evaluate(() => { window.axiom.papeles.aTomar = { texto: "x", permiso: false }; });
+  await toca(pg, "voz-foto");
+  await dice(pg, "Nemi no tiene permiso para usar la cámara.");
+  // Una nota corta fotografiada: se manda al micrófono y se revisa como cualquier pendiente.
+  await pg.evaluate(() => { window.axiom.papeles.aTomar = { texto: "Dentista el viernes a las 5 pm" }; });
+  await toca(pg, "voz-foto");
+  await dice(pg, "Esto leyó tu teléfono");
+  igual(await pg.getByTestId("entendido").count(), 0, "una nota no es un recibo");
+  await toca(pg, "papel-como-pendiente");
+  igual(await pg.getByTestId("voz-texto").inputValue(), "Dentista el viernes a las 5 pm", "la frase llegó al micrófono");
+  await toca(pg, "voz-analizar");
+  await dice(pg, "Aviso 17:00");
+  await toca(pg, "previa-guardar");
+  await pg.waitForFunction(() => window.axiom.consulta("SELECT COUNT(*) n FROM ficha WHERE titulo LIKE 'Dentista%'")[0].n === 1);
+  igual(await cuenta12(pg, "SELECT titulo, dia FROM ficha WHERE titulo LIKE 'Dentista%'"), [{ titulo: "Dentista", dia: "2027-01-08" }], "quedó como pendiente del viernes");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM papel WHERE titulo LIKE 'Dentista%'"), [{ n: 0 }], "y la nota no se guardó como papel");
+  // Una foto sin letras: se dice, se ofrece otra foto y no se guarda nada.
+  await toca(pg, "pestana-Voz");
+  await pg.evaluate(() => { window.axiom.papeles.aTomar = { texto: "  \n .. " }; });
+  await toca(pg, "voz-foto");
+  await dice(pg, "No alcancé a leer letras en esta foto. Prueba más de cerca, con buena luz y sin sombras.");
+  await dice(pg, "Para mandar fotos y PDF a Claude primero hay que encender Claude y poner tu llave.");
+  igual(await pg.getByTestId("papel-guardar").count(), 0, "sin texto no hay qué guardar");
+  await pg.evaluate((t) => { window.axiom.papeles.aTomar = { texto: t }; }, RECIBO_DE_LUZ);
+  await toca(pg, "papel-foto-otra");
+  await dice(pg, "Recibo de luz");
+  // A 320 de ancho, todo cabe y se toca.
+  await pg.setViewportSize({ width: 320, height: 640 });
+  await pg.waitForTimeout(500);
+  await cabeYSeToca(pg, "La foto leída a 320");
+});
+
 
 servidor.listen(0, async () => {
   const url = "http://localhost:" + servidor.address().port;
