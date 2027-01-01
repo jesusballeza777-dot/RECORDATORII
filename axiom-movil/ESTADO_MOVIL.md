@@ -886,7 +886,7 @@ Ninguna prueba se debilitó ni se borró.
 | `npm run previa && npm run pantallas` | **65 de 65** recorridos (52 de antes + P53–P65). P64 repite en pantalla lo que corrigió la auditoría; P65 mide lo nuevo en claro y en oscuro: nada se sale a lo ancho y todo lo que se toca mide 48 o más |
 | `MONOS=12 PASOS=400 npm run mono` | **12 de 12** monos · 4,800 pasos · 2,831 toques · 559 dictados · 345 reaperturas · **0 fallas**. (La primera corrida dio 11 de 12: ver «Lo que encontraron las pruebas nuevas») |
 | `npm run demo` | `dist-web/nemi-demo.html` (4.4 MB). Abierta con doble clic simulado (`file://`): «dentista mañana 10 am» → fichas Mañana · Aviso 10:00 · Salud → guardado; «Salida con mis amigos a las 7pm» → Hoy · Aviso 19:00 · Personas; «¿Qué tengo mañana?» contesta con lo guardado; se abre «Lo que Nemi sabe de ti». Sin errores de la app (solo seis avisos del navegador por archivos que la demo no necesita al abrirse desde disco) |
-| GitHub | Se anota al subir: ver `evidencia/resultados-0.11.0.txt` |
+| GitHub | `53cb5b4`, corrida 53173335205 de «APK de Android»: **los dos trabajos terminaron en verde** («APK local» y «APK prueba») |
 
 En las primeras corridas **sí hubo fallas**: 10 pruebas viejas por la estructura 6; 8 por las correcciones de la auditoría (actualizadas o el código afinado); la primera corrida completa de recorridos dio 58 de 64 (todavía sin P65) (5 recorridos viejos que describían lo que cambió y el acomodo acostado, que sí era un defecto); S30 y S31 por la estructura 6.
 

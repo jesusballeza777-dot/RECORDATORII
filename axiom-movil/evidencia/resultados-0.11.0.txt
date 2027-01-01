@@ -426,7 +426,7 @@ dist-web/nemi-demo.html · 4.4 MB. Abierta desde archivo (file://):
 errores: 0 | otros avisos de red: 6
 
 == GitHub ==
-@@GITHUB@@
+53cb5b4, corrida 53173335205 de «APK de Android»: los dos trabajos terminaron en verde («APK local» y «APK prueba»).
 
 == Por probar en el teléfono ==
 Nadie ha instalado la app todavía. La lista está en ESTADO_MOVIL.md, «Por probar en el teléfono (0.11.0)».
