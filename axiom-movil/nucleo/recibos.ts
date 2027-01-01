@@ -6,6 +6,7 @@
 import { diasDeUnDiaAOtro, sumarDias, textoDeDia, textoDeDiaCompleto } from "../dominio/fechas.ts";
 import { textoPlano } from "../dominio/texto.ts";
 import { fechasDe, montosDe, textoDeDato } from "./extraer.ts";
+import { traeOrdenes } from "./guardian.ts";
 
 /** Cuántos días antes del límite se propone pagar. El dueño pidió «4 días antes». */
 export const DIAS_ANTES_DE_PAGAR = 4;
@@ -203,6 +204,9 @@ function primerRenglonConLetras(renglones: readonly string[]): string | null {
 
 /** Todo lo que se entiende de un papel recién leído. `hoy` es el día local AAAA-MM-DD. */
 export function entenderPapel(texto: string, hoy: string): Entendido {
+  // Un papel con órdenes escritas para un asistente es solo texto: se dice qué es, pero de él no sale ningún
+  // pendiente, ni eligiendo fecha (misma regla que en la plática: lo que hay en un papel es dato, nunca orden).
+  const conOrdenes = traeOrdenes(texto);
   const renglones = texto.split(/\n+/).map((r) => r.trim()).filter(Boolean);
   const clase = claseDePapel(texto);
   const molde = MOLDES.find((m) => m.clase === clase) ?? null;
@@ -213,7 +217,7 @@ export function entenderPapel(texto: string, hoy: string): Entendido {
   const fuertes = pagos.filter((p) => p.fuerza === tope).map((p) => p.pago);
   const distintos = fuertes.filter((p, i) => fuertes.findIndex((q) => q.dia === p.dia) === i);
   const pago = distintos.length === 1 ? distintos[0]! : null;
-  const pagosEnDuda = distintos.length > 1 ? distintos : [];
+  const pagosEnDuda = distintos.length > 1 && !conOrdenes ? distintos : [];
   const total = totalDe(renglones);
 
   let pendiente: PendienteDePago | null = null;
@@ -221,7 +225,7 @@ export function entenderPapel(texto: string, hoy: string): Entendido {
   // en esos dos casos solo cuenta un rótulo de pago claro. Una rutina, una receta o un contrato nunca se «pagan».
   const pagar = molde ? molde.pagar : "Pagar el recibo";
   const exigeClaro = !molde || clase === "seguro";
-  if (pago && pagar && (!exigeClaro || tope >= 3)) {
+  if (pago && pagar && !conOrdenes && (!exigeClaro || tope >= 3)) {
     pendiente = pendienteDePago(pagar, pago, total, hoy);
     if (!pendiente) avisos.push(`Este papel dice que venció el ${textoDeDiaCompleto(pago.dia)}. No te propongo pendiente.`);
     else if (pago.anioSupuesto) avisos.push(`El papel no trae el año. Tomé ${pago.dia.slice(0, 4)}: revisa que sea ese.`);
@@ -243,6 +247,7 @@ export function elegirPago(e: Entendido, pago: FechaDePago, hoy: string): Entend
 
 /** ¿El texto de una foto es tan corto que se puede tratar como algo dictado? («Dentista viernes 5 pm».) */
 export const esNotaCorta = (texto: string): boolean => {
+  if (traeOrdenes(texto)) return false; // una orden escondida nunca se vuelve pendiente de un toque
   const renglones = texto.split(/\n+/).filter((r) => r.trim());
   return renglones.length > 0 && renglones.length <= 4 && texto.trim().length <= 160;
 };

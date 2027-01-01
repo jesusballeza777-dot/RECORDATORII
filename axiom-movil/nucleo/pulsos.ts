@@ -1,4 +1,4 @@
-// El aviso de cada tres horas. El dueño lo pidió «De 8:30 a 10 pm, siempre» (0.12.0, cada tres horas) y después lo
+// El aviso de cada tres horas. El dueño lo pidió «De 8:30 a 10 pm, siempre» (0.12.0, cada dos horas) y después lo
 // espació a «Cada tres horas» (0.13.0): suena aunque no haya nada pendiente, y
 // entonces el compañero da un ánimo o cuenta un dato. Regla pura.
 // Viaja con los avisos de hábitos (misma vuelta, mismo prefijo) con un «hábito» reservado, igual que el repaso.

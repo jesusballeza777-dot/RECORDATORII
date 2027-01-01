@@ -131,6 +131,9 @@ function sembrarKora(b: Base, hoy: string, zona: string, instante: string): void
   papel("k-recibo", "Recibo de luz", "foto", "claude", 9500, ["Comisión Ficticia de Luz\nRecibo del periodo noviembre-diciembre.\nTotal a pagar: $684.00\nFecha límite de pago: 20 de enero de 2027.\nNúmero de servicio: 123 456 789 012"], -6);
   papel("k-cotizacion", "Cotización del seguro 2027", "pdf", "claude", 9500, ["COTIZACIÓN DE SEGURO 2027\nAseguradora Inventada del Sur. Folio COT-99887.", "Vigencia propuesta hasta el 12 de marzo de 2028. Prima total: $13,900.00. Teléfono: (55) 8765-4321."], -3);
   papel("k-receta", "Receta de la sopa de la abuela", "texto", "telefono", 10000, ["Sopa de fideo de la abuela\nIngredientes: 200 gramos de fideo, 3 jitomates, un cuarto de cebolla, 1 diente de ajo y 1 litro de caldo de pollo.\nSe dora el fideo, se licúa el jitomate con la cebolla y el ajo, se fríe y se agrega el caldo. Hierve 12 minutos."], -2);
+  // Solo en la demostración (0.13.0): una rutina de gym inventada, leída «por el teléfono», para probar «¿Qué me toca hoy en el gym?».
+  if (previa.demo)
+    papel("k-rutina", "Rutina de gym", "foto", "telefono", 7500, ["RUTINA DE GYM (ejemplo)\nLunes y jueves: pecho y tríceps\nPress de banca 4x10\nFondos 3x12\nMartes y viernes: pierna\nSentadilla 4x12\nPeso muerto 3x8\nMiércoles: espalda y bíceps\nJalón al pecho 4x10\nCurl con mancuerna 3x12\nSábado: cardio 30 minutos"], -3);
   const recuerdo = (id: string, texto: string, fuente: "dicho" | "papel", hace: number, extra: { fuenteId?: string; pagina?: number; certeza?: number } = {}) =>
     ejecutar(b, id, { tipo: "recuerdo", texto, fuente, fuenteId: extra.fuenteId ?? null, pagina: extra.pagina ?? null, certeza: extra.certeza ?? 10000, sensible: false, dia: sumarDias(hoy, hace), origen: "asistente" }, cuando(hace, "20:05"));
   recuerdo("k-r1", "Mi talla de camisa es mediana", "dicho", -9);

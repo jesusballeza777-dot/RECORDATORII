@@ -275,7 +275,7 @@ El asistente no tiene cara nueva: **es el compañero**. Por eso no hay pantalla 
 - **El tablero** son cuatro tarjetas grandes, una por pregunta («¿cómo voy?», «¿qué guarda Nemi?», «¿qué hizo el asistente?», «¿cómo está mi compañero?»). Cada una tiene **una cifra grande** y debajo sus detalles. Las barras de la semana son siete barras finas del mismo color, con el día de hoy marcado; no hay gráficas de pastel ni dos escalas.
 - **El ropero** son fichas redondas de 56 con la prenda dibujada en cuadritos. La que trae puesta lleva anillo de agave y una palomita; las que faltan van tenues y **dicen cómo se ganan** («Día 7 contigo»), nunca un candado.
 - **Su cuarto** es un dibujo de 80 × 52 cuadritos que se pinta a múltiplos enteros: pared, piso, ventana, y lo que vaya ganando. Empieza con tres cosas (ventana, tapete y planta), nunca vacío, y nunca pierde nada.
-- **Los avisos de cada dos horas** usan el mismo icono y el mismo tono que los demás. Con «ocultar contenido» no nombran ningún pendiente («Tienes algo más tarde. Toca para verlo.»).
+- **Los avisos de cada tres horas** (cada dos en la 0.12.0) usan el mismo icono y el mismo tono que los demás. Con «ocultar contenido» no nombran ningún pendiente («Tienes algo más tarde. Toca para verlo.»).
 
 Reglas nuevas para quien cambie esto:
 
@@ -283,3 +283,15 @@ Reglas nuevas para quien cambie esto:
 12. **Nada del asistente se guarda sin una tarjeta con Aprobar.** Ni «por esta vez», ni con Claude.
 13. **Lo que sale del teléfono se anuncia antes, no después**, con su botón de «No».
 14. **El asistente nunca regaña ni presume**: no dice «como IA», no dice «fallaste», y si no sabe, lo dice corto.
+
+## Fotos, recibos y lo demás de la 0.13.0
+
+- **La foto no es el protagonista: lo es lo que se entendió.** Después de tomarla, la pantalla enseña primero el texto («Esto leyó tu teléfono», en un campo que se corrige) y luego un panel **«Lo que entendí»** con tres renglones cortos: qué papel es, cuándo vence y cuánto es. La foto misma no se guarda ni se muestra.
+- **El pendiente de pago se propone, no se impone.** Va en el mismo panel, con su interruptor encendido y su porqué en una línea («Vence el 20 de enero: te lo propongo 4 días antes»). Al guardar, el mensaje trae **«Deshacer el pendiente»**.
+- **Si hay dos fechas, se pregunta con fichas** (una por fecha). Nunca se elige sola.
+- **«Leído en tu teléfono»** acompaña al papel en la lista, igual que «leído con Claude»: siempre se sabe quién lo leyó.
+- **Platicar abre con un panel de saludo** («Buenos días.» y el resumen en un párrafo). Es del mismo tono que una respuesta, sin burbuja ni botón: no pide nada. Con plática previa, debajo ofrece tres preguntas de un toque.
+- **La meta dictada** usa el formulario de siempre con una nota arriba: «Esto entendí. Falta…». Lo que faltó queda vacío, no con un valor inventado.
+- **El reto a elegir** son dos fichas dentro de la tarjeta del reto; la elegida lleva la palomita. Sin elegir queda la primera: no hay pantalla que estorbe el lunes.
+- **Sus gestos**: diez fichas; al tocar una, el compañero la hace una vez y abajo dice cuándo ocurre. Siguen las reglas de movimiento de siempre (una vez, menos de un segundo, nada con «reducir movimiento»).
+- **Respaldo automático**: una sola tarjeta con interruptor. Apagado explica en una línea qué hará; encendido dice dónde guarda y cuándo toca el siguiente. Los fallos se dicen en ámbar, sin rojo.

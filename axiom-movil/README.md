@@ -1,4 +1,4 @@
-# Nemi · móvil 0.12.0
+# Nemi · móvil 0.13.0
 
 > Hasta la 0.8.0 esta app se llamó «AXIOM Personal». El dueño pidió un nombre más tranquilo y amigable: desde la 0.9.0 es **Nemi** (del náhuatl *nemi*, «vivir»). La carpeta se sigue llamando `axiom-movil/` y por dentro quedan nombres como `axiom.db` o `AXIOM_VARIANTE`: cambiarlos no le sirve a nadie y rompería respaldos y compilaciones. El programa de escritorio de la carpeta de arriba **sigue siendo AXIOM** y no se tocó.
 
@@ -39,12 +39,22 @@ Abre con doble clic el archivo `dist-web/nemi-demo.html`. Trae pendientes, metas
 2. Escribe **¿Cuál es el teléfono de siniestros?** y toca **Enviar**. Contesta con el dato, un numerito y abajo **de qué papel y de qué página salió** («Póliza del auto, página 2»). Toca esa fuente: abre el papel en esa página.
 3. Escribe **Recuérdame pagar la luz el 18 de enero**. No lo guarda: te enseña una tarjeta con **Aprobar** y **No**. Toca **Aprobar** y luego mira que aparece **Deshacer**.
 4. Escribe **¿Cuánto tengo en el banco?**: como no lo has guardado, lo dice y no inventa nada.
-5. Toca **Qué puedo hacer**: son veinte funciones; toca cualquiera y la pregunta con tus datos.
+5. Toca **Qué puedo hacer**: son veintiuna funciones; toca cualquiera y la pregunta con tus datos.
 6. Ve a **Biblioteca**: en **Papeles** abre uno y toca **Datos clave**; en **Recuerdos** está lo que Nemi sabe de ti, con su **Olvidar**.
 7. Ve a **Progreso**: el **Tablero** tiene tu día y tu semana, lo que Nemi guarda, lo que hizo el asistente y tu compañero.
 8. En el engrane → **Mi compañero**: ponle la **gorra** o el **paliacate** y mira **su cuarto**.
 
 En la demo contesta solo el teléfono («Contesto dentro de tu teléfono. Nada sale a internet»). Claude no se puede probar ahí.
+
+**Lo nuevo de la 0.13.0.** En la demo no hay cámara: «Tomar una foto» entrega un recibo de luz de mentira, ya leído, para que veas qué hace Nemi con él.
+
+1. Toca el **micrófono** de abajo. Hasta abajo de **Guardar** está **O con una foto** → **Tomar una foto**.
+2. Se abre **Guardar un papel** con **Esto leyó tu teléfono** (el texto, que puedes corregir) y **Lo que entendí**: «Recibo de luz», la fecha límite y el total. Abajo propone el pendiente **«Pagar la luz ($842)» cuatro días antes** de que venza, con su interruptor.
+3. Toca **Guardar en mi Biblioteca**: aparece «Papel guardado. Pendiente creado para el …» con **Deshacer el pendiente**.
+4. Arriba elige **Platicar**: te recibe con **Buenos días** (o tardes, o noches) y el resumen de tu día. Escribe **¿Qué me toca hoy en el gym?**: contesta con la rutina de ejemplo y te dice de qué papel salió.
+5. Regresa a **Guardar**, escribe **nueva meta leer 240 páginas de Pedro Páramo para el 15 de marzo** y toca **Revisar y guardar**: se abre **Nueva meta** ya llena. Nada se guarda hasta que tocas **Guardar meta**.
+6. Engrane → **Mi compañero**: en **Reto de la semana** hay **dos para elegir**; más abajo, **Sus gestos** (toca uno para verlo).
+7. Engrane → **Respaldo en un archivo cifrado** → **Automático, cada semana**: enciéndelo con una contraseña de prueba. En la demo no hay carpetas de verdad; solo enseña cómo se ve.
 
 ## Instalarla en un teléfono Android
 
@@ -112,13 +122,13 @@ Hoy el repositorio es público. No trae datos reales, pero cualquiera puede ver 
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 344 pruebas (desde la 0.12.0, K01–K74 del asistente y V01–V15 de la ropa y el cuarto; antes, 273) de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
+| `npm test` | 363 pruebas (desde la 0.13.0, F01–F19 de fotos, recibos, rutina, saludo, meta por voz, reto, respaldo automático y gestos; desde la 0.12.0, K01–K74 del asistente y V01–V15 de la ropa y el cuarto) de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
 | `npm run simular` | 25 simulaciones (desde la 0.11.0, S64 y S65: 38,000 frases dichas de prisa y 690 con números que no son horas) y con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
-| `npm run pantallas` | 78 recorridos automáticos sobre la vista previa (P66–P78, de la 0.12.0, recorren los avisos de cada dos horas, la barra nueva, la plática con fuentes, aprobar y deshacer, los recuerdos, la Biblioteca, leer una foto con permiso, los ajustes de Claude, el tablero, las veinte funciones, un papel con órdenes escondidas y el compañero con ropa y cuarto; P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run pantallas` | 86 recorridos automáticos sobre la vista previa (P79–P86, de la 0.13.0, recorren la foto de un recibo, la rutina del gym, la foto desde el micrófono, la meta por voz, el saludo, el reto a elegir, el respaldo automático y los gestos; P66–P78, de la 0.12.0, recorren los avisos de cada dos horas, la barra nueva, la plática con fuentes, aprobar y deshacer, los recuerdos, la Biblioteca, leer una foto con permiso, los ajustes de Claude, el tablero, las veinte funciones, un papel con órdenes escondidas y el compañero con ropa y cuarto; P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
 | `npm run demo` | Vista previa en un solo archivo, con las letras dentro: `dist-web/nemi-demo.html`. |
 | `npm run iconos` | Vuelve a dibujar el icono, el icono de aviso y la pantalla de inicio (`assets/*.png`) con la geometría del agave y los colores de la paleta. Solo hace falta si cambia alguno de los dos. |
 | `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
@@ -165,9 +175,11 @@ Reglas que no se rompen:
 
 - Sin cuenta, sin telemetría, sin envío de mensajes ni pagos. La variante `local` **ni siquiera tiene permiso de internet**: el flujo de GitHub lo revisa en el APK final. La única salida a internet de todo el proyecto es la de «Nemi con Claude» hacia la API de Claude, **apagada mientras el dueño no escriba su llave y la encienda** (ver «El asistente y Claude»).
 - La voz se reconoce **en el teléfono** (`requiresOnDeviceRecognition`). No se graba ni se envía audio. Si el teléfono no puede, se usa el teclado.
+- **Cámara y fotos (0.13.0):** el permiso de cámara se pide hasta que tocas «Tomar una foto». La foto se lee **dentro del teléfono** (lector de letras ML Kit de Google, con su modelo incluido en el APK: no descarga nada). La foto no se guarda: se guarda el texto leído, que puedes corregir. Ese lector trae una pieza que manda estadísticas de uso a Google cuando hay internet; Nemi le quita su camino de salida (`herramientas/sin-telemetria.plugin.cjs`) y el flujo de GitHub falla si reaparece. En «Nemi» (sin permiso de internet) no puede salir nada de todos modos. Mandar una foto a Claude sigue siendo aparte, opcional y con aviso («Releer con Claude»).
+- **Respaldo automático (0.13.0):** apagado de fábrica. Si lo enciendes, la contraseña queda en el almacén seguro del teléfono (no en la base ni en el respaldo) y cada 7 días, al abrir la app, se deja un archivo cifrado nuevo en la carpeta que elegiste. No sube nada y no borra respaldos anteriores.
 - Calendario: **solo lectura** (`WRITE_CALENDAR` bloqueado). Se leen horarios del calendario que elijas; los títulos no se guardan ni se muestran. No se reserva nada.
 - Avisos: por defecto el aviso no muestra el título de la tarea («Tienes un recordatorio») ni el nombre del hábito («Tienes un hábito por hoy»). Se cambia en Ajustes o desde el formulario del hábito.
-- Reportes, patrones y las veinte funciones del asistente se calculan en el teléfono con los datos de la propia app. Un modelo de lenguaje (Claude) solo entra si el dueño lo enciende, y aun así las fuentes, la certeza y lo que se propone lo deciden las reglas.
+- Reportes, patrones y las veintiuna funciones del asistente se calculan en el teléfono con los datos de la propia app. Un modelo de lenguaje (Claude) solo entra si el dueño lo enciende, y aun así las fuentes, la certeza y lo que se propone lo deciden las reglas.
 - La base (`axiom.db`) va **cifrada con SQLCipher**. Su llave son 32 bytes al azar guardados en el almacén seguro del teléfono (Android Keystore), sin pedir huella: así los avisos se pueden conciliar con la pantalla bloqueada. Al abrir, la app comprueba que el cifrado de verdad esté activo; si no, no guarda nada. Si la base está pero la llave se perdió, no crea otra por su cuenta: enseña una pantalla de recuperación. La vista previa del navegador y las pruebas en Node **no cifran** (solo llevan datos ficticios). Desinstalar la app borra los datos, salvo que hayas creado un **respaldo**: un archivo cifrado con tu contraseña (scrypt + AES-256-GCM) que tú guardas donde quieras. La app no lo sube a ningún lado y no pide permiso de almacenamiento. Si olvidas la contraseña, no hay forma de abrirlo.
 - No importa nada del AXIOM de escritorio (ni `axiom.db`, ni proveedores, ni facturas).
 - Avisos a la hora exacta: se declara `USE_EXACT_ALARM`, que Android 13 o posterior concede solo. Aun así un Honor puede retrasarlos si no se ajusta el inicio de aplicaciones (paso 7 de la instalación). **Ojo si algún día se publica en Google Play:** ese permiso está reservado a apps cuya función central es alarma, temporizador o calendario, y Google pide declararlo; Nemi no se publica en tiendas, así que hoy no aplica.
@@ -208,7 +220,22 @@ Todo se entiende **dentro del teléfono**, con reglas: sin internet y sin enviar
 | «mejor a las siete» · «mejor el viernes» · «sin alarma» · «guárdalo» | Corrige la propuesta hablando |
 | «ya fui al gym» | Marca el objetivo de hoy |
 
-Lo que **no** entiende todavía: crear metas con cantidad («quiero ahorrar 5000 pesos para marzo») y horarios de tal a tal hora («junta de 10:00 a 11:00», «trabajo de 9 a 5 pm»). Ahí pregunta en vez de adivinar, y ofrece guardar la frase como nota. «Trabajo de 9 a 5», sin más, queda como pendiente de hoy sin alarma.
+Desde la 0.13.0, diciendo la palabra **meta** al principio se crea una meta: «nueva meta leer 240 páginas de Pedro Páramo para el 15 de marzo», «crea una meta: ahorrar 5 mil pesos antes del 30 de junio», «mi meta es correr 100 km para fin de año». Se abre el formulario con lo que entendió; lo que no dijiste (el número o la fecha) te lo pide ahí. «Para marzo», sin día, no se toma como fecha.
+
+Lo que **no** entiende todavía: metas dichas sin la palabra «meta» («quiero ahorrar 5000 pesos para marzo») y horarios de tal a tal hora («junta de 10:00 a 11:00», «trabajo de 9 a 5 pm»). Ahí pregunta en vez de adivinar, y ofrece guardar la frase como nota. «Trabajo de 9 a 5», sin más, queda como pendiente de hoy sin alarma.
+
+## Dependencias y archivos agregados en 0.13.0
+
+| Qué | Para qué | Licencia |
+|---|---|---|
+| `expo-image-picker` ~55.0.24 (instalada con `EXPO_OFFLINE=1 npx expo install`) | La cámara y el selector de fotos del sistema para «Tomar una foto» y «Elegir una foto». Agrega el permiso de **cámara**, que se pide al tocar el botón. No se le quitó el permiso de micrófono porque el dictado lo usa | MIT |
+| `com.google.mlkit:text-recognition:16.0.1` (Gradle, dentro de `modules/nemi-lector`) | Lee las letras de una foto **dentro del teléfono**, con el modelo latino incluido en el APK (unos MB más; no necesita internet ni Google Play para bajar nada) | Términos de ML Kit de Google (no es software libre) |
+| `modules/nemi-lector` (módulo local de Expo, Kotlin) | El puente mínimo hacia ese lector: `leer(ruta)` → líneas con su lugar en la foto | Propio del proyecto |
+| `herramientas/sin-telemetria.plugin.cjs` | Quita del APK el camino por el que ML Kit manda estadísticas de uso. El flujo `apk-android.yml` revisa que no reaparezca, que sí esté el lector y que estén los permisos de cámara y micrófono | Propio del proyecto |
+| `nucleo/renglones.ts`, `recibos.ts` | Acomodar lo leído por renglones; reconocer qué papel es (luz, agua, gas, tarjeta, internet, teléfono, predial, tenencia, seguro, colegiatura, renta, rutina, receta, cita, garantía, contrato), su fecha de pago y su total, y proponer el pendiente 4 días antes | Propio del proyecto |
+| `nucleo/metaDicha.ts`, `respaldoAuto.ts`, `gestos.ts` | La meta dicha de corrido, cuándo toca el respaldo semanal y qué gesto va con qué momento | Propio del proyecto |
+| `nativo/lector.ts` (y `lector.web.ts`), `interfaz/respaldoSolo.ts` | Llamar al lector de fotos; crear el respaldo de la semana sin preguntar | Propio del proyecto |
+| Sin migración | El reto elegido vive en el historial (orden `reto`); los ajustes del respaldo automático, en la tabla de ajustes de siempre. La estructura de datos sigue en la **7** | — |
 
 ## Dependencia y archivos agregados en 0.12.0
 
@@ -218,7 +245,7 @@ Lo que **no** entiende todavía: crear metas con cantidad («quiero ahorrar 5000
 | `nucleo/asistente.ts`, `habilidades.ts`, `saber.ts`, `busqueda.ts`, `trozos.ts`, `extraer.ts`, `cuentas.ts`, `certeza.ts` | El cerebro de reglas: veinte funciones, búsqueda en lo guardado, fuentes y certeza | Propio del proyecto |
 | `nucleo/guardian.ts`, `memoria.ts`, `huella.ts` | Qué se puede proponer, qué nunca se guarda (secretos) y la huella de cada papel | Propio del proyecto |
 | `nucleo/orquesta.ts`, `instrucciones.ts`, `peticion.ts`, `modelos.ts` | Cuándo preguntarle a Claude, con qué instrucciones, con qué topes y cuánto cuesta | Propio del proyecto |
-| `nucleo/pulsos.ts`, `tablero.ts`, `atuendo.ts` | Avisos de cada dos horas, números del tablero, ropa y cuarto del compañero | Propio del proyecto |
+| `nucleo/pulsos.ts`, `tablero.ts`, `atuendo.ts` | Avisos de cada dos horas (cada tres desde la 0.13.0), números del tablero, ropa y cuarto del compañero | Propio del proyecto |
 | `datos/saber.ts`, `platica.ts`, `charla.ts`, `aprobar.ts` | Leer lo guardado para el asistente, la plática, el registro de actividad y aprobar o deshacer | Propio del proyecto |
 | `nativo/claude.ts`, `secreto.ts`, `papeles.ts` (y sus dobles `.web.ts`) | La llamada a Claude con `fetch`, la llave en el almacén seguro y elegir foto o PDF | Propio del proyecto |
 | `pantallas/Charla.tsx`, `Biblioteca.tsx`, `Recuerdos.tsx`, `Tablero.tsx`, `Claude.tsx`, `Funciones.tsx`, `interfaz/atuendo.tsx` | Las pantallas nuevas | Propio del proyecto |

@@ -778,7 +778,7 @@ test("K37 lo que se le manda a Claude está bien formado, y lo que contesta se t
 
 const entradaDePulsos = (extra = {}) => ({ ahora: a("07:00"), zona: ZONA, activos: true, ocultar: false, nombre: "Pipo", fichas: [], habitos: [], marcas: [], diasConRepaso: new Set(), horaDeRepaso: "22:00", ...extra });
 
-// (0.13.0) El dueño los espació: de cada tres horas (ocho al día) a cada tres (seis al día). Por eso cambian las cuentas.
+// (0.13.0) El dueño los espació: de cada dos horas (ocho al día) a cada tres (seis al día). Por eso cambian las cuentas.
 test("K40 de 8:30 a 10 de la noche, cada tres horas, siempre: seis avisos al día aunque no haya nada pendiente", () => {
   const p = pulsosDe(entradaDePulsos());
   assert.equal(p.length, 18, "tres días");
