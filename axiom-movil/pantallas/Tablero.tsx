@@ -184,7 +184,7 @@ export function Tablero() {
             <Text style={s.txt}>
               {c.medallas} {c.medallas === 1 ? "medalla" : "medallas"} · {c.trofeos} {c.trofeos === 1 ? "trofeo" : "trofeos"} · {c.semanas} {c.semanas === 1 ? "semana cumplida" : "semanas cumplidas"}
             </Text>
-            <Boton tono="claro" t={`Ver a ${nombreDelCompanero(a.ajustes)}`} prueba="tablero-ver-companero" fn={() => a.abrir({ tipo: "companero" })} />
+            <Boton tono="secundario" t={`Ver a ${nombreDelCompanero(a.ajustes)}`} prueba="tablero-ver-companero" fn={() => a.abrir({ tipo: "companero" })} />
           </>
         ) : (
           <>

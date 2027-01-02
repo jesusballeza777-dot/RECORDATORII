@@ -294,7 +294,7 @@ function PlanDelHabito({ h }: { h: Habito }) {
       <View style={s.panel} testID="plan-vacio">
         <Text style={s.marca}>Tu plan</Text>
         <Text style={s.txt}>¿Cuándo y dónde lo vas a hacer? Decidirlo desde antes ayuda a que sí ocurra. Es opcional.</Text>
-        <Boton tono="claro" t="Hacer mi plan" prueba="plan-hacer" fn={() => ponerP(PLAN_VACIO)} />
+        <Boton tono="secundario" t="Hacer mi plan" prueba="plan-hacer" fn={() => ponerP(PLAN_VACIO)} />
       </View>
     );
   }
@@ -458,7 +458,7 @@ export function DetalleDeHabito({ id }: { id: string }) {
         </>
       ) : (
         <>
-          <Boton tono="claro" t={esDeLectura(h.nombre) ? "Cambiar libro, ritmo o aviso" : "Cambiar nombre, ritmo o aviso"} prueba="habito-editar" fn={() => ponerF(actual)} />
+          <Boton tono="secundario" t={esDeLectura(h.nombre) ? "Cambiar libro, ritmo o aviso" : "Cambiar nombre, ritmo o aviso"} prueba="habito-editar" fn={() => ponerF(actual)} />
           <Boton
             tono="linea"
             t="Archivar hábito"

@@ -233,7 +233,7 @@ export function Respaldo() {
               })()}
             </Text>
             {!!a.ajustes.falloDeRespaldo && <Nota tono="alerta" t={TEXTO_DE_FALLO[a.ajustes.falloDeRespaldo]} />}
-            <Boton t={trabajando ? "Creando el respaldo…" : "Respaldar ahora"} tono="claro" prueba="respaldo-auto-ahora" apagado={trabajando} fn={() => void respaldarYa()} />
+            <Boton t={trabajando ? "Creando el respaldo…" : "Respaldar ahora"} tono="secundario" prueba="respaldo-auto-ahora" apagado={trabajando} fn={() => void respaldarYa()} />
             <Boton t="Cambiar la carpeta" tono="linea" prueba="respaldo-auto-carpeta" apagado={trabajando} fn={() => void cambiarCarpeta()} />
           </>
         )}
@@ -296,7 +296,7 @@ export function Respaldo() {
       <Seccion t="Restaurar desde un respaldo" />
       <View style={s.panel}>
         <Text style={s.txt}>Sirve al cambiar de teléfono o si desinstalaste la app. Trae de vuelta pendientes, metas, hábitos, notas, papeles, recuerdos e historial. La llave de Claude no viaja en el respaldo: se vuelve a escribir.</Text>
-        {!elegido && <Boton tono="claro" t="Elegir el archivo de respaldo" prueba="respaldo-elegir" apagado={ocupado} fn={() => void elegir()} />}
+        {!elegido && <Boton tono="secundario" t="Elegir el archivo de respaldo" prueba="respaldo-elegir" apagado={ocupado} fn={() => void elegir()} />}
         {elegido && !abierto && (
           <>
             <Text style={s.fuerte}>{elegido.nombre}</Text>

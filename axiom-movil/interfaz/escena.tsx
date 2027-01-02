@@ -321,10 +321,10 @@ export function Hogar({ lugar, alCambiarLugar, hora, objetos, nombre, especie, e
       </Text>
       <View style={{ flexDirection: "row", gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Boton t="Acariciar" tono="claro" prueba="escena-acariciar" nombre={`Acariciar a ${nombre}`} fn={acariciar} />
+          <Boton t="Acariciar" tono="secundario" prueba="escena-acariciar" nombre={`Acariciar a ${nombre}`} fn={acariciar} />
         </View>
         <View style={{ flex: 1 }}>
-          <Boton t="Jugar pelota" tono="claro" prueba="escena-jugar" nombre={`Jugar a la pelota con ${nombre}`} fn={jugar} />
+          <Boton t="Jugar pelota" tono="secundario" prueba="escena-jugar" nombre={`Jugar a la pelota con ${nombre}`} fn={jugar} />
         </View>
       </View>
     </View>

@@ -267,7 +267,8 @@ test("M141 movimiento: un toque responde en 300 ms, un festejo dura menos de un 
   // Las chispas salen al completar, nunca al desmarcar, y quien no puede moverse no las ve.
   const chispas = vivo.slice(vivo.indexOf("export function Chispas("), vivo.indexOf("\n}\n", vivo.indexOf("export function Chispas(")));
   assert.ok(/if \(!mueve\) return;/.test(chispas), "las chispas respetan «reducir movimiento»");
-  assert.match(sinComentarios(leer("interfaz/piezas.tsx")), /if \(!hecha\) chispear\(e\);/);
+  // 0.18.0: el círculo de completar vive en interfaz/bloques.tsx (antes, dentro de la fila, en piezas.tsx).
+  assert.match(sinComentarios(leer("interfaz/bloques.tsx")), /if \(!hecha\) chispear\(e\);/);
   assert.match(sinComentarios(leer("pantallas/Hoy.tsx")), /if \(hecho\) desmarcarHabito\(a, v\.h, a\.hoy\);\s+else \{\s+chispear\(e\);/);
   for (const espera of [...vivo.matchAll(/delay: ([A-Za-z0-9_.]+)/g)].map((m) => m[1])) assert.ok(["desfase", "espera"].includes(espera), `espera desconocida: ${espera}`);
   // Dos ciclos sin fin y nada más: el latido (micrófono y respiración) y el ambiente de la escena.

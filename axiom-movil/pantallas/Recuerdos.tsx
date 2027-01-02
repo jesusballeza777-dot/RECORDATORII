@@ -135,7 +135,7 @@ export function Recuerdos() {
       ))}
       <Campo nombre="Tema del que no debe guardar nada" testID="regla-texto" maxLength={120} placeholder="Un tema, por ejemplo: mi sueldo" value={regla} onChangeText={ponerRegla} />
       <Boton
-        tono="claro"
+        tono="secundario"
         t="No recordar nada de esto"
         prueba="regla-guardar"
         apagado={regla.trim().length < 2}

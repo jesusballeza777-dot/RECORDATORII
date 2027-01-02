@@ -51,7 +51,7 @@ export function Widgets() {
 
   const marco = { borderRadius: 24, overflow: "hidden" as const };
   const boton = (n: NombreDeWidget) =>
-    hayWidgets() ? <Boton tono="claro" t={puestos[n] ? "Poner otro en mi pantalla de inicio" : "Ponerlo en mi pantalla de inicio"} prueba={"widget-poner-" + n} fn={() => void poner(n)} /> : null;
+    hayWidgets() ? <Boton tono="secundario" t={puestos[n] ? "Poner otro en mi pantalla de inicio" : "Ponerlo en mi pantalla de inicio"} prueba={"widget-poner-" + n} fn={() => void poner(n)} /> : null;
   const pie = (n: NombreDeWidget) => (
     <>
       <Text style={s.txt}>{QUE_HACE[n]}</Text>

@@ -315,8 +315,8 @@ export function Companero() {
         <Text testID="gesto-cuando" style={s.txt}>{GESTOS.find((g) => g.tipo === visto)?.cuando ?? "Con «reducir movimiento» encendido en tu teléfono, se queda quieto."}</Text>
       </View>
 
-      <Boton t="Mi avance" tono="claro" prueba="abrir-avance" fn={() => a.abrir({ tipo: "avance" })} />
-      <Boton t="Repaso de hoy" tono="claro" prueba="abrir-repaso" fn={() => a.abrir({ tipo: "repaso" })} />
+      <Boton t="Mi avance" tono="secundario" prueba="abrir-avance" fn={() => a.abrir({ tipo: "avance" })} />
+      <Boton t="Repaso de hoy" tono="secundario" prueba="abrir-repaso" fn={() => a.abrir({ tipo: "repaso" })} />
 
       <Seccion t="Su ropa" />
       <View testID="ropero" style={s.panel}>

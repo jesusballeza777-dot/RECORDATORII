@@ -95,7 +95,7 @@ function Tarjeta({ m }: { m: Meta }) {
       ) : (
         <View style={[s.linea, { gap: 8 }]}>
           <View style={{ flex: 1 }}>
-            <Boton tono="claro" t="Sumar" prueba={"sumar-" + m.nombre} nombre={`Sumar avance a ${m.nombre}`} apagado={m.valor === null} fn={() => registrar("incremento")} />
+            <Boton tono="secundario" t="Sumar" prueba={"sumar-" + m.nombre} nombre={`Sumar avance a ${m.nombre}`} apagado={m.valor === null} fn={() => registrar("incremento")} />
           </View>
           <View style={{ flex: 1 }}>
             <Boton tono="linea" t="Fijar total" prueba={"total-" + m.nombre} nombre={`Fijar el total de ${m.nombre}`} fn={() => registrar("total")} />
@@ -265,7 +265,7 @@ export function DetalleDeMeta({ id }: { id: string }) {
             <Boton t="Sumar" prueba="detalle-sumar" apagado={m.valor === null} fn={() => registrar("incremento")} />
           </View>
           <View style={{ flex: 1 }}>
-            <Boton tono="claro" t="Fijar total" prueba="detalle-total" fn={() => registrar("total")} />
+            <Boton tono="secundario" t="Fijar total" prueba="detalle-total" fn={() => registrar("total")} />
           </View>
         </View>
       )}

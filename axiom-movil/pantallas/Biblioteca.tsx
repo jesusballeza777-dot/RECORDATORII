@@ -385,7 +385,7 @@ export function NuevoPapel({ foto }: { foto?: FotoElegida }) {
           <Text style={s.txt}>Lo que pegues o escribas se guarda dentro de tu teléfono. No sale a ningún lado.</Text>
           {loEntendido}
           <Boton t="Guardar en mi Biblioteca" prueba="papel-guardar" apagado={!texto.trim()} fn={guardar} />
-          <Boton tono="claro" t="Tomar una foto" prueba="papel-foto" fn={() => void tomar()} />
+          <Boton tono="secundario" t="Tomar una foto" prueba="papel-foto" fn={() => void tomar()} />
           <Boton tono="linea" t="Elegir un archivo, un PDF o una foto" prueba="papel-elegir" fn={() => void elegir()} />
           <Text style={s.txt}>Una foto se lee dentro de tu teléfono: no sale a ningún lado. Si es un recibo, te propongo pagarlo {DIAS_ANTES_DE_PAGAR} días antes de que venza.</Text>
         </>
@@ -436,7 +436,7 @@ export function NuevoPapel({ foto }: { foto?: FotoElegida }) {
           )}
           {loEntendido}
           <Boton t="Guardar en mi Biblioteca" prueba="papel-guardar" apagado={!textoDelPapel.trim()} fn={guardar} />
-          {leido.lector === "telefono" && !entendido?.pendiente && esNotaCorta(textoDelPapel) && <Boton tono="claro" t="Guardarlo como pendiente" prueba="papel-como-pendiente" fn={comoPendiente} />}
+          {leido.lector === "telefono" && !entendido?.pendiente && esNotaCorta(textoDelPapel) && <Boton tono="secundario" t="Guardarlo como pendiente" prueba="papel-como-pendiente" fn={comoPendiente} />}
           {leido.lector === "telefono" && a.claudeListo && <Boton tono="linea" t="Releer con Claude (por internet)" prueba="papel-releer" fn={() => ponerLeido(null)} />}
           <Boton tono="linea" t="No guardarlo" prueba="papel-descartar" fn={() => (ponerLeido(null), ponerElegido(null))} />
         </>

@@ -74,7 +74,7 @@ export function NuevaTarea({ meta: metaInicial = null, titulo: tituloInicial = "
       {repetida ? (
         <Nota tono="alerta" t={`Ya tienes «${titulo.trim()}» para ${textoDeDiaCorto(dia, a.hoy).toLowerCase()}.`}>
           <Boton tono="linea" t="Crear otro igual" fn={() => guardar(true)} />
-          <Boton tono="claro" t="No crear" fn={a.cerrar} />
+          <Boton tono="secundario" t="No crear" fn={a.cerrar} />
         </Nota>
       ) : (
         <Boton t={dia === a.hoy ? "Guardar en Hoy" : "Guardar"} prueba="nueva-guardar" fn={() => guardar()} />

@@ -156,7 +156,7 @@ function Respuesta({ r, vistas, ultima }: { r: RespuestaAnotada; vistas: ReturnT
           {r.nota}
         </Text>
       )}
-      {!!r.ir && <Boton tono="claro" t={r.ir.rotulo} prueba="respuesta-ir" fn={() => irAlDestino(a, r.ir!)} />}
+      {!!r.ir && <Boton tono="secundario" t={r.ir.rotulo} prueba="respuesta-ir" fn={() => irAlDestino(a, r.ir!)} />}
       {r.cerebro === "claude" && (
         <View style={[s.linea, { gap: 6 }]}>
           <Sparkles size={14} color={color.tintaSuave} />

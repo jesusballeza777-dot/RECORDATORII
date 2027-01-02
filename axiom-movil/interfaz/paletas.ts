@@ -299,6 +299,11 @@ export const paletaDe = (clave: ClaveDePaleta, modo: Modo): Paleta => PALETAS[cl
  */
 export const SOMBRA: Record<Modo, string | undefined> = { claro: "0px 8px 24px rgba(26, 20, 48, 0.12)", oscuro: undefined };
 
+/** Lo que se toca, mientras está presionado, se cubre con un velo de tinta a esta opacidad: 8 %. */
+export const PARTE_DE_PRESION = 0.08;
+/** El velo detrás de una hoja inferior: el color inverso a esta opacidad. */
+export const PARTE_DE_VELO = 0.4;
+
 /** Lo que la persona elige en Ajustes. «automatico» sigue al teléfono. */
 export const PREFERENCIAS_DE_TEMA = ["automatico", "claro", "oscuro"] as const;
 export type PreferenciaDeTema = (typeof PREFERENCIAS_DE_TEMA)[number];

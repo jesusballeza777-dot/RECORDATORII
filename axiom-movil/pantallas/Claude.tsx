@@ -60,7 +60,7 @@ export function Claude() {
         <View style={s.panel} testID="llave-guardada">
           <Text style={s.fuerte}>Llave guardada: {llaveDisfrazada(llave)}</Text>
           <Text style={s.txt}>Vive en el almacén seguro de este teléfono. No entra al respaldo ni se puede leer desde aquí.</Text>
-          {a.hayInternet && <Boton tono="claro" t={probando ? "Probando…" : "Probar la conexión"} prueba="claude-probar" apagado={probando} fn={() => void probar()} />}
+          {a.hayInternet && <Boton tono="secundario" t={probando ? "Probando…" : "Probar la conexión"} prueba="claude-probar" apagado={probando} fn={() => void probar()} />}
           {!!prueba && <Nota tono={prueba.ok ? "info" : "error"} t={prueba.texto} />}
           {!quitando ? (
             <Boton tono="linea" t="Quitar la llave" prueba="claude-quitar" fn={() => ponerQuitando(true)} />

@@ -1127,7 +1127,7 @@ const caja = (pg, id) =>
 /** El color de fondo de una pieza, como lo pinta el navegador. */
 const fondoDe = (pg, id) => pg.evaluate((i) => getComputedStyle(document.querySelector(`[data-testid="${i}"]`)).backgroundColor, id);
 const DE_DIA = "rgb(255, 255, 255)"; // panel de día  (#FFFFFF)
-const DE_NOCHE = "rgb(25, 40, 44)"; // panel de noche (#19282C, «Agave suave» desde la 0.11.0)
+const DE_NOCHE = "rgb(32, 26, 48)"; // panel en oscuro (#201A30, «Mercado» desde la 0.18.0; antes #19282C de «Agave suave»)
 /**
  * Letra grande del sistema: agranda cada texto (y su interlínea) por un factor, como hace Android con la letra al 130 %.
  * Es más duro que el teléfono, porque aquí no se respeta ningún tope por texto.
@@ -1188,7 +1188,9 @@ caso("P37 Hoy en 412×892 con 3 pendientes y 4 hábitos: encabezado, «Lo que si
   igual(await pg.evaluate(() => document.querySelector('[data-testid="encabezado-de-hoy"]').closest("[class]").ownerDocument.scrollingElement.scrollTop), 0, "sin deslizar");
   if (encabezado.y !== 0) throw new Error(`El encabezado debe llegar al borde de arriba y empieza en ${encabezado.y}`);
   // 0.16.0: sin el dibujo de pencas el encabezado ya no necesita 350 de alto; mide lo que su texto (cerca de 285).
-  if (encabezado.h < 250 || encabezado.h > 320) throw new Error(`El encabezado mide ${Math.round(encabezado.h)} de alto y debe andar cerca de 285`);
+  // 0.18.0, fase 1: la cifra grande pasó de 76 a 48 (escala de «Mercado vivo») y el encabezado mide cerca de 233.
+  // Este encabezado se reemplaza por el tablero de bloques en la fase 4; entonces este recorrido se rehace.
+  if (encabezado.h < 200 || encabezado.h > 270) throw new Error(`El encabezado mide ${Math.round(encabezado.h)} de alto y debe andar cerca de 233`);
   // La tarjeta se monta sobre el encabezado y se ve completa, con Hecho y Mover enteros y del mismo tamaño.
   if (!(tarjeta.y < encabezado.b && tarjeta.b > encabezado.b)) throw new Error("La tarjeta «Lo que sigue» no va montada sobre el encabezado");
   for (const [que, c] of [["la tarjeta «Lo que sigue»", tarjeta], ["el botón Hecho", hecho], ["el botón Mover", mover], ["los hábitos de hoy", habitos], ["«Quedaron 2 de otros días»", otros]]) {
@@ -4335,6 +4337,186 @@ caso("P106 el Muestrario enseña las seis paletas en claro y en oscuro: la app e
   await pg.setViewportSize(medida);
   await toca(pg, "muestra-modo-automatico");
   await dice(pg, "Mercado · claro · ");
+});
+
+// 0.18.0, fase 2: las piezas de «Mercado vivo» (referencias/visual/FASE_2.md), todas juntas en el Muestrario.
+const PIEZAS_DEL_MUESTRARIO = [
+  "muestra-boton-principal", "muestra-boton-secundario", "muestra-boton-texto", "muestra-boton-peligro", "muestra-boton-compacto", "muestra-boton-icono", "muestra-boton-apagado", "muestra-boton-cargando",
+  "muestra-chip-activo", "muestra-chip", "muestra-circulo", "muestra-circulo-hecho", "muestra-fila-normal", "muestra-fila-hora", "muestra-fila-alerta", "muestra-fila-hecha",
+  "muestra-anillo-vacio", "muestra-anillo-curso", "muestra-anillo-completo", "muestra-anillo-muchas", "muestra-opcion-dia", "muestra-interruptor", "muestra-interruptor-apagado",
+  "muestra-campo", "muestra-campo-error", "muestra-campo-apagado", "muestra-bloque-liso", "muestra-bloque-clase", "muestra-bloque-accion", "muestra-bloque-identidad", "muestra-bloque-pixel",
+  "muestra-tarjeta", "muestra-tarjeta-atencion", "muestra-vacio", "muestra-cifra", "muestra-franja", "muestra-franja-sola", "muestra-barra", "muestra-abrir-hoja",
+];
+
+caso("P107 el Muestrario de piezas: cada pieza está, responde al toque, lo apagado dice por qué, la hoja se cierra con el velo y con la ✕, y todo lo que se toca mide 48 o más", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-muestrario");
+  await dice(pg, "Muestrario");
+  for (const id of [...PIEZAS_DEL_MUESTRARIO, ...CLASES_DE_PENDIENTE.map((c) => "muestra-ficha-" + c), ...CLASES_DE_PENDIENTE.map((c) => "muestra-icono-" + c)]) igual(await pg.getByTestId(id).count(), 1, `la pieza ${id} está en el Muestrario`);
+  const estilo = (id, que) => pg.getByTestId(id).first().evaluate((e, q) => getComputedStyle(e)[q], que);
+  const marcado = (id) => pg.getByTestId(id).first().getAttribute("aria-checked");
+
+  // --- El botón: presionado baja 2 y se cubre con un velo; al soltar, hace lo suyo. ---
+  await dice(pg, "Sin tocar");
+  const boton = pg.getByTestId("muestra-boton-principal");
+  await boton.scrollIntoViewIfNeeded();
+  igual(await estilo("muestra-boton-principal", "backgroundColor"), aRgb("#4A30C0"), "el botón principal es del color de lo que se toca");
+  const antes = await boton.boundingBox();
+  await pg.mouse.move(antes.x + antes.width / 2, antes.y + antes.height / 2);
+  await pg.mouse.down();
+  await pg.waitForTimeout(80);
+  igual(await boton.getByTestId("velo-de-presion").count(), 1, "presionado lleva el velo");
+  igual(await boton.getByTestId("velo-de-presion").evaluate((e) => getComputedStyle(e).opacity), "0.08", "el velo es de 8 %");
+  igual(Math.round((await boton.boundingBox()).y - antes.y), 2, "presionado baja 2");
+  await foto(pg, "182-boton-presionado");
+  await pg.mouse.up();
+  await dice(pg, "Tocado 1 vez");
+  igual(await boton.getByTestId("velo-de-presion").count(), 0, "al soltar se va el velo");
+  igual(Math.round((await boton.boundingBox()).y - antes.y), 0, "al soltar regresa a su lugar");
+  // Con «reducir movimiento» no se desplaza: solo lleva el velo.
+  await pg.emulateMedia({ reducedMotion: "reduce" });
+  await pg.waitForTimeout(150);
+  await pg.mouse.down();
+  await pg.waitForTimeout(80);
+  igual(await boton.getByTestId("velo-de-presion").count(), 1, "con reducir movimiento, presionado lleva el velo");
+  igual(Math.round((await boton.boundingBox()).y - antes.y), 0, "con reducir movimiento no baja");
+  await pg.mouse.up();
+  await dice(pg, "Tocado 2 veces");
+  await pg.emulateMedia({ reducedMotion: "no-preference" });
+  // Con el teclado: el foco lleva su contorno y Enter lo activa.
+  await boton.focus();
+  await pg.keyboard.press("Enter");
+  await dice(pg, "Tocado 3 veces");
+
+  // --- Apagado y cargando: otro color (no transparencia), no responden y el apagado dice qué falta. ---
+  await dice(pg, "Escribe un título para guardar");
+  igual(await estilo("muestra-boton-apagado", "backgroundColor"), aRgb("#EDE8E4"), "el botón apagado va sobre panelAlto");
+  igual(await estilo("muestra-boton-apagado", "opacity"), "1", "apagado no es transparente");
+  igual(await pg.getByTestId("muestra-boton-apagado").getAttribute("aria-disabled"), "true", "el botón apagado se anuncia como tal");
+  igual(await pg.getByTestId("muestra-boton-cargando").getAttribute("aria-disabled"), "true", "el botón que trabaja no se puede tocar");
+  await dice(pg, "Guardando…");
+
+  // --- El círculo de completar. ---
+  await dice(pg, "Sin completar: tócalo");
+  igual(await marcado("muestra-circulo"), "false", "el círculo empieza sin marcar");
+  await toca(pg, "muestra-circulo");
+  await dice(pg, "Completado");
+  igual(await marcado("muestra-circulo"), "true", "el círculo queda marcado");
+  await toca(pg, "muestra-circulo");
+  await dice(pg, "Sin completar: tócalo");
+
+  // --- La fila: el círculo completa y el texto abre; son dos botones. ---
+  igual(await marcado("muestra-fila-normal-marcar"), "false", "la fila empieza sin completar");
+  await toca(pg, "muestra-fila-normal-abrir");
+  igual(await marcado("muestra-fila-normal-marcar"), "false", "abrir una fila no la completa");
+  await toca(pg, "muestra-fila-normal-marcar");
+  igual(await marcado("muestra-fila-normal-marcar"), "true", "el círculo de la fila la completa");
+  igual(await marcado("muestra-fila-hecha-marcar"), "true", "la fila completada se ve completada");
+  igual(await pg.getByTestId("muestra-fila-hora").innerText().then((t) => t.includes("6:30 pm")), true, "la fila enseña su hora");
+  await dice(pg, "Activa los avisos para que te avise");
+
+  // --- El anillo: un segmento por cosa; con más de 12, por clase. ---
+  const arcos = (id) => pg.getByTestId(id).locator("path").count();
+  igual(await arcos("muestra-anillo-vacio"), 1, "el anillo vacío es un aro");
+  igual(await arcos("muestra-anillo-curso"), 7, "siete cosas, siete segmentos");
+  igual(await arcos("muestra-anillo-completo"), 7, "el día completo conserva sus siete segmentos");
+  igual(await arcos("muestra-anillo-muchas"), 6, "con 15 cosas de 3 clases: lo cumplido y lo que falta de cada una");
+  const trazos = await pg.getByTestId("muestra-anillo-curso").locator("path").evaluateAll((l) => l.map((e) => e.getAttribute("stroke")));
+  igual(trazos.slice(0, 3), ["#B84600", "#0058C0", "#C0204A"], "lo cumplido va del color de su clase");
+  igual([...new Set(trazos.slice(3))], ["#DDD9D7"], "lo que falta va del color del riel");
+  await dice(pg, "3 de 7");
+
+  // --- Los controles. ---
+  igual(await marcado("muestra-opcion-dia"), "true", "el segmentado empieza en Día");
+  await toca(pg, "muestra-opcion-semana");
+  igual([await marcado("muestra-opcion-dia"), await marcado("muestra-opcion-semana")], ["false", "true"], "el segmentado cambia de opción");
+  igual(await marcado("muestra-interruptor"), "true", "el interruptor empieza encendido");
+  await toca(pg, "muestra-interruptor");
+  igual(await marcado("muestra-interruptor"), "false", "el interruptor se apaga");
+  await dice(pg, "Primero elige una carpeta");
+  igual(await pg.getByTestId("muestra-interruptor-apagado").getAttribute("aria-disabled"), "true", "el interruptor deshabilitado se anuncia");
+  await dice(pg, "No entendí la hora. Escribe algo como 6:30 pm.");
+  igual(await estilo("muestra-campo-error", "borderTopColor"), aRgb("#C0202A"), "el campo con error lleva su borde");
+  await pg.getByTestId("muestra-campo").focus();
+  igual(await estilo("muestra-campo", "borderTopColor"), aRgb("#4A30C0"), "el campo enfocado lleva el borde de acento");
+  await escribe(pg, "muestra-campo", "Llamar a mamá");
+  igual(await pg.getByTestId("muestra-campo-apagado").isEditable(), false, "el campo deshabilitado no se escribe");
+  igual(await pg.getByTestId("muestra-filtro-ejercicio").getAttribute("aria-selected"), "true", "el filtro empieza en ejercicio");
+  await toca(pg, "muestra-filtro-casa");
+  igual([await pg.getByTestId("muestra-filtro-ejercicio").getAttribute("aria-selected"), await pg.getByTestId("muestra-filtro-casa").getAttribute("aria-selected")], ["false", "true"], "el filtro cambia de clase");
+
+  // --- El bloque con clase lleva su banda; el de pixel no lleva esquinas redondas. ---
+  igual(await estilo("muestra-bloque-clase-banda", "backgroundColor"), aRgb("#0058C0"), "la banda es del color de la clase");
+  igual(await estilo("muestra-bloque-clase-banda", "width"), "8px", "la banda mide 8");
+  igual(await estilo("muestra-bloque-pixel", "borderTopLeftRadius"), "0px", "el bloque de pixel no es redondo");
+  igual(await estilo("muestra-bloque-liso", "borderTopLeftRadius"), "24px", "el bloque liso lleva 24 de radio");
+
+  // --- La barra: el lugar activo lleva su pastilla; un toque en el centro crea y sostenerlo dicta. ---
+  const barra = pg.getByTestId("muestra-barra");
+  await barra.scrollIntoViewIfNeeded();
+  igual(await barra.getByTestId("pestana-MuestraHoy").getAttribute("aria-selected"), "true", "la barra empieza en Hoy");
+  await barra.getByTestId("pestana-MuestraNemi").click();
+  igual([await barra.getByTestId("pestana-MuestraHoy").getAttribute("aria-selected"), await barra.getByTestId("pestana-MuestraNemi").getAttribute("aria-selected")], ["false", "true"], "la barra cambia de lugar");
+  const medidas = await barra.evaluate((b) => {
+    const r = (e) => e.getBoundingClientRect();
+    const crear = r(b.querySelector('[data-testid="crear"]'));
+    const todo = r(b.querySelector('[data-testid="barra"]'));
+    return { alto: Math.round(todo.height), crear: [Math.round(crear.width), Math.round(crear.height)], sale: Math.max(0, Math.round(todo.top - crear.top)) };
+  });
+  igual(medidas.crear, [60, 60], "el botón de crear mide 60");
+  igual(medidas.alto >= 72 && medidas.alto <= 74, true, `la barra mide 72 más su línea (midió ${medidas.alto})`);
+  igual(medidas.sale <= 8, true, `el botón central no sobresale más de 8 (sobresale ${medidas.sale})`);
+  await dice(pg, "Todavía no tocas el botón del centro.");
+  await barra.getByTestId("crear").click();
+  await dice(pg, "Tocaste: se abre «Crear».");
+  const centro = await barra.getByTestId("crear").boundingBox();
+  await pg.mouse.move(centro.x + 30, centro.y + 30);
+  await pg.mouse.down();
+  await pg.waitForTimeout(500);
+  await dice(pg, "Sostuviste: empieza el dictado.");
+  await pg.mouse.up();
+  await pg.waitForTimeout(150);
+  await dice(pg, "Sostuviste: empieza el dictado."); // soltar después de sostener no cuenta además como toque
+
+  // --- Todo lo que se toca mide 48 × 48 o más. ---
+  const chicos = (await tocables(pg)).filter((t) => t.w < 47.5 || t.h < 47.5);
+  igual(chicos, [], "todo lo que se toca en el Muestrario mide 48 o más");
+
+  // --- La hoja: cubre la pantalla, y se cierra con el velo, con la ✕ y con su propio botón. ---
+  igual(await pg.getByTestId("muestra-hoja").count(), 0, "la hoja empieza cerrada");
+  for (const como of ["muestra-hoja-velo", "muestra-hoja-cerrar", "muestra-hoja-boton"]) {
+    await toca(pg, "muestra-abrir-hoja");
+    await dice(pg, "Hoja de muestra");
+    const hoja = await caja(pg, "muestra-hoja");
+    const ventana = pg.viewportSize();
+    igual([Math.round(hoja.x), Math.round(hoja.y), Math.round(hoja.w), Math.round(hoja.h)], [0, 0, ventana.width, ventana.height], "la hoja cubre toda la pantalla");
+    if (como === "muestra-hoja-velo") {
+      await foto(pg, "183-hoja-de-muestra");
+      await pg.mouse.click(20, 20); // arriba, fuera de la hoja: ahí solo está el velo
+    } else await toca(pg, como);
+    await noDice(pg, "Hoja de muestra");
+    igual(await pg.getByTestId("muestra-hoja").count(), 0, `la hoja se cierra con ${como}`);
+  }
+  // Lo escrito dentro de la hoja es el mismo texto del campo de afuera: nada se perdió al cerrarla.
+  igual(await pg.getByTestId("muestra-campo").inputValue(), "Llamar a mamá", "el campo conserva lo escrito");
+
+  // --- Capturas de la página entera: Mercado en claro y en oscuro, y Alto contraste. ---
+  const medida = pg.viewportSize();
+  await pg.setViewportSize({ width: medida.width, height: 7600 });
+  await foto(pg, "184-piezas-mercado-claro");
+  await toca(pg, "muestra-modo-oscuro");
+  await dice(pg, "Mercado · oscuro · ");
+  igual(await estilo("muestra-boton-apagado", "backgroundColor"), aRgb("#2F2B3A"), "en oscuro, el botón apagado va sobre su panelAlto");
+  await foto(pg, "184-piezas-mercado-oscuro");
+  await toca(pg, "muestra-paleta-contraste");
+  await toca(pg, "muestra-modo-claro");
+  await dice(pg, "Alto contraste · claro · ");
+  await foto(pg, "184-piezas-contraste-claro");
+  await toca(pg, "muestra-paleta-mercado");
+  await toca(pg, "muestra-modo-automatico");
+  await dice(pg, "Mercado · claro · ");
+  await pg.setViewportSize(medida);
 });
 
 servidor.listen(0, async () => {

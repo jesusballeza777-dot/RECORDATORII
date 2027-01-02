@@ -1,5 +1,5 @@
 // «Mercado vivo» (0.18.0): las pruebas del giro visual. Cada una lleva su identificador MV.
-// Fase 1 (cimientos): MV01 a MV12. Las siguientes fases agregan las suyas aquí mismo.
+// Fase 1 (cimientos): MV01 a MV12. Fase 2 (piezas): MV20 a MV29. Las siguientes fases agregan las suyas aquí mismo.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,6 +18,7 @@ import {
   paletaDe,
   parejasDe,
 } from "../interfaz/paletas.ts";
+import { HUECO_ENTRE_SEGMENTOS, MAXIMO_DE_SEGMENTOS, arcosDe, trazoDeArco } from "../interfaz/geometria.ts";
 import { CLASES } from "../nucleo/clases.ts";
 import { PALETAS_GUARDABLES, guardarAjuste, leerAjustes } from "../datos/consultas.ts";
 import { exportar, restaurar, leerContenido } from "../datos/respaldo.ts";
@@ -345,4 +346,314 @@ test("MV12 los nombres de las paletas, en el orden del selector, con Mercado com
   const ajustes = lee("../pantallas/Ajustes.tsx");
   assert.match(ajustes, /const esDePrueba = \["desarrollo", "vista previa"\]\.includes\(variante\(\)\);/);
   assert.match(ajustes, /\{esDePrueba && <Boton tono="linea" t="Muestrario" prueba="abrir-muestrario"/);
+});
+
+// ------------------------------------------------------------------------------------------------------------------
+// Fase 2 · Las piezas (referencias/visual/FASE_2.md)
+// ------------------------------------------------------------------------------------------------------------------
+import { readdirSync } from "node:fs";
+
+const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const PIEZAS = sinComentarios(lee("../interfaz/piezas.tsx"));
+const BLOQUES = sinComentarios(lee("../interfaz/bloques.tsx"));
+const MARCO = sinComentarios(lee("../interfaz/marco.tsx"));
+const VIVO = sinComentarios(lee("../interfaz/vivo.tsx"));
+const DE_PANTALLA = ["../App.tsx", ...readdirSync(new URL("../pantallas/", import.meta.url)).filter((f) => f.endsWith(".tsx")).map((f) => "../pantallas/" + f)];
+
+/** El código de una función exportada, de su `export function` a la llave que la cierra. */
+function funcion(codigo, nombre) {
+  const desde = codigo.indexOf(`export function ${nombre}`);
+  assert.ok(desde >= 0, `no existe la pieza ${nombre}`);
+  const hasta = codigo.indexOf("\n}\n", desde);
+  return codigo.slice(desde, hasta + 2);
+}
+/** Lo que una pieza recibe: el texto entre `export function X(` y el `) {` que abre su cuerpo. */
+function firma(codigo, nombre) {
+  const f = funcion(codigo, nombre);
+  const fin = f.indexOf("}) {");
+  assert.ok(fin > 0, `${nombre}: no se encontró su firma`);
+  return f.slice(0, fin);
+}
+/** Cada uso de una pieza en un archivo: de `<Nombre` al `>` que cierra la etiqueta, sin contar lo que va entre llaves. */
+function usos(codigo, nombre) {
+  const salida = [];
+  let i = -1;
+  while ((i = codigo.indexOf(`<${nombre}`, i + 1)) >= 0) {
+    if (/[A-Za-z]/.test(codigo[i + nombre.length + 1] ?? "")) continue;
+    let hondo = 0;
+    let j = i;
+    for (; j < codigo.length; j++) {
+      const c = codigo[j];
+      if (c === "{") hondo++;
+      else if (c === "}") hondo--;
+      else if (c === ">" && hondo === 0) break;
+    }
+    salida.push(codigo.slice(i, j + 1));
+  }
+  return salida;
+}
+
+test("MV20 un botón de guardar nunca usa el color secundario ni el de una clase: solo conoce sus cuatro tonos", () => {
+  assert.match(PIEZAS, /export type Tono = "principal" \| "secundario" \| "texto" \| "peligro";/);
+  // De dónde salen sus colores: acento, acentoSuave y error. Nada más.
+  const colores = PIEZAS.slice(PIEZAS.indexOf("const fondoDe ="), PIEZAS.indexOf("export function Boton("));
+  assert.deepEqual([...new Set(colores.match(/\bc\.[A-Za-z]+/g))].sort(), ["c.acento", "c.acentoSuave", "c.error", "c.errorSuave", "c.sobre"]);
+  const boton = funcion(PIEZAS, "Boton");
+  assert.equal(/color\.secundario|color\.clase|color\.exito|color\.atencion/.test(boton), false, "el botón no toma colores de identidad, de clase ni de estado");
+  assert.equal(/\bstyle\??:|\bclase\??:|\bintencion\??:/.test(firma(PIEZAS, "Boton")), false, "el botón no recibe estilo, clase ni intención");
+  // Ninguna pantalla le pasa un estilo ni un color, y todas usan un tono que existe.
+  let vistos = 0;
+  for (const ruta of DE_PANTALLA) {
+    for (const uso of usos(sinComentarios(lee(ruta)), "Boton")) {
+      vistos++;
+      assert.equal(/\s(style|color|fondo|estilo)=/.test(uso.replace(/\{[\s\S]*\}/g, "{}")), false, `${ruta}: un botón recibe estilo o color: ${uso.slice(0, 80)}`);
+      for (const [, tono] of uso.matchAll(/tono="([a-z]+)"/g)) assert.ok(["principal", "secundario", "texto", "peligro", "linea"].includes(tono), `${ruta}: tono desconocido «${tono}»`);
+    }
+  }
+  assert.ok(vistos > 150, `se revisaron ${vistos} botones`);
+  // «claro» era el nombre de la 0.17.0 para el secundario: ninguna pantalla lo usa ya. («linea» se retira en la fase 9.)
+  for (const ruta of DE_PANTALLA) assert.equal(/tono="claro"|\? "linea" : "claro"/.test(lee(ruta)), false, `${ruta} todavía pide el tono «claro»`);
+});
+
+test("MV21 ninguna pieza recibe un color a mano: reciben una clase o una intención", () => {
+  const publicas = { piezas: [PIEZAS, ["Boton", "Chip", "BarraDeAvance", "Campo", "Nota", "Seccion", "Recorrido", "Interruptor", "Segmentado", "Cifra", "EstadoVacio"]], bloques: [BLOQUES, ["Bloque", "FichaDeClase", "CirculoDeCompletar", "FilaDePendiente", "AnilloSegmentado", "TarjetaDeAjuste", "EncabezadoDePantalla"]], marco: [MARCO, ["BarraInferior", "FranjaDeDeshacer", "HojaInferior"]] };
+  for (const [archivo, [codigo, nombres]] of Object.entries(publicas)) {
+    const exportadas = [...codigo.matchAll(/^export function ([A-Z][A-Za-z]+)/gm)].map((m) => m[1]).filter((n) => n !== "CapaDeHojas");
+    assert.deepEqual(exportadas.sort(), [...nombres].sort(), `${archivo}.tsx: la lista de piezas`);
+    for (const n of nombres) {
+      const f = ["Campo", "Recorrido"].includes(n) ? funcion(codigo, n).split("\n")[0] : firma(codigo, n);
+      assert.equal(/\b(color|colores|fondo|tinta|borde|relleno[A-Z]\w*|estiloDe\w+)\??: /.test(f.replace(/relleno\??: number|relleno = \d+/g, "")), false, `${n} recibe un color a mano`);
+    }
+    // Y dentro no hay ningún color escrito: todo sale del tema.
+    assert.deepEqual(codigo.match(/#[0-9A-Fa-f]{3,8}\b|rgba?\(/g) ?? [], [], `${archivo}.tsx trae un color escrito`);
+  }
+  // Las que pintan algo con significado lo reciben como clase o como intención.
+  assert.match(firma(BLOQUES, "Bloque"), /intencion\?: Intencion;[\s\S]*clase\?: Clase;/);
+  assert.match(firma(PIEZAS, "BarraDeAvance"), /intencion\?: "accion" \| "identidad" \| "exito"; clase\?: Clase;/);
+  assert.match(firma(BLOQUES, "FichaDeClase"), /clase: Clase;/);
+  assert.match(firma(BLOQUES, "CirculoDeCompletar"), /clase\?: Clase;/);
+  // Las intenciones: lo que se toca, la identidad, los tres estados y lo neutro.
+  const intenciones = lee("../interfaz/intenciones.ts");
+  assert.match(intenciones, /export type Intencion = "accion" \| "identidad" \| "exito" \| "atencion" \| "error" \| "neutro";/);
+  assert.match(intenciones, /if \(i === "accion"\) return \{ fuerte: c\.acento, sobre: c\.sobre, suave: c\.acentoSuave \};/);
+  assert.match(intenciones, /if \(i === "identidad"\) return \{ fuerte: c\.secundario, sobre: c\.sobre, suave: c\.secundarioSuave \};/);
+});
+
+/** Los archivos donde vive el personaje: los únicos que pueden pedir el marco de pixel. Las fases 4 y 6 agregan los suyos. */
+const CON_MARCO_DE_PIXEL = ["../pantallas/MuestrarioDePiezas.tsx"];
+
+test("MV22 el marco de pixel solo se usa donde vive el personaje", () => {
+  for (const ruta of DE_PANTALLA) {
+    const pide = /variante="pixel"/.test(sinComentarios(lee(ruta)));
+    assert.equal(pide, CON_MARCO_DE_PIXEL.includes(ruta), pide ? `${ruta} usa el marco de pixel y no está en la lista` : `${ruta} está en la lista y ya no usa el marco de pixel`);
+  }
+  // El marco: 2 dp, del color de la tinta, cuatro lados que no llegan a la esquina y cuatro cuadritos corridos hacia adentro.
+  assert.match(BLOQUES, /const PIXEL = 2;/);
+  const marco = BLOQUES.slice(BLOQUES.indexOf("function MarcoDePixel()"), BLOQUES.indexOf("export function Bloque("));
+  assert.match(marco, /const c = color\.tinta;/);
+  assert.equal((marco.match(/<View style=\{\[lado,/g) ?? []).length, 8, "cuatro lados y cuatro esquinas");
+  assert.equal(/borderRadius/.test(marco), false, "el marco de pixel no lleva esquinas redondas");
+  assert.match(funcion(BLOQUES, "Bloque"), /borderRadius: pixel \? 0 :/);
+});
+
+test("MV23 presionado: lo que se toca baja 2 dp y se cubre con un velo de 8 %; no es una animación", () => {
+  assert.match(VIVO, /export const HUNDIDO = 2;/);
+  assert.match(lee("../interfaz/paletas.ts"), /export const PARTE_DE_PRESION = 0\.08;/);
+  const toque = funcion(VIVO, "Toque");
+  assert.match(toque, /pressed && mueve && !resto\.disabled \? \{ transform: \[\{ translateY: HUNDIDO \}\] \} : null/, "con «reducir movimiento» no se desplaza");
+  assert.match(toque, /pressed && !resto\.disabled && <View pointerEvents="none" testID="velo-de-presion" style=\{\[capa, \{ backgroundColor: color\.tinta, opacity: PARTE_DE_PRESION \}\]\} \/>/);
+  assert.match(toque, /foco && !resto\.disabled && <View pointerEvents="none" style=\{\[capa, \{ borderWidth: 2, borderColor: color\.tinta \}\]\} \/>/, "enfocado: contorno de 2 dp");
+  assert.equal(/Animated|duration|scale/.test(toque), false, "el toque es un estado inmediato: ni anima ni cambia de tamaño");
+  // Todas las piezas que se tocan usan Toque: ninguna arma su propio «presionado» con opacidad.
+  for (const [nombre, codigo] of [["piezas", PIEZAS], ["bloques", BLOQUES]]) assert.equal(/<Pressable|pressed/.test(codigo), false, `${nombre}.tsx no usa Pressable directo`);
+  // En el marco, solo el velo de la hoja es un Pressable suelto: cerrar tocando afuera no necesita hundirse.
+  assert.equal((MARCO.match(/<Pressable/g) ?? []).length, 1);
+  assert.match(MARCO, /<Pressable accessibilityRole="button" accessibilityLabel="Cerrar" testID=\{`\$\{prueba\}-velo`\}/);
+});
+
+test("MV24 deshabilitado: el botón cambia de color (no de transparencia) y dice qué falta", () => {
+  const boton = funcion(PIEZAS, "Boton");
+  assert.match(boton, /const quieto = apagado \|\| cargando;/);
+  assert.match(boton, /const fondo = quieto \? color\.panelAlto : fondoDe\(color, real\);/);
+  assert.match(boton, /const tinta = quieto \? color\.tintaSuave :/);
+  assert.equal(/opacity/.test(boton), false, "apagado no es «más transparente»");
+  assert.match(boton, /accessibilityHint=\{apagado \? motivo : undefined\}/);
+  assert.match(boton, /accessibilityState=\{\{ disabled: quieto, busy: cargando \}\}/);
+  assert.match(boton, /testID=\{prueba \? prueba \+ "-motivo" : undefined\}[\s\S]*\{motivo\}/, "el motivo se ve debajo");
+  assert.match(boton, /\{cargando \? t \+ "…" : t\}/);
+  // La pareja de apagado se lee en las doce combinaciones (por lo menos 4.5 a 1).
+  for (const { p, nombre } of COMBINACIONES) assert.ok(contraste(p.tintaSuave, p.panelAlto) >= 4.5, `${nombre}: botón apagado ${contraste(p.tintaSuave, p.panelAlto).toFixed(2)}`);
+  // El interruptor y el campo apagados siguen la misma regla.
+  assert.match(funcion(PIEZAS, "Interruptor"), /apagado && \{ backgroundColor: color\.panelAlto \}/);
+  assert.match(funcion(PIEZAS, "Interruptor"), /\{apagado && motivo \? motivo : detalle\}/);
+  assert.match(funcion(PIEZAS, "Campo"), /apagado && \{ backgroundColor: color\.panelAlto, color: color\.tintaSuave \}/);
+  assert.equal(/opacity/.test(funcion(PIEZAS, "Interruptor") + funcion(PIEZAS, "Campo")), false);
+});
+
+test("MV25 la geometría del anillo: 0, 1, 7, 12, 13 y 40 cosas", () => {
+  assert.equal(MAXIMO_DE_SEGMENTOS, 12);
+  assert.equal(HUECO_ENTRE_SEGMENTOS, 6);
+  const cosas = (n, clases = CLAVES_DE_CLASE) => Array.from({ length: n }, (_, i) => ({ clase: clases[i % clases.length], hecho: i % 3 === 0 }));
+  const cubre = (arcos) => arcos.reduce((s, x) => s + (x.hasta - x.desde), 0);
+  // Sin cosas: un aro completo, vacío y sin clase.
+  assert.deepEqual(arcosDe([]), [{ desde: 0, hasta: 360, clase: null, lleno: false, suelto: false }]);
+  // Una cosa: todo el aro, sin hueco.
+  assert.deepEqual(arcosDe([{ clase: "salud", hecho: true }]), [{ desde: 0, hasta: 360, clase: "salud", lleno: true, suelto: false }]);
+  // De 2 a 12: un arco por cosa, iguales, en orden, con hueco.
+  for (const n of [2, 7, 12]) {
+    const entrada = cosas(n);
+    const arcos = arcosDe(entrada);
+    assert.equal(arcos.length, n);
+    for (let i = 0; i < n; i++) {
+      assert.equal(arcos[i].clase, entrada[i].clase);
+      assert.equal(arcos[i].lleno, entrada[i].hecho);
+      assert.ok(arcos[i].suelto);
+      assert.ok(Math.abs(arcos[i].hasta - arcos[i].desde - (360 / n - HUECO_ENTRE_SEGMENTOS)) < 1e-9, "todos miden lo mismo");
+      if (i > 0) assert.ok(Math.abs(arcos[i].desde - arcos[i - 1].hasta - HUECO_ENTRE_SEGMENTOS) < 1e-9, "el hueco entre uno y otro");
+    }
+    assert.ok(arcos[0].desde >= 0 && arcos[n - 1].hasta <= 360);
+    assert.ok(Math.abs(cubre(arcos) - (360 - n * HUECO_ENTRE_SEGMENTOS)) < 1e-9, "cubren el aro menos los huecos");
+    assert.ok(arcos[0].hasta - arcos[0].desde >= 24, `con ${n}, cada segmento se distingue`);
+  }
+  // Más de 12: proporcional por clase, en el orden de CLASES; dentro de cada clase, primero lo cumplido.
+  for (const n of [13, 40]) {
+    const entrada = cosas(n);
+    const arcos = arcosDe(entrada);
+    const orden = [...new Set(arcos.map((x) => x.clase))];
+    assert.deepEqual(orden, CLAVES_DE_CLASE.filter((c) => entrada.some((x) => x.clase === c)), "las clases van en el orden de CLASES");
+    for (let i = 1; i < arcos.length; i++) {
+      assert.ok(arcos[i].desde >= arcos[i - 1].hasta - 1e-9, "no se enciman");
+      if (arcos[i].clase === arcos[i - 1].clase) {
+        assert.ok(arcos[i - 1].lleno && !arcos[i].lleno, "primero lo cumplido y luego lo que falta");
+        assert.ok(Math.abs(arcos[i].desde - arcos[i - 1].hasta) < 1e-9, "pegados");
+      } else assert.ok(Math.abs(arcos[i].desde - arcos[i - 1].hasta - HUECO_ENTRE_SEGMENTOS) < 1e-9);
+    }
+    const grupos = orden.length;
+    assert.ok(Math.abs(cubre(arcos) - (360 - grupos * HUECO_ENTRE_SEGMENTOS)) < 1e-9);
+    assert.ok(arcos.at(-1).hasta <= 360 + 1e-9);
+    // La parte de cada clase es proporcional a cuántas cosas tiene, y lo cumplido dentro de ella también.
+    for (const c of orden) {
+      const suyos = entrada.filter((x) => x.clase === c);
+      const ancho = cubre(arcos.filter((x) => x.clase === c));
+      assert.ok(Math.abs(ancho - ((360 - grupos * HUECO_ENTRE_SEGMENTOS) * suyos.length) / n) < 1e-9);
+      const lleno = cubre(arcos.filter((x) => x.clase === c && x.lleno));
+      assert.ok(Math.abs(lleno - (ancho * suyos.filter((x) => x.hecho).length) / suyos.length) < 1e-9);
+    }
+    assert.ok(arcos.every((x) => !x.suelto));
+  }
+  // Más de 12 de una sola clase: un aro sin huecos, cumplido hasta donde va.
+  const iguales = arcosDe(Array.from({ length: 20 }, (_, i) => ({ clase: "trabajo", hecho: i < 5 })));
+  assert.deepEqual(iguales, [
+    { desde: 0, hasta: 90, clase: "trabajo", lleno: true, suelto: false },
+    { desde: 90, hasta: 360, clase: "trabajo", lleno: false, suelto: false },
+  ]);
+  assert.equal(arcosDe(Array.from({ length: 20 }, () => ({ clase: "trabajo", hecho: true }))).length, 1);
+  // El trazo: un aro completo va en dos mitades; un arco de más de media vuelta pide el arco largo.
+  assert.equal(trazoDeArco(46, 46, 40, 0, 360), "M 46.00 6.00 A 40 40 0 1 1 46.00 86.00 A 40 40 0 1 1 46.00 6.00");
+  assert.equal(trazoDeArco(46, 46, 40, 0, 90), "M 46.00 6.00 A 40 40 0 0 1 86.00 46.00");
+  assert.equal(trazoDeArco(46, 46, 40, 90, 300).split(" ")[7], "1");
+  // El anillo pinta lo cumplido del color de su clase y lo que falta del color del riel; la cifra va adentro, en texto.
+  const anillo = funcion(BLOQUES, "AnilloSegmentado");
+  assert.match(anillo, /stroke=\{a\.lleno && a\.clase \? color\.clase\[a\.clase\]\.color : color\.riel\}/);
+  assert.match(anillo, /tamano = 92, grosor = 12/);
+  assert.match(anillo, /accessibilityRole="progressbar" accessibilityLabel=\{nombre\}/);
+});
+
+test("MV26 medidas mínimas de las piezas", () => {
+  const tema = lee("../interfaz/tema.tsx");
+  assert.match(funcion(PIEZAS, "Boton"), /minHeight: compacto \? 48 : 52/);
+  assert.match(tema, /campo: \{[^}]*minHeight: 52/);
+  assert.match(funcion(BLOQUES, "FilaDePendiente"), /minHeight: clase \? 64 : 56/);
+  assert.match(funcion(BLOQUES, "CirculoDeCompletar"), /width: 48, minHeight: 56/);
+  assert.match(funcion(BLOQUES, "CirculoDeCompletar"), /width: 28, height: 28, borderRadius: 14/);
+  assert.match(funcion(MARCO, "FranjaDeDeshacer"), /minHeight: 56/);
+  assert.match(MARCO, /export const ALTO_DE_LA_BARRA = 72;/);
+  assert.match(MARCO, /export const BOTON_DE_CREAR = 60;/);
+  assert.match(MARCO, /export const MS_PARA_DICTAR = 350;/);
+  const barra = funcion(MARCO, "BarraInferior");
+  assert.match(barra, /onPress=\{alCrear\} onLongPress=\{alDictar\} delayLongPress=\{MS_PARA_DICTAR\}/);
+  assert.match(barra, /width: 56, height: 32, borderRadius: 16,[^}]*backgroundColor: elegido \? color\.acentoSuave : "transparent"/, "la pastilla del lugar activo");
+  assert.match(barra, /<Icono size=\{24\}/);
+  assert.match(barra, /minHeight: ALTO_DE_LA_BARRA/);
+  assert.equal(/marginTop: -|position: "absolute"/.test(barra), false, "el botón central no sobresale ni flota: va dentro de la barra");
+  assert.match(funcion(PIEZAS, "Interruptor"), /minHeight: 64/);
+  assert.match(funcion(PIEZAS, "Segmentado"), /minHeight: 48/);
+  assert.match(funcion(BLOQUES, "TarjetaDeAjuste"), /altoMinimo=\{72\}/);
+  assert.match(funcion(BLOQUES, "FichaDeClase"), /minHeight: 48, justifyContent: "center"/, "como filtro, la ficha se toca en 48");
+  assert.match(funcion(BLOQUES, "EncabezadoDePantalla"), /minHeight: 48/);
+  // Ninguna pieza que se toca fija un alto menor de 48.
+  for (const [nombre, codigo] of [["piezas", PIEZAS], ["bloques", BLOQUES], ["marco", MARCO]]) {
+    for (const uso of usos(codigo, "Toque")) {
+      const altos = [...uso.matchAll(/\b(?:minHeight|height): (\d+)/g)].map((m) => Number(m[1]));
+      assert.ok(altos.every((n) => n >= 48), `${nombre}.tsx: algo que se toca mide ${Math.min(...altos)}: ${uso.slice(0, 90)}`);
+    }
+  }
+});
+
+test("MV27 accesibilidad de las piezas: su papel, su nombre y su estado", () => {
+  assert.match(funcion(PIEZAS, "Boton"), /accessibilityRole="button"\s+accessibilityLabel=\{nombre \?\? t\}/);
+  assert.match(funcion(BLOQUES, "CirculoDeCompletar"), /accessibilityRole="checkbox"\s+accessibilityState=\{\{ checked: hecha \}\}\s+aria-checked=\{hecha\}\s+accessibilityLabel=\{\(hecha \? "Marcar como pendiente: " : "Completar: "\) \+ titulo\}/);
+  assert.match(funcion(BLOQUES, "FilaDePendiente"), /accessibilityRole="button" accessibilityLabel=\{`Abrir \$\{titulo\}/);
+  assert.match(funcion(PIEZAS, "Interruptor"), /accessibilityRole="switch"\s+accessibilityState=\{\{ checked: valor, disabled: apagado \}\}/);
+  assert.match(funcion(PIEZAS, "Segmentado"), /accessibilityRole="radiogroup" accessibilityLabel=\{nombre\}/);
+  assert.match(funcion(PIEZAS, "Segmentado"), /accessibilityRole="radio"\s+accessibilityState=\{\{ checked: elegida \}\}/);
+  assert.match(funcion(PIEZAS, "BarraDeAvance"), /accessibilityRole="progressbar" accessibilityLabel=\{nombre\} accessibilityValue=\{p === null \? \{ text: "Sin datos" \}/);
+  assert.match(funcion(PIEZAS, "Nota"), /accessibilityRole=\{tono === "info" \? "text" : "alert"\}/);
+  assert.match(funcion(PIEZAS, "Campo"), /accessibilityLabel=\{nombre\}\s+accessibilityHint=\{error \?\? ayuda\}/);
+  assert.match(funcion(PIEZAS, "Campo"), /<View accessibilityRole="alert"/, "el error de un campo se anuncia");
+  assert.match(funcion(MARCO, "BarraInferior"), /accessibilityRole="tab" accessibilityLabel=\{l\.nombre\} accessibilityState=\{\{ selected: elegido \}\}/);
+  assert.match(funcion(MARCO, "BarraInferior"), /accessibilityRole="tablist"/);
+  assert.match(funcion(MARCO, "BarraInferior"), /accessibilityLabel="Crear" accessibilityHint="Mantén presionado para dictar"/);
+  assert.match(funcion(MARCO, "FranjaDeDeshacer"), /accessibilityLiveRegion="polite" accessibilityRole="alert"/);
+  assert.match(funcion(MARCO, "FranjaDeDeshacer"), /accessibilityLabel="Cerrar el mensaje"/);
+  assert.match(funcion(MARCO, "HojaInferior"), /accessibilityViewIsModal role="dialog" aria-modal aria-label=\{titulo\}/);
+  assert.match(funcion(BLOQUES, "FichaDeClase"), /accessibilityLabel=\{`Clase: \$\{nombre\}`\}/);
+  assert.match(funcion(BLOQUES, "TarjetaDeAjuste"), /nombre=\{`\$\{titulo\}\. \$\{estado\}`\}/);
+  assert.match(funcion(BLOQUES, "EncabezadoDePantalla"), /accessibilityRole="header" testID="titulo-de-pantalla"/);
+  assert.match(funcion(PIEZAS, "Cifra"), /accessibilityLabel=\{unidad \? `\$\{valor\} \$\{unidad\}` : valor\}/);
+  // Un estado nunca se dice solo con color: la nota lleva icono, y la ficha de clase, icono y nombre.
+  assert.match(PIEZAS, /const ICONO_DE_NOTA: Record<"info" \| "alerta" \| "error", LucideIcon> = \{ info: Info, alerta: TriangleAlert, error: CircleAlert \};/);
+  assert.match(funcion(BLOQUES, "FichaDeClase"), /<Dibujo size=\{14\}[^\n]*\n\s*<Text[^\n]*>\{nombre\}<\/Text>/);
+});
+
+test("MV28 la franja de Deshacer no flota y la hoja se cierra de tres maneras", () => {
+  const franja = funcion(MARCO, "FranjaDeDeshacer");
+  assert.equal(/position: "absolute"/.test(franja), false, "la franja va en la columna: no tapa nada");
+  assert.match(franja, /backgroundColor: color\.inverso/);
+  assert.match(franja, /color: color\.sobreInverso/);
+  assert.match(franja, /backgroundColor: color\.accionEnInverso/);
+  for (const id of ["mensaje", "mensaje-texto", "mensaje-accion", "mensaje-cerrar"]) assert.ok(franja.includes(`testID="${id}"`), `la franja conserva el identificador ${id}`);
+  // La pareja invertida se lee en las doce combinaciones.
+  for (const { p, nombre } of COMBINACIONES) {
+    assert.ok(contraste(p.sobreInverso, p.inverso) >= 4.5, `${nombre}: texto de la franja`);
+    assert.ok(contraste(p.inverso, p.accionEnInverso) >= 4.5, `${nombre}: «Deshacer» en la franja ${contraste(p.inverso, p.accionEnInverso).toFixed(2)}`);
+  }
+  const hoja = funcion(MARCO, "HojaInferior");
+  assert.match(hoja, /testID=\{`\$\{prueba\}-velo`\} onPress=\{alCerrar\}/, "se cierra tocando afuera");
+  assert.match(hoja, /testID=\{`\$\{prueba\}-cerrar`\} onPress=\{alCerrar\}/, "se cierra con la ✕");
+  assert.match(hoja, /BackHandler\.addEventListener\("hardwareBackPress", \(\) => \{\s+alCerrar\(\);\s+return true;/, "se cierra con «atrás»");
+  assert.match(hoja, /opacity: PARTE_DE_VELO/);
+  assert.match(lee("../interfaz/paletas.ts"), /export const PARTE_DE_VELO = 0\.4;/);
+  assert.match(hoja, /maxHeight: "88%"/);
+  assert.equal(/<Modal/.test(MARCO), false, "la hoja va en la misma ventana que la app: el teclado se comporta igual");
+  // La capa donde se dibujan las hojas envuelve el marco de la app.
+  assert.match(lee("../App.tsx"), /<CapaDeHojas>[\s\S]*<\/CapaDeHojas>/);
+});
+
+test("MV29 compatibilidad: las piezas de la 0.17.0 son las nuevas con otro nombre y conservan sus identificadores", () => {
+  assert.match(PIEZAS, /export \{ EncabezadoDePantalla, EncabezadoDePantalla as Encabezado, FilaDePendiente, FilaDePendiente as Fila \} from "\.\/bloques";/);
+  assert.match(PIEZAS, /export \{ BarraDeAvance as Barra \};/);
+  assert.match(PIEZAS, /export \{ Segmentado as Opciones \};/);
+  const fila = funcion(BLOQUES, "FilaDePendiente");
+  for (const trozo of ['testID={prueba}', 'prueba + "-marcar"', 'prueba + "-abrir"', 'prueba + "-tipo"']) assert.ok(fila.includes(trozo), `la fila conserva ${trozo}`);
+  assert.match(funcion(BLOQUES, "EncabezadoDePantalla"), /accessibilityLabel="Regresar" testID="regresar"/);
+  assert.match(funcion(PIEZAS, "Segmentado"), /testID=\{`\$\{prueba\}-\$\{o\.v\}`\}/);
+  // Los tonos de la 0.17.0 siguen entendiéndose hasta la fase 9.
+  assert.match(funcion(PIEZAS, "Boton"), /const real: Tono = tono === "claro" \? "secundario" : tono === "linea" \? "texto" : tono;/);
+  // El Muestrario enseña cada pieza nueva.
+  const muestra = lee("../pantallas/MuestrarioDePiezas.tsx");
+  for (const pieza of ["Boton", "Chip", "FichaDeClase", "CirculoDeCompletar", "FilaDePendiente", "AnilloSegmentado", "BarraDeAvance", "Segmentado", "Interruptor", "Campo", "Nota", "Bloque", "TarjetaDeAjuste", "EstadoVacio", "Cifra", "FranjaDeDeshacer", "BarraInferior", "HojaInferior"]) {
+    assert.ok(usos(muestra, pieza).length >= 1, `el Muestrario no enseña ${pieza}`);
+  }
+  assert.match(lee("../pantallas/Muestrario.tsx"), /<MuestrarioDePiezas \/>/);
 });

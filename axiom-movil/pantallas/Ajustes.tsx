@@ -63,7 +63,7 @@ export function Ajustes() {
       />
       <Text style={s.txt}>{a.ajustes.repaso ? `Un solo aviso a las ${a.ajustes.repaso}, y solo los días en que te queda algún objetivo por marcar. Tocarlo abre el repaso; el aviso nunca marca nada por ti.` : "Sin aviso de repaso. Puedes abrirlo tú desde «Mi compañero»."}</Text>
       <Seccion t="Asistente" />
-      <Boton tono="claro" t={a.claudeListo ? "Claude: encendido" : "Claude: conectar la inteligencia por internet"} prueba="abrir-claude" fn={() => a.abrir({ tipo: "claude" })} />
+      <Boton tono="secundario" t={a.claudeListo ? "Claude: encendido" : "Claude: conectar la inteligencia por internet"} prueba="abrir-claude" fn={() => a.abrir({ tipo: "claude" })} />
       <Boton tono="linea" t="Qué puede hacer mi compañero" prueba="abrir-funciones" fn={() => a.abrir({ tipo: "funciones" })} />
       <Boton tono="linea" t="Lo que hizo el asistente" prueba="abrir-actividad" fn={() => a.abrir({ tipo: "actividad" })} />
       <Text style={s.txt}>{a.claudeListo ? "Tu compañero contesta con lo que hay en tu teléfono y, si hace falta, le pregunta a Claude. Cada envío queda anotado." : "Tu compañero contesta dentro de tu teléfono. Nada sale a internet."}</Text>
@@ -89,7 +89,7 @@ export function Ajustes() {
       <Seccion t="Voz" />
       <Interruptor prueba="ajuste-revisar" titulo="Revisar siempre antes de guardar" detalle="Si lo enciendes, ningún dictado se guarda sin tu confirmación." valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
       <Seccion t="Avisos" />
-      <Boton tono="claro" t="Haz que tus avisos lleguen" prueba="abrir-llegada" fn={() => a.abrir({ tipo: "llegada" })} />
+      <Boton tono="secundario" t="Haz que tus avisos lleguen" prueba="abrir-llegada" fn={() => a.abrir({ tipo: "llegada" })} />
       <Text style={s.txt} testID="llegada-resumen">{resumenDeLlegada(leerLlegada(a.ajustes.llegada))}</Text>
       <Interruptor prueba="ajuste-pulsos" titulo="Avisos de tu compañero" detalle={a.ajustes.pulsos ? "Tu compañero te dice cómo vas. Nunca marca nada por ti." : "Apagado. Siguen sonando los avisos de tus pendientes, de tus hábitos y el repaso."} valor={a.ajustes.pulsos} alCambiar={(v) => a.ajustar("pulsos", v)} />
       {a.ajustes.pulsos && (
@@ -121,8 +121,8 @@ export function Ajustes() {
       <Seccion t="Tus datos" />
       <Boton tono="linea" t="Buscar en todos mis pendientes" prueba="abrir-buscar" fn={() => a.abrir({ tipo: "buscar" })} />
       <Boton tono="linea" t="Ver pendientes cancelados" prueba="abrir-canceladas" fn={() => a.abrir({ tipo: "canceladas" })} />
-      <Boton tono="claro" t="Respaldo en un archivo cifrado" prueba="abrir-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
-      <Boton tono="claro" t="Widgets para tu pantalla de inicio" prueba="abrir-widgets" fn={() => a.abrir({ tipo: "widgets" })} />
+      <Boton tono="secundario" t="Respaldo en un archivo cifrado" prueba="abrir-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
+      <Boton tono="secundario" t="Widgets para tu pantalla de inicio" prueba="abrir-widgets" fn={() => a.abrir({ tipo: "widgets" })} />
       <Boton tono="linea" t="Diagnóstico del teléfono y de Nemi" prueba="abrir-diagnostico" fn={() => a.abrir({ tipo: "diagnostico" })} />
       {esDePrueba && <Boton tono="linea" t="Muestrario" prueba="abrir-muestrario" fn={() => a.abrir({ tipo: "muestrario" })} />}
       {sinRespaldo && <Nota tono="alerta" t={a.ajustes.ultimoRespaldo ? `Tu último respaldo tiene ${diasSinRespaldo} días. Lo que hayas guardado después solo existe en este teléfono.` : "Aún no tienes ningún respaldo. Si el teléfono se pierde o se daña, se pierde todo."} />}

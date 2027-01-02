@@ -79,7 +79,7 @@ export function Llegada({ llego = false }: { llego?: boolean }) {
                 <Text style={s.txt}>{p.detalle}</Text>
               </View>
             </View>
-            {!!p.boton && <Boton tono="claro" t={p.boton} prueba={"llegada-abrir-" + p.clave} fn={() => void abrir(p.destino)} />}
+            {!!p.boton && <Boton tono="secundario" t={p.boton} prueba={"llegada-abrir-" + p.clave} fn={() => void abrir(p.destino)} />}
             <Chip t={hecho ? "Hecho" : "Ya lo hice"} prueba={"llegada-hecho-" + p.clave} activo={hecho} nombre={hecho ? `Quitar la marca de «${p.titulo}»` : `Marcar como hecho «${p.titulo}»`} fn={() => guardar(conPaso(estado, p.clave, !hecho))} />
           </View>
         );

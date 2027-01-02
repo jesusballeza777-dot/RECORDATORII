@@ -1,39 +1,81 @@
 // Piezas comunes de las pantallas. Sin lógica de negocio. Los colores vienen del tema; aquí no se escribe ninguno.
-// Todo lo que se toca mide al menos 48 puntos.
+// «Mercado vivo» (0.18.0): ninguna pieza recibe un color a mano. Recibe una clase (de qué trata) o una intención.
+// Todo lo que se toca mide al menos 48 puntos. Las medidas de cada pieza están en referencias/visual/FASE_2.md.
+// Las piezas de caja y de lista viven en bloques.tsx; las del marco de la app (barra, hoja y franja), en marco.tsx.
 import React, { useState, type ReactNode } from "react";
-import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
-import { Check, ChevronLeft } from "lucide-react-native";
+import { Text, TextInput, View, type TextInputProps } from "react-native";
+import { Check, CircleAlert, Info, TriangleAlert, type LucideIcon } from "lucide-react-native";
+import type { Clase } from "../nucleo/clases";
+import { coloresDe } from "./intenciones";
 import type { Paleta } from "./paletas";
-import { F, letra, useTema } from "./tema";
-import { Relleno, Salto, Toque, chispear } from "./vivo";
+import { F, letra, radio, renglon, useTema } from "./tema";
+import { Relleno, Toque, chispear } from "./vivo";
 
-type Tono = "principal" | "claro" | "linea" | "peligro";
+export { coloresDe, type Intencion } from "./intenciones";
+export { EncabezadoDePantalla, EncabezadoDePantalla as Encabezado, FilaDePendiente, FilaDePendiente as Fila } from "./bloques";
 
-const fondoDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.acento : t === "claro" ? c.acentoSuave : t === "peligro" ? c.errorSuave : "transparent");
-const letraDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.sobre : t === "claro" ? c.acento : t === "peligro" ? c.error : c.tinta);
-const bordeDe = (c: Paleta, t: Tono): string => (t === "linea" ? c.contorno : fondoDe(c, t));
+/** Los cuatro tonos de un botón. `claro` y `linea` son nombres de la 0.17.0 que se retiran en la fase 9. */
+export type Tono = "principal" | "secundario" | "texto" | "peligro";
+type TonoViejo = "claro" | "linea";
 
-export function Boton({ t, fn, tono = "principal", icono, apagado = false, nombre, prueba, festeja = false }: { t: string; fn: () => void; tono?: Tono; icono?: ReactNode; apagado?: boolean; nombre?: string; prueba?: string; /** Suelta chispas al tocarlo: el «Hecho» de lo que sigue. */ festeja?: boolean }) {
+const fondoDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.acento : t === "secundario" ? c.acentoSuave : t === "peligro" ? c.errorSuave : "transparent");
+const letraDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.sobre : t === "peligro" ? c.error : c.acento);
+
+/**
+ * Un botón. Principal (uno por pantalla), secundario, de texto o de peligro. 52 de alto como mínimo (48 si es compacto).
+ * Apagado no se vuelve «más transparente»: cambia de color, y debajo dice qué falta (`motivo`).
+ */
+export function Boton({ t, fn, tono = "principal", compacto = false, icono, apagado = false, motivo, cargando = false, nombre, prueba, festeja = false }: {
+  t: string;
+  fn: () => void;
+  tono?: Tono | TonoViejo;
+  compacto?: boolean;
+  icono?: ReactNode;
+  apagado?: boolean;
+  /** Por qué está apagado. Se ve debajo del botón y lo oye el lector de pantalla. */
+  motivo?: string;
+  /** Trabajando: no se puede tocar y el texto lleva puntos suspensivos. */
+  cargando?: boolean;
+  nombre?: string;
+  prueba?: string;
+  /** Suelta chispas al tocarlo: el «Hecho» de lo que sigue. */
+  festeja?: boolean;
+}) {
   const { color, s } = useTema();
-  return (
+  const real: Tono = tono === "claro" ? "secundario" : tono === "linea" ? "texto" : tono;
+  const quieto = apagado || cargando;
+  const fondo = quieto ? color.panelAlto : fondoDe(color, real);
+  const tinta = quieto ? color.tintaSuave : tono === "linea" ? color.tinta : letraDe(color, real);
+  const boton = (
     <Toque
       accessibilityRole="button"
       accessibilityLabel={nombre ?? t}
-      accessibilityState={{ disabled: apagado }}
-      disabled={apagado}
+      accessibilityHint={apagado ? motivo : undefined}
+      accessibilityState={{ disabled: quieto, busy: cargando }}
+      disabled={quieto}
       testID={prueba}
       onPress={(e) => {
         if (festeja) chispear(e);
         fn();
       }}
-      style={[s.boton, { backgroundColor: fondoDe(color, tono), borderWidth: 1.25, borderColor: bordeDe(color, tono), opacity: apagado ? 0.4 : 1 }]}
+      style={[s.boton, { minHeight: compacto ? 48 : 52, backgroundColor: fondo }, tono === "linea" && !quieto ? { borderWidth: 1.5, borderColor: color.contorno } : null]}
     >
       {!!icono && <View>{icono}</View>}
-      <Text style={{ fontSize: letra.cuerpo, fontFamily: F.negrita, color: letraDe(color, tono), textAlign: "center", flexShrink: 1 }}>{t}</Text>
+      <Text style={{ fontSize: letra.cuerpo, lineHeight: renglon.fuerte, fontFamily: F.negrita, color: tinta, textAlign: "center", flexShrink: 1 }}>{cargando ? t + "…" : t}</Text>
     </Toque>
+  );
+  if (!apagado || !motivo) return boton;
+  return (
+    <View style={{ gap: 4 }}>
+      {boton}
+      <Text testID={prueba ? prueba + "-motivo" : undefined} style={[s.txt, { textAlign: "center" }]}>
+        {motivo}
+      </Text>
+    </View>
   );
 }
 
+/** Una ficha genérica que se elige (un filtro, una opción). Para el color de una clase existe FichaDeClase. */
 export function Chip({ t, fn, activo = false, nombre, prueba }: { t: string; fn: () => void; activo?: boolean; nombre?: string; prueba?: string }) {
   const { color, s } = useTema();
   return (
@@ -41,73 +83,85 @@ export function Chip({ t, fn, activo = false, nombre, prueba }: { t: string; fn:
       accessibilityRole="button"
       accessibilityLabel={nombre ?? t}
       accessibilityState={{ selected: activo }}
+      aria-selected={activo}
       testID={prueba}
       onPress={fn}
       estiloExterior={{ maxWidth: "100%" }}
-      style={[s.chip, activo && { backgroundColor: color.acentoSuave, borderColor: color.acento }]}
+      style={[s.chip, { flexDirection: "row", gap: 6 }, activo && { backgroundColor: color.acentoSuave, borderColor: color.acento }]}
     >
-      <Text style={{ fontSize: letra.apoyo, fontFamily: F.semi, color: activo ? color.acento : color.tintaSuave, flexShrink: 1 }}>{activo ? "✓ " + t : t}</Text>
+      {activo && <Check size={14} color={color.acento} strokeWidth={3} />}
+      <Text style={{ fontSize: letra.apoyo, lineHeight: renglon.apoyo, fontFamily: F.semi, color: activo ? color.acento : color.tintaSuave, flexShrink: 1 }}>{t}</Text>
     </Toque>
   );
 }
 
-/** Barra de avance. `p` va de 0 a 100; null = sin datos. El texto de al lado siempre dice lo mismo con palabras. */
-export function Barra({ p, nombre }: { p: number | null; nombre: string }) {
+/**
+ * Barra de avance. `p` va de 0 a 100; null = sin datos. El texto de al lado siempre dice lo mismo con palabras.
+ * El relleno es del color de su clase o, sin clase, de su intención (de fábrica, lo que se puede tocar).
+ */
+export function BarraDeAvance({ p, nombre, intencion = "accion", clase, alto = 8 }: { p: number | null; nombre: string; intencion?: "accion" | "identidad" | "exito"; clase?: Clase; alto?: 6 | 8 | 12 }) {
   const { color } = useTema();
   const ancho = Math.max(0, Math.min(100, p ?? 0));
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={nombre} accessibilityValue={p === null ? { text: "Sin datos" } : { min: 0, max: 100, now: p }} style={{ height: 8, borderRadius: 4, backgroundColor: color.riel, overflow: "hidden" }}>
-      <Relleno p={ancho} alto={8} color={color.acento} />
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={nombre} accessibilityValue={p === null ? { text: "Sin datos" } : { min: 0, max: 100, now: Math.round(ancho) }} style={{ height: alto, borderRadius: alto / 2, backgroundColor: color.riel, overflow: "hidden" }}>
+      <Relleno p={ancho} alto={alto} color={clase ? color.clase[clase].color : coloresDe(color, intencion).fuerte} />
     </View>
   );
 }
+export { BarraDeAvance as Barra };
 
-export function Campo(p: TextInputProps & { nombre: string }) {
+/**
+ * Un campo de texto. 52 de alto como mínimo. Enfocado, su borde es de acento. Con error, el borde es de error y debajo
+ * va el motivo con su icono. Deshabilitado (`editable={false}`) cambia de fondo y de letra.
+ */
+export function Campo(p: TextInputProps & { nombre: string; error?: string | null; ayuda?: string }) {
   const { color, s } = useTema();
-  const { nombre, style, onFocus, onBlur, ...resto } = p;
+  const { nombre, style, onFocus, onBlur, error, ayuda, ...resto } = p;
   const [activo, ponerActivo] = useState(false);
-  return (
+  const apagado = resto.editable === false;
+  const campo = (
     <TextInput
       accessibilityLabel={nombre}
+      accessibilityHint={error ?? ayuda}
       placeholderTextColor={color.tenue}
       keyboardAppearance={color.oscura ? "dark" : "light"}
       selectionColor={color.acento}
       {...resto}
       onFocus={(e) => { ponerActivo(true); onFocus?.(e); }}
       onBlur={(e) => { ponerActivo(false); onBlur?.(e); }}
-      style={[s.campo, style, activo && { borderColor: color.acento }, { outlineWidth: 0, outlineStyle: "solid" }]}
+      style={[s.campo, style, apagado && { backgroundColor: color.panelAlto, color: color.tintaSuave }, error ? { borderColor: color.error } : activo ? { borderColor: color.acento } : null, { outlineWidth: 0, outlineStyle: "solid" }]}
     />
   );
-}
-
-/** Un recuadro con una nota: información, advertencia o error. Lleva palabra además de color. */
-export function Nota({ t, tono = "info", children }: { t: string; tono?: "info" | "alerta" | "error"; children?: ReactNode }) {
-  const { color } = useTema();
-  const fondo = tono === "info" ? color.acentoSuave : tono === "alerta" ? color.atencionSuave : color.errorSuave;
-  const tinta = tono === "info" ? color.acento : tono === "alerta" ? color.atencion : color.error;
+  if (!error && !ayuda) return campo;
   return (
-    <View accessibilityRole={tono === "info" ? "text" : "alert"} style={{ backgroundColor: fondo, borderRadius: 14, padding: 14, gap: 10 }}>
-      <Text style={{ color: tinta, fontSize: letra.apoyo, fontFamily: F.semi, lineHeight: 21 }}>{t}</Text>
-      {children}
+    <View style={{ gap: 4 }}>
+      {campo}
+      {error ? (
+        <View accessibilityRole="alert" style={[s.linea, { gap: 6, alignItems: "flex-start" }]}>
+          <CircleAlert size={16} color={color.error} strokeWidth={2.25} style={{ marginTop: 2 }} />
+          <Text style={[s.txt, { flex: 1, color: color.error, fontFamily: F.semi }]}>{error}</Text>
+        </View>
+      ) : (
+        <Text style={s.txt}>{ayuda}</Text>
+      )}
     </View>
   );
 }
 
-/** Encabezado de una pantalla que se abre encima: regresar arriba y, debajo, el título grande. */
-export function Encabezado({ titulo, atras, derecha }: { titulo: string; atras: () => void; derecha?: ReactNode }) {
-  const { color, s } = useTema();
+const ICONO_DE_NOTA: Record<"info" | "alerta" | "error", LucideIcon> = { info: Info, alerta: TriangleAlert, error: CircleAlert };
+
+/** Un recuadro con una nota: información, atención o error. Lleva icono además de color, y su texto dice qué pasa. */
+export function Nota({ t, tono = "info", children }: { t: string; tono?: "info" | "alerta" | "error"; children?: ReactNode }) {
+  const { color } = useTema();
+  const { fuerte, suave } = coloresDe(color, tono === "info" ? "accion" : tono === "alerta" ? "atencion" : "error");
+  const Icono = ICONO_DE_NOTA[tono];
   return (
-    <View style={{ gap: 2 }}>
-      <View style={[s.linea, { justifyContent: "space-between", minHeight: 48 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Regresar" testID="regresar" onPress={atras} hitSlop={6} style={({ pressed }) => [s.linea, { minHeight: 48, marginLeft: -8, paddingRight: 14, gap: 0, opacity: pressed ? 0.5 : 1 }]}>
-          <ChevronLeft size={26} color={color.acento} />
-          <Text style={{ fontSize: letra.cuerpo, fontFamily: F.semi, color: color.acento }}>Regresar</Text>
-        </Pressable>
-        {derecha}
+    <View accessibilityRole={tono === "info" ? "text" : "alert"} style={{ backgroundColor: suave, borderRadius: radio.boton, padding: 14, gap: 10 }}>
+      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+        <Icono size={18} color={fuerte} strokeWidth={2.25} style={{ marginTop: 1 }} />
+        <Text style={{ flex: 1, color: fuerte, fontSize: letra.apoyo, fontFamily: F.semi, lineHeight: renglon.apoyo }}>{t}</Text>
       </View>
-      <Text accessibilityRole="header" testID="titulo-de-pantalla" style={[s.titulo, { fontSize: 32, lineHeight: 37 }]}>
-        {titulo}
-      </Text>
+      {children}
     </View>
   );
 }
@@ -125,39 +179,6 @@ export function Seccion({ t, children }: { t: string; children?: ReactNode }) {
   );
 }
 
-/**
- * Un pendiente en una lista: una fila con línea fina, sin tarjeta. El círculo completa (o deshace el cierre);
- * tocar el texto abre el detalle. Son dos botones distintos a propósito: abrir una tarea nunca la completa por accidente.
- * `derecha` es un dato corto al final de la fila (la hora, por ejemplo).
- */
-export function Fila({ titulo, detalle, hecha, alMarcar, alAbrir, alerta, children, prueba, etiqueta, derecha, tipo }: { titulo: string; detalle?: string; hecha: boolean; alMarcar: () => void; alAbrir: () => void; alerta?: string | null; children?: ReactNode; prueba?: string; etiqueta?: string; derecha?: string | null; /** El tipo del pendiente, ya dibujado (un icono chico con su nombre). */ tipo?: ReactNode }) {
-  const { color, s } = useTema();
-  return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: color.linea }} testID={prueba}>
-      <View style={[s.linea, { gap: 0 }]}>
-        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hecha }} accessibilityLabel={(hecha ? "Marcar como pendiente: " : "Completar: ") + titulo} testID={prueba ? prueba + "-marcar" : undefined} onPress={(e) => { if (!hecha) chispear(e); alMarcar(); }} hitSlop={4} style={({ pressed }) => ({ width: 48, minHeight: 56, marginLeft: -8, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.5 : 1 })}>
-          <Salto senal={hecha}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", borderWidth: hecha ? 0 : 1.75, borderColor: color.contorno, backgroundColor: hecha ? color.acento : "transparent" }}>
-              {hecha && <Check size={16} color={color.sobre} strokeWidth={3} />}
-            </View>
-          </Salto>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${titulo}${detalle ? ". " + detalle : ""}`} testID={prueba ? prueba + "-abrir" : undefined} onPress={alAbrir} style={({ pressed }) => [s.linea, { flex: 1, minHeight: 56, paddingVertical: 10, paddingLeft: 6, opacity: pressed ? 0.5 : 1 }]}>
-          <View style={{ flex: 1, gap: 2 }}>
-            {!!etiqueta && <Text style={[s.marca, { fontSize: letra.minima }]}>{etiqueta}</Text>}
-            <Text style={[s.fuerte, hecha && { textDecorationLine: "line-through", color: color.tintaSuave, fontFamily: F.regular }]}>{titulo}</Text>
-            {!!tipo && <View testID={prueba ? prueba + "-tipo" : undefined}>{tipo}</View>}
-            {!!detalle && <Text style={s.txt}>{detalle}</Text>}
-            {!!alerta && <Text style={[s.txt, { color: color.atencion, fontFamily: F.negrita }]}>{alerta}</Text>}
-          </View>
-          {!!derecha && <Text style={[s.txt, { color: hecha ? color.tintaSuave : color.acento, fontFamily: F.negrita, fontVariant: ["tabular-nums"] }]}>{derecha}</Text>}
-        </Pressable>
-      </View>
-      {children}
-    </View>
-  );
-}
-
 /** Agrupa filas seguidas. (Antes dibujaba una línea entre círculos; ahora cada fila trae su propia línea fina.) */
 export function Recorrido({ children }: { children: ReactNode }) {
   return <View>{children}</View>;
@@ -165,38 +186,108 @@ export function Recorrido({ children }: { children: ReactNode }) {
 
 /**
  * Un interruptor de encendido y apagado. Se toca TODA la fila (no solo la palanca): así la zona de toque nunca es chica.
- * El lector de pantalla oye el título y si está encendido.
+ * El lector de pantalla oye el título y si está encendido. Deshabilitado, dice por qué en lugar del detalle.
  */
-export function Interruptor({ titulo, detalle, valor, alCambiar, prueba }: { titulo: string; detalle: string; valor: boolean; alCambiar: (v: boolean) => void; prueba: string }) {
+export function Interruptor({ titulo, detalle, valor, alCambiar, prueba, apagado = false, motivo }: { titulo: string; detalle: string; valor: boolean; alCambiar: (v: boolean) => void; prueba: string; apagado?: boolean; motivo?: string }) {
   const { color, s } = useTema();
+  const encendido = valor && !apagado;
   return (
-    <Pressable accessibilityRole="switch" accessibilityState={{ checked: valor }} aria-checked={valor} accessibilityLabel={titulo} testID={prueba} onPress={() => alCambiar(!valor)} style={({ pressed }) => [s.panel, s.linea, { justifyContent: "space-between", gap: 14, minHeight: 64, opacity: pressed ? 0.7 : 1 }]}>
+    <Toque
+      accessibilityRole="switch"
+      accessibilityState={{ checked: valor, disabled: apagado }}
+      aria-checked={valor}
+      accessibilityLabel={titulo}
+      accessibilityHint={apagado ? motivo : undefined}
+      disabled={apagado}
+      testID={prueba}
+      onPress={() => alCambiar(!valor)}
+      style={[s.panel, s.linea, { justifyContent: "space-between", gap: 14, minHeight: 64 }, apagado && { backgroundColor: color.panelAlto }]}
+    >
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={s.fuerte}>{titulo}</Text>
-        <Text style={s.txt}>{detalle}</Text>
+        <Text style={[s.fuerte, apagado && { color: color.tintaSuave }]}>{titulo}</Text>
+        <Text style={s.txt}>{apagado && motivo ? motivo : detalle}</Text>
       </View>
-      <View style={{ width: 52, height: 32, borderRadius: 16, padding: 3, justifyContent: "center", alignItems: valor ? "flex-end" : "flex-start", backgroundColor: valor ? color.acento : color.panelAlto, borderWidth: 1.5, borderColor: valor ? color.acento : color.contorno }}>
-        <View style={{ width: 23, height: 23, borderRadius: 12, backgroundColor: valor ? color.sobre : color.contorno }} />
+      <View style={{ width: 52, height: 32, borderRadius: 16, padding: 3, justifyContent: "center", alignItems: valor ? "flex-end" : "flex-start", backgroundColor: encendido ? color.acento : color.panelAlto, borderWidth: 1.5, borderColor: encendido ? color.acento : color.contorno }}>
+        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: encendido ? color.sobre : color.contorno }} />
       </View>
-    </Pressable>
+    </Toque>
   );
 }
 
-/** Un interruptor de tres o más opciones en una sola fila: «Automático · Claro · Oscuro». */
-export function Opciones<T extends string>({ nombre, opciones, valor, alElegir, prueba }: { nombre: string; opciones: readonly { v: T; t: string }[]; valor: T; alElegir: (v: T) => void; prueba: string }) {
+/**
+ * Un control de dos o más opciones en una sola fila: «Automático · Claro · Oscuro». El fondo es una zona hundida
+ * (panelAlto) y la opción elegida es una pastilla del color del panel con la letra en acento.
+ */
+export function Segmentado<T extends string>({ nombre, opciones, valor, alElegir, prueba }: { nombre: string; opciones: readonly { v: T; t: string }[]; valor: T; alElegir: (v: T) => void; prueba: string }) {
   const { color } = useTema();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={nombre} style={{ flexDirection: "row", borderRadius: 14, borderWidth: 1, borderColor: color.linea, backgroundColor: color.panel, padding: 4, gap: 4 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={nombre} style={{ flexDirection: "row", borderRadius: radio.boton, backgroundColor: color.panelAlto, padding: 4, gap: 4 }}>
       {opciones.map((o) => {
         const elegida = o.v === valor;
         return (
-          <Pressable key={o.v} accessibilityRole="radio" accessibilityState={{ checked: elegida }} aria-checked={elegida} accessibilityLabel={o.t} testID={`${prueba}-${o.v}`} onPress={() => alElegir(o.v)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, backgroundColor: elegida ? color.acentoSuave : "transparent", opacity: pressed ? 0.6 : 1 })}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: letra.apoyo, fontFamily: elegida ? F.negrita : F.semi, color: elegida ? color.acento : color.tintaSuave }}>
+          <Toque
+            key={o.v}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: elegida }}
+            aria-checked={elegida}
+            accessibilityLabel={o.t}
+            testID={`${prueba}-${o.v}`}
+            onPress={() => alElegir(o.v)}
+            estiloExterior={{ flex: 1 }}
+            style={{ minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, backgroundColor: elegida ? color.panel : "transparent" }}
+          >
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: letra.apoyo, lineHeight: renglon.apoyo, fontFamily: elegida ? F.negrita : F.semi, color: elegida ? color.acento : color.tintaSuave }}>
               {o.t}
             </Text>
-          </Pressable>
+          </Toque>
         );
       })}
+    </View>
+  );
+}
+export { Segmentado as Opciones };
+
+/** Una cifra que se lee de lejos, en Bricolage con cifras tabulares, con su unidad chica al lado. */
+export function Cifra({ valor, unidad, tamano = "grande", intencion = "neutro", prueba }: { valor: string; unidad?: string; tamano?: "grande" | "mediana"; intencion?: "neutro" | "accion" | "identidad"; prueba?: string }) {
+  const { color } = useTema();
+  const grande = tamano === "grande";
+  return (
+    <View accessible accessibilityLabel={unidad ? `${valor} ${unidad}` : valor} testID={prueba} style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
+      <Text style={{ fontSize: grande ? letra.cifra : letra.protagonista, lineHeight: grande ? renglon.cifra : renglon.protagonista, fontFamily: F.titulo, fontVariant: ["tabular-nums"], color: coloresDe(color, intencion).fuerte }}>{valor}</Text>
+      {!!unidad && <Text style={{ fontSize: letra.minima, lineHeight: renglon.minima, fontFamily: F.semi, color: color.tintaSuave, marginBottom: grande ? 9 : 5 }}>{unidad}</Text>}
+    </View>
+  );
+}
+
+/**
+ * Lo que se ve cuando todavía no hay nada: invita, no regaña. Un dibujo, una frase, una acción y, si ayuda, ejemplos
+ * que se tocan. Nunca dice «0» ni «nada».
+ */
+export function EstadoVacio({ icono: Icono, titulo, texto, accion, ejemplos, prueba }: { icono?: LucideIcon; titulo: string; texto?: string; accion?: { t: string; fn: () => void; prueba?: string }; ejemplos?: readonly { t: string; fn: () => void }[]; prueba?: string }) {
+  const { color, s } = useTema();
+  return (
+    <View testID={prueba} style={{ alignItems: "center", padding: 24, gap: 12 }}>
+      {!!Icono && (
+        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: color.secundarioSuave, alignItems: "center", justifyContent: "center" }}>
+          <Icono size={28} color={color.secundario} strokeWidth={2} />
+        </View>
+      )}
+      <Text accessibilityRole="header" style={[s.h, { textAlign: "center" }]}>
+        {titulo}
+      </Text>
+      {!!texto && <Text style={[s.txt, { textAlign: "center" }]}>{texto}</Text>}
+      {!!accion && (
+        <View style={{ alignSelf: "stretch" }}>
+          <Boton t={accion.t} fn={accion.fn} prueba={accion.prueba} />
+        </View>
+      )}
+      {!!ejemplos?.length && (
+        <View style={[s.envuelve, { justifyContent: "center" }]}>
+          {ejemplos.map((e) => (
+            <Chip key={e.t} t={e.t} fn={e.fn} nombre={`Ejemplo: ${e.t}`} />
+          ))}
+        </View>
+      )}
     </View>
   );
 }

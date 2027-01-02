@@ -10,9 +10,10 @@
 // - Lo único que late es el micrófono mientras escucha (ahí el movimiento es información) y, desde la 0.9.0, el compañero
 //   mientras está despierto: respira apenas un cuadrito. Los dos usan el mismo ciclo y los dos se detienen con «reducir movimiento».
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { pencasDelAgave } from "../nucleo/agave";
+import { PARTE_DE_PRESION } from "./paletas";
 import { useTema } from "./tema";
 
 const NATIVO = Platform.OS !== "web";
@@ -207,17 +208,42 @@ export function Entrada({ i = 0, children, style }: { i?: number; children: Reac
   );
 }
 
-/** Un botón que se hunde un poco al tocarlo y regresa enseguida. */
+/** Cuánto baja lo que se toca mientras está presionado. */
+export const HUNDIDO = 2;
+
+/**
+ * Lo que se toca. Presionado, baja 2 dp y se cubre con un velo de tinta al 8 %: en claro lo oscurece y en oscuro lo
+ * aclara (oscurecer una superficie casi negra no se vería). No es una animación: es un estado, inmediato. Con
+ * «reducir movimiento» no baja: solo lleva el velo. Con el foco del teclado lleva un contorno de 2 dp.
+ */
 export function Toque({ children, style, estiloExterior, ...resto }: PressableProps & { children: ReactNode; style?: StyleProp<ViewStyle>; estiloExterior?: StyleProp<ViewStyle> }) {
   const mueve = useMovimiento();
-  const v = useRef(new Animated.Value(1)).current;
-  const a = (n: number) => mueve && Animated.timing(v, { toValue: n, duration: 90, easing: Easing.out(Easing.quad), useNativeDriver: NATIVO }).start();
+  const { color } = useTema();
+  const [foco, ponerFoco] = useState(false);
+  const radio = (StyleSheet.flatten(style) as ViewStyle | undefined)?.borderRadius;
+  const capa = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: typeof radio === "number" ? radio : 0 } as const;
   return (
-    <Animated.View style={[estiloExterior, { transform: [{ scale: v }] }]}>
-      <Pressable {...resto} onPressIn={(e) => { a(0.97); resto.onPressIn?.(e); }} onPressOut={(e) => { a(1); resto.onPressOut?.(e); }} style={style}>
-        {children}
+    <View style={estiloExterior}>
+      <Pressable
+        {...resto}
+        onFocus={(e) => {
+          // En el navegador un clic también da el foco; el contorno es solo para quien llega con el teclado.
+          const destino = e.target as unknown as { matches?: (selector: string) => boolean };
+          ponerFoco(Platform.OS !== "web" || destino.matches?.(":focus-visible") !== false);
+          resto.onFocus?.(e);
+        }}
+        onBlur={(e) => { ponerFoco(false); resto.onBlur?.(e); }}
+        style={({ pressed }) => [style, pressed && mueve && !resto.disabled ? { transform: [{ translateY: HUNDIDO }] } : null]}
+      >
+        {({ pressed }) => (
+          <>
+            {children}
+            {pressed && !resto.disabled && <View pointerEvents="none" testID="velo-de-presion" style={[capa, { backgroundColor: color.tinta, opacity: PARTE_DE_PRESION }]} />}
+            {foco && !resto.disabled && <View pointerEvents="none" style={[capa, { borderWidth: 2, borderColor: color.tinta }]} />}
+          </>
+        )}
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 

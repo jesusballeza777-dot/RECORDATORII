@@ -42,6 +42,7 @@ import { Actividad, Tablero } from "./pantallas/Tablero";
 import { Claude } from "./pantallas/Claude";
 import { Funciones } from "./pantallas/Funciones";
 import { Muestrario } from "./pantallas/Muestrario";
+import { CapaDeHojas } from "./interfaz/marco";
 
 const ICONO: Record<Pestana, typeof Sun> = { Hoy: Sun, Plan: CalendarDays, Voz: Mic, Biblioteca: LibraryBig, Progreso: ChartColumn };
 /** Lo que se lee bajo el título, según la sección que se está viendo. */
@@ -191,6 +192,8 @@ function Marco() {
   return (
     <View style={s.fondo}>
       <StatusBar translucent backgroundColor="transparent" barStyle={enHoy || color.oscura ? "light-content" : "dark-content"} />
+      {/* Las hojas que suben desde abajo se dibujan en esta capa, encima de todo lo demás. */}
+      <CapaDeHojas>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: hueco, flexGrow: 1 }}>
           {enHoy ? (
@@ -293,6 +296,7 @@ function Marco() {
           </View>
         </View>
       )}
+      </CapaDeHojas>
     </View>
   );
 }

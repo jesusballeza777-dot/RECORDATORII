@@ -421,7 +421,7 @@ export function Voz() {
   const resumen = (b: { dia: string; aviso: string | null }) => `${diaClaro(b.dia)} · ${b.aviso ? "Aviso " + horaLocal(b.aviso, a.zona) : "Sin alarma"}`;
   const corrector = esCorregible(p) && (
     <View style={{ gap: 6 }}>
-      <Boton tono="claro" t={escuchando && enCorreccion ? "Terminar la corrección" : "Corregir con voz"} prueba="corregir-voz" apagado={escuchando && !enCorreccion} fn={() => void corregirConVoz()} />
+      <Boton tono="secundario" t={escuchando && enCorreccion ? "Terminar la corrección" : "Corregir con voz"} prueba="corregir-voz" apagado={escuchando && !enCorreccion} fn={() => void corregirConVoz()} />
       <Text style={s.txt}>{AYUDA_PARA_CORREGIR[p.tipo]}</Text>
     </View>
   );
@@ -524,7 +524,7 @@ export function Voz() {
             ))}
           {/* Nunca se pierde lo dicho: si no era una pregunta, se guarda tal cual como nota con un toque. */}
           {p.sinDatos && !!sesion && !!texto.trim() && <Boton tono="linea" t="No era pregunta: guardarlo como nota" prueba="respuesta-como-nota" fn={() => { if (guardarNota(sesion, texto.trim().slice(0, 2000))) { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); } }} />}
-          <Boton tono={p.sinDatos ? "linea" : "claro"} t="Listo" prueba="respuesta-listo" fn={() => { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); limpiar(); }} />
+          <Boton tono={p.sinDatos ? "linea" : "secundario"} t="Listo" prueba="respuesta-listo" fn={() => { a.ajustar("borrador", ""); ponerTexto(""); ponerSesion(null); limpiar(); }} />
         </View>
       )}
 
@@ -559,7 +559,7 @@ export function Voz() {
                     <SelectorDeHora valor={hora} alCambiar={ponerHora} dia={p.dia} hoy={a.hoy} ahora={a.ahora} zona={a.zona} />
                     <View style={s.envuelve}>
                       <Boton
-                        tono="claro"
+                        tono="secundario"
                         t="Poner esa hora"
                         prueba="otra-hora-poner"
                         fn={() => {
@@ -654,10 +654,10 @@ export function Voz() {
           <Text style={s.txt}>{p.yaPaso ? "¿Lo dejo para mañana? No lo cambio sin que me digas." : `${diaClaro(p.dia)} · ${p.opciones.length > 1 || p.otroDia?.length ? "No adivino cuál es: elige." : "No adivino si es de mañana o de tarde."}`}</Text>
           <View style={s.envuelve}>
             {p.opciones.map((o) => (
-              <Boton key={o.hora} tono="claro" t={p.yaPaso ? `Mañana ${o.hora}` : p.otroDia?.length ? `Hoy ${o.hora}` : o.hora} prueba={"hora-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: o.aviso })} />
+              <Boton key={o.hora} tono="secundario" t={p.yaPaso ? `Mañana ${o.hora}` : p.otroDia?.length ? `Hoy ${o.hora}` : o.hora} prueba={"hora-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: p.dia, aviso: o.aviso })} />
             ))}
             {(p.otroDia ?? []).map((o) => (
-              <Boton key={"m" + o.hora} tono="claro" t={`Mañana ${o.hora}`} prueba={"manana-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
+              <Boton key={"m" + o.hora} tono="secundario" t={`Mañana ${o.hora}`} prueba={"manana-" + o.hora} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
             ))}
             {/* Sin alarma y sin día dicho, se queda en hoy: pasarlo a mañana solo tiene sentido si se elige una hora de mañana. */}
             <Boton tono="linea" t="Sin alarma" prueba="hora-sin-alarma" fn={() => aRevisar({ titulo: p.titulo, dia: p.yaPaso ? a.hoy : p.dia, aviso: null })} />
@@ -691,7 +691,7 @@ export function Voz() {
           <Text style={s.h}>{p.titulo}</Text>
           <Text style={s.txt}>{p.motivo === "cambio" ? "¿Para qué día lo guardo?" : "Eso se puede entender de dos maneras y no quiero adivinar. ¿Para qué día lo guardo?"}</Text>
           {p.opciones.map((o) => (
-            <Boton key={o.dia} tono="claro" prueba={"dia-" + o.dia} t={mayuscula(textoDeDiaCorto(o.dia, a.hoy)) + " · " + textoDeDiaCompleto(o.dia)} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
+            <Boton key={o.dia} tono="secundario" prueba={"dia-" + o.dia} t={mayuscula(textoDeDiaCorto(o.dia, a.hoy)) + " · " + textoDeDiaCompleto(o.dia)} fn={() => aRevisar({ titulo: p.titulo, dia: o.dia, aviso: o.aviso })} />
           ))}
         </View>
       )}
@@ -794,7 +794,7 @@ export function Voz() {
             return (
               <Boton
                 key={id}
-                tono={p.tipo === "marca" ? "principal" : "claro"}
+                tono={p.tipo === "marca" ? "principal" : "secundario"}
                 t={p.tipo === "marca" ? `Marcar «${h.nombre}»` : h.nombre}
                 prueba={"marcar-" + h.nombre}
                 fn={() => {
@@ -863,7 +863,7 @@ export function Voz() {
 
       <Seccion t="O con una foto" />
       <Text style={s.txt}>Un recibo, una nota o una cita. Nemi la lee dentro de tu teléfono y te propone el pendiente: en un recibo, 4 días antes de que venza.</Text>
-      <Boton tono="claro" t="Tomar una foto" prueba="voz-foto" fn={() => void conFoto(tomarFoto)} />
+      <Boton tono="secundario" t="Tomar una foto" prueba="voz-foto" fn={() => void conFoto(tomarFoto)} />
       <Boton tono="linea" t="Elegir una foto que ya tengo" prueba="voz-foto-elegir" fn={() => void conFoto(elegirFoto)} />
 
       <Interruptor prueba="revisar-siempre" titulo="Revisar siempre antes de guardar" detalle={a.ajustes.revisarSiempre ? "Nada se guarda sin que lo confirmes." : "«Agrega a mis pendientes de hoy…» se guarda al instante y puedes deshacerlo."} valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />

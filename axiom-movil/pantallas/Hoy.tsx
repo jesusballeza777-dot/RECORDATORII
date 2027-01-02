@@ -294,7 +294,7 @@ export function Hoy() {
                   <Boton t="Hecho" nombre={`Hecho: ${sigue.titulo}`} prueba={"ficha-" + sigue.titulo + "-marcar"} icono={<Check size={20} color={color.sobre} strokeWidth={2.6} />} festeja fn={() => marcar(sigue)} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Boton tono="claro" t="Mover" nombre={`Mover a otro día: ${sigue.titulo}`} prueba="sigue-mover" icono={<Clock size={20} color={color.acento} />} fn={() => mover(sigue)} />
+                  <Boton tono="secundario" t="Mover" nombre={`Mover a otro día: ${sigue.titulo}`} prueba="sigue-mover" icono={<Clock size={20} color={color.acento} />} fn={() => mover(sigue)} />
                 </View>
               </View>
               {moviendo === sigue.id && (
@@ -356,7 +356,7 @@ export function Hoy() {
         {/* (c2) Sin hábitos todavía: la invitación a elegir el primer objetivo. Con hábitos, aquí van sus círculos. */}
         {!a.datos.habitos.length && (
           <View style={{ marginTop: 12 }}>
-            <Boton tono="claro" t="Elegir mi primer objetivo" prueba="hoy-objetivos" fn={() => a.abrir({ tipo: "objetivos" })} />
+            <Boton tono="secundario" t="Elegir mi primer objetivo" prueba="hoy-objetivos" fn={() => a.abrir({ tipo: "objetivos" })} />
           </View>
         )}
 

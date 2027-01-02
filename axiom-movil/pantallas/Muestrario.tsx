@@ -1,14 +1,15 @@
 // El Muestrario: todos los colores, la letra y las piezas de «Mercado vivo» en una sola pantalla, para revisar las seis
 // paletas en claro y en oscuro y tomar capturas. Es una pantalla interna: solo se ve en la variante de desarrollo y en
 // la vista previa del navegador. No lee ni guarda datos de negocio; lo único que cambia es el ajuste de paleta y de tema.
-import React, { useState } from "react";
+import React from "react";
 import { Text, View } from "react-native";
 import { CLASES } from "../nucleo/clases";
 import { IconoDeClase } from "../interfaz/clases";
 import { CLAVES_DE_PALETA, PALETAS, PREFERENCIAS_DE_TEMA, type Paleta, type PreferenciaDeTema } from "../interfaz/paletas";
-import { Barra, Boton, Campo, Chip, Encabezado, Interruptor, Nota, Opciones, Seccion } from "../interfaz/piezas";
+import { Chip, Encabezado, Opciones, Seccion } from "../interfaz/piezas";
 import { F, letra, radio, renglon, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
+import { MuestrarioDePiezas } from "./MuestrarioDePiezas";
 
 const MODOS: readonly { v: PreferenciaDeTema; t: string }[] = PREFERENCIAS_DE_TEMA.map((v) => ({ v, t: v === "automatico" ? "Automático" : v === "claro" ? "Claro" : "Oscuro" }));
 
@@ -54,9 +55,6 @@ function Estado({ nombre, palabra, fuerte, suave }: { nombre: string; palabra: s
 export function Muestrario() {
   const a = useAxiom();
   const { color, s, clave } = useTema();
-  const [texto, setTexto] = useState("");
-  const [prendido, setPrendido] = useState(true);
-  const [opcion, setOpcion] = useState<"uno" | "dos" | "tres">("uno");
   const p: Paleta = color;
 
   return (
@@ -104,14 +102,6 @@ export function Muestrario() {
         <Estado nombre="error" palabra="Error" fuerte={p.error} suave={p.errorSuave} />
       </View>
 
-      <Seccion t="Franja de Deshacer" />
-      <View testID="muestra-franja" style={{ minHeight: 56, borderRadius: radio.boton, backgroundColor: p.inverso, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 8, paddingVertical: 8 }}>
-        <Text style={{ flex: 1, fontSize: letra.apoyo, lineHeight: renglon.apoyo, fontFamily: F.semi, color: p.sobreInverso }}>Guardado en Hoy · Llamar a mamá</Text>
-        <View style={{ minHeight: 40, borderRadius: radio.boton, backgroundColor: p.accionEnInverso, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}>
-          <Text style={{ fontSize: letra.apoyo, lineHeight: renglon.apoyo, fontFamily: F.negrita, color: p.inverso }}>Deshacer</Text>
-        </View>
-      </View>
-
       <Seccion t="Las nueve clases" />
       <View style={{ gap: 8 }}>
         {CLASES.map((c) => {
@@ -141,33 +131,7 @@ export function Muestrario() {
         ))}
       </View>
 
-      <Seccion t="Piezas" />
-      <Boton t="Botón principal" fn={() => undefined} prueba="muestra-boton-principal" />
-      <Boton tono="claro" t="Botón secundario" fn={() => undefined} />
-      <Boton tono="linea" t="Botón de contorno" fn={() => undefined} />
-      <Boton tono="peligro" t="Botón de peligro" fn={() => undefined} />
-      <Boton t="Botón deshabilitado" apagado fn={() => undefined} />
-      <View style={s.envuelve}>
-        <Chip t="Ficha elegida" activo fn={() => undefined} />
-        <Chip t="Ficha sin elegir" fn={() => undefined} />
-      </View>
-      <Barra p={60} nombre="Avance de muestra: 60 por ciento" />
-      <Campo nombre="Campo de muestra" placeholder="Escribe un pendiente…" value={texto} onChangeText={setTexto} />
-      <Interruptor prueba="muestra-interruptor" titulo="Interruptor" detalle={prendido ? "Encendido" : "Apagado"} valor={prendido} alCambiar={setPrendido} />
-      <Opciones
-        nombre="Control de opciones"
-        prueba="muestra-opcion"
-        opciones={[
-          { v: "uno", t: "Día" },
-          { v: "dos", t: "Semana" },
-          { v: "tres", t: "Mes" },
-        ]}
-        valor={opcion}
-        alElegir={setOpcion}
-      />
-      <Nota t="Una nota de información." />
-      <Nota tono="alerta" t="Una nota de atención." />
-      <Nota tono="error" t="Una nota de error." />
+      <MuestrarioDePiezas />
     </>
   );
 }

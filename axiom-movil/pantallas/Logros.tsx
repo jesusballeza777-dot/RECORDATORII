@@ -36,7 +36,7 @@ export function Logros() {
   return (
     <>
       <TarjetaDelCompanero />
-      <Boton tono="claro" t="Mi avance" prueba="logros-avance" fn={() => a.abrir({ tipo: "avance" })} />
+      <Boton tono="secundario" t="Mi avance" prueba="logros-avance" fn={() => a.abrir({ tipo: "avance" })} />
       {!a.datos.metas.length && (
         <>
           <Text style={s.txt}>Aquí verás los logros de tus metas: uno al llegar al 25, 50, 75 y 100 % de cada una.</Text>
