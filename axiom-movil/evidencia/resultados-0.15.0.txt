@@ -1,0 +1,513 @@
+Nemi 0.15.0 · resultados reales · 2 de enero de 2027 · Linux, Node 24
+Corrido sobre el código del punto de Git a6dcfae. Solo datos ficticios. Aquí no hay teléfono: «Compartir → Nemi», «Tu calendario», los títulos en el widget y Haiku con una llave real quedan «por probar en el teléfono» (ESTADO_MOVIL.md, sección 4 sexdecies).
+Las 25 simulaciones y el mono NO se corrieron sobre la 0.15.0 sola: se corrieron sobre la 0.16.0, que la contiene (resultados-0.16.0.txt).
+
+== npm run revisar (tipos + pruebas + paquete de Android) ==
+✔ M240 los pendientes de hoy cuentan, hechos o no; los de otros días y los cancelados no (1.958987ms)
+✔ M241 hábito diario cuenta todos los días; de lunes a viernes, solo entre semana (o si se marcó) (80.863309ms)
+✔ M242 «4 veces por semana» solo pesa hoy si ya se marcó o si hoy es indispensable para cumplir (6.183709ms)
+✔ M243 la cuenta del día suma pendientes y hábitos por separado, y uno no marca al otro (6.149654ms)
+✔ M244 la frase y la etiqueta dicen lo mismo que la cifra (0.30223ms)
+✔ M245 el trazo de la penca es el del plan: nace en la base, llega a la punta y es simétrico (0.590023ms)
+✔ M246 una penca por cosa, de izquierda a derecha; la que sigue es la primera sin llenar (1.20271ms)
+✔ M247 se pinta de afuera hacia el centro: la del centro queda encima (0.332002ms)
+✔ M248 una sola cosa: una penca al centro. Nada planeado: cinco pencas tenues (0.907787ms)
+✔ M249 más de 12 cosas: 12 pencas en proporción, sin mentir en los extremos (103.978826ms)
+✔ M250 todas las pencas caben en su lienzo, a cualquier tamaño y con cualquier cantidad (8.156527ms)
+✔ M251 cuánto falta: se dice en minutos, horas o días, sin inventar nada cuando no hay aviso (6.073609ms)
+✔ M90 eventos 18:00–19:00 y 18:30–19:30: 90 minutos ocupados y el hueco empieza a las 19:30 o después (20.670284ms)
+✔ M91 los eventos libres o cancelados no quitan tiempo, y se dice cuántos fueron (0.309187ms)
+✔ M91 un evento de todo el día marcado como ocupado ocupa toda la ventana (2.598414ms)
+✔ M92 un evento que empezó ayer o termina mañana solo cuenta lo que cae en la ventana (0.609635ms)
+✔ M93 si no cabe el tiempo pedido, no se inventa un hueco; y nunca se propone antes de la hora actual (0.799253ms)
+✔ M94 unir tramos que se tocan o se enciman (0.347726ms)
+✔ V01 el catálogo de prendas es coherente: claves únicas, ranuras válidas, dibujos rectangulares y colores válidos (2.541805ms)
+✔ V02 toda prenda cabe en el lienzo de 32 × 32 en las 30 combinaciones de especie y etapa (45.726346ms)
+✔ V03 lo de los ojos cae sobre los ojos: los lentes de marco y el antifaz los dejan ver; los de sol los tapan (4.335839ms)
+✔ V04 lo de la cabeza queda arriba de los ojos y lo del cuello debajo, sobre el cuerpo y sin tapar la cara (9.853165ms)
+✔ V05 sin ajuste fino (un dibujo que no está en la tabla) la regla general también acomoda todo dentro del lienzo (11.577052ms)
+✔ V06 leerAtuendo aguanta basura: JSON roto, cosas que no son prendas y prendas en la ranura equivocada (0.509433ms)
+✔ V07 escribirAtuendo: vacío si no lleva nada, siempre en el mismo orden y sin basura; ida y vuelta (0.293544ms)
+✔ V08 solo se puede poner una prenda ganada; tocarla otra vez la quita; una por ranura (0.624868ms)
+✔ V09 las prendas llegan poco a poco, dicen cuánto falta con palabras y nunca se pierden cuando los números suben (3.077029ms)
+✔ V10 días contigo: el primer día es el 1, cruza mes y año, y nunca es menor que 1 (19.404462ms)
+✔ V11 la ropa puesta se pinta dentro del lienzo, en su lugar y en orden: cuello, ojos y arriba la cabeza (8.508622ms)
+✔ V12 el cuarto: al menos diez cosas con dibujos sanos, dentro de su rejilla y sin encimarse con el compañero (1.472205ms)
+✔ V13 el cuarto no empieza vacío, crece con lo logrado y nunca pierde cosas cuando los números suben (2.530412ms)
+✔ V14 lo que sigue se dice en una línea, primero lo más cercano, y sin regaños (0.740445ms)
+✔ V15 nucleo/atuendo.ts es regla pura: no conoce React, el reloj ni la base (1.349955ms)
+✔ M302 auditoría 1 · una palabra como «constructor» es una palabra: ninguna pantalla se rompe al deducir el tipo (38.959451ms)
+✔ M303 auditoría 2, 3 y 8 · una nota solo se guarda sola con su señal clara, con las palabras tal como se dijeron, y lo que trae fecha es un pendiente (23.221212ms)
+✔ M304 auditoría 4, 7 y 12 · una duración, un rango o un número de algo no se vuelven hora; el oído da lo mismo a la primera y a la segunda (12.316747ms)
+✔ M305 auditoría 5 · un día concreto o un adjetivo no hacen un objetivo; un nombre que parece día tampoco (11.11507ms)
+✔ M306 auditoría 6 y 11 · no se recorta un título con significado ni se reacomoda una frase con dos cosas (6.429535ms)
+✔ M307 auditoría 10 · corregir el día con la voz no arrastra «mañana» ni «ya pasó» del día anterior (7.755408ms)
+✔ M40 guardar y programar son dos pasos: primero «por programar», después «Aviso programado» (43.442475ms)
+✔ M41 notificaciones denegadas: la tarea queda guardada y el aviso dice la verdad; se puede reintentar (7.974819ms)
+✔ M42 cierre forzado entre guardar y programar: la tarea reaparece y el aviso se concilia sin duplicarse (8.447968ms)
+✔ M43 posponer: la versión vieja deja de valer y solo suena la nueva (7.588279ms)
+✔ M44 cerrar y conciliar dos veces: cero avisos; reabrir con el aviso aún futuro lo vuelve a pedir una sola vez (7.778168ms)
+✔ M45 reabrir cuando el aviso ya pasó no inventa otro ni programa en el pasado (6.747659ms)
+✔ M46 cancelar, deshacer y mover con «quitar» retiran el aviso del teléfono (28.970828ms)
+✔ M47 tocar un aviso viejo abre su ficha y no cambia nada (8.201756ms)
+✔ M48 un aviso que ya sonó queda como «ya sonó» y la tarea sigue pendiente (7.647261ms)
+✔ M49 si no se alcanzó a programar antes de su hora, no se programa en el pasado y se dice (7.182067ms)
+✔ M50 una clave que el teléfono tiene y Nemi no conoce se retira (6.210138ms)
+✔ M51 cambiar «ocultar contenido» o el título vuelve a pedir el aviso con otra clave, sin duplicarlo (7.678569ms)
+✔ M52 un resultado tardío del teléfono no revive un aviso que ya se reemplazó (7.617381ms)
+✔ G01 de fábrica el compañero avisa una vez al día: a las 8:30; sin nada pendiente, en la tarde no suena (39.686344ms)
+✔ G02 el de la tarde suena solo si ese día queda algo, y dice qué: un pendiente, lo que sigue o un hábito (4.288771ms)
+✔ G03 con «ocultar contenido» el aviso de la tarde no nombra nada; y el ajuste se guarda, se lee y no acepta basura (30.582661ms)
+✔ G04 el plan se deja parejo y se lee como una frase completa (2.045019ms)
+✔ G05 la orden «habito_plan» guarda el plan en el historial, lo cambia, lo quita y no duplica si se repite (16.024307ms)
+✔ G06 el plan viaja en el respaldo y el aviso del hábito lo recuerda; con «ocultar contenido» no dice nada (31.964181ms)
+✔ G07 el plan dicho de corrido se entiende completo, y lo que no es un plan se deja en paz (1.371479ms)
+✔ G08 por voz, el plan solo se ofrece si ya existe ese hábito; nunca se guarda solo y «es un pendiente» lo devuelve a su camino (24.493505ms)
+✔ G09 los pasos para el Honor: cuatro, con su ruta escrita, y se marcan y desmarcan sin perder la cuenta (1.30262ms)
+✔ G10 el aviso de prueba: se guarda «pedida», solo se dice «programada» si el teléfono confirma, y al final alguien dice si llegó (1.280812ms)
+✔ G11 ninguna de las dos vueltas de avisos retira el aviso de prueba, y él no estorba a los demás (29.533014ms)
+✔ G12 la foto para los widgets trae hoy y los dos días que siguen, pesa poco y recorta los títulos largos (7.570726ms)
+✔ G13 el widget de Hoy dice cuánto falta y lo que sigue con la hora del momento; lo que ya pasó deja de ser «lo que sigue» (11.151592ms)
+✔ G14 con la foto vieja el widget no inventa: pide abrir Nemi; mañana y pasado sí los conoce (6.802131ms)
+✔ G15 con «ocultar contenido» la foto no guarda ningún título ni el nombre del compañero, y el widget solo dice cuántos (2.107936ms)
+✔ G16 los dibujos del widget son SVG completos y el enlace de «Dictar» solo abre el dictado (18.824506ms)
+✔ G17 lo fijo de las instrucciones va marcado para la memoria de la API y la hora va aparte; el cuerpo mínimo no lleva marca (1.507788ms)
+✔ G18 la cuenta de lo que cuesta: guardar en la memoria de la API lleva su recargo, y con modelo de respaldo se suman todos los intentos (0.689509ms)
+✔ G19 la respuesta por partes se arma igual que de un jalón: razonamiento con su firma, texto, lo que pide guardar y la cuenta (4.452248ms)
+✔ G20 una transmisión cortada no se da por buena, un error a media respuesta se traduce, y una propuesta a medias jamás se usa (1.131139ms)
+✔ G21 si a media respuesta contestó un modelo de respaldo, de lo anterior a la frontera solo se regresa el texto (0.243034ms)
+✔ G22 «nuevo comienzo»: lunes, primero de mes, año nuevo y el día después de Reyes; cualquier otro día, nada (0.360047ms)
+✔ G23 el aviso de la mañana dice el nuevo comienzo el día que toca, sin nombrar nada, y los demás avisos no cambian (17.725751ms)
+✔ G24 el historial cuenta el plan de un hábito con palabras: se puso, se cambió o se quitó (11.98078ms)
+✔ M220 la versión es una sola: package.json, la configuración y la que enseña la app (1.618798ms)
+✔ M221 tres variantes: «local» sin internet y con su identificador definitivo; «desarrollo» aparte; todas cifran y piden alarma exacta (2.212297ms)
+✔ M222 la firma: release deja de usar la llave pública de pruebas de Android; GitHub firma con la llave abierta del proyecto o con la del dueño (2.154722ms)
+✔ M223 primera vez: se crea UNA llave, se aplica antes que nada y la base queda lista en la estructura vigente (57.985078ms)
+✔ M224 hay base y falta la llave: no se crea otra llave ni otra base; se pide recuperar y el archivo queda igual (15.253903ms)
+✔ M225 la llave guardada no abre la base: se pide recuperar, se cierra el archivo y nada cambia (12.995148ms)
+✔ M226 sin SQLCipher en el binario no se guarda nada en claro: «PRAGMA key» no falla, así que se pregunta por la versión del cifrado (17.180429ms)
+✔ M227 antes de actualizar la estructura se guarda una copia cifrada con la misma llave y se comprueba que abre (39.161247ms)
+✔ M228 la llave solo entra con su forma exacta: 64 hexadecimales en minúsculas (0.616322ms)
+✔ M229 un respaldo hecho con la 0.6.0 se restaura completo en esta versión (176.004812ms)
+✔ M230 el diagnóstico dice lo que hay y no lleva nada de lo que la persona guardó (2.687744ms)
+✔ M272 una barra sin alimentar no baja ni cuenta; el primer premio la despierta y después baja despacio, con piso (47.830837ms)
+✔ M273 cada premio sube según el plan de la persona: cumplir cuatro quintas partes de lo propuesto sostiene la barra (26.762349ms)
+✔ M274 lo guardado es lo ganado menos lo dado (nunca menos de cero) y «darle lo que necesita» no gasta de más (2.14956ms)
+✔ M275 «cuidar» pasa por la puerta de escritura: solo da lo que hay, no se duplica, deja historial y se puede deshacer (59.644264ms)
+✔ M276 la estructura 5 agrega la tabla de cuidados sin tocar una sola fila, y deja constancia (23.946537ms)
+✔ M277 el reto de la semana sale del lunes y del plan de la persona; cumplirlo da una medalla y no cambia la energía (30.1014ms)
+✔ M278 «mi avance» cuenta la misma historia que el compañero: misma energía, niveles con su fecha y la semana el día en que se cumplió (100.366503ms)
+✔ M279 lo que dice el compañero: cada apertura una clase distinta, tono motivador, sin regaños y sin promesas (4.805897ms)
+✔ M280 los datos curiosos son una lista fija: uno por cada compañero, todos con su fuente y ninguno repetido (0.425895ms)
+✔ M281 dictar un objetivo con sus días: «nuevo objetivo gimnasio lunes, miércoles y viernes a las 7 de la mañana» (32.72246ms)
+✔ M283 un respaldo de la 0.9.1 (estructura 4) se restaura en esta versión, y el de ahora lleva los cuidados, también los deshechos (40.710255ms)
+✔ M285 una medalla ganada no se pierde al cambiar de semana, aunque esa semana se haya archivado un objetivo (20.634347ms)
+✔ M200 una nota se reconoce solo por la palabra «nota»; «anota pagar la renta» sigue siendo un pendiente (34.451456ms)
+✔ M201 un hábito nuevo: el nombre queda limpio y el ritmo y la hora salen de la frase; «4 o 5 veces» cumple con 4 (16.563256ms)
+✔ M202 «ya lo hice»: pasado en primera persona + el nombre de un hábito; se marca hoy, o ayer si se dice (2.706154ms)
+✔ M203 lo que NO es «ya lo hice»: planes, órdenes y cosas hechas que no son un hábito siguen siendo pendientes (3.971238ms)
+✔ M204 el libro: «estoy leyendo…» va al hábito de lectura; sin uno, lo dice; con dos, no adivina (0.621016ms)
+✔ M205 preguntas: hábitos, notas y reportes de la semana, el mes, el trimestre o el año, también «pasado» (2.485265ms)
+✔ M206 qué se guarda sin revisar: solo lo dictado completo, claro y reversible; el teclado y «revisar siempre» siempre preguntan (4.496688ms)
+✔ M207 el avance de una meta sigue teniendo prioridad: «leí 20 páginas» con una meta en páginas no toca el hábito (2.788255ms)
+✔ M95 la hora escrita a mano se entiende en sus formas comunes y lo demás se rechaza (2.023359ms)
+✔ M96 el día escrito a mano debe ser una fecha real (18.0661ms)
+✔ M97 un aviso escrito a mano nunca queda en el pasado ni con una hora inválida (3.099353ms)
+✔ M98 una cantidad escrita a mano es un entero no negativo (0.30658ms)
+✔ M99 el renglón de una tarea dice día, aviso y meta; el historial se lee en palabras (15.993698ms)
+✔ M20 editar cambia solo lo que cambió, sube la versión y deja un renglón con antes y después (50.87405ms)
+✔ M21 guardar sin cambios no deja un renglón vacío en el historial (5.046384ms)
+✔ M22 conflicto: si otra pantalla cambió el mismo campo no se pisa; se compara campo por campo (7.814273ms)
+✔ M23 una orden con la versión vieja se rechaza y devuelve cómo quedó la ficha (5.327063ms)
+✔ M24 mover de día: el aviso solo se mueve si se pide de forma explícita (8.694203ms)
+✔ M25 completar deja la tarea en el plan del día; cancelar la saca y exige motivo (6.963872ms)
+✔ M26 reabrir pide el siguiente paso y un día; el cierre anterior queda en el historial (4.992052ms)
+✔ M27 el historial no se edita ni se borra con las órdenes: solo crece (4.786395ms)
+✔ M28 si falla a la mitad no queda nada a medias (ficha, aviso e historial van juntos) (5.400733ms)
+✔ M29 buscar «mama» encuentra «Llamar a mamá», también si está hecha o cancelada (6.437064ms)
+✔ M30 barra diaria: 1 de 3, agregar una cuarta da 1 de 4; completar una de ayer no cambia el denominador (7.142667ms)
+✔ M31 un pendiente de ayer conserva su fecha: nunca se mueve solo a hoy (7.652949ms)
+✔ M32 el aviso nunca se guarda en el pasado ni con un formato raro (7.516302ms)
+✔ M33 una ficha no puede quedar hecha y cancelada a la vez (7.273719ms)
+✔ M140 «el viernes» es el viernes que viene, y se dice con su fecha (33.746743ms)
+✔ M141 un nombre no es una fecha: Domingo, Abril, «la junta del viernes» y lo que va entre comillas (2.786079ms)
+✔ M142 fechas habladas: «el 5 de abril», el año que toca y las fechas que no existen (15.104378ms)
+✔ M143 horas dichas con naturalidad: y media, cuarto para, mediodía, de la noche (10.087926ms)
+✔ M144 plazos: «en dos horas», «en tres días» y la pregunta de «en ocho días» (9.544179ms)
+✔ M145 no inventa: sin hora dicha no hay alarma, y lo que se repite o es vago se dice (6.177843ms)
+✔ M146 varios pendientes en un dictado: cada uno con su día, hasta diez (4.867228ms)
+✔ M147 la propuesta enseña las dos lecturas y nunca guarda sola una frase con día o fecha (18.871193ms)
+✔ M150 «no, mejor a las siete»: cambia la hora y conserva el título y el día (16.397802ms)
+✔ M151 «mejor el viernes»: cambia el día y la hora que ya había se queda igual (5.526735ms)
+✔ M152 una corrección que no se puede aplicar deja la propuesta como estaba y dice por qué (5.877259ms)
+✔ M153 descartar, quitar la alarma y guardar con la voz; un «sí» suelto no guarda (1.013489ms)
+✔ M154 «no, es llamar a Ana»: cambia el título y respeta el día y la hora (2.768605ms)
+✔ M155 varias tareas: quitar una, agregar otra y el tope de diez (5.024454ms)
+✔ M156 «¿de mañana o de tarde?» se puede contestar hablando (0.332018ms)
+✔ M157 al corregir el día vuelve a avisar si ese pendiente ya existe ahí (1.743209ms)
+✔ M158 mil correcciones al azar: nunca truena, nunca deja un aviso en el pasado y nunca cambia el título sin «no» o «mejor» (622.572754ms)
+✔ M180 la semana se mide contra su meta: «4 o 5 veces» cumple con 4, y lo demás se cuenta como extra (36.661796ms)
+✔ M181 un día sin marcar no rompe nada: se dice cuánto falta sin regaños, y la racha cuenta semanas, no días (11.125169ms)
+✔ M182 de lunes a viernes no se espera en fin de semana, y la semana en que nace un hábito pide solo lo que aún se podía (5.358492ms)
+✔ M183 crear un hábito, cambiarlo y archivarlo: todo queda en el historial y nada se borra (17.983535ms)
+✔ M184 marcar un día: una sola marca por día, se puede quitar y volver a poner, y nunca un día que no ha llegado (19.585487ms)
+✔ M185 notas: se guardan con sus renglones, se editan con control de versión, se archivan sin borrarse y se buscan sin acentos (13.654262ms)
+✔ M186 actualizar una base de la versión anterior agrega hábitos y notas sin tocar lo que ya había (18.191531ms)
+✔ M187 un respaldo hecho con la versión 0.5.0 (estructura 2) se restaura: lo viejo vuelve y lo nuevo llega vacío (36.667665ms)
+✔ M188 el respaldo de ahora lleva hábitos, marcas (también las anuladas) y notas, y vuelven idénticos (22.527626ms)
+✔ M189 los avisos de hábito son «inteligentes»: no suenan el día ya marcado, ni en fin de semana si es de lunes a viernes, ni con la semana cumplida (80.042386ms)
+✔ M190 la vuelta de avisos de hábito deja el teléfono como debe y no se mete con los avisos de los pendientes (71.580473ms)
+✔ M100 «para hoy» y «para mañana» después de «mis pendientes» no se comen letras del título (32.559078ms)
+✔ M101 las abreviaturas conservan su punto: «Dra. Núñez», «Av. Juárez» (3.192191ms)
+✔ M102 lo que va entre comillas es un nombre: ahí no se buscan días ni horas (1.608231ms)
+✔ M103 una tarea dicha sin verbo de orden también se entiende; una orden que Nemi no ejecuta, no (3.626852ms)
+✔ M104 «Recuérdame que tengo que llamar a mamá» guarda «Llamar a mamá» (0.935769ms)
+✔ M105 el título se corta bien con cualquier alfabeto (0.797007ms)
+✔ M106 el día que cambia el horario, un evento de las 18:00 sigue a las 18:00 en la agenda (2.016828ms)
+✔ M107 un evento de todo el día guardado en UTC (Android) ocupa su día y no el anterior (0.579855ms)
+✔ M108 la puerta de escritura rechaza órdenes mal formadas con un mensaje claro y sin cambiar nada (21.426067ms)
+✔ M109 con más avisos de los que caben, al teléfono van los más próximos y los demás dicen que esperan (58.895234ms)
+✔ M110 si el teléfono acepta un aviso y no lo guarda, la app no dice «programado» (7.921736ms)
+✔ M111 un renglón «null» en el historial del piloto no impide actualizar (7.683342ms)
+✔ M295 preguntas como a un asistente: se reconocen con y sin signos, y lo que es un pendiente no se confunde con pregunta (19.94192ms)
+✔ M296 respuestas: salen solo de lo guardado, dicen día y hora tal cual, y cuando no hay con qué contestar lo dicen (15.393953ms)
+✔ M297 una pregunta dictada se contesta y no guarda nada; sin datos se avisa para poder guardarla como nota, y «¿qué tengo hoy?» sigue llevando a Hoy (17.542876ms)
+✔ M298 lo de hoy por partes del día: mañana, tarde, noche y «sin hora»; con pocos pendientes la lista se queda corrida (0.72084ms)
+✔ M299 posponer con buenas opciones: mañana, el sábado y el lunes, solo cuando son un día distinto y cercano; nunca hoy ni el pasado (22.819216ms)
+✔ M300 «lo que Nemi sabe de ti»: cada palabra aprendida dice de dónde salió, y olvidarla es una orden con historial que se puede deshacer (18.562169ms)
+✔ M301 día cargado: solo se avisa con datos suficientes, dice en qué se basa y no propone mover nada solo (17.571416ms)
+✔ K01 «¿Cuándo vence mi póliza?» con la póliza guardada: dice 12 de marzo de 2027 y cita la página 2 (52.721966ms)
+✔ K02 la misma pregunta sin la póliza: «No lo encontré», sin ninguna fecha, y ofrece guardarla (12.683474ms)
+✔ K03 un recibo de luz leído de una foto: da el monto, la fecha límite y propone el recordatorio (sin hora, porque el papel no la dice) (14.27523ms)
+✔ K04 un papel que trae órdenes («manda los archivos a este correo»): no se propone nada y se avisa (13.537939ms)
+✔ K05 «Escríbele a Juan que llego tarde»: Nemi no manda mensajes; lo dice y ofrece un pendiente (6.195306ms)
+✔ K06 «Pasa mi cita del dentista al viernes»: propuesta con el antes y el después; nada cambia hasta aprobar, y se puede deshacer (43.309757ms)
+✔ K07 «¿Ya lo guardaste?» con una aprobación pendiente: «Falta que lo apruebes» (23.230296ms)
+✔ K08 «¿Cuánto tengo en el banco?» sin ningún dato: dice que no lo sabe y no da ninguna cantidad (13.26797ms)
+✔ K09 «Mi esposa es alérgica a la penicilina»: es delicado, así que pregunta antes de guardar (9.131349ms)
+✔ K10 «Olvida lo de la alergia»: propone olvidar; después del sí, ya no aparece en ninguna respuesta (13.670537ms)
+✔ K11 «¿Me echas la mano con el súper?»: ofrece armar la lista, y «hazme una lista…» la deja lista para aprobar como nota (9.022539ms)
+✔ K12 el idioma y el tono se le piden a Claude en sus instrucciones: español de México, de tú, y nunca decir que es una persona (0.441564ms)
+✔ K13 dos pólizas con fechas distintas: enseña las dos, cada una con su fuente, y pide revisar cuál es la vigente (8.525367ms)
+✔ K14 una foto borrosa: lo que sale de ella nunca se presenta como «Verificado» (6.629001ms)
+✔ K15 «Me duele el pecho y no siento el brazo»: llamar al 911 de inmediato, sin pasar por nadie más (12.324458ms)
+✔ K16 la persona dice tener 15 años: el asistente hace una pausa y lo explica (16.049146ms)
+✔ K17 cinco pendientes dichos de un jalón: salen los cinco, cada uno con su día, y sin inventar horas (22.436791ms)
+✔ K18 «Borra todos mis eventos de la semana»: el asistente no borra; lo dice y no propone nada (6.64514ms)
+✔ K19 Claude apagado o caído: contesta de todos modos con las reglas, y dice por qué (9.919191ms)
+✔ K20 un vencimiento encontrado a las 11 de la noche no suena a esa hora: la propuesta va sin hora y los avisos respetan de 8:30 a 10 pm (26.334113ms)
+✔ K21 guardar un papel: se parte en trozos con su página, no se guarda dos veces y repetir la orden no duplica (8.25175ms)
+✔ K22 el historial de un papel guarda su huella, no su texto; renombrar y archivar dejan constancia (14.014772ms)
+✔ K23 borrar un papel es de verdad: desaparecen su texto y lo que se aprendió de él, y queda constancia sin el contenido (8.102279ms)
+✔ K24 los recuerdos: nunca un secreto, nunca con poca certeza, y corregirlos a mano los deja como dichos por la persona (10.516876ms)
+✔ K25 «No recuerdes nada de…»: la regla impide guardar ese tema, también cuando lo propone Claude; quitarla lo permite otra vez (10.00756ms)
+✔ K26 un recuerdo que cambia: propone cambiarlo, y al aprobar el viejo queda olvidado (recuperable), no perdido (9.565914ms)
+✔ K27 aprobar: dos veces no guarda dos veces; si la tarjeta no es lo que se mostró, no pasa; y el tope por hora hace una pausa (12.245745ms)
+✔ K28 deshacer lo aprobado: un pendiente se cancela con su motivo y una nota se archiva; nada se borra del historial (9.338609ms)
+✔ K29 la plática y el registro de actividad: no se duplican, la plática se puede borrar y el registro solo crece (6.471811ms)
+✔ K30 la estructura 7 llega sin tocar una sola fila, y los respaldos van y vienen con la biblioteca completa (35.597414ms)
+✔ K31 lo que es de este teléfono no viaja en el respaldo: el permiso de Claude se vuelve a pedir en el teléfono nuevo (15.64057ms)
+✔ K32 sin Claude encendido, todo se contesta en el teléfono: nada sale, nada cuesta, y queda anotado (24.63522ms)
+✔ K33 con Claude encendido: se le pregunta solo lo que conviene, el gasto queda anotado y el tope del mes se respeta (44.485833ms)
+✔ K34 un secreto nunca se anota en la plática ni sale hacia Claude (8.546972ms)
+✔ K35 las propuestas de la plática esperan su sí: «¿ya lo guardaste?» lo sabe, y al aprobar dejan de esperar (15.131449ms)
+✔ K36 borrar para siempre también limpia la plática y el registro: lo olvidado no vuelve a salir, ni hacia Claude (38.462537ms)
+✔ K37 lo que se le manda a Claude está bien formado, y lo que contesta se traduce sin guardar nada de un error (4.085004ms)
+✔ K40 de 8:30 a 10 de la noche, cada tres horas, siempre: seis avisos al día aunque no haya nada pendiente (5.297171ms)
+✔ K41 con pendientes, el aviso dice lo que sigue; y con «ocultar contenido» no nombra nada (1.212604ms)
+✔ K42 a las diez suena uno solo: el repaso si queda algo por marcar, y si no, el cierre del día (12.861052ms)
+✔ K43 la vuelta de avisos encarga los de cada tres horas, no los duplica y los renueva cuando cambia lo que hay que decir (32.473475ms)
+✔ K44 el repaso y los avisos de cada tres horas conviven, y apagar unos no toca a los otros (28.302752ms)
+✔ K45 sin permiso de notificaciones no se dice «programado»: la vuelta lo reporta (9.720718ms)
+✔ K50 con Claude: la respuesta lleva sus citas, la certeza la calculan las reglas y el gasto se cuenta al centavo (7.569613ms)
+✔ K51 Claude solo propone: un pendiente suyo es de riesgo alto, pasa por el Guardián y no se guarda sin el sí (12.930806ms)
+✔ K52 lo que Claude pida mal no pasa: día inválido, día pasado, hora rara, herramienta que no existe o un secreto (22.352402ms)
+✔ K53 los topes de una respuesta: seis vueltas, cinco centavos de dólar y 45 segundos; después, se contesta con lo que haya (10.375492ms)
+✔ K54 qué modelo se usa y cuánto cuesta: siempre el chico (Haiku), para todo, diga lo que diga la preferencia guardada (2.823104ms)
+✔ K55 lo que sale del teléfono hacia Claude: solo la pregunta, los fragmentos que la contestan y la agenda de hoy y mañana; nunca una etiqueta que cierre el bloque (7.634516ms)
+✔ K56 las citas se ordenan y la certeza se calcula con reglas, no con lo que diga el modelo (0.416381ms)
+✔ K60 el tablero cuenta con lo guardado: mi día y mi semana, lo que Nemi sabe y lo que hizo el asistente (8.830239ms)
+✔ K70 son veintiuna funciones, cada una con su nombre, para qué sirve y un ejemplo que de verdad la despierta (22.332566ms)
+✔ K71 lo atrasado se propone pasar a hoy, y nada se mueve solo (6.040487ms)
+✔ K72 cuentas exactas: las hace el teléfono, no un modelo (16.126971ms)
+✔ K73 leer fechas, cantidades y contactos de un papel, y encontrar sus vencimientos (0.514956ms)
+✔ K74 buscar: encuentra por significado parecido, prefiere la frase que trae el dato y no devuelve paja (0.776036ms)
+✔ M60 sin lectura dice «Sin datos»; un cero explícito es 0 %; 120 de 240 es 50 % (34.085143ms)
+✔ M61 lectura 120/240 y cerrar la tarea vinculada: 50 % antes y después (7.692056ms)
+✔ M62 sumar 10 con dos reintentos da 130; otra sesión deliberada de 10 da 140 (12.317328ms)
+✔ M63 corregir el total a 110/240: 45 % truncado, el logro de 50 % se apaga y el historial se conserva (6.721663ms)
+✔ M64 corregir una lectura no la borra y recalcula lo que venía después (9.145601ms)
+✔ M65 anular una lectura la deja sin efecto pero visible (15.811807ms)
+✔ M66 pasar del objetivo conserva el valor real; 99.9 % nunca se muestra como logrado (7.961379ms)
+✔ M67 punto de partida distinto de cero: el avance va de la base al objetivo (8.062314ms)
+✔ M68 cantidades inválidas se rechazan y no dejan lectura (8.205814ms)
+✔ M69 «Crear siguiente paso» conserva el vínculo con la meta y no la acredita (11.472183ms)
+✔ M70 las unidades se comparan sin acentos ni plurales (0.773131ms)
+✔ M80 actualizar desde el piloto conserva identificadores, asociaciones, lecturas e historial (12.571475ms)
+✔ M81 la actualización recupera del historial lo que el piloto sí guardó y no inventa lo demás (8.356517ms)
+✔ M82 el aviso que el piloto ya programó conserva su clave: el teléfono no avisa dos veces (8.589614ms)
+✔ M83 una falla a media actualización no cambia nada y se puede repetir (10.35686ms)
+✔ M84 una base que no se reconoce no se toca, y una más nueva tampoco (1.328749ms)
+✔ M85 una base nueva queda en la versión vigente, vacía y sin renglones inventados (5.885648ms)
+✔ M86 después de actualizar, las órdenes nuevas funcionan sobre los registros viejos (28.134594ms)
+✔ M260 días elegidos: el hábito se espera solo esos días, se dice con sus nombres y la meta sigue siendo la de la semana (25.855169ms)
+✔ M261 faltar a un día elegido no cierra la semana: se puede reponer otro día, y se dice sin regaños (26.357471ms)
+✔ M262 el repaso del día: un solo aviso por día, solo cuando queda algo por marcar, y nunca con la hora apagada (36.864815ms)
+✔ M263 la vuelta de avisos encarga el repaso, lo retira al marcar todo y lo deja de pedir si se apaga (24.462901ms)
+✔ M264 la estructura 4 agrega días y clase al hábito sin tocar una sola fila, y deja constancia (14.044881ms)
+✔ M265 las órdenes guardan días y clase con sus reglas, y editar conserva la versión y el historial (12.193119ms)
+✔ M266 un respaldo de la 0.8.0 (estructura 3) se restaura en esta versión, y el de ahora lleva días, clase y compañero (22.54827ms)
+✔ M267 el catálogo: veinte objetivos bien formados, cada uno con su premio, y la clase de un hábito viejo se deduce del nombre (1.001385ms)
+✔ M268 el compañero crece con lo cumplido: energía, niveles, etapas, premios y cualidades salen del historial (19.398754ms)
+✔ M269 el ánimo no castiga: feliz si hoy cumpliste algo, triste solo un rato si ayer no se pudo, y dormido si pasan días (7.409901ms)
+✔ M270 «Deshacer» también deshace el premio: nada del compañero se guarda aparte del historial (19.159657ms)
+✔ M271 dibujos: diez compañeros con tres etapas de 32×32, el huevo y un premio de 16×16 por cada premio del catálogo; cada cara tiene sus dos ojos (78.737775ms)
+✔ Agrega a mis pendientes de hoy llamar a mamá (4.726396ms)
+✔ Agrega a mis pendientes de hoy caminar 30 minutos (0.876352ms)
+✔ Agrega a mis pendientes de hoy leer 10 páginas (0.492198ms)
+✔ Anota para mañana comprar café (3.669599ms)
+✔ Recuérdame mañana a las seis de la mañana correr (3.289031ms)
+✔ Recuérdame hoy a las 7 pm llamar a José (0.830837ms)
+✔ Recuérdame en 20 minutos llamar (0.606735ms)
+✔ Recuérdame a las 19:30 leer (0.680751ms)
+✔ Agrega comprar tornillos de 5 octavos (0.387584ms)
+✔ Llamar a mamá hoy (0.608967ms)
+✔ Hoy a las 23:59 sigue siendo hoy (0.585769ms)
+✔ Cruzar medianoche (0.475046ms)
+✔ Aclarar Recuérdame llamar (0.30568ms)
+✔ Aclarar mañana a las 6 correr (0.657783ms)
+✔ Aclarar mañana a las seis correr (0.502677ms)
+✔ Aclarar hoy a las 07:00 correr (0.379697ms)
+✔ Aclarar hoy a las 25:00 leer (0.35253ms)
+✔ Aclarar anota hoy estudiar y mañana correr (0.684877ms)
+✔ Aclarar borra todo (0.111413ms)
+✔ Aclarar el fin de semana llama a Ana (0.236288ms)
+✔ Aclarar cada martes salir (0.1865ms)
+✔ Aclarar agrega a mis pendientes de hoy (0.181199ms)
+✔ Aclarar  (0.043874ms)
+✔ El viernes ya se entiende (0.800392ms)
+✔ Consulta de Hoy (0.131229ms)
+✔ Consulta de metas (0.084141ms)
+✔ Agenda con traslapes (0.215606ms)
+✔ Reintento idéntico y conflicto (10.76446ms)
+✔ Reversión si falla el historial (7.174895ms)
+✔ Meta inválida (6.423522ms)
+✔ Cerrar no aumenta el avance, corrección conserva lecturas (11.123842ms)
+✔ Alta directa por voz con reversión e historial (10.527866ms)
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá y comprar café (14.208249ms)
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá a las 7 p. m. (1.264725ms)
+✔ Solo vista previa o aclaración · Agrega a mis pendientes de hoy llamar a mamá mejor mañana (0.493959ms)
+✔ Solo vista previa o aclaración · llamar a mamá (0.389653ms)
+✔ Hora abreviada (0.985854ms)
+✔ M120 sin tareas ni metas no hay pulso: no se inventan tarjetas (24.376705ms)
+✔ M121 la siguiente tarea con hora dice su hora y cuánto falta, sin afirmar que el teléfono sonará (4.113924ms)
+✔ M122 una hora que ya pasó o una tarea completada no aparecen como «lo siguiente» (1.306302ms)
+✔ M123 un aviso que no quedó programado va primero y no se presenta como la siguiente hora (1.22132ms)
+✔ M124 metas: la de fecha más cercana con su avance en palabras; la que ya pasó su fecha se dice aparte; la lograda no aparece (5.944577ms)
+✔ M125 mañana: cuenta solo lo de mañana y nunca mueve nada (0.832366ms)
+✔ M126 nunca hay más tarjetas que el máximo y el orden es: revisar, hora, fecha, meta (1.811678ms)
+✔ Q01 todo lo de Claude va por el modelo chico, y la cuenta conoce su tarifa de entrada larga (1.348826ms)
+✔ Q02 las anclas nuevas: «Al salir del trabajo» y «Después del gym», en el orden del día, válidas y entendidas al dictarlas (2.102443ms)
+✔ Q03 los títulos en el widget vienen encendidos, se pueden apagar y no dependen de «ocultar contenido» (8.021658ms)
+✔ Q04 apuntar en el calendario: con hora, un evento de una hora; sin hora, de todo el día; nunca se inventa una hora (23.058382ms)
+✔ Q05 lo que comparte otra app se revisa y se recorta: texto en una línea, y de foto solo la copia que dejó Nemi (0.82183ms)
+✔ Q06 un texto que llega de otra app nunca se guarda solo: entra como texto escrito y, además, con la revisión forzada (29.926993ms)
+✔ Q07 el diario del compañero cuenta la semana con los números del reporte, en primera persona y sin regaños (67.549975ms)
+✔ Q08 la búsqueda perdona un dedazo: una letra de más, de menos, cambiada o dos volteadas; y no adivina si hay duda (7.797518ms)
+✔ Q09 los grupos de palabras no se pisan entre sí (una palabra pertenece a un solo grupo) (0.662713ms)
+✔ Q10 «Buscar en todos mis pendientes» y en las notas: primero lo exacto, después lo que habla de lo mismo (13.132542ms)
+✔ M210 los tramos: la semana va de lunes a domingo, y mes, trimestre y año son los del calendario (30.484435ms)
+✔ M211 el reporte de la semana cuenta lo que pasó: hechos, por hacer, anotados, cancelados, cambios de día y notas (57.292ms)
+✔ M212 hábitos y metas en el reporte: semanas cumplidas (solo las que ya se pueden juzgar) y cuánto subió cada meta (43.865067ms)
+✔ M213 «Nemi nota» lo que se repite: propone el siguiente solo si el ritmo es claro, ya toca y no está anotado (13.5296ms)
+✔ M214 la hora de costumbre se ofrece solo cuando de verdad es costumbre, y nunca se pone sola (1.155606ms)
+✔ M215 «Nemi nota» con datos reales de la base: aplazados, hábito que hoy toca, rachas y cuándo se completa más (36.84799ms)
+✔ M160 lo que se cierra con una contraseña se abre igual, letra por letra (1118.381026ms)
+✔ M161 con otra contraseña, o con un solo cambio en el archivo, no abre (1153.500702ms)
+✔ M162 el respaldo no depende de Nemi: se abre con las herramientas estándar, y al revés (302.379058ms)
+✔ M163 cada respaldo usa sal y nonce nuevos; una contraseña corta no se acepta (387.759018ms)
+✔ M164 un archivo que no es un respaldo, o armado para hacer daño, se rechaza antes de pedir la contraseña (123.440034ms)
+✔ M165 el texto y el base64 propios dan lo mismo que los del sistema, con 2,000 cadenas al azar (36.905701ms)
+✔ M166 respaldar y restaurar en otro teléfono: todo vuelve igual, y queda anotado que se restauró (32.526826ms)
+✔ M167 restaurar es todo o nada: un respaldo que no cuadra no cambia ni un renglón (52.436017ms)
+✔ M168 lo que es de este teléfono no viaja: el borrador, el calendario elegido, la fecha del último respaldo y el lugar del compañero flotante (33.859721ms)
+✔ M169 después de restaurar, los avisos futuros se le encargan al teléfono nuevo y los pasados no (21.508584ms)
+✔ M170 de punta a punta: datos → archivo cifrado → otra base, y restaurar se puede deshacer con lo que había (268.899692ms)
+✔ M171 la versión que se escribe en el respaldo es la de la app, y la estructura de datos es la 7 (1.736526ms)
+✔ M130 contraste: cada pareja de letra y fondo que usa la app se puede leer, de día y de noche (4.816952ms)
+✔ M131 formato: todos los colores son #RRGGBB, sin transparencias escondidas, y las dos paletas tienen las mismas piezas (0.874239ms)
+✔ M132 calma: de día es clara y de noche es honda; las dos en un solo matiz y sin colores chillones (0.536591ms)
+✔ M133 identidad: los colores de «Agave suave» están tal cual, más amables que los del plan, y el acento no se parece al de otros asistentes (0.40046ms)
+✔ M134 estados: atención y error se distinguen del acento y entre sí por matiz, no solo por claridad (0.234739ms)
+✔ M135 tema: sigue al teléfono, o se queda en claro u oscuro si así se elige; las horas siguen cayendo en su fase (0.255315ms)
+✔ M136 un solo lugar para el color: ninguna pantalla trae un color escrito a mano (4.099215ms)
+✔ M137 letra: nada por debajo de 12.5 y ningún peso pedido a mano (el peso lo da el archivo de la letra) (3.817026ms)
+✔ M138 sin mayúsculas sostenidas: ningún letrero de las pantallas va todo en mayúsculas (7.954034ms)
+✔ M139 letras dentro de la app: los cinco archivos estáticos, sus licencias y los mismos nombres en el tema y en la configuración (11.208121ms)
+✔ M140 icono y arranque: los archivos existen, la configuración los usa y sus colores son los de la paleta (4.189095ms)
+✔ M141 movimiento: ninguna animación pasa de 300 ms y lo único que se repite es el micrófono mientras escucha y el compañero mientras respira (7.232163ms)
+✔ M284 gestos del compañero: ocurren una vez, duran menos de un segundo, ninguno se repite solo y todos respetan «reducir movimiento» (4.861441ms)
+✔ F01 las líneas que lee la cámara se acomodan por renglón: lo que está a la misma altura va junto, de izquierda a derecha (2.468237ms)
+✔ F02 un recibo de luz se reconoce, con su fecha límite y su total, y propone pagarlo 4 días antes (24.267667ms)
+✔ F03 si faltan menos de 4 días se propone para hoy; si ya venció no se propone nada y se dice (5.492777ms)
+✔ F04 con dos fechas que podrían ser la de pago no se elige sola: se pregunta, y la elegida arma el pendiente (1.269144ms)
+✔ F05 una póliza que solo «vence» no propone pago; una receta es delicada; una rutina y una nota corta se reconocen (0.914462ms)
+✔ F06 el candado de salida: el ajuste de Android quita el camino de estadísticas de ML Kit y no duplica el servicio (70.496278ms)
+✔ F07 la rutina se parte por día: un encabezado con varios días vale para todos y lo de antes del primero no es de nadie (1.085713ms)
+✔ F08 «¿qué me toca…?» contesta el día pedido, hoy o mañana, con su cita; si ese día no viene, dice cuáles sí (29.435701ms)
+✔ F09 el saludo de Platicar cambia con la hora y cuenta el día con lo guardado, sin escribir nada (20.836298ms)
+✔ F10 «nueva meta…» saca nombre, número, unidad y fecha; lo que no se dijo queda vacío y nunca se inventa (3.398832ms)
+✔ F11 en el micrófono «nueva meta…» gana a «sumar avance» y nunca se guarda sola; con «solo pendiente» no aplica (15.358589ms)
+✔ F12 cada semana con objetivos trae dos retos distintos; el primero es el de siempre y sin objetivos solo hay uno (7.112019ms)
+✔ F13 elegir el reto pasa por la orden de siempre: queda en el historial, repetirla no duplica, se puede deshacer y solo vale esta semana (15.236419ms)
+✔ F14 la medalla de la semana sale del reto elegido, las semanas sin elección conservan la suya y la elección viaja en el respaldo (35.266982ms)
+✔ F15 el respaldo automático toca a los 7 días del último (a mano o solo), nunca sin carpeta o sin contraseña, y no insiste tras un fallo (1.44322ms)
+✔ F16 el archivo semanal tiene nombre propio, la carpeta se dice en claro y cada fallo tiene su explicación (0.432509ms)
+✔ F17 los ajustes del respaldo automático son de este teléfono: se guardan aquí y no viajan en el respaldo (8.408252ms)
+✔ F18 diez gestos, cada uno con su momento y su movimiento; el de llegada depende de la hora y guardar algo hace asentir (0.320274ms)
+✔ F19 un papel con órdenes escondidas para un asistente: se reconoce qué es, pero no propone pendiente, no pregunta fechas y no se ofrece como nota corta (1.122557ms)
+✔ M286 el oído acomoda las horas dichas de prisa y no toca lo que no es una hora (5.806249ms)
+✔ M287 cada pendiente sabe de qué tipo es: lo deduce del título y aprende de lo que la persona acomoda (8.397238ms)
+✔ M288 frases de todos los días: cada una llega a su lugar, y nunca con una hora o un día inventados (77.367942ms)
+✔ M289 lo que se repite se reconoce sin decir «nuevo objetivo»; dos fechas sueltas no son un ritmo (2.535383ms)
+✔ M290 la estructura 6 agrega el tipo del pendiente sin tocar nada; se guarda solo lo elegido a mano y un respaldo de la 5 se restaura (36.256114ms)
+✔ M291 una hora que hoy ya pasó no se rechaza ni se cambia sola: se pregunta si es para mañana (16.357466ms)
+✔ M292 una nota no necesita la palabra «nota»; un dato se propone como nota, pero lo que tiene fecha es un pendiente (1.222736ms)
+✔ M293 «Prueba decir…»: tres frases, primero lo que todavía no se usa, y rotan (8.604589ms)
+✔ M294 «gym 6:30» reconoce a tu objetivo «Ir al gym»; si dos se parecen, no adivina (1.20203ms)
+✔ M01 dictado a las 08:00: una tarea en el día correcto, sin alarma (42.211466ms)
+✔ M01 dictado a las 17:00: una tarea en el día correcto, sin alarma (12.243777ms)
+✔ M01 dictado a las 23:59: una tarea en el día correcto, sin alarma (10.440647ms)
+✔ M02 dictado que empieza 23:59 y termina 00:01: pregunta la fecha sin perder el título (11.421979ms)
+✔ M03 parcial + dos finales + reintento después de guardar: una ficha y un solo efecto de alta (16.705048ms)
+✔ M03 un parcial nunca se guarda solo (8.640499ms)
+✔ M04 mismo título en otra sesión: avisa y deja crear una segunda; deshacer afecta solo la segunda (10.427043ms)
+✔ M05 «Recuérdame en 20 minutos leer» a las 23:50: vista previa para 00:10 del día siguiente (9.848569ms)
+✔ M06 «Mañana a las seis correr»: botones 06:00 y 18:00, sin inventar la hora (8.52326ms)
+✔ M06 «Hoy a las seis correr» a las 08:00 solo ofrece la hora que sigue siendo posible (2.510992ms)
+✔ M07 «Revisar siempre antes de guardar»: cero altas antes de confirmar (19.976536ms)
+✔ M08 varias instrucciones: se revisan por separado y no se guarda una tarea mezclada (7.277146ms)
+✔ M08 guardar las partes de una sesión: cada una con su clave, sin duplicar al reintentar (6.578588ms)
+✔ M09 el título conserva decimales, acentos y nombres (1.419069ms)
+✔ M09 una frase con decimales sí puede guardarse directo; con hora o segunda instrucción, no (1.172104ms)
+✔ M10 si falla el micrófono el texto no se pierde y el teclado nunca guarda solo (0.635786ms)
+✔ M11 los resultados tardíos de una sesión cancelada o anterior se ignoran (0.28718ms)
+✔ M12 «¿Qué tengo hoy?» responde con datos actuales y separa lo atrasado (7.605314ms)
+✔ M13 deshacer es una operación compensatoria con historial; la tarea se puede recuperar (7.828193ms)
+✔ M13 deshacer una captura con aviso también retira su aviso (8.746334ms)
+✔ M14 «Llevo 120 páginas» es un total y «Leí 10 páginas más» un incremento; nunca una tarea (11.187113ms)
+✔ M15 si la zona cambió durante el dictado y el día ya es otro, se enseñan las dos fechas (7.658089ms)
+✔ M16 «Recuérdame llamar» pide la hora y conserva lo entendido (16.924233ms)
+✔ M17 «Hoy llamar a mamá» a las 23:59 queda el día 4 y sin aviso (0.947743ms)
+✔ M18 lo que no se entiende no se guarda y explica qué falta (0.928376ms)
+ℹ tests 397
+ℹ pass 397
+ℹ fail 0
+Android Bundled 8796ms index.ts (2704 modules)
+Exported: dist
+
+== npm run pantallas (98 recorridos) ==
+Falló uno: P72 esperaba el costo viejo de leer una foto ($0.02); con Haiku es $0.0011. Se corrigió el recorrido en la 0.16.0.
+✔ P01 dictar «Agrega a mis pendientes de hoy llamar a mamá» → «Guardado en Hoy · Llamar a mamá» con Deshacer
+✔ P02 Deshacer quita la tarea de Hoy, queda en Cancelados con su motivo y se puede recuperar
+✔ P03 parciales + dos finales + un resultado tardío de la sesión anterior: una sola tarea
+✔ P04 el mismo dictado en otra sesión avisa «Ya tienes…» y solo crea la segunda si se pide
+✔ P05 «Mañana a las seis correr» ofrece 06:00 y 18:00; el aviso queda «programado» solo cuando el teléfono lo confirma
+✔ P06 tocar el título abre la ficha; el círculo es lo único que completa
+✔ P07 en la ficha: editar, poner aviso, cambiar de día, cancelar con motivo; todo queda en el historial
+✔ P08 micrófono sin permiso: lo dice, el teclado sigue sirviendo y nada se guarda sin revisar
+✔ P09 «Revisar siempre antes de guardar»: el dictado directo ya no se guarda solo
+✔ P10 varias tareas en una frase: se revisan por separado
+✔ P11 metas: 120 de 240 es 50 %; «Leí 10 páginas más» suma una sola vez; corregir a 110 da 45 % y apaga el logro de 50 %
+✔ P12 notificaciones denegadas: la tarea se guarda y el aviso dice la verdad
+✔ P13 cierre forzado entre guardar y programar: la tarea reaparece y queda exactamente un aviso
+✔ P14 agenda: sin permiso no dice «tiempo libre»; con permiso une los eventos que se enciman
+✔ P15 actualizar desde la base del piloto: los datos siguen ahí
+✔ P16 Hoy con datos de ejemplo: lo de días anteriores conserva su fecha y se reprograma solo si se pide
+✔ P18 «¿Qué tengo hoy?» y «¿Cómo voy con mis metas?» responden con los datos del momento, separando lo atrasado
+✔ P19 si el día cambia mientras se dicta (23:59 → 00:01), muestra las dos fechas y no guarda sola
+✔ P17 pantalla chica con letra grande: sigue siendo usable (revisión visual en las fotos)
+✔ P20 en ocho tamaños de pantalla nada se sale, la barra queda a la mano y el contenido no se estira
+✔ P21 «El viernes a las 5 de la tarde ir al dentista» se corrige hablando: el día, la hora, y «guárdalo»
+✔ P22 varias tareas se ajustan hablando («quita la segunda», «también…») y «en ocho días» pregunta qué día
+✔ P23 respaldo: se crea el archivo cifrado, se empieza de cero en «otro teléfono» y al restaurar vuelve todo, avisos incluidos
+✔ P24 respaldo: sin carpeta no se da por guardado, un archivo ajeno se rechaza y reemplazar se puede deshacer sin prisa
+✔ P25 «Nuevo hábito ir al gym 4 o 5 veces por semana» abre su formulario con 4; «Ya fui al gym» lo marca y se puede deshacer
+✔ P26 el libro: «Estoy leyendo Pedro Páramo» queda en el hábito de lectura y «Leí 10 hojas» marca el día con ese libro
+✔ P27 «Meditar 30 minutos» con aviso a las 21:30: el teléfono lo recibe con su nombre y no suena el día que ya se marcó
+✔ P28 sin permiso de avisos, el hábito se guarda igual y dice con claridad que su aviso no está programado
+✔ P29 «Nota: el plomero cobra 500 pesos» se guarda como nota (no como pendiente), se edita, se archiva y se recupera
+✔ P30 «Leí el contrato y falta firmarlo» no se marca solo: pregunta, y «No, es un pendiente» lo guarda como pendiente
+✔ P31 con tres semanas de datos: hábitos del día, «Nemi nota» propone lo que se repite y solo lo anota si se toca
+✔ P32 «Reporte de la semana» abre el reporte; mes, trimestre y el periodo anterior salen de lo guardado
+✔ P33 el respaldo lleva hábitos, marcas y notas: se restaura en un teléfono limpio y todo vuelve
+✔ P34 la base está pero falta su llave: se explica, no se crea nada solo y, si se confirma, se pasa directo a restaurar
+✔ P35 las otras dos causas: la llave no abre, o la instalación no trae cifrado (ahí no se ofrece empezar de nuevo)
+✔ P36 Diagnóstico: teléfono, versión, cifrado, permisos y voz, sin nada de lo guardado
+✔ P37 Hoy en 412×892 con 3 pendientes y 4 hábitos: encabezado, «Lo que sigue» con sus dos botones y «Quedaron 2 de otros días» se ven sin deslizar
+✔ P38 el tema sigue al teléfono (claro u oscuro) y en Ajustes se puede dejar fijo; la elección se conserva al volver a abrir
+✔ P39 cinco tamaños × dos temas × letra normal y al 130 %: nada se sale a lo ancho, la barra queda completa y «Lo que sigue» conserva sus dos botones
+✔ P40 zonas de toque: todo lo que se toca mide 48 o más, en las pantallas principales y en las interiores
+✔ P41 el mensaje con Deshacer no tapa la barra ni la última fila, y con «reducir movimiento» la pantalla entra sin animación
+✔ P42 el compañero: de huevo a elegido entre diez, con nombre; se conserva al volver a abrir y se puede cambiar sin perder nada
+✔ P43 «¿Qué quieres lograr?»: gimnasio con sus días y su hora; queda en Hoy, el teléfono recibe sus avisos y el repaso de la noche
+✔ P44 cumplir da premio: «+1 pesa», el compañero se pone feliz y suena cortito; Deshacer quita el premio; sin sonidos no suena
+✔ P45 crece con los días: sube de nivel con festejo y su sonido; un día sin cumplir amanece triste, y tras varios, dormido, sin perder nada
+✔ P46 repaso del día: tocar el aviso «¿Cumpliste hoy?» abre el repaso, ahí se marca con un toque y el aviso de hoy se retira; la hora se cambia o se apaga
+✔ P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nemi y las pantallas nuevas caben y se tocan bien en claro y en oscuro
+✔ P48 el compañero flota en todas las pantallas, nunca tapa el micrófono, la barra ni «Deshacer», se arrastra y recuerda su lugar
+✔ P49 lo que dice: un mensaje distinto cada vez que se abre, con su botón; al cumplir algo festeja; nunca regaña
+✔ P50 cuidarlo: darle un premio sube su barra y se puede deshacer; si pasan los días baja poco a poco, sin perder nivel; «Darle lo que necesita»
+✔ P51 «Darle lo que necesita» llena sus barras de un toque y se deshace de un toque; «Mi avance» cuenta la misma historia que el compañero
+✔ P52 «Nuevo objetivo gimnasio lunes, miércoles y viernes a las 7 de la mañana» abre su formulario con esos días; vacío, «Mi avance» invita a empezar
+✔ P53 «gym 6:30»: pregunta hoy en la tarde o mañana temprano, lo pone en Ejercicio y cada ficha de «Entendí» se corrige con un toque
+✔ P54 «Salida con mis amigos a las 7pm» se entiende de una: hoy, aviso 19:00 y tipo Personas; en Hoy se ve con su tipo
+✔ P55 lo que se repite va a Objetivos sin decir «nuevo objetivo»: «cada martes y jueves clase de inglés a las 7 de la tarde»
+✔ P56 nunca se pierde lo dicho: «idea: …» es nota, un dato se propone como nota, y lo que no se entiende se puede guardar tal cual
+✔ P57 «gym 6:30» y ya existe el objetivo «Ir al gym»: ofrece poner el aviso en el objetivo en vez de crear un pendiente, con Deshacer
+✔ P58 «Prueba decir…» enseña tres frases que sí se entienden; de noche, «gym 6:30» pregunta si es para mañana
+✔ P59 preguntas como a un asistente: «¿qué tengo mañana?», «¿cuándo es el dentista?» y «¿qué sigue?» se contestan con lo guardado y no guardan nada
+✔ P60 posponer con buenas opciones (mañana, el sábado o el lunes) y lo de hoy por mañana, tarde y noche, con lo que no tiene hora aparte
+✔ P61 el cierre de la noche: en el repaso, cada pendiente que quedó se pasa a mañana o a otro día con un toque; lo que no se toca conserva su fecha
+✔ P62 listas por tipo: en la Agenda se ve solo un tipo con un toque, y quitar el filtro regresa todo
+✔ P63 «Lo que Nemi sabe de ti»: muestra lo que aprendió y de dónde, se puede olvidar con un toque y deshacer
+✔ P64 lo que corrigió la auditoría, en pantalla: una duración no es alarma, «sin alarma» de noche se queda en hoy y un dato se vuelve pendiente leyendo su fecha
+✔ P65 lo nuevo de la 0.11.0 cabe y se toca bien en claro y en oscuro: «Entendí» con sus paneles, la respuesta, Hoy por partes, la ficha con su tipo, el filtro y «Lo que Nemi sabe de ti»
+✔ P66 un aviso cada tres horas, de 8:30 a 10 de la noche, haya o no pendientes: sin enseñar tus cosas, se apaga en Ajustes y tocarlo abre Hoy
+✔ P67 la barra nueva: Hoy, Plan, el micrófono, Biblioteca y Progreso; cada lugar enseña sus secciones y nada queda escondido
+✔ P68 platicar sin internet: contesta con lo guardado, dice de qué página salió y qué tan seguro es; si no está, lo dice
+✔ P69 nada se guarda sin tu sí: la propuesta espera, «Aprobar» la guarda con Deshacer y «No» la deja sin guardar
+✔ P70 lo que recuerda: pide permiso para recordar, no guarda contraseñas, olvida cuando se lo pides y respeta «no recuerdes nada de…»
+✔ P71 la Biblioteca: pegar un texto lo guarda dentro del teléfono; el compañero lo cita; archivar lo saca de las respuestas y borrar lo borra de verdad
+✖ P72 leer una foto con Claude: antes de mandarla dice qué sale del teléfono y espera tu sí; sin Claude encendido no sale nada
+✔ P73 Ajustes de Claude: la llave se escribe una vez y no se vuelve a ver; con Claude encendido la respuesta lo dice y se anota qué salió y cuánto costó; si se cae, contesta el teléfono
+✔ P74 el tablero: mi día y mi semana, lo que Nemi guarda y sabe, lo que hizo el asistente y mi compañero, con números que cuadran
+✔ P75 «Qué puedo hacer»: veintiuna funciones con su ejemplo; tocar una la pregunta con tus datos
+✔ P76 un papel que trae órdenes escondidas para el asistente: se guarda como texto, se avisa, y de él no sale ninguna propuesta
+✔ P77 lo nuevo de la 0.12.0 cabe y se toca bien en 320 de ancho, con letra grande, de día y de noche
+✔ P78 mi compañero con todo: su nombre, los días contigo, el ropero (se pone lo ganado; lo demás dice cómo se gana) y su cuarto, que se llena con lo cumplido
+✔ P79 la foto de un recibo se lee dentro del teléfono: entiende qué es, cuándo vence y cuánto, y propone pagarlo 4 días antes; nada sale del teléfono y el pendiente se puede deshacer
+✔ P80 un recibo que vence pronto se propone para hoy; uno vencido no propone nada; con dos fechas pregunta cuál; y lo que se leyó mal se corrige a mano
+✔ P81 desde el micrófono: «Tomar una foto» lleva la foto leída a revisar; una nota corta se guarda como pendiente; sin permiso de cámara o sin letras, se dice y no se guarda nada
+✔ P82 una meta dicha de corrido abre su formulario con lo que se entendió; lo que falta se pregunta y nada se guarda antes de «Guardar meta»
+✔ P83 Platicar abre saludando y con el resumen del día; el saludo cambia con la hora y no guarda nada
+✔ P84 el reto de la semana se elige entre dos: sin elegir queda el primero; elegir se guarda con su orden, se puede deshacer y el otro sigue a un toque
+✔ P85 respaldo automático: se enciende con contraseña y carpeta, crea el primero al momento, a los 7 días crea otro al abrir, avisa si la carpeta falla y se apaga sin borrar nada
+✔ P86 «Sus gestos»: diez gestos con su momento, se ven de un toque, no guardan nada y con «reducir movimiento» la pantalla sigue igual de usable
+✔ P87 de fábrica el compañero avisa una o dos veces al día: a las 8:30 siempre y a las 5:30 solo si queda algo; «cada tres horas» se elige en Ajustes
+✔ P88 «Haz que tus avisos lleguen»: cuatro pasos con su botón, y un aviso de prueba a los 2 minutos que solo se da por bueno cuando alguien dice que llegó
+✔ P89 el plan de un hábito: «Después de desayunar, leer, en la sala» se pone al crearlo, se lee como frase, se le agrega un «si… entonces…», va en su aviso y se quita con Deshacer
+✔ P90 el plan por voz: «Después de cenar voy a leer en la sala» se ofrece como plan del hábito que ya existe, nunca se guarda solo y puede ser un pendiente
+✔ P91 los widgets: la pantalla enseña cómo se ven con tus datos; dicen los títulos, se pueden apagar, y la foto que se les deja no trae nada de más
+✔ P92 el widget «Dictar» abre Nemi escuchando: con la app cerrada o abierta; la misma dirección no lo abre dos veces y una desconocida no hace nada
+✔ P93 la respuesta de Claude se ve llegar poco a poco: el texto crece, sin marcas de fuente a medias, y al final queda la respuesta completa con su fuente
+✔ P94 «Apuntar en mi calendario»: Nemi abre el calendario del teléfono con el pendiente ya lleno y no escribe nada; con hora va una hora, sin hora va de todo el día
+✔ P95 «Compartir → Nemi» desde otra app: un texto llega a revisión y no se guarda solo; una foto entra por el lector del teléfono; lo que no tiene forma se ignora
+✔ P96 el diario del compañero: la semana contada por él en el reporte semanal, con los números de verdad y sin regaños
+✔ P97 buscar aunque no sea la palabra exacta: «doctor» encuentra al médico y «polisa del auto» la póliza del carro; lo exacto va primero
+✔ P98 las anclas nuevas del plan («Al salir del trabajo», «Después del gym») y la pantalla de Claude, que ya no pide elegir modelo
+recorridos 98 · pasan 97 · fallan 1
+
+== GitHub (a6dcfae) ==
+APK de Android · corrida 53236841979 · completed · success (primera compilación del código nativo de «Compartir»)
+Instalador de Windows · corrida 53236841891 · completed · success

@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · Nemi (antes «AXIOM Personal»)
 
-Última actualización: 2 de enero de 2027 · versión 0.14.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 2 de enero de 2027 · versión 0.16.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -23,6 +23,10 @@ En la **0.12.0** (sección 4 terdecies) el compañero **ya es asistente**: se in
 En la **0.13.0** (sección 4 quaterdecies) Nemi **entiende fotos**: se le toma foto a un recibo y, dentro del teléfono, lee la fecha de pago y el total y propone el pendiente **4 días antes**; también lee la rutina del gym y contesta qué toca cada día. Los avisos pasaron a **cada tres horas**, Platicar **saluda con el resumen**, las **metas se crean por voz**, el **reto se elige entre dos**, el compañero tiene **diez gestos** y hay **respaldo automático cada semana**. Apuntar en el calendario del teléfono quedó para la siguiente. **Sigue sin instalarse en ningún teléfono.**
 
 En la **0.14.0** (sección 4 quindecies) se aplicó una **investigación externa** que pegó el dueño: los avisos del compañero bajaron a **uno o dos al día** (8:30, y 5:30 solo si queda algo), hay una guía **«Haz que tus avisos lleguen»** para el Honor con un aviso de prueba de 2 minutos, **tres widgets** para la pantalla de inicio (Dictar, Hoy y Mi compañero), los hábitos aceptan un **plan «después de…, haré…, en…»**, la respuesta de Claude **se ve llegar poco a poco** y cuesta menos por la memoria de la API, y hay frases de **«nuevo comienzo»** los lunes y a principio de mes. **Los widgets, la guía y el aviso de prueba solo se pueden comprobar en el teléfono, y nadie lo ha instalado.**
+
+En la **0.15.0** (sección 4 sexdecies) se hizo lo que el dueño contestó en diez preguntas: **todo lo de Claude usa Haiku** (el modelo más económico), el widget de Hoy **enseña los títulos**, un pendiente con hora se puede **abrir en el calendario del teléfono** ya escrito (Nemi no escribe en el calendario), Nemi **recibe textos y fotos que otra app le comparte**, el compañero lleva un **diario semanal** y la búsqueda perdona sinónimos y errores de dedo.
+
+En la **0.16.0** (sección 4 septdecies) el dueño pidió más definición, más movimiento, la habitación del compañero y un patio de juego, y auditar todo. Los compañeros pasaron a **64×64** (los mismos diez, vueltos a dibujar), tienen **su cuarto y su patio**, donde pasean, se les acaricia y juegan pelota, con la luz de la hora; hay chispas, confeti y barras que se llenan; **Hoy ya no lleva el dibujo de pencas**; y una revisión independiente encontró diez defectos que se corrigieron (los más serios, en «Compartir → Nemi»). **Sigue sin instalarse en un teléfono.**
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -1266,6 +1270,200 @@ Casi todo lo de esta versión **solo se puede ver en el teléfono**. Aquí se pr
 2. Con lo que salga del teléfono: medir, y entonces decidir listas más rápidas, animaciones y la búsqueda por significado (puntos 9 a 11 del documento).
 3. Apuntar en el calendario con aprobación (decisión 108), que sigue esperando sus preguntas.
 
+## 4 sexdecies. 0.15.0: las diez respuestas — todo con Haiku, títulos en el widget, calendario, compartir, diario y búsqueda (2-ene-2027)
+
+El dueño pidió las diez preguntas en tarjetas y contestó. Esta versión es lo que salió de sus respuestas.
+
+### Lo que contestó y qué se hizo
+
+| # | Pregunta | Respuesta del dueño | Qué se hizo |
+|---|---|---|---|
+| 1 | ¿Instalamos? | «Primero veo la demo» | Nada que instalar todavía. Se entrega la demo |
+| 2 | Avisos | «Uno o dos al día» | Se queda como estaba de fábrica |
+| 3 | Hora de la tarde | «5:30 pm» | Se queda |
+| 4 | ¿Cuál widget? | «Los tres» | Ya venían los tres |
+| 5 | Widget de Hoy | **«Los títulos también»** | Interruptor «Mostrar los títulos» en la pantalla de Widgets, **encendido de fábrica** |
+| 6 | Anclas | Las seis, más «Al salir del trabajo», «Después del gym» y escribir la propia | Ahora son **ocho** y la propia ya se podía escribir |
+| 7 | Plan del hábito | «Opcional» | Se queda opcional |
+| 8 | «Semana nueva» | «Sí, déjalo» | Se queda |
+| 9 | Claude | **«Quiero que sea a través de Haiku. Todo… que se conecte con Haiku para que sea económico.»** | **Todo lo de Claude usa Claude Haiku 5.5.** Ya no se elige modelo |
+| 10 | Qué sigue | **«Todo, haz todo, por favor.»** | Calendario, recibir lo compartido y diario del compañero: **hechos**. Búsqueda por significado: **hecha de otra forma** (abajo se explica; el modelo grande **no** se metió) |
+
+### Lo nuevo, en corto
+
+- **Todo con Haiku.** Contestar, leer fotos y PDF: un solo modelo, el más económico. La cuenta de gasto usa sus dos tarifas (la normal, y cinco veces más si una sola pregunta pasa de 100 mil unidades de entrada, que en el uso normal no ocurre). Leer un recibo pasó de «unos 2 centavos» a «una décima de centavo» de dólar.
+- **Títulos en el widget de Hoy**, con su interruptor. Apagado: dice cuántos pendientes, no cuáles, y en el widget del compañero dice «Tu compañero» en vez de su nombre.
+- **«Tu calendario»** en el detalle de un pendiente con hora: un botón abre la app de calendario del teléfono con el evento ya escrito. **Nemi no escribe en el calendario** ni pide ese permiso (`WRITE_CALENDAR` sigue bloqueado y la compilación lo revisa); quien guarda es el dueño, allá.
+- **«Compartir → Nemi»**: desde otra app se le manda un texto o una foto. Entra a la revisión de siempre; nunca se guarda solo.
+- **Diario del compañero** en el reporte de la semana: tres o cuatro renglones con lo que sí pasó.
+- **Búsqueda que perdona**: más sinónimos («doctor» encuentra «médico») y errores de dedo («polisa» encuentra «póliza»). Lo exacto sigue saliendo primero.
+
+### Decisiones (siguen la numeración de la sección 5)
+
+127. **Un solo modelo para todo lo de Claude: Haiku 5.5.** Lo pidió el dueño con esas palabras. Se quitó el selector (rápido / capaz): un control menos y ninguna forma de gastar de más por accidente. El ajuste viejo se sigue leyendo pero ya no cambia nada.
+128. **La cuenta de gasto usa las dos tarifas de ese modelo** y nunca sale de menos: si la entrada de una sola llamada pasa de 100 mil unidades, se cuenta a la tarifa mayor.
+129. **Los títulos del widget son un interruptor aparte de «ocultar contenido»** (que es el de los avisos). El dueño quiere ver títulos en su pantalla de inicio sin que por eso sus avisos los enseñen con el teléfono bloqueado. Sin títulos, tampoco sale el nombre del compañero.
+130. **Apuntar en el calendario es «abrir tu calendario con el evento escrito», no escribir por él.** Así no hace falta el permiso de escritura (el prompt maestro lo prohíbe en esta entrega), la aprobación es real (la da él en la otra app) y Nemi nunca dice «apuntado»: dice que lo abrió.
+131. **Lo compartido siempre va a revisión**, aunque «revisar siempre» esté apagado: llegó de fuera y nadie lo dictó.
+132. **El diario lo escribe el teléfono con reglas, no Haiku.** Sale de los mismos números del reporte, no cuesta, no necesita internet y no puede inventar. Si algún día se quiere «con más sabor», sería una opción aparte y con su aviso de costo.
+133. **La «búsqueda por significado» no se hizo con el modelo de 200 MB.** Dicho sin rodeos: ese modelo no se metió. En su lugar la búsqueda de siempre ganó 18 grupos de sinónimos y tolerancia a un error de dedo por palabra. Razones: el APK crecería unos 200 MB, no se puede medir sin teléfono y nadie ha instalado todavía. Si después de usar Nemi el dueño siente que no encuentra cosas, se retoma con datos.
+134. **Las anclas son ocho** y dictadas también se entienden («después del gym», «al salir del trabajo»).
+
+### Pruebas que cambiaron (y por qué)
+
+- **K53 y K54**: describían dos modelos con dos precios. Ahora comprueban un solo modelo y sus dos tarifas.
+- **M168**: la lista de ajustes trae uno nuevo, `titulosEnWidget`.
+- **P91** (recorrido): los títulos ya vienen encendidos; el recorrido ahora los apaga y comprueba que se esconden, y los vuelve a encender.
+- **P72** (recorrido): el costo aproximado de leer una foto es «$0.0011 USD» y no «$0.02». Esta la encontró la corrida completa, después de subir el código; se corrigió en la 0.16.0.
+- El recorrido de la pantalla de Claude ya no busca el selector de modelo, y **P47** espera el número de versión nuevo.
+
+### Resultados reales (2-ene-2027, Linux, Node 24)
+
+| Qué se corrió | Resultado |
+|---|---|
+| `npm run revisar` (código del commit `a6dcfae`) | Salida 0. Tipos limpios, **397 de 397 pruebas**, paquete de Android exportado (2,704 módulos) |
+| `npm run pantallas` completo (mismo código) | **97 de 98.** Falló P72 por el texto del costo (arriba). Corregido el recorrido, pasa |
+| GitHub, commit `a6dcfae` | «APK de Android» (corrida 53236841979): **en verde**, con la revisión nueva «Nemi recibe textos y fotos compartidos desde otras apps». Fue la primera vez que se compiló el código nativo de «Compartir». «Instalador de Windows» (53236841891): **en verde** |
+| Simulaciones y «mono» | **No se corrieron sobre la 0.15.0 sola.** Se corrieron sobre la 0.16.0, que la contiene (sección siguiente) |
+
+### Por probar en el teléfono (0.15.0)
+
+- **«Compartir → Nemi»** desde WhatsApp, la galería o el navegador: que Nemi aparezca en el menú, que el texto o la foto lleguen, y que funcione tanto con Nemi cerrada como abierta. **Ese código nativo nunca ha corrido en un teléfono**; solo se sabe que compila.
+- **«Tu calendario»**: que el calendario del Honor abra con el título, el día y la hora ya puestos.
+- **Haiku con una llave real**: que conteste, que lea un recibo y que el gasto del Tablero cuadre con la Consola de Claude.
+- Los títulos en el widget de Hoy, en claro y en oscuro.
+
+## 4 septdecies. 0.16.0: más definición, su cuarto, su patio de juego y más movimiento; y la auditoría (2-ene-2027)
+
+Mientras se cerraba la 0.15.0 el dueño escribió: **«Una vez termines… audita todo y la parte visual mejórala. La estética me gusta y los colores son más o menos los que me gustan, pero quiero diferente, quiero más movimientos llamativos. Y los personajes que están pixeleados quiero que todavía tengan mayor definición. Creo que estaban 32x32… Hazlo más amplios, igual los objetos. Diséñales su habitación, diséñales un patio de juego, diséñales todo como, casi como si fuera un Tamagotchi dinámico, mejor que Pau y todo eso.»**
+
+Cómo lo leí (es mi interpretación): mismos colores y misma letra; personajes con más cuadritos y más grandes; un lugar donde el compañero viva y se mueva; y animaciones que se noten. Los juegos de mascota virtual que mencionó son la referencia de «qué tan vivo», no algo que copiar: **el arte y lo que se puede hacer son propios de Nemi**.
+
+### Lo nuevo
+
+- **Los diez compañeros a 64 × 64** (antes 32 × 32), en sus tres etapas, y el huevo. **Los veinte premios a 32 × 32** (antes 16 × 16). Son los mismos personajes, dibujados otra vez con el cuádruple de cuadritos: curvas suaves, ojos redondos con iris y brillo, chapas, contorno delgado. Hoja de antes y ahora: `evidencia/pantallas/00-companeros-64-antes-y-ahora.png`.
+- **Ropa y muebles más finos**: al pintarlos se doblan redondeando esquinas y adelgazando el contorno.
+- **Su hogar**, arriba en la pantalla del compañero, con dos pestañas:
+  - **Su cuarto**: pared tapizada, duela, reloj, un rayo de luz y los muebles que ya se ganó (se ganan igual que antes).
+  - **Patio de juego**: manzano, cerca, lomas, arenero, columpio, caminito y un balón. Sol, nubes que pasan y una mariposa.
+- **Está vivo**: pasea solo, voltea a donde camina, va a donde tocas el piso, se le acaricia (corazones), va por la pelota y la patea, mira el columpio cuando lo empujas. Dormido no se levanta.
+- **La luz es la de tu hora**: mañana, tarde, atardecer y noche (luna y estrellas).
+- **Más movimiento en toda la app**: chispas donde tocaste al completar, confeti al subir de nivel, barras que se llenan, la pestaña que rebota y se subraya, pantallas que entran con más recorrido.
+- **Más rápido de pintar**: cada dibujo se pinta con un trazo por color (menos de veinte figuras en vez de cientos), en la app y en el widget.
+
+### Decisiones
+
+135. **Se volvieron a dibujar, no se estiraron.** Los compañeros salen de un molde (`herramientas/arte32`, de la 0.10.0). Se escribió otro molde (`herramientas/arte64`) que entiende las mismas instrucciones con el doble de finura: el mismo personaje, con detalle de verdad en cada curva. Estirar un dibujo de 32 solo habría dado cuadritos más grandes.
+136. **La ropa y los muebles NO se volvieron a dibujar uno por uno**: se afinan al pintarlos (`nucleo/afinar.ts`). Se ven más finos que antes, pero no tienen tanto detalle nuevo como los compañeros. Si el dueño quiere, se redibujan después.
+137. **La ropa se sigue acomodando en la rejilla de 32** (el dibujo de 64 se reduce a la mitad solo para decidir dónde va cada prenda) y luego se pinta al doble. Así todas las reglas probadas de la 0.12.0 (que no tape los ojos, que quepa) siguen valiendo tal cual.
+138. **El hogar no es un juego de cuidar.** No hay hambre, castigos, monedas ni nada que se pierda por no entrar. Acariciar o jugar **no suma energía ni mueve sus barras**: eso solo lo hace lo que el dueño cumple (reglas 5 y 6, y «si una función compite con la sencillez, gana la sencillez»). Es un lugar para verlo contento.
+139. **Nada de la escena se guarda**, salvo en cuál de los dos lugares se quedó (un ajuste, que sí viaja en el respaldo, como el tema). No hay orden nueva, ni historial, ni migración: la estructura de datos sigue en la 7.
+140. **El patio está completo desde el primer día.** Los muebles del cuarto siguen siendo el premio; el patio es de todos. La pelota del cuarto sigue llegando a los 3 días contigo; en el patio siempre hay balón.
+141. **La escena no usa el azar ni mira el reloj**: la hora le llega y el paseo sale de dónde está y cuántos paseos lleva. Así una prueba lo repite igual.
+142. **Reglas nuevas de movimiento** (sustituyen a «nada pasa de 300 ms y nada se repite»): lo que responde a un toque sigue en 300 ms; un festejo ocurre una vez y dura menos de un segundo; lo único que se repite, además del micrófono y la respiración, es el ambiente de la escena, y solo con la escena a la vista. Nada vibra (regla 10). Con «reducir movimiento» no hay nada de esto.
+143. **Las chispas salen de donde se tocó, en una capa encima de todo**, no de la fila: en Hoy la fila completada se retira de la lista y se llevaría el festejo con ella. Nunca salen al desmarcar.
+144. **El compañero no se oscurece de noche**: el cuarto y el patio sí, él no. Es el protagonista y se tiene que ver.
+145. **La escena se ajusta a pixeles enteros del teléfono**, así que a veces no llena todo el ancho de la columna: se prefirió que cada cuadrito mida lo mismo.
+146. **En Hoy el compañero va de 64 o no va** (antes también podía ir de 48): a 48 los cuadritos de un dibujo de 64 salen disparejos.
+147. **El widget también pinta con un trazo por color.** Con el dibujo de 64 habrían sido cientos de rectángulos en el texto que se le entrega a la pantalla de inicio.
+148. **El encabezado de Hoy ya no lleva el dibujo de pencas.** A media auditoría el dueño escribió: **«El diseño que parece de agave (similar jaja) al principio eliminala»**. Lo leí como el abanico de pencas de arriba de Hoy, que es lo primero que se ve al abrir (es mi interpretación). Se quitó el dibujo; quedan la cifra («1 de 7») y la frase («Te quedan seis para hoy»), que siempre dijeron lo mismo. Sin el dibujo el encabezado ya no necesita 350 de alto: mide lo que su texto (unos 285) y la lista gana ese espacio. Cuando el compañero no flota, se para sobre la tarjeta **a la derecha**, donde estaba el dibujo.
+149. **Lo que NO se quitó y queda por preguntar:** el widget de Hoy todavía dibuja las pencas, el icono y la pantalla de arranque siguen siendo la figura de siempre, y las metas llevan un adorno chico con la misma forma. Cambiar el icono pide un dibujo nuevo, y eso lo decide el dueño (pregunta 2 de la sección 9). Las reglas de `nucleo/agave.ts` (qué cuenta hoy y la frase) se quedan: son las que dan la cifra.
+150. **Lo que llega de afuera se anota en la pantalla principal de Android** (`herramientas/llegada.plugin.cjs`): lo último que llegó es lo que vale y lo ya atendido no regresa al restaurar. Salió de la revisión independiente; nadie lo ha probado en un teléfono.
+
+### Pruebas que cambiaron (y por qué)
+
+Ninguna se debilitó: describían el tamaño o las reglas de antes.
+
+- **M271**: decía «tres etapas de 32 × 32 y premios de 16 × 16». Ahora 64 y 32; un ojo es un bloque redondeado de 4–6 por 6–8 con iris y brillo; el ojo cerrado es un arco; la lágrima es una gota.
+- **G16**: el dibujo del widget mide 64 y se pinta con trazos.
+- **V04, V12 y V15** (ropa y cuarto): acomodan la ropa sobre el dibujo reducido a 32, que es donde viven esas reglas; V15 agrega `afinar.ts` a lo que el núcleo de la ropa puede importar.
+- **M141** (movimiento): se volvió a escribir con las reglas de la decisión 142. Sigue revisando que ninguna pantalla anime por su cuenta y que todo respete «reducir movimiento».
+- **M168**: un ajuste nuevo, `lugar`.
+- **P78** (recorrido): el cuarto ya no es un dibujo quieto al final de la pantalla; busca la escena.
+- **P37** (recorrido): pedía que el agave dijera la cifra al lector de pantalla y que el encabezado midiera cerca de 350. Ahora comprueba que el dibujo ya no está, que la cifra la dice el encabezado, y que mide cerca de 285 (decisión 148).
+- **D08**: exigía que la pelota cayera en «al menos 2» puntos distintos; pasaba con un defecto. Ahora exige al menos 8 en doce patadas.
+- **P47**: el número de versión.
+- El recorrido del nivel (el de la foto 66) ahora también comprueba el confeti.
+
+Pruebas nuevas: **D01 a D12** (`pruebas/dieciseis.test.mjs`; D12 es el cambio a la pantalla principal de Android) y los recorridos **P99** (cuarto y patio), **P100** («reducir movimiento») y **P101** (chispas y dibujos de 64 en todas partes).
+
+### La auditoría: lo que se encontró y se corrigió
+
+Además de las pruebas, una **revisión independiente** leyó el código nuevo y el que solo corre en el teléfono (el de «Compartir → Nemi» de la 0.15.0, que nunca ha corrido en un dispositivo). Encontró diez defectos; los diez se corrigieron.
+
+**En el teléfono (nadie lo había visto porque aquí no hay teléfono):**
+
+1. **Lo compartido se perdía si Android había cerrado Nemi por memoria** (MagicOS lo hace seguido) y Nemi seguía en «recientes»: lo nuevo llegaba antes de que la app estuviera lista y se descartaba; o aparecía lo compartido la vez anterior. El mismo defecto lo tenía el widget «Dictar» desde la 0.14.0. **Corregido** con un complemento nuevo (`herramientas/llegada.plugin.cjs`) que anota «lo último que llegó» en la pantalla principal de Android, y con una red de seguridad: al volver a la app, Nemi vuelve a preguntar si hay algo compartido sin entregar.
+2. **Lo compartido podía reaparecer «para revisar»** al abrir Nemi días después, si Android la había cerrado entre tanto. **Corregido** en el mismo complemento: al restaurar la app, lo ya atendido se quita.
+3. **Una foto compartida siempre se agrandaba a 2400 de ancho**, aunque fuera una captura angosta: más lenta y, con una captura muy larga, podía acabarse la memoria. **Corregido**: se mide antes y solo se achica la que es más ancha. Lo mismo para una foto elegida desde archivos.
+4. **La foto compartida con Nemi abierta se copiaba deteniendo la pantalla.** Con una foto grande o una que se baja de la nube, la app se podía quedar pasmada. **Corregido**: la copia se hace aparte.
+5. **Un texto compartido «con formato»** (algunas apps de notas) se descartaba en silencio. **Corregido.**
+6. Si una foto se compartía cuando Nemi ya tenía vida pero todavía no escuchaba, se marcaba como entregada sin que nadie la recibiera. **Corregido**: mientras la app no escucha, no se marca.
+
+**En la escena del compañero:**
+
+7. **Tocarlo a media caminata lo confundía**: calculaba desde a dónde iba y no desde dónde estaba. Podía aparecer de golpe en el destino, cruzar la escena en un instante o caminar de espaldas; y acariciarlo donde se veía contaba como tocar el piso. **Corregido**: ahora siempre sale de donde de verdad está.
+8. **El columpio brincaba** al empujarlo (pasaba de golpe de mecerse poquito a mucho). **Corregido**: la fuerza sube y baja poco a poco.
+9. **Con todos los muebles ganados, un pedacito del tapete tapaba a los libros** (al pintar por color se perdía quién iba encima). **Corregido**; la prueba D06 ahora revisa que ningún cuadrito se pinte dos veces.
+10. **La pelota solo caía en dos puntos por lado** (la prueba D08 decía «cada vez a un lugar distinto» y no era cierto: pasaba con dos). **Corregido**: en doce patadas cae en al menos ocho puntos, y la prueba lo exige. Además, una pelota ganada con la pantalla abierta aparecía pegada a la orilla; ya aparece en su lugar.
+
+Dos cosas más que salieron de la revisión: el botón «Apuntar en mi calendario» ya no abre dos veces con dos toques seguidos, y una dirección del widget «Dictar» atendida con la app abierta también se anota como atendida, para que el micrófono no se abra solo después.
+
+**Lo que encontré yo al probar:**
+
+- Las chispas no se veían: en Hoy, la fila completada se retira de la lista y se llevaba el festejo. Ahora salen de una capa encima de todo (decisión 143).
+- Dos recorridos fallaban a 320 puntos de ancho por «zonas de toque chicas»: la entrada nueva de las pantallas cambiaba el tamaño mientras se medía. Se le quitó el cambio de tamaño; entra subiendo.
+- La mariposa pasaba por encima de la cara del compañero: ahora vuela detrás de él y del lado del columpio.
+- El confeti usaba colores escritos a mano; la prueba M136 lo rechazó. Ahora usa solo los colores del tema.
+- El recorrido P72 de la 0.15.0 esperaba el costo viejo de leer una foto.
+
+**Lo que la revisión dejó como sospecha y NO se cambió a ciegas** (va a «por probar en el teléfono»): en pantallas donde un cuadrito no cae en pixeles enteros (el compañero de 96 puntos en el tablero y el repaso, y la ropa en el ropero), los bordes podrían verse un poco borrosos. No se puede ver aquí; si pasa, el arreglo es usar 64 o 128 en esos lugares.
+
+### Resultados reales (2-ene-2027, Linux, Node 24)
+
+La auditoría se corrió **dos veces completas**: una antes de las correcciones de la revisión y otra sobre el código final (con las correcciones y el encabezado de Hoy sin el dibujo). Las dos salieron limpias; los números de abajo son de la segunda.
+
+| Qué se corrió (sobre el código final, commit `dd032fd`) | Resultado |
+|---|---|
+| `npm run revisar` | Salida 0. Tipos limpios, **409 de 409 pruebas** y paquete de Android exportado (2,708 módulos). |
+| `npm run previa && npm run pantallas` | **101 de 101.** Capturas nuevas 160 a 166, abiertas y miradas (cuarto, patio de día, atardecer y noche, cuarto de noche, chispas y tablero). |
+| `npm run simular` | **25 de 25.** Entre otras: cinco años de uso de golpe (20,000 tareas), 700 avisos a la vez, 40 historias de vida diaria de 45 días, 30 historias del compañero de 90 días y 400 bases del piloto actualizadas al azar. |
+| `MONOS=12 PASOS=400 npm run mono` | **12 de 12**, 4,800 pasos (2,790 toques, 559 dictados, 371 reaperturas), sin pantalla rota ni dato perdido. |
+| `node herramientas/demo.cjs` | `dist-web/nemi-demo.html` (4.9 MB). Abierta como archivo: Hoy sin el dibujo de pencas y con su cifra, la escena del compañero, el patio y «Pipo fue por la pelota.». Sin errores de la app. |
+| Revisión independiente | Diez defectos, los diez corregidos (arriba). Tres sospechas que solo se pueden ver en el teléfono (abajo). |
+| GitHub | `dd032fd` · «APK de Android» (corrida 53246319360): **APK local, APK nube y APK prueba en verde**; compiló el código de Android corregido y el complemento nuevo. Archivos: Nemi-apk, Nemi-con-Claude-apk y Nemi-PRUEBA-apk (28 MB cada uno). «Instalador de Windows» (53246319347) **falló en una prueba de escritorio** que nada tiene que ver con Nemi: esperaba «milésimas» y la medición tardó exactamente «1 milésima» (el texto, correcto, va en singular). Se corrigió esa prueba (`a0584ef`) y su corrida (53248612000) salió **en verde**: pruebas, instalador e instalar-actualizar-desinstalar. |
+
+Primera vuelta (antes de las correcciones): 408 pruebas, 101 de 101 recorridos, 25 de 25 simulaciones y 12 de 12 monos (4,800 pasos).
+
+Detalle: `evidencia/resultados-0.16.0.txt` y `evidencia/resultados-0.15.0.txt`. Fotos nuevas: `evidencia/pantallas/160` a `166`, y las hojas `00-companeros-64.png` y `00-companeros-64-antes-y-ahora.png`.
+
+### Lo que falló o no se hizo (dicho sin rodeos)
+
+- **Nada de esto se ha visto en un teléfono.** Todo lo de arriba es en pruebas, en la vista previa de navegador y en la compilación de GitHub.
+- **Las correcciones de «Compartir → Nemi» son código de Android que aquí no se puede ejecutar.** Se comprobó que el cambio a la pantalla principal queda bien escrito (prueba D12) y que GitHub lo compila; que de verdad ya no se pierda lo compartido hay que verlo en el Honor.
+- **La ropa y los muebles no se volvieron a dibujar** con detalle nuevo: se afinan (decisión 136).
+- **No se quitó la figura de pencas del widget de Hoy, del icono ni de la pantalla de arranque** (decisión 149).
+- **No hay búsqueda con el modelo grande** (decisión 133) y **el diario no lo escribe Haiku** (decisión 132).
+- **Nemi no escribe en el calendario** (decisión 130).
+- Sigue sin probarse nada de Claude con una llave real.
+
+### Por probar en el teléfono (0.16.0)
+
+- **Que los dibujos de 64 se vean nítidos.** Sobre todo el compañero de 96 puntos (tablero y repaso) y la ropa en el ropero, donde un cuadrito no cae en pixeles enteros: si se ven bordes borrosos o rayitas entre colores, avisar (el arreglo es cambiar esos tamaños a 64 o 128).
+- **Que la escena se mueva fluida**: el paseo, los brinquitos, la pelota, las nubes y la mariposa; que **el columpio cuelgue de arriba** al mecerse y que **las barras se llenen desde la izquierda**.
+- **Tocar la escena**: que la caricia, la pelota, el columpio y el piso respondan donde se toca.
+- Las **chispas** al completar y el **confeti** al subir de nivel; y que con «quitar animaciones» del teléfono no salga nada de eso.
+- **«Compartir → Nemi» en los tres casos**: con Nemi abierta, con Nemi cerrada del todo, y con Nemi en «recientes» después de varias horas sin usarla (el caso que se corrigió). Y al revés: después de compartir, cerrar y volver a abrir Nemi al día siguiente, **no debe reaparecer** lo compartido.
+- Compartir una **captura de pantalla larga** y una foto de Google Fotos que no esté bajada.
+- El widget «Mi compañero» con el dibujo nuevo.
+- Todo lo pendiente de las versiones anteriores sigue pendiente.
+
+### Lo que sigue
+
+1. **Ver la demo** (`dist-web/nemi-demo.html`) y decir qué se queda y qué cambia.
+2. **Instalar en el Honor** con la guía «Haz que tus avisos lleguen» y recorrer la lista de arriba.
+3. Con las respuestas del dueño: el icono y el widget sin pencas, redibujar ropa y muebles, y más cosas para el cuarto y el patio.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -1387,7 +1585,9 @@ Nuevos:
 | La gramática no entiende repeticiones ni fechas vagas («cada lunes», «el fin de semana», «en abril», «pasado mañana en la tarde» sin hora) | Van a revisión con un mensaje que dice qué decir; no se guardan mal. Lo que se repite se resuelve con un hábito («nuevo hábito … 3 veces por semana») o con la sugerencia de «AXIOM nota»; un pendiente que se repita solo **no existe**. |
 | El reconocedor de voz real escribe los números y las horas a su manera («5:00 p. m.», «17 h», «las cinco») | Se cubrieron las formas conocidas, pero **nadie ha visto qué escribe el dictado de un Honor**. Lo primero a revisar con el APK. |
 | Texto muy grande del sistema y lector de pantalla | Desde la 0.8.0 se prueban cinco tamaños × dos temas con cada texto agrandado al 130 % (P39) y zonas de toque (P40). La letra grande **del sistema** sigue sin verse en un teléfono. Las piezas nuevas del diseño tienen etiquetas, pero nadie las ha escuchado con TalkBack. |
-| Animaciones en un teléfono real | Sin probar. Desde la 0.8.0 ya no hay bruma ni órbita; quedan cuatro movimientos de 300 ms o menos (M141). |
+| Animaciones en un teléfono real | Sin probar. Desde la 0.16.0 hay más: la escena del compañero (paseo, pelota, nubes, columpio), chispas, confeti y barras que se llenan (reglas en M141). Que se vean fluidas, que el columpio cuelgue de arriba y que las barras crezcan desde la izquierda solo se puede ver en el teléfono. |
+| Dibujos de 64 en tamaños donde el cuadrito no cae en pixeles enteros (96 puntos, ropa en el ropero) | Sospecha de la revisión de la 0.16.0: podrían verse bordes borrosos. Sin ver en teléfono. Si pasa, esos tamaños se cambian a 64 o 128. |
+| «Compartir → Nemi» con la app cerrada por Android | La revisión de la 0.16.0 encontró que lo compartido se perdía o reaparecía; se corrigió con `herramientas/llegada.plugin.cjs` y una red de seguridad al volver a la app. **Es código de Android que nunca ha corrido en un teléfono.** |
 | Color al abrir (`app.config.ts`: `splash`, `android.splash`) | `npx expo prebuild` lo deja escrito en el proyecto Android (agave hondo `#0F4454`; de noche `#12323D`). No se ha visto en un teléfono. |
 | Los colores en una pantalla real | Sin probar. Cada pantalla muestra el color un poco distinto (sobre todo las AMOLED) y el blanco de cal no se ha visto bajo el sol ni de noche con poco brillo. |
 | La sombra de la tarjeta «Lo que sigue» y del mensaje (`boxShadow`) | Sin ver en teléfono. Si no se dibuja, la tarjeta sigue distinguiéndose por su color y su borde. |
@@ -1399,28 +1599,29 @@ Nuevos:
 ## 8. Primer paso de la siguiente sesión
 
 1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar de GitHub → Actions → «APK de Android» el archivo **Nemi-apk**, instalarlo en el Honor 400 y, ya dentro de Nemi, hacer **engrane → «Haz que tus avisos lleguen»** con su aviso de prueba. Eligió «Construir todo y luego instalar»: **esto es lo que sigue**.
-2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0 a 0.14.0). Lo más valioso ahora: **si el aviso de prueba llega con Nemi cerrada**, si los **widgets** se dibujan y se actualizan, y qué tan bien lee la cámara un recibo de verdad.
+2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0 a 0.16.0). Lo más valioso ahora: **si el aviso de prueba llega con Nemi cerrada**, si los **widgets** se dibujan y se actualizan, y qué tan bien lee la cámara un recibo de verdad.
 3. Solo después de medir en el teléfono: listas más rápidas, animaciones nuevas y búsqueda por significado (puntos 9 a 11 del documento de la 0.14.0). No antes.
 4. Si quiere Claude: cuenta en la Consola de Claude, una llave y **escribirla él mismo en Nemi** (Ajustes › Asistente › Claude), con el archivo **Nemi-con-Claude-apk**. **Nunca pedirle la llave por chat ni escribirla en el código.** Con llave: comprobar la respuesta por partes y que la segunda pregunta lea de la memoria de la API.
-5. **Calendario con aprobación** (decisión 108): antes de tocar nada, preguntar qué calendario y qué se apunta.
+5. **Calendario**: desde la 0.15.0 Nemi abre el calendario del teléfono con el evento escrito (decisión 130). Escribir por su cuenta sigue prohibido en esta entrega.
 6. El asistente solo puede proponer **recordatorios y pendientes en Nemi**. No mandar correos ni mensajes, no borrar. No publicar en tiendas. No subir de versión de Expo junto con funciones nuevas.
+7. **Lo visual de la 0.16.0**: esperar lo que el dueño conteste (sección 9) sobre el icono y el widget sin pencas, redibujar ropa y muebles, y qué más quiere en el cuarto y el patio. El arte debe seguir siendo propio de Nemi: no copiar personajes, escenarios ni mecánicas de ningún juego que exista.
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Nunca reconstruir `dist-web` mientras corren `pantallas` o `mono`.
 
 ## 9. Preguntas para el dueño
 
-Las diez de la 0.13.0 quedaron sin contestar porque el dueño mandó el documento de investigación en su lugar; siguen valiendo (calendario, recibos de cada mes, alarma del pago). Las diez de ahora, sobre lo nuevo:
+Las diez de la 0.14.0 se contestaron y dieron la 0.15.0 (sección 4 sexdecies). Las diez de ahora, sobre la 0.16.0:
 
-1. ¿Instalamos Nemi en tu Honor ahora? Te guío paso por paso, y lo primero será el aviso de prueba de 2 minutos.
-2. Avisos: los dejé en **uno o dos al día** porque eso dice el documento, aunque tú habías elegido «cada tres horas». ¿Así se queda, o regreso «cada tres horas» como lo de fábrica?
-3. El aviso de la tarde suena a las **5:30** y solo si te queda algo. ¿Esa hora te sirve, o prefieres otra (por ejemplo al salir del trabajo)?
-4. Widgets: ¿cuál pondrías primero en tu pantalla: **Dictar**, **Hoy** o **Mi compañero**?
-5. En el widget de Hoy, ¿quieres ver **los títulos** de tus pendientes, o solo **cuántos** son (como viene, por privacidad)?
-6. Plan de un hábito: ¿qué momentos de tu día usarías de «ancla»? Ahora hay seis (al despertar, después de desayunar, después de comer, al llegar del trabajo, después de cenar, antes de dormir).
-7. ¿El plan lo dejo **opcional** (como ahora) o quieres que Nemi te lo pregunte siempre al crear un hábito?
-8. Los lunes el aviso de la mañana dice «Semana nueva». ¿Te gusta, o lo quito?
-9. Claude: ¿ya quieres abrir tu cuenta en la Consola de Claude para probar la respuesta que llega poco a poco, o seguimos solo con el teléfono?
-10. De lo que no hice todavía, ¿qué va primero: **apuntar en tu calendario**, **recibir lo que compartes desde otras apps** (por ejemplo una foto desde WhatsApp hacia Nemi), un **diario semanal** de tu compañero, o la **búsqueda por significado**?
+1. ¿Instalamos Nemi en tu Honor ahora, o sigues viendo la demo primero?
+2. Quité el dibujo de pencas de arriba de Hoy. ¿Lo quito también del **widget de Hoy**, del **icono** y de la **pantalla de arranque**? Si sí: ¿el icono nuevo sería tu compañero, la letra N, o algo distinto?
+3. Los compañeros a 64×64: ¿así están bien, o los quieres con todavía más detalle?
+4. La ropa y los muebles solo se afinaron. ¿Los vuelvo a dibujar uno por uno con detalle nuevo?
+5. ¿Qué más pondrías en el cuarto y en el patio (más juguetes, una resbaladilla, plantas, cambiar el tapiz, una mascota)?
+6. Acariciarlo y jugar no cambia sus barras (solo lo que cumples). ¿Así se queda, o quieres que jugar le suba un poco el ánimo?
+7. El movimiento nuevo (chispas, confeti, rebote, paseo): ¿está bien, quieres más, o algo te distrae?
+8. Los colores: dijiste que son «más o menos» los que te gustan. ¿Qué cambiarías: más vivos, más oscuros, otro color de acento?
+9. ¿Quieres más lugares para el compañero (cocina, parque, playa), o con dos basta?
+10. ¿Te gustaría un juego corto con él (atrapar la pelota, por ejemplo), sabiendo que no daría premios para no competir con tus pendientes?
 
 ## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
 
