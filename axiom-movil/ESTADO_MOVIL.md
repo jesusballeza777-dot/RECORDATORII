@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · Nemi (antes «AXIOM Personal»)
 
-Última actualización: 2 de enero de 2027 · versión 0.17.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 2 de enero de 2027 · versión 0.17.0 (0.18.0 en curso: sección 4 novodecies) · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -1687,6 +1687,89 @@ Lo que **no** se pudo ejecutar aquí: nada en un teléfono. Las tres correccione
 - Juegos de correr justos y dificultad: https://seanking11.github.io/gamebootcamp/modules/04-endless-runner · https://gamedeveloper.com/design/studying-gameplay-progression-on-runners · https://cdn.aaai.org/ojs/12846/12846-52-16362-1-2-20201228.pdf · https://game-ace.com/blog/how-to-develop-an-endless-runner-game-in-unreal-engine/
 
 No se encontró una fuente que analizara a fondo un juego de mascota en particular; lo tomado son principios generales, no niveles ni personajes de nadie.
+
+## 4 novodecies. 0.18.0 (en curso): giro visual «Mercado vivo» — Prompt 1 de 3 (2-ene-2027)
+
+El dueño pegó el encargo **«PROMPT 1 DE 3 · NEMI · GIRO VISUAL COMPLETO «MERCADO VIVO»»** y pidió ejecutarlo. Está
+guardado sin editar en `referencias/PROMPT_1_VISUAL.md`. Se hace en **nueve fases**; cada una tiene su especificación
+escrita antes de programar en `referencias/visual/FASE_N.md` (con la comparación final contra lo que quedó) y la lista
+de avance está en `referencias/AVANCE_PROMPT_1.md`. No se borró ningún dato, migración, historial ni respaldo, y no se
+tocó ninguna regla de `dominio/` ni de `nucleo/` (salvo el módulo del compañero flotante, que el encargo manda retirar).
+
+Línea base real antes de empezar: `npm ci` salida 0; `npm run revisar` salida 0, **427 de 427** pruebas, paquete de
+Android de 2,715 módulos.
+
+### Fase 1 · Cimientos (terminada)
+
+**Qué quedó.** `interfaz/paletas.ts` con las **seis paletas** del encargo (Mercado, Cempasúchil, Laguna, Nopal,
+Jacaranda y Alto contraste), cada una en claro y en oscuro, con los valores exactos que dio el dueño, y el **color de
+cada una de las nueve clases** (ejercicio, salud, personas, trabajo, estudio, dinero, compras, casa y otro).
+`interfaz/tema.tsx` arma el tema por `paleta:modo` y trae la escala nueva de letra (cifra 48, título 32, protagonista
+24, bloque 18, cuerpo 16, apoyo 14.5, mínima 12.5), de espacios y de radios. El ajuste nuevo **`paleta`** se guarda
+como cualquier otro (de fábrica «mercado»; algo desconocido cae en «mercado») y viaja en el respaldo. La pantalla
+**Muestrario** enseña todos los colores en las doce combinaciones.
+
+**Lo comprobado.** `npm run revisar` salida 0: **439 de 439** pruebas y paquete de Android de 2,716 módulos.
+`npm run pantallas` completo sobre el código de la fase 1: **104 de 106** recorridos; fallaron **P37** y **P38**, los
+dos por medir cosas que esta fase cambia a propósito (se explican abajo); corregidos, pasan.
+
+### Fase 2 · Las piezas (terminada)
+
+**Qué quedó.** Las piezas con que se arman todas las pantallas nuevas, cada una con todos sus estados, repartidas en
+`interfaz/piezas.tsx` (botón de cuatro tonos, ficha, barra de avance, campo, nota, interruptor, segmentado, cifra y
+estado vacío), `interfaz/bloques.tsx` (bloque liso y de pixel, ficha de clase, círculo de completar, fila de pendiente,
+anillo del día por clases, tarjeta de ajuste y encabezado de pantalla) e `interfaz/marco.tsx` (barra de abajo, franja de
+Deshacer y hoja que sube desde abajo). La geometría del anillo es una cuenta pura (`interfaz/geometria.ts`). **Ninguna
+pieza recibe un color a mano**: recibe una clase o una intención (acción, identidad, éxito, atención, error o neutro).
+Al presionar, todo baja 2 dp y se cubre con un velo del 8 %; lo apagado cambia de color y dice su motivo. El Muestrario
+enseña cada pieza en cada estado.
+
+**Lo comprobado.** `npm run revisar` salida 0: **449 de 449** pruebas y paquete de Android de 2,721 módulos.
+`EXPO_OFFLINE=1 npm run previa` salida 0. `npm run pantallas` completo: **107 de 107** recorridos (salida 0). Capturas
+del Muestrario de piezas revisadas en Mercado claro, Mercado oscuro y Alto contraste claro.
+
+### Decisiones de las fases 1 y 2 (siguen la numeración)
+
+181. **Los nombres de color cambiaron, los valores del dueño no.** `suave`→`tintaSuave`, `hondo`→`acento`,
+     `sobreHondo` y `suaveEnHondo`→`sobre`, `acentoMedio`→`contorno`, `acentoBorde`→`acento`, `calido`→`secundario`,
+     `calidoSuave`→`secundarioSuave`, `pencaCumplida`→`sobre`, `pencaFalta`→`contorno`, `ambar`→`atencion`,
+     `rojo`→`error` y `letra.sigue`→`letra.protagonista` (126 lugares). Razón: un color, un significado.
+182. **Dos reglas de contraste que salieron de medir, no de cambiar colores.** Sobre `panelAlto` solo van `tinta`,
+     `tintaSuave` y `acento`; y `contorno` es solo un borde (nunca letra) sobre `fondo`, `panel` y `panelAlto`. Lo
+     elegido lleva borde de `acento`. Así las doce combinaciones cumplen 4.5 en texto y 3 en contornos sin tocar un
+     solo valor del encargo.
+183. **El icono y la pantalla de arranque ya usan el morado #4A30C0** (arranque oscuro #201A30). El dibujo nuevo del
+     icono es de la fase 8; mientras tanto las pencas del dibujo viejo van en crema para que se vean.
+184. **Los widgets usan la paleta de fábrica hasta la fase 8**, que es donde el encargo pide que sigan la elegida.
+185. **La lista de paletas está escrita dos veces** (en `interfaz/paletas.ts` y en `datos/consultas.ts`) porque
+     `datos/` no puede importar `interfaz/`. La prueba MV08 exige que sean iguales.
+186. **El Muestrario solo existe en las compilaciones de desarrollo y de vista previa** y se abre desde Ajustes. El
+     encargo sugería también abrirlo con una dirección (`?vista=muestrario`); no se hizo porque la app no tiene
+     direcciones por pantalla y agregarlas era abrir una puerta nueva solo para pruebas.
+187. **La cifra del día bajó de 76 a 48 y «lo que sigue» de 29 a 24**, como pide la escala del encargo.
+188. **Iconos de clase del encargo**: compras pasó de un carrito a una bolsa y «otro» de una etiqueta a unas chispas;
+     cada icono va del color de su clase.
+189. **El velo de «presionado» es `tinta` al 8 %**: oscurece en claro y aclara en oscuro, así se nota en los dos.
+190. **El anillo de enfoque solo sale con el teclado** (en el navegador, `:focus-visible`): con el dedo no aparece.
+191. **El tono viejo «claro» se quitó de las pantallas** (ahora es «secundario»); «linea» se acepta hasta la fase 9,
+     cuando cada pantalla ya haya pasado por su rediseño.
+192. **Las hojas se dibujan en una capa del marco (`CapaDeHojas`) y no en una ventana aparte**: así el teclado se
+     comporta igual que en el resto de la app y la hoja cubre toda la pantalla aunque se pida desde una lista.
+193. **Archivos de más respecto a la especificación de la fase 2**: `interfaz/intenciones.ts` (la tabla de
+     intenciones, sin React, para poder probarla) y `pantallas/MuestrarioDePiezas.tsx` (el Muestrario ya no cabía en
+     un archivo). La barra de muestra usa claves `Muestra…` para no chocar con los identificadores de la barra real.
+
+### Pruebas que cambiaron en las fases 1 y 2, y por qué
+
+| Prueba | Qué cambió | Por qué |
+|---|---|---|
+| M130 a M135, M137, M140 | Leen los colores de `interfaz/paletas.ts` y sus nombres nuevos | El encargo reemplaza la paleta «Agave suave» por seis paletas |
+| M133 | Ya no exige que el acento esté lejos del morado | El acento de «Mercado» es morado por decisión del dueño |
+| M168 | Suma `paleta` a los ajustes que viajan en el respaldo | Ajuste nuevo |
+| M141 | Busca las chispas del círculo de completar en `interfaz/bloques.tsx` | El círculo se mudó de `piezas.tsx` a `bloques.tsx`; la regla es la misma |
+| P37 | El encabezado de Hoy ahora mide entre 200 y 270 (antes cerca de 285) | La cifra bajó de 76 a 48; Hoy se rediseña completo en la fase 4 |
+| P38 | El panel de noche es `rgb(32, 26, 48)` | Es el `panel` oscuro de «Mercado» (#201A30) |
+| Nuevas | MV01 a MV12 (paletas, contraste, ajuste, respaldo viejo), MV20 a MV29 (piezas), P106 y P107 (Muestrario) | Pruebas 1, 2 y 3 de la sección 14 del encargo |
 
 ## 5. Decisiones tomadas (y por qué)
 

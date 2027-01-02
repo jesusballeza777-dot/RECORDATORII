@@ -323,4 +323,18 @@ M138, M139, M141 y M284 no cambian en esta fase.
 
 ## 12. Comparación con lo que quedó
 
-*(Se llena al terminar la fase.)*
+Comparado punto por punto contra esta especificación al cerrar la fase:
+
+| Punto | Quedó | Diferencia |
+|---|---|---|
+| Seis paletas × claro y oscuro con los valores del encargo | Sí, en `interfaz/paletas.ts` | Ninguna: no se alteró ningún valor |
+| Color de las nueve clases | Sí (`clase[clave] = { color, sobre, suave }`) | Ninguna |
+| Contraste 4.5 en texto y 3 en contornos, en las 12 combinaciones | Sí, medido por MV02 a MV05 | Salieron dos reglas de uso (decisión 182): sobre `panelAlto` solo `tinta`, `tintaSuave` y `acento`; `contorno` solo como borde |
+| Tema por `paleta:modo`, escala de letra, espacios y radios | Sí | Ninguna |
+| Nombres de color nuevos en las pantallas | Sí, 126 lugares | Ninguna |
+| Ajuste `paleta` (de fábrica, inválido, respaldo viejo) | Sí, MV07 a MV09 | Ninguna |
+| Muestrario | Sí, desde Ajustes, solo en desarrollo y vista previa | **No** se hizo la entrada por dirección `?vista=muestrario` (decisión 186) |
+| Widgets, icono y arranque leen «Mercado» | Sí | Su rediseño es de la fase 8 (decisiones 183 y 184) |
+| Pruebas | 439 de 439; recorridos 104 de 106 y, corregidos P37 y P38, todos | P37 y P38 medían lo que esta fase cambia (ver `ESTADO_MOVIL.md`) |
+
+Sin comprobar en teléfono: cómo se ven las seis paletas en la pantalla real del Honor 400 (brillo, modo oscuro del sistema).

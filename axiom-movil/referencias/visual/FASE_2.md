@@ -475,4 +475,21 @@ La sección «Piezas» enseña, con su letrero, cada pieza en cada estado que ti
 
 ## 9. Comparación con lo que quedó
 
-*(Se llena al terminar la fase.)*
+Comparado punto por punto contra esta especificación al cerrar la fase:
+
+| Punto | Quedó | Diferencia |
+|---|---|---|
+| Las 16 piezas del encargo | Sí, en `piezas.tsx`, `bloques.tsx` y `marco.tsx` | Dos archivos de más: `interfaz/intenciones.ts` y `pantallas/MuestrarioDePiezas.tsx` (decisión 193) |
+| Ninguna pieza recibe un color a mano | Sí, lo exigen MV20 y MV21 | Ninguna |
+| Presionado: baja 2 dp y velo de 8 % | Sí (`Toque` en `interfaz/vivo.tsx`), sin animación | El velo es `tinta` al 8 % (decisión 189) |
+| Enfocado: contorno de 2 dp | Sí | En el navegador solo con teclado (decisión 190) |
+| Apagado: otro color y su motivo | Sí, MV24 | Ninguna |
+| Marco de pixel solo donde vive el personaje | Sí, MV22 con lista de archivos | Las fases 4 y 6 agregan sus archivos a la lista |
+| Anillo del día por clases (1 a 12 segmentos; más de 12, proporcional) | Sí, `interfaz/geometria.ts`, MV25 | Ninguna |
+| Hoja inferior: velo, ✕ y «atrás» | Sí | Se agregó la capa `CapaDeHojas` (decisión 192); «atrás» no se puede probar en el navegador: **sin comprobar en teléfono** |
+| Franja de Deshacer fuera de posición absoluta | Sí, MV28 | Ninguna |
+| Fichas y filtros accesibles | Sí | `Chip` y `FichaDeClase` llevan además `aria-selected` para que el navegador lo diga |
+| Muestrario con cada pieza en cada estado | Sí, P107 | La captura larga se toma a 7,600 de alto para que quepa completa |
+| Pruebas | 449 de 449; recorridos 107 de 107 | Ninguna |
+
+Sin comprobar en teléfono: la sensación del toque (2 dp), el botón «atrás» sobre la hoja y la hoja con el teclado abierto.

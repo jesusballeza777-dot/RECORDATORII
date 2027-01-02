@@ -38,19 +38,19 @@ Marcas: `[x]` hecho y comprobado · `[~]` a medias · `[ ]` falta.
 - [x] Pruebas MV01 a MV12 en `pruebas/visual.test.mjs`; M130 a M135, M137, M140 y M168 adaptadas.
 - [x] Recorrido P106 (el Muestrario en las 12 combinaciones).
 - [x] `npm run revisar`: salida 0, **439 de 439**, paquete de Android de 2,716 módulos.
-- [ ] `npm run pantallas` completo y revisión de capturas.
-- [ ] Comparación en `FASE_1.md`, `ESTADO_MOVIL.md` y punto de Git.
+- [x] `npm run pantallas` completo: **104 de 106** (P37 y P38 medían lo que la fase cambia; corregidos, pasan) y revisión de capturas.
+- [x] Comparación en `FASE_1.md`, `ESTADO_MOVIL.md` y punto de Git (`225026c`).
 
 ## Fase 2 · Componentes
 
-- [ ] `referencias/visual/FASE_2.md`.
-- [ ] `Bloque` (con variante `pixel`), `Boton` (principal, secundario, texto, peligro; 52 y 48), `FichaDeClase`, `CirculoDeCompletar`, `FilaDePendiente`, `AnilloSegmentado`, `BarraDeAvance`, `Segmentado`, `HojaInferior`, `FranjaDeDeshacer`, `TarjetaDeAjuste`, `EstadoVacio`, `Campo`, `Interruptor`, `EncabezadoDePantalla`, `BarraInferior`, `Cifra`.
-- [ ] Todos los estados: vacío, cargando, lleno, error, deshabilitado, presionado, enfocado.
-- [ ] Presionado: baja 2 dp y oscurece 8 %. Deshabilitado: se distingue por color y por texto.
-- [ ] Ninguna pieza recibe un color a mano: recibe una clase o una intención.
-- [ ] El Muestrario enseña todas las piezas en todos sus estados.
-- [ ] Pruebas MV20 en adelante y recorrido del Muestrario de piezas.
-- [ ] Cierre de fase.
+- [x] `referencias/visual/FASE_2.md`.
+- [x] `Bloque` (con variante `pixel`), `Boton` (principal, secundario, texto, peligro; 52 y 48), `FichaDeClase`, `CirculoDeCompletar`, `FilaDePendiente`, `AnilloSegmentado`, `BarraDeAvance`, `Segmentado`, `HojaInferior`, `FranjaDeDeshacer`, `TarjetaDeAjuste`, `EstadoVacio`, `Campo`, `Interruptor`, `EncabezadoDePantalla`, `BarraInferior`, `Cifra`.
+- [x] Todos los estados: vacío, cargando, lleno, error, deshabilitado, presionado, enfocado.
+- [x] Presionado: baja 2 dp y oscurece 8 %. Deshabilitado: se distingue por color y por texto.
+- [x] Ninguna pieza recibe un color a mano: recibe una clase o una intención.
+- [x] El Muestrario enseña todas las piezas en todos sus estados.
+- [x] Pruebas MV20 en adelante y recorrido del Muestrario de piezas.
+- [x] Cierre de fase: `npm run revisar` salida 0, **449 de 449**, paquete de Android de 2,721 módulos; `npm run pantallas` **107 de 107**; capturas revisadas; punto de Git.
 
 ## Fase 3 · Navegación
 
