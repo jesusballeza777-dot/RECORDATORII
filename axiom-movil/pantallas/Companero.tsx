@@ -205,6 +205,8 @@ export function Companero() {
     <>
       <Encabezado titulo="Tu compañero" atras={salir} />
       <Hogar lugar={a.ajustes.lugar} alCambiarLugar={(l) => a.ajustar("lugar", l)} hora={horaLocal(a.ahora, a.zona)} objetos={cuarto} nombre={nombre} especie={especie.clave} etapa={c.etapa} animo={c.animo} energia={c.energia} gesto={a.gesto} cansado={cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={cuidado.estado === "radiante"} prendas={ropa} />
+      {/* Los juegos (0.17.0): correr, atrapar fruta y pares. Jugar no cambia sus barras; es por gusto. */}
+      <Boton t={`Jugar con ${nombre}`} fn={() => a.abrir({ tipo: "juegos" })} prueba="ir-a-juegos" />
       <View style={[s.heroe, { alignItems: "center" }]}>
         <Text testID="companero-nombre" style={{ color: color.tinta, fontSize: letra.sigue, lineHeight: 34, fontFamily: F.titulo, letterSpacing: -0.5, textAlign: "center" }}>
           {nombre}

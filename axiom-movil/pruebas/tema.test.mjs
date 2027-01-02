@@ -195,7 +195,12 @@ test("M140 icono y arranque: los archivos existen, la configuración los usa y s
 // - Se repite lo de antes (micrófono y respiración, con useLatido) y el ambiente de la escena del compañero (useCiclo),
 //   que solo se usa en interfaz/escena.tsx y siempre con «… && mueve».
 // - Ninguna pantalla anima por su cuenta: el movimiento vive en vivo.tsx, gestos.tsx y escena.tsx.
-test("M141 movimiento: un toque responde en 300 ms, un festejo dura menos de un segundo y ocurre una vez, y lo único que se repite es el micrófono, la respiración y el ambiente de la escena del compañero", () => {
+// 0.17.0 · El dueño pidió «un juego dinámico con el personaje». Un juego se mueve cuadro por cuadro mientras se juega,
+// y eso no cabe en «nada se repite»: se agrega UNA excepción y se revisa aquí mismo.
+// - interfaz/juego.tsx es el único archivo que pide cuadros (requestAnimationFrame), con un solo motor (useBucle) que
+//   solo corre mientras se juega. No usa Animated.timing ni ciclos: acomoda cada cuadro a mano.
+// - Todo lo demás de esta prueba sigue igual. La prueba J13 (diecisiete.test.mjs) revisa el motor por dentro.
+test("M141 movimiento: un toque responde en 300 ms, un festejo dura menos de un segundo y ocurre una vez, y lo único que se repite es el micrófono, la respiración, el ambiente de la escena del compañero y, mientras se juega, sus juegos", () => {
   const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const vivo = sinComentarios(leer("interfaz/vivo.tsx"));
   const escena = sinComentarios(leer("interfaz/escena.tsx"));
@@ -205,6 +210,11 @@ test("M141 movimiento: un toque responde en 300 ms, un festejo dura menos de un 
   for (const ruta of PANTALLAS.filter((r) => !CON_MOVIMIENTO.includes(r))) {
     assert.equal(/Animated\.(timing|spring|loop|decay)|LayoutAnimation/.test(sinComentarios(leer(ruta))), false, `${ruta} anima por su cuenta`);
   }
+  // Los juegos (0.17.0): el único lugar que pide cuadros, y sin animaciones sueltas ni intervalos.
+  for (const ruta of PANTALLAS.filter((r) => r !== "interfaz/juego.tsx")) assert.equal(/requestAnimationFrame/.test(sinComentarios(leer(ruta))), false, `${ruta} pide cuadros por su cuenta`);
+  const juego = sinComentarios(leer("interfaz/juego.tsx"));
+  assert.ok(/export function useBucle\(activo: boolean,/.test(juego) && juego.includes("if (!activo) return;"), "el motor de los juegos se apaga");
+  assert.equal(/Animated\.(timing|spring|loop|decay)|LayoutAnimation|setInterval/.test(juego), false, "los juegos no arman animaciones sueltas");
   for (const [nombre, texto] of [["vivo", vivo], ["escena", escena]]) assert.equal(/Animated\.(spring|decay)|LayoutAnimation|setInterval/.test(texto), false, `${nombre}: un resorte o un intervalo no tienen duración fija`);
   // Las duraciones de vivo.tsx: número de 300 o menos, MS, el ciclo («ms») o un festejo.
   const duraciones = [...vivo.matchAll(/duration: ([A-Za-z0-9_. -]+)[,}]/g)].map((m) => m[1].trim());

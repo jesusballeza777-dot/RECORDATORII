@@ -4,6 +4,7 @@ import { textoPlano } from "../dominio/texto.ts";
 import type { Accion } from "../nucleo/avisos.ts";
 import { limpiarPlan, type PlanDeHabito } from "../nucleo/plan.ts";
 import { buscarEn } from "../nucleo/busqueda.ts";
+import { leerPartida, type Partida } from "../nucleo/juegos.ts";
 import type { Apunte, Aviso, Base, CuidadoGuardado, EstadoDeAviso, Ficha, Habito, Lectura, Marca, Meta, Movimiento, Olvido, Papel, Recuerdo, Trozo } from "./base.ts";
 
 export interface Todo {
@@ -22,6 +23,8 @@ export interface Todo {
   cuidados: CuidadoLeido[];
   /** El reto elegido en cada semana, por su lunes. Sale del historial: la última elección de cada semana manda. */
   retos: Record<string, string>;
+  /** Las partidas jugadas con el compañero, de la más vieja a la más nueva. Salen del historial. */
+  partidas: Partida[];
   /** El plan «si-entonces» de cada hábito, por su id. Sale del historial: el último de cada hábito manda. */
   planes: Record<string, PlanDeHabito>;
   /** Papeles vigentes de la biblioteca (sin los archivados ni los borrados), del más nuevo al más viejo. Sin su texto. */
@@ -63,6 +66,20 @@ export const registroDeCuidados = (b: Base, maximo = 200): CuidadoGuardado[] => 
  * El reto que se eligió cada semana. No tiene tabla propia: cada elección es un renglón del historial (tipo «reto») y
  * aquí se lee la última de cada semana. Volver al de siempre deja la clave en null.
  */
+/** Las partidas de los juegos del compañero: cada renglón «partida» del historial que se entiende. */
+export function partidasJugadas(b: Base): Partida[] {
+  const salida: Partida[] = [];
+  for (const f of b.getAllSync<{ despues: string | null }>("SELECT despues FROM historial WHERE tipo='partida' ORDER BY id")) {
+    try {
+      const p = leerPartida(JSON.parse(f.despues ?? "null"));
+      if (p) salida.push(p);
+    } catch {
+      // Un renglón ilegible no cuenta: las demás partidas siguen valiendo.
+    }
+  }
+  return salida;
+}
+
 export function retosElegidos(b: Base): Record<string, string> {
   const salida: Record<string, string> = {};
   for (const f of b.getAllSync<{ despues: string | null }>("SELECT despues FROM historial WHERE tipo='reto' ORDER BY id")) {
@@ -111,6 +128,7 @@ export function leer(b: Base): Todo {
     habitosDeAntes: habitosArchivados(b),
     cuidados: cuidadosVigentes(b),
     retos: retosElegidos(b),
+    partidas: partidasJugadas(b),
     planes: planesDeHabitos(b),
     papeles: b.getAllSync<Papel>("SELECT * FROM papel WHERE archivado=0 AND borrado=0 ORDER BY creado DESC, rowid DESC"),
     recuerdos: b.getAllSync<Recuerdo>("SELECT * FROM recuerdo WHERE archivado=0 AND borrado=0 ORDER BY creado DESC, rowid DESC"),

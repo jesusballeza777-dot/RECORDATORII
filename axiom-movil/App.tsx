@@ -30,6 +30,7 @@ import { Recuperar } from "./pantallas/Recuperar";
 import { DetalleDeHabito, Habitos, NuevoHabito } from "./pantallas/Habitos";
 import { Notas } from "./pantallas/Notas";
 import { Companero, ElegirCompanero } from "./pantallas/Companero";
+import { Juego, Juegos } from "./pantallas/Juegos";
 import { NuevoObjetivo, Objetivos } from "./pantallas/Objetivos";
 import { Repaso } from "./pantallas/Repaso";
 import { Avance } from "./pantallas/Avance";
@@ -82,6 +83,8 @@ function Contenido() {
   if (v?.tipo === "aprendido") return <Aprendido />;
   if (v?.tipo === "companero") return <Companero />;
   if (v?.tipo === "elegir_companero") return <ElegirCompanero />;
+  if (v?.tipo === "juegos") return <Juegos />;
+  if (v?.tipo === "juego") return <Juego cual={v.cual} />;
   if (v?.tipo === "objetivos") return <Objetivos />;
   if (v?.tipo === "objetivo") return <NuevoObjetivo key={v.clave} clave={v.clave} />;
   if (v?.tipo === "repaso") return <Repaso />;
@@ -158,7 +161,7 @@ function Marco() {
   const scroll = useRef<ScrollView>(null);
   const [altoDelMensaje, medirMensaje] = useState(0);
   const seccion = tieneSecciones(a.pestana) ? a.seccion[a.pestana] : null;
-  const clave = a.vista ? `${a.vista.tipo}:${"id" in a.vista ? a.vista.id : ""}` : seccion ? `${a.pestana}:${seccion}` : a.pestana;
+  const clave = a.vista ? `${a.vista.tipo}:${"id" in a.vista ? a.vista.id : "cual" in a.vista ? a.vista.cual : ""}` : seccion ? `${a.pestana}:${seccion}` : a.pestana;
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [clave]);
@@ -175,7 +178,8 @@ function Marco() {
   const barra = teclado ? 0 : ALTO_DE_BARRA + margen.bottom;
   // El compañero flota en todas las pantallas (0.10.0), menos en la suya y en la de elegirlo, donde ya se le ve en grande.
   // Con el teclado abierto se quita para no estorbar lo que se escribe. Se puede esconder en Ajustes.
-  const flota = a.ajustes.burbuja && !teclado && a.vista?.tipo !== "companero" && a.vista?.tipo !== "elegir_companero";
+  // En los juegos tampoco flota: ahí el compañero ya está jugando y la burbuja taparía la pista.
+  const flota = a.ajustes.burbuja && !teclado && a.vista?.tipo !== "companero" && a.vista?.tipo !== "elegir_companero" && a.vista?.tipo !== "juegos" && a.vista?.tipo !== "juego";
   // El mensaje flota sobre la barra; la página deja ese hueco al final para que nunca tape la última fila ni un botón.
   // Si el compañero descansa abajo, la página deja también su hueco: al llegar al final nada queda debajo de él.
   const abajo = flota && leerLugar(a.ajustes.lugarDeBurbuja).altura > 0.75;

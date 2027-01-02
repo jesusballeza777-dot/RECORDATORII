@@ -7,7 +7,7 @@ import { ErrorDeAxiom } from "./base.ts";
 export const LIMITES = { clave: 200, paso: 220, nota: 2000, motivo: 220, nombre: 64, unidad: 24, detalle: 120, apunte: 2000, papel: 120, recuerdo: 400, olvido: 120 } as const;
 
 export const ORIGENES = ["voz", "teclado", "aviso", "sistema", "asistente"] as const;
-const TIPOS = ["alta", "cerrar", "abrir", "deshacer", "canal", "meta", "lectura", "editar", "mover", "aviso", "cancelar", "recuperar", "reabrir", "medir", "corregir", "habito", "habito_editar", "habito_archivar", "habito_plan", "marcar", "desmarcar", "apunte", "apunte_editar", "apunte_archivar", "cuidar", "descuidar", "reto", "papel", "papel_titulo", "papel_archivar", "papel_borrar", "recuerdo", "recuerdo_editar", "recuerdo_archivar", "recuerdo_borrar", "olvido", "olvido_quitar"];
+const TIPOS = ["alta", "cerrar", "abrir", "deshacer", "canal", "meta", "lectura", "editar", "mover", "aviso", "cancelar", "recuperar", "reabrir", "medir", "corregir", "habito", "habito_editar", "habito_archivar", "habito_plan", "marcar", "desmarcar", "apunte", "apunte_editar", "apunte_archivar", "cuidar", "descuidar", "reto", "partida", "papel", "papel_titulo", "papel_archivar", "papel_borrar", "recuerdo", "recuerdo_editar", "recuerdo_archivar", "recuerdo_borrar", "olvido", "olvido_quitar"];
 const RITMOS = ["diario", "laborables", "semanal"];
 
 const MAL_FORMADA = "No pude guardar eso: faltan datos o no tienen la forma esperada.";
@@ -59,6 +59,7 @@ const REGLAS: Record<string, (o: Campos) => boolean> = {
   cuidar: (o) => esObjeto(o.premios) && Object.values(o.premios).every((n) => Number.isSafeInteger(n)) && esTexto(o.dia) && esTexto(o.zona) && opcional(o.origen, uno(ORIGENES)),
   descuidar: (o) => esTexto(o.id),
   reto: (o) => esTexto(o.semana) && textoONulo(o.clave),
+  partida: (o) => esTexto(o.juego) && Number.isSafeInteger(o.puntos) && esTexto(o.dia) && ["metros", "estrellas", "cerquitas", "racha", "doradas", "intentos"].every((c) => opcional(o[c], (n) => Number.isSafeInteger(n))),
   papel: (o) =>
     esTexto(o.titulo) && uno(["texto", "archivo", "foto", "pdf"])(o.clase) && uno(["telefono", "claude"])(o.lector) && Array.isArray(o.paginas) && o.paginas.length > 0 && o.paginas.every(esTexto) && Number.isSafeInteger(o.certeza) && esTexto(o.dia) && opcional(o.origen, uno(ORIGENES)),
   papel_titulo: (o) => esTexto(o.id) && version(o.version) && esTexto(o.titulo),

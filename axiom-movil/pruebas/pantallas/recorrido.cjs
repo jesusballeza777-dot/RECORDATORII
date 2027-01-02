@@ -1687,7 +1687,7 @@ caso("P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nem
   await revisar("Ajustes");
   await dice(pg, "«Nemi nota»");
   await toca(pg, "abrir-diagnostico");
-  await dice(pg, "0.16.0 (vista previa)");
+  await dice(pg, "0.17.0 (vista previa)");
   await revisar("Diagnóstico");
   await toca(pg, "regresar");
   await toca(pg, "abrir-respaldo");
@@ -3961,6 +3961,294 @@ caso("P101 más movimiento: al completar saltan chispas que se van solas, y con 
   await toca(pg, await sinHacer());
   await pg.waitForTimeout(400);
   igual(await vio(pg, "chispas"), false, "con «reducir movimiento» no salen chispas");
+});
+
+// (0.17.0) Los juegos del compañero. El dueño pidió «casi casi un juego dinámico con el personaje… excepcional».
+const DOMINGO_8AM = "2027-01-10T14:00:00Z";
+const abreJuegos = async (pg) => {
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-companero");
+  await toca(pg, "ir-a-juegos");
+  await pg.getByTestId("juegos-titulo").waitFor();
+};
+const puntosDelJuego = async (pg) => Number(await textoDe(pg, "juego-puntos"));
+const partidasGuardadas = async (pg) => (await cuenta12(pg, "SELECT despues FROM historial WHERE tipo='partida' ORDER BY id")).map((r) => JSON.parse(r.despues));
+/** Espera a que lo que lleva el juego pase de `minimo`. */
+const esperaPuntos = async (pg, minimo, ms = 8000) => {
+  const fin = Date.now() + ms;
+  for (;;) {
+    const n = await puntosDelJuego(pg);
+    if (n > minimo) return n;
+    if (Date.now() > fin) throw new Error(`El juego no pasó de ${minimo} puntos: va en ${n}`);
+    await pg.waitForTimeout(100);
+  }
+};
+
+caso("P102 A brincar: el menú de juegos, empezar, brincar, pausar y seguir; al terminar queda la marca en el historial y jugar no cambia la energía del compañero", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
+  await toca(pg, "mensaje-cerrar").catch(() => {});
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-companero");
+  const energia = await textoDe(pg, "companero-avance");
+  const barras = await pg.evaluate(() => [...document.querySelectorAll('[role="progressbar"]')].map((e) => e.getAttribute("aria-label") + " " + e.getAttribute("aria-valuenow")));
+  if (barras.length < 3) throw new Error("No encontré las barras del compañero: " + JSON.stringify(barras));
+  // El menú: quién juega, las medallas, el reto de hoy y los tres juegos sin estrenar.
+  await toca(pg, "ir-a-juegos");
+  igual(await textoDe(pg, "titulo-de-pantalla"), "Juegos", "abre el menú de juegos");
+  igual(await textoDe(pg, "juegos-titulo"), "A jugar con Pipo", "dice con quién se juega");
+  igual(await textoDe(pg, "juegos-medallas"), "0 de 9 medallas", "empieza sin medallas");
+  await dice(pg, "Reto de hoy");
+  await dice(pg, "Pasa dos veces por poquito en A brincar");
+  for (const j of ["carrera", "cosecha", "pares"]) igual(await textoDe(pg, "marca-" + j), "Sin jugar todavía", j + " sin estrenar");
+  await dice(pg, "Jugar es por gusto: no cambia las barras ni la energía de Pipo.");
+  igual(await pg.getByTestId("burbuja").count(), 0, "en los juegos el compañero no flota encima");
+  await foto(pg, "167-juegos-menu");
+  // Antes de empezar: cómo se juega, y nada se mueve todavía.
+  await toca(pg, "juego-carrera");
+  igual(await textoDe(pg, "titulo-de-pantalla"), "A brincar", "abre A brincar");
+  await pg.getByTestId("juego-listo").waitFor();
+  await dice(pg, "Toca para brincar. Toca otra vez en el aire para un segundo brinco.");
+  if (!/corazón|corazones/.test(await textoDe(pg, "juego-impulso"))) throw new Error("No dice qué empujón da lo cumplido hoy: " + (await textoDe(pg, "juego-impulso")));
+  igual(await pg.getByTestId("brincar").count(), 0, "el botón de brincar sale al empezar");
+  await pg.waitForTimeout(700);
+  igual(await puntosDelJuego(pg), 0, "sin empezar, no corre");
+  await etiqueta(pg, "tablero-carrera", "A brincar: Pipo corre por el patio.");
+  await foto(pg, "168-a-brincar-como-se-juega");
+  // Empieza: corre solo y brinca al tocar.
+  await toca(pg, "juego-empezar");
+  await pg.getByTestId("brincar").waitFor();
+  await esperaPuntos(pg, 1);
+  const piso = (await pg.getByTestId("corredor").boundingBox()).y;
+  await toca(pg, "brincar");
+  await pg.waitForTimeout(200);
+  const arriba = (await pg.getByTestId("corredor").boundingBox()).y;
+  if (!(arriba < piso - 20)) throw new Error(`Al tocar «Brincar» no brincó: estaba en ${piso} y quedó en ${arriba}`);
+  // La foto, en pleno segundo brinco.
+  await toca(pg, "brincar");
+  await pg.waitForTimeout(240);
+  await pg.screenshot({ path: path.join(FOTOS, "169-a-brincar-brincando.png") });
+  // Pausa: se detiene de verdad y avisa que a medias no se guarda.
+  await toca(pg, "juego-pausa");
+  await pg.getByTestId("juego-pausado").waitFor();
+  await dice(pg, "Si sales ahora, esta partida no se guarda.");
+  const enPausa = await puntosDelJuego(pg);
+  await pg.waitForTimeout(800);
+  igual(await puntosDelJuego(pg), enPausa, "en pausa no avanza");
+  await toca(pg, "juego-seguir");
+  await esperaPuntos(pg, enPausa);
+  // Sin brincar más, choca y termina. El resultado dice los puntos, una frase y el detalle.
+  await pg.getByTestId("juego-resultado").waitFor({ timeout: 45000 });
+  const puntos = Number(await textoDe(pg, "resultado-puntos"));
+  if (!(puntos > 0)) throw new Error("El resultado no trae puntos: " + puntos);
+  igual(await textoDe(pg, "resultado-frase"), "Primera partida con Pipo. Ya hay una marca que vencer.", "la frase de la primera partida");
+  if (!/^\d+ metros · \d+ estrellas?/.test(await textoDe(pg, "resultado-detalle"))) throw new Error("El detalle no dice metros y estrellas: " + (await textoDe(pg, "resultado-detalle")));
+  igual(await pg.getByTestId("brincar").count(), 0, "terminada, ya no hay botón de brincar");
+  let guardadas = await partidasGuardadas(pg);
+  igual(guardadas.length, 1, "la partida quedó en el historial");
+  igual([guardadas[0].juego, guardadas[0].puntos, guardadas[0].dia], ["carrera", puntos, "2027-01-04"], "con su juego, sus puntos y su día");
+  // Nada se queda a medias sobre el resultado: ni pedacitos del golpe, ni el dibujo corrido, ni el compañero a medio parpadeo.
+  const alFinal = await pg.evaluate(() => {
+    const estilo = (id) => getComputedStyle(document.querySelector(`[data-testid="${id}"]`));
+    return { motas: [...document.querySelectorAll("[data-testid=mota]")].filter((m) => Number(getComputedStyle(m).opacity) > 0).length, el: estilo("corredor").opacity, corrido: new DOMMatrix(estilo("tablero-carrera").transform).m41 };
+  });
+  igual(alFinal, { motas: 0, el: "1", corrido: 0 }, "al terminar el dibujo queda limpio y en su lugar");
+  await foto(pg, "170-a-brincar-resultado");
+  // Otra vez: empieza de cero y, al terminar, son dos partidas.
+  await toca(pg, "juego-otra");
+  await pg.getByTestId("brincar").waitFor();
+  igual(await pg.getByTestId("juego-resultado").count(), 0, "el resultado anterior se quita");
+  await pg.getByTestId("juego-resultado").waitFor({ timeout: 45000 });
+  const segunda = Number(await textoDe(pg, "resultado-puntos"));
+  guardadas = await partidasGuardadas(pg);
+  igual(guardadas.map((p) => p.puntos), [puntos, segunda], "dos partidas, cada una con lo suyo");
+  // De vuelta en el menú está la mejor marca; y la energía y las barras del compañero siguen igual.
+  await toca(pg, "juego-salir");
+  igual(await textoDe(pg, "marca-carrera"), "Mejor: " + Math.max(puntos, segunda), "el menú enseña la mejor marca");
+  await toca(pg, "regresar");
+  igual(await textoDe(pg, "companero-avance"), energia, "jugar no le da ni le quita energía");
+  igual(await pg.evaluate(() => [...document.querySelectorAll('[role="progressbar"]')].map((e) => e.getAttribute("aria-label") + " " + e.getAttribute("aria-valuenow"))), barras, "ni mueve sus barras");
+  // Al cerrar y abrir la app, la marca sigue ahí.
+  await pg.reload();
+  await abreJuegos(pg);
+  igual(await textoDe(pg, "marca-carrera"), "Mejor: " + Math.max(puntos, segunda), "la marca se conserva");
+});
+
+caso("P103 Lluvia de fruta: va a donde pones el dedo (en el dibujo o en la franja), una partida a medias no se guarda y al minuto termina sola y queda guardada", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
+  await toca(pg, "mensaje-cerrar").catch(() => {});
+  await abreJuegos(pg);
+  await toca(pg, "juego-cosecha");
+  await dice(pg, "Esquiva a los abejorros: lo aturden y cortan la racha.");
+  await etiqueta(pg, "tablero-cosecha", "Lluvia de fruta: Pipo atrapa lo que cae del árbol.");
+  await toca(pg, "juego-empezar");
+  await pg.getByTestId("cosecha-franja").waitFor();
+  if (!/^\d+ s/.test(await textoDe(pg, "juego-chico"))) throw new Error("No se ve el tiempo que queda: " + (await textoDe(pg, "juego-chico")));
+  const tablero = await pg.getByTestId("tablero-cosecha").boundingBox();
+  const centro = async () => { const c = await pg.getByTestId("recolector").boundingBox(); return c.x + c.width / 2; };
+  // Tocar el dibujo a la izquierda y luego a la derecha: camina hacia allá (no brinca de golpe).
+  await pg.mouse.click(tablero.x + tablero.width * 0.12, tablero.y + tablero.height * 0.5);
+  await pg.waitForTimeout(120);
+  const enCamino = await centro();
+  await pg.waitForTimeout(900);
+  const izquierda = await centro();
+  if (!(Math.abs(izquierda - (tablero.x + tablero.width * 0.12)) < 10)) throw new Error(`No fue a donde se tocó: quedó en ${izquierda}`);
+  if (!(enCamino > izquierda + 5)) throw new Error("Apareció de golpe en vez de caminar");
+  await pg.mouse.click(tablero.x + tablero.width * 0.85, tablero.y + tablero.height * 0.3);
+  await pg.waitForTimeout(1300);
+  const derecha = await centro();
+  if (!(Math.abs(derecha - (tablero.x + tablero.width * 0.85)) < 10)) throw new Error(`No fue a la derecha: quedó en ${derecha}`);
+  // Arrastrar en la franja de abajo lo lleva con el dedo.
+  const franja = await pg.getByTestId("cosecha-franja").boundingBox();
+  await pg.mouse.move(franja.x + franja.width * 0.8, franja.y + franja.height / 2);
+  await pg.mouse.down();
+  await pg.mouse.move(franja.x + franja.width * 0.5, franja.y + franja.height / 2, { steps: 6 });
+  await pg.mouse.move(franja.x + franja.width * 0.3, franja.y + franja.height / 2, { steps: 6 });
+  await pg.waitForTimeout(1200);
+  await pg.mouse.up();
+  const arrastrado = await centro();
+  if (!(Math.abs(arrastrado - (tablero.x + tablero.width * 0.3)) < 10)) throw new Error(`Al arrastrar en la franja no siguió al dedo: quedó en ${arrastrado}`);
+  await foto(pg, "171-lluvia-de-fruta");
+  // Pausa y salir: a medias no se guarda nada.
+  await toca(pg, "juego-pausa");
+  await pg.getByTestId("juego-pausado").waitFor();
+  const tiempo = await textoDe(pg, "juego-chico");
+  await pg.waitForTimeout(1300);
+  igual(await textoDe(pg, "juego-chico"), tiempo, "en pausa el tiempo no corre");
+  await toca(pg, "juego-salir");
+  igual(await textoDe(pg, "titulo-de-pantalla"), "Juegos", "salir regresa al menú");
+  igual((await partidasGuardadas(pg)).length, 0, "una partida a medias no se guarda");
+  igual(await textoDe(pg, "marca-cosecha"), "Sin jugar todavía", "ni cuenta como jugada");
+  // Una partida entera: moviéndose de lado a lado hasta que se acaba el minuto.
+  await toca(pg, "juego-cosecha");
+  await toca(pg, "juego-empezar");
+  await pg.getByTestId("cosecha-franja").waitFor();
+  for (let i = 0; i < 400 && !(await pg.getByTestId("juego-resultado").count()); i++) {
+    await pg.mouse.click(tablero.x + tablero.width * (0.15 + 0.7 * ((i * 0.381) % 1)), tablero.y + tablero.height * 0.4).catch(() => {});
+    await pg.waitForTimeout(450);
+  }
+  await pg.getByTestId("juego-resultado").waitFor({ timeout: 20000 });
+  const puntos = Number(await textoDe(pg, "resultado-puntos"));
+  if (!/^\d+ frutas? · mejor racha de \d+/.test(await textoDe(pg, "resultado-detalle"))) throw new Error("El detalle no dice frutas y racha: " + (await textoDe(pg, "resultado-detalle")));
+  const guardadas = await partidasGuardadas(pg);
+  igual(guardadas.length, 1, "la partida terminada sí se guarda");
+  igual([guardadas[0].juego, guardadas[0].puntos, typeof guardadas[0].racha], ["cosecha", puntos, "number"], "con su juego, puntos y racha");
+  await foto(pg, "172-lluvia-de-fruta-resultado");
+  await toca(pg, "juego-salir");
+  igual(await textoDe(pg, "marca-cosecha"), "Mejor: " + puntos, "el menú enseña la marca");
+});
+
+caso("P104 Pares: lo que no es pareja se esconde solo, jugar perfecto da 100 y medalla de oro, se cumple el reto de hoy, y dejarlo a medias cambia las cartas", async (abrir) => {
+  let pg = await abrir("datos=completo", DOMINGO_8AM);
+  await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
+  await toca(pg, "mensaje-cerrar").catch(() => {});
+  await abreJuegos(pg);
+  await dice(pg, "Termina Pares en 14 intentos o menos");
+  await toca(pg, "reto-ir");
+  igual(await textoDe(pg, "titulo-de-pantalla"), "Pares", "«Ir» lleva al juego del reto");
+  await dice(pg, "Pares no lleva empujón: es con calma.");
+  igual(await textoDe(pg, "pares-cuenta"), "0 de 8 parejas · 0 intentos", "empieza en ceros");
+  await toca(pg, "juego-empezar");
+  /** Voltea una carta y dice qué dibujo trae. */
+  const voltea = async (i) => {
+    await toca(pg, "carta-" + i);
+    return pg.evaluate((n) => document.querySelector(`[data-testid^="carta-${n}-"]`)?.getAttribute("data-testid").split("-")[2] ?? null, i);
+  };
+  const bocaArriba = (i) => pg.evaluate((n) => !!document.querySelector(`[data-testid^="carta-${n}-"]`), i);
+  // Se asoma a todas, de dos en dos. Las que no son pareja se esconden solas en menos de un segundo.
+  const cartas = [];
+  let comprobado = false;
+  for (let i = 0; i < 16; i += 2) {
+    cartas[i] = await voltea(i);
+    cartas[i + 1] = await voltea(i + 1);
+    if (cartas[i] !== cartas[i + 1] && !comprobado) {
+      igual([await bocaArriba(i), await bocaArriba(i + 1)], [true, true], "las dos se quedan a la vista un momento");
+      await pg.waitForTimeout(1200);
+      igual([await bocaArriba(i), await bocaArriba(i + 1)], [false, false], "y se esconden solas");
+      await etiqueta(pg, "carta-" + i, `Carta ${i + 1}, boca abajo`);
+      comprobado = true;
+    }
+  }
+  if (cartas.some((c) => !c)) throw new Error("Hubo cartas sin dibujo: " + JSON.stringify(cartas));
+  igual(new Set(cartas).size, 8, "son ocho dibujos, cada uno dos veces");
+  if (!/ de 8 parejas · 8 intentos$/.test(await textoDe(pg, "pares-cuenta"))) throw new Error("La cuenta no lleva ocho intentos: " + (await textoDe(pg, "pares-cuenta")));
+  await foto(pg, "173-pares");
+  // Lo deja a medias: no se guarda.
+  await toca(pg, "regresar");
+  igual((await partidasGuardadas(pg)).length, 0, "a medias no se guarda");
+  // Al abrir la app de nuevo ese día, la primera partida trae las mismas cartas (sale del día, no del reloj): la juega perfecta.
+  await pg.reload();
+  await abreJuegos(pg);
+  await toca(pg, "juego-pares");
+  await toca(pg, "juego-empezar");
+  await vigila(pg, "confeti");
+  for (const dibujo of [...new Set(cartas)]) {
+    const [uno, dos] = cartas.map((c, i) => (c === dibujo ? i : -1)).filter((i) => i >= 0);
+    igual(await voltea(uno), dibujo, "la carta sigue en su lugar");
+    await voltea(dos);
+  }
+  await pg.getByTestId("juego-resultado").waitFor();
+  igual(await textoDe(pg, "resultado-puntos"), "100", "sin un solo error son 100 puntos");
+  igual(await textoDe(pg, "resultado-frase"), "¡Medalla de oro! Pipo no cabe de gusto.", "gana el oro");
+  igual(await textoDe(pg, "resultado-detalle"), "8 intentos para las ocho parejas", "dice los intentos");
+  await dice(pg, "¡Reto de hoy cumplido!");
+  igual(await vio(pg, "confeti"), true, "la medalla se festeja con confeti");
+  igual(await partidasGuardadas(pg), [{ juego: "pares", puntos: 100, dia: "2027-01-10", intentos: 8 }], "queda guardada con sus intentos");
+  await foto(pg, "174-pares-medalla-de-oro");
+  await toca(pg, "juego-salir");
+  await dice(pg, "Reto de hoy: cumplido");
+  await dice(pg, "Llevas 1 reto cumplido.");
+  igual(await pg.getByTestId("reto-ir").count(), 0, "cumplido, ya no ofrece ir");
+  igual(await textoDe(pg, "juegos-medallas"), "3 de 9 medallas", "el oro vale por las tres");
+  igual(await textoDe(pg, "marca-pares"), "Mejor: 100", "la marca de Pares");
+  await dice(pg, "Ya tienes el oro.");
+  await foto(pg, "175-juegos-con-medallas");
+  // Asomarse y volver a empezar ya no sirve: cada partida que se empieza trae otras cartas.
+  const asomarse = async () => {
+    await toca(pg, "juego-pares");
+    await toca(pg, "juego-empezar");
+    const vistas = [];
+    for (let i = 0; i < 8; i++) vistas.push(await voltea(i));
+    await toca(pg, "regresar");
+    return vistas;
+  };
+  const primera = await asomarse();
+  const segunda = await asomarse();
+  if (JSON.stringify(primera) === JSON.stringify(segunda)) throw new Error("Dejar la partida y volver a empezar dio las mismas cartas: " + JSON.stringify(primera));
+  igual((await partidasGuardadas(pg)).length, 1, "y nada de eso se guardó");
+});
+
+caso("P105 con «reducir movimiento» los juegos avisan y se juegan igual: sin confeti ni destellos, y la partida se guarda", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
+  await toca(pg, "mensaje-cerrar").catch(() => {});
+  await pg.emulateMedia({ reducedMotion: "reduce" });
+  await pg.reload();
+  await abreJuegos(pg);
+  await dice(pg, "Tienes «reducir movimiento» encendido. «Pares» no se mueve sola.");
+  await toca(pg, "juego-carrera");
+  await dice(pg, "Con «reducir movimiento» se juega igual, sin destellos ni sacudidas.");
+  await toca(pg, "juego-empezar");
+  await esperaPuntos(pg, 1);
+  // Brinca (porque es el juego), pero no se estira ni se aplasta.
+  const forma = () => pg.getByTestId("corredor").evaluate((e) => getComputedStyle(e).transform);
+  await toca(pg, "brincar");
+  await pg.waitForTimeout(200);
+  const enElAire = await forma();
+  const m = /matrix\(([^)]+)\)/.exec(enElAire);
+  const [a, , , d, , y] = m ? m[1].split(",").map(Number) : [1, 0, 0, 1, 0, 0];
+  if (!(y < -10)) throw new Error("Con «reducir movimiento» ya no brinca: " + enElAire);
+  igual([a, d], [1, 1], "no se estira ni se aplasta");
+  await pg.getByTestId("juego-resultado").waitFor({ timeout: 45000 });
+  igual(await pg.getByTestId("confeti").count(), 0, "sin confeti");
+  igual((await partidasGuardadas(pg)).length, 1, "la partida se guarda igual");
+  await toca(pg, "juego-salir");
+  // Pares no depende de nada que se mueva.
+  await toca(pg, "juego-pares");
+  igual(await pg.getByText("Con «reducir movimiento» se juega igual").count(), 0, "Pares no necesita el aviso: no se mueve sola");
 });
 
 servidor.listen(0, async () => {

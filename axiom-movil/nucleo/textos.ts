@@ -11,7 +11,7 @@ export const textoDeDiaCorto = (dia: string, hoy: string): string => mayuscula(d
 /** La versión de Nemi que se ve en pantalla y que queda escrita en cada respaldo. Una prueba la compara con package.json. */
 /** El nombre de la app. Antes se llamó AXIOM Personal; por dentro varios nombres técnicos conservan esa palabra. */
 export const NOMBRE_DE_LA_APP = "Nemi";
-export const VERSION_DE_AXIOM = "0.16.0";
+export const VERSION_DE_AXIOM = "0.17.0";
 
 export interface Marco {
   hoy: string;

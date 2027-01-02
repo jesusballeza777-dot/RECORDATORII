@@ -33,6 +33,14 @@ Abre con doble clic el archivo `dist-web/nemi-demo.html`. Trae pendientes, metas
 10. Toca el **engrane** (arriba a la derecha): en **Compañero y objetivos** están **Compañero flotante** (para guardarlo), los **sonidos** y la hora del **repaso del día**. Ahí mismo, **Elegir otro objetivo** muestra los veinte.
 11. Para ver el tema oscuro, en el engrane → **Apariencia** → **Oscuro**.
 
+**Los juegos (0.17.0).** Con tu compañero ya elegido:
+
+1. Toca el **engrane** → **Tu compañero** (o toca al compañero que flota y luego **Cómo está**). Debajo de su hogar está el botón **Jugar con …**.
+2. En **Juegos** elige **A brincar** y toca **Empezar**. Toca el botón grande **Brincar** (o el dibujo; en la computadora, la barra espaciadora) para pasar macetas, cubetas y troncos. Un segundo toque en el aire da otro brinco. Por debajo de los pájaros se pasa sin brincar.
+3. Al chocar sin corazones termina: te dice tus puntos, si hubo marca o medalla, y puedes tocar **Otra vez**.
+4. Prueba **Lluvia de fruta** (mueve el dedo o el ratón en la franja de abajo; dura un minuto) y **Pares** (encuentra las ocho parejas, sin prisa).
+5. De regreso en **Juegos** están tu mejor marca, tus medallas y el **reto de hoy**.
+
 **El asistente (0.12.0).** La demo trae cuatro papeles de mentira (una póliza, un recibo de luz, una cotización y una receta) y tres recuerdos, para que puedas preguntarle:
 
 1. Abajo hay cinco lugares: **Hoy · Plan · micrófono · Biblioteca · Progreso**. Toca el **micrófono** y arriba elige **Platicar**.
@@ -148,13 +156,13 @@ Hoy el repositorio es público. No trae datos reales, pero cualquiera puede ver 
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 409 pruebas (desde la 0.16.0, D01–D12 del afinado de dibujos, los dos lugares, la luz según la hora, a dónde camina, qué pasa al tocar y lo que llega de afuera; desde la 0.15.0, Q01–Q10 de Haiku, títulos del widget, calendario, compartir, diario y búsqueda; desde la 0.14.0, G01–G24 de avisos, plan de hábitos, guía de avisos, widgets, Claude por partes y nuevo comienzo; desde la 0.13.0, F01–F19 de fotos, recibos, rutina, saludo, meta por voz, reto, respaldo automático y gestos; desde la 0.12.0, K01–K74 del asistente y V01–V15 de la ropa y el cuarto) de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
-| `npm run simular` | 25 simulaciones (desde la 0.11.0, S64 y S65: 38,000 frases dichas de prisa y 690 con números que no son horas) y con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
+| `npm test` | 424 pruebas (desde la 0.17.0, J01–J14 y J05b de los juegos: que toda pista se pueda pasar, puntos, medallas, reto, empujón y la partida guardada; desde la 0.16.0, D01–D12 del afinado de dibujos, los dos lugares, la luz según la hora, a dónde camina, qué pasa al tocar y lo que llega de afuera; desde la 0.15.0, Q01–Q10 de Haiku, títulos del widget, calendario, compartir, diario y búsqueda; desde la 0.14.0, G01–G24 de avisos, plan de hábitos, guía de avisos, widgets, Claude por partes y nuevo comienzo; desde la 0.13.0, F01–F19 de fotos, recibos, rutina, saludo, meta por voz, reto, respaldo automático y gestos; desde la 0.12.0, K01–K74 del asistente y V01–V15 de la ropa y el cuarto) de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
+| `npm run simular` | 29 simulaciones (desde la 0.17.0, S66 a S69: cientos de partidas completas de los juegos jugadas por jugadores de prueba y 1,500 partidas guardadas, buenas y malas; desde la 0.11.0, S64 y S65: 38,000 frases dichas de prisa y 690 con números que no son horas) y con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
-| `npm run pantallas` | 101 recorridos automáticos sobre la vista previa (P99–P101, de la 0.16.0, recorren el cuarto y el patio, «reducir movimiento» y las chispas; P94–P98, de la 0.15.0, el calendario, lo compartido, el diario, la búsqueda y las anclas; P87–P93, de la 0.14.0, recorren los avisos, la guía con su aviso de prueba, el plan de un hábito a mano y por voz, los widgets, la dirección de «Dictar» y la respuesta de Claude por partes; P79–P86, de la 0.13.0, recorren la foto de un recibo, la rutina del gym, la foto desde el micrófono, la meta por voz, el saludo, el reto a elegir, el respaldo automático y los gestos; P66–P78, de la 0.12.0, recorren los avisos de cada dos horas, la barra nueva, la plática con fuentes, aprobar y deshacer, los recuerdos, la Biblioteca, leer una foto con permiso, los ajustes de Claude, el tablero, las veinte funciones, un papel con órdenes escondidas y el compañero con ropa y cuarto; P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run pantallas` | 105 recorridos automáticos sobre la vista previa (P102–P105, de la 0.17.0, juegan «A brincar», «Lluvia de fruta» y «Pares» y prueban «reducir movimiento»; P99–P101, de la 0.16.0, recorren el cuarto y el patio, «reducir movimiento» y las chispas; P94–P98, de la 0.15.0, el calendario, lo compartido, el diario, la búsqueda y las anclas; P87–P93, de la 0.14.0, recorren los avisos, la guía con su aviso de prueba, el plan de un hábito a mano y por voz, los widgets, la dirección de «Dictar» y la respuesta de Claude por partes; P79–P86, de la 0.13.0, recorren la foto de un recibo, la rutina del gym, la foto desde el micrófono, la meta por voz, el saludo, el reto a elegir, el respaldo automático y los gestos; P66–P78, de la 0.12.0, recorren los avisos de cada dos horas, la barra nueva, la plática con fuentes, aprobar y deshacer, los recuerdos, la Biblioteca, leer una foto con permiso, los ajustes de Claude, el tablero, las veinte funciones, un papel con órdenes escondidas y el compañero con ropa y cuarto; P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
 | `npm run demo` | Vista previa en un solo archivo, con las letras dentro: `dist-web/nemi-demo.html`. |
 | `npm run iconos` | Vuelve a dibujar el icono, el icono de aviso y la pantalla de inicio (`assets/*.png`) con la geometría del agave y los colores de la paleta. Solo hace falta si cambia alguno de los dos. |
 | `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
@@ -171,11 +179,13 @@ nucleo/      Reglas puras: no conocen reloj, pantalla ni base. Reciben la hora c
              criaturas (los dibujos de cuadritos: 10 compañeros × 3 etapas, huevo y premios) · pixeles (la cara según el ánimo) · premios
              habitos (semana y meta) · dichos (notas, «ya lo hice», hábito nuevo, preguntas) · recordatorios (avisos de hábito y repaso del día) · reporte · patrones («Nemi nota»)
              cofre (cifrado del respaldo: scrypt + AES-256-GCM)
+             carrera · cosecha · pares (las reglas de los tres juegos del compañero) · juegos (medallas, marcas, reto de hoy y empujón) · arteDeJuego (sus dibujos)
 datos/       SQLite. migraciones (numeradas) · ordenes (la puerta para escribir) · consultas · capturar · conciliar · respaldo (exportar y restaurar)
 nativo/      Adaptadores del teléfono: base, voz, avisos, calendario, reloj, archivos, sonidos. Los *.web.ts son dobles para la vista previa.
 interfaz/    paletas (los colores de día y de noche, el único lugar donde viven) · tema (letras, tamaños y estilos por tema) · piezas · vivo (orbe de voz, anillo, chispas, confeti y movimiento) · escena (el cuarto y el patio del compañero) · selectores · tienda (estado de la app) · criatura (pinta los cuadritos) · companero.
 pantallas/   Hoy · Agenda · Voz · Metas · Logros · DetalleDeFicha · NuevaTarea · Ajustes · Respaldo · Habitos · Notas · Reporte
              Companero (y elegirlo) · Objetivos (catálogo y formulario con días y hora) · Repaso («¿Cumpliste hoy?»)
+             Juegos (el menú de juegos y la pantalla donde se juega)
 assets/      Letras (Bricolage Grotesque y Figtree, con su licencia), iconos y los dos sonidos.
 firma/       La llave abierta del proyecto y su explicación.
 App.tsx      El marco: carga las letras, abre la base, sigue el tema del teléfono, barra de abajo con el micrófono y el mensaje con «Deshacer».
@@ -195,6 +205,7 @@ Reglas que no se rompen:
 - **Un hábito se mide por semana y nada lo marca solo.** Ni el aviso ni un pendiente con el mismo nombre.
 - **«Nemi nota» sugiere, no actúa.** Cada patrón muestra su evidencia y se calcula en el teléfono.
 - **El compañero nunca pierde.** Su energía, su nivel y sus premios se calculan de lo que está guardado; no cumplir no quita nada, y Deshacer una marca deshace su premio.
+- **Jugar es por gusto.** Una partida terminada queda en el historial, pero no suma energía, no mueve las barras del compañero y no marca ningún objetivo. Al revés sí: lo que cumples hoy le da un empujón en el juego.
 - Fechas solo con `dominio/fechas.ts`; instantes en UTC; días como AAAA-MM-DD.
 
 ## Privacidad y límites de esta entrega
@@ -258,6 +269,21 @@ Todo se entiende **dentro del teléfono**, con reglas: sin internet y sin enviar
 Desde la 0.13.0, diciendo la palabra **meta** al principio se crea una meta: «nueva meta leer 240 páginas de Pedro Páramo para el 15 de marzo», «crea una meta: ahorrar 5 mil pesos antes del 30 de junio», «mi meta es correr 100 km para fin de año». Se abre el formulario con lo que entendió; lo que no dijiste (el número o la fecha) te lo pide ahí. «Para marzo», sin día, no se toma como fecha.
 
 Lo que **no** entiende todavía: metas dichas sin la palabra «meta» («quiero ahorrar 5000 pesos para marzo») y horarios de tal a tal hora («junta de 10:00 a 11:00», «trabajo de 9 a 5 pm»). Ahí pregunta en vez de adivinar, y ofrece guardar la frase como nota. «Trabajo de 9 a 5», sin más, queda como pendiente de hoy sin alarma.
+
+## Archivos agregados en 0.17.0 (sin dependencias nuevas)
+
+Los juegos del compañero: «A brincar», «Lluvia de fruta» y «Pares». Se abren desde la pantalla del compañero, con el botón «Jugar con …».
+
+| Qué | Para qué |
+|---|---|
+| `nucleo/carrera.ts` | Las reglas de «A brincar»: correr, brincar (y un segundo brinco en el aire), corazones, estrellas, burbuja, imán y las pistas, que siempre se pueden pasar. Pura: sin reloj ni azar del teléfono, todo sale de una semilla |
+| `nucleo/cosecha.ts` | Las reglas de «Lluvia de fruta»: un minuto, fruta que cae a su alcance, racha que multiplica y abejorros que aturden |
+| `nucleo/pares.ts` | Las reglas de «Pares»: ocho parejas, sin reloj |
+| `nucleo/juegos.ts` | Cuáles juegos hay, las medallas, la mejor marca, el reto de hoy y el empujón que da lo que cumples |
+| `herramientas/arte64/juego.py` y `nucleo/arteDeJuego.ts` (generado) | Los dibujos de los juegos: lo que se brinca, lo que se atrapa y los fondos que corren. Arte original; no se edita a mano |
+| `interfaz/juego.tsx` | Los tres tableros y el motor (`useBucle`): el único lugar de Nemi que se mueve cuadro por cuadro, y solo mientras se juega |
+| `pantallas/Juegos.tsx` | El menú de juegos y la pantalla donde se juega, se pausa y se ve el resultado |
+| Orden nueva `partida` | Una partida terminada queda en el historial (juego, puntos y día). **Sin tabla nueva y sin migración**: la estructura de datos sigue en la 7 |
 
 ## Archivos agregados en 0.16.0 (sin dependencias nuevas)
 

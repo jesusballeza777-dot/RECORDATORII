@@ -29,6 +29,7 @@ import { mensajeAlCumplir, type MensajeDelCompanero } from "../nucleo/mensajes";
 import { companeroDe, cuidadoDe } from "./companero";
 import type { GestoPedido, TipoDeGesto } from "./gestos";
 import type { Ritmo } from "../nucleo/habitos";
+import type { ClaveDeJuego } from "../nucleo/juegos";
 import type { Periodo } from "../nucleo/reporte";
 import type { PapelElegido } from "../nativo/papeles";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
@@ -72,6 +73,8 @@ export type Vista =
   | { tipo: "aprendido" }
   | { tipo: "companero" }
   | { tipo: "elegir_companero" }
+  | { tipo: "juegos" }
+  | { tipo: "juego"; cual: ClaveDeJuego }
   | { tipo: "objetivos" }
   | { tipo: "objetivo"; clave: string }
   | { tipo: "repaso" }

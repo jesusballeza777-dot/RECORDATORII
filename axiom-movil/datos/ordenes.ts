@@ -12,6 +12,7 @@ import { entradaDelCompanero } from "./companero.ts";
 import { leer, planesDeHabitos, premiosDe, retosElegidos } from "./consultas.ts";
 import { faltaEnPlan, limpiarPlan } from "../nucleo/plan.ts";
 import { CLAVES_DE_RETO, type ClaveDeReto } from "../nucleo/retos.ts";
+import { TOPE_DE_PUNTOS, esJuego, leerPartida, partidaCreible, type ClaveDeJuego } from "../nucleo/juegos.ts";
 import { huellaDe } from "../nucleo/huella.ts";
 import { letrasDe, limpiarPagina, MAXIMO_DE_LETRAS, MAXIMO_DE_PAGINAS, trocear } from "../nucleo/trozos.ts";
 import { CERTEZA_MINIMA, secretoEn, NOMBRE_DE_SECRETO } from "../nucleo/memoria.ts";
@@ -65,6 +66,11 @@ export type Orden =
   | { tipo: "cuidar"; premios: Record<string, number>; dia: string; zona: string; origen?: Origen }
   /** Deshace un cuidado: los premios vuelven a estar guardados. El renglón no se borra: queda anulado. */
   | { tipo: "descuidar"; id: string }
+  /**
+   * Una partida terminada de un juego del compañero (0.17.0). No tiene tabla: queda en el historial, como el reto, y de
+   * ahí salen las marcas y las medallas. No cambia al compañero ni marca nada. Su clave es la de la orden.
+   */
+  | { tipo: "partida"; juego: ClaveDeJuego; puntos: number; dia: string; metros?: number; estrellas?: number; cerquitas?: number; racha?: number; doradas?: number; intentos?: number }
   /** Elige el reto de una semana (por su lunes) entre los dos que hay. Con null vuelve al de siempre. Queda en el historial. */
   | { tipo: "reto"; semana: string; clave: ClaveDeReto | null }
   /** Un papel nuevo en la biblioteca. Su clave es la de la orden. Cada página es un texto; aquí se parte en trozos. */
@@ -607,6 +613,22 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       const antes = retosElegidos(b)[semana] ?? null;
       if (antes === o.clave) return null;
       return { antes: { semana, clave: antes }, despues: { semana, clave: o.clave } };
+    }
+
+    case "partida": {
+      const dia = diaDe(o.dia);
+      // Solo se apunta lo que se acaba de jugar (con un día de holgura por la zona horaria).
+      const hoy = ahora.slice(0, 10);
+      if (dia > sumarDias(hoy, 1) || dia < sumarDias(hoy, -1)) falla("invalida", "Una partida se guarda el día que se juega.");
+      if (!esJuego(o.juego) || !Number.isInteger(o.puntos) || o.puntos < 0 || o.puntos > TOPE_DE_PUNTOS) falla("invalida", "No reconozco esa partida.");
+      // Los datos del juego, si vienen, son enteros que no bajan de cero; y los números tienen que cuadrar con el juego.
+      for (const campo of ["metros", "estrellas", "cerquitas", "racha", "doradas", "intentos"] as const) {
+        const v = o[campo];
+        if (v !== undefined && (!Number.isInteger(v) || v < 0 || v > TOPE_DE_PUNTOS)) falla("invalida", "No reconozco esa partida.");
+      }
+      const partida = leerPartida({ ...o, dia });
+      if (!partida || !partidaCreible(partida)) falla("invalida", "No reconozco esa partida.");
+      return { despues: { ...partida } };
     }
 
     case "papel": {

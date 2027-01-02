@@ -360,3 +360,53 @@ Reglas nuevas (las revisa la prueba M141, que se volvió a escribir):
 - **Lo único que se repite**: el micrófono mientras escucha, el compañero mientras respira y el ambiente de su escena (nubes, columpio, mariposa, zetas), que solo corre con la escena a la vista.
 - **Nada vibra** y nada bloquea un toque. Con «reducir movimiento» en el teléfono no hay festejos ni ambiente: el compañero aparece donde iba y la frase dice lo que pasó.
 - El movimiento vive en tres archivos (`interfaz/vivo.tsx`, `gestos.tsx`, `escena.tsx`); ninguna pantalla anima por su cuenta.
+
+## Los juegos del compañero (0.17.0)
+
+El dueño pidió: «quiero que hagas casi casi un juego dinámico con el personaje y sea increíble; investiga uno similar y hazlo excepcional». Se investigó cómo lo hacen los juegos de mascota virtual, las apps de autocuidado con mascota y los juegos de correr sin fin, y se hicieron **tres juegos propios** (arte y niveles de Nemi, sin copiar a ninguno).
+
+### Dónde están y cómo se ven
+
+- **Se entra desde la pantalla del compañero**, con el botón «Jugar con Pipo» debajo de su hogar. El menú enseña quién juega, cuántas medallas lleva, el reto de hoy y los tres juegos con su mejor marca.
+- **En los juegos el compañero no flota encima**: ya está jugando, y la burbuja taparía la pista.
+- **El tablero mide lo ancho de la columna**, con cuadritos del mismo tamaño que en su hogar (160 de ancho). Las cosas (maceta, fruta, pájaro) van al doble de definición, igual que él.
+- **La luz es la de tu hora**, como en su patio: mañana, tarde, atardecer o noche. Lo que brilla (estrellas, corazón, burbuja) no se oscurece de noche.
+
+### A brincar
+
+- Corre solo por el patio; se brinca **tocando el botón grande o el dibujo**. Un segundo toque en el aire da un segundo brinco.
+- **El botón responde al tocar, no al soltar**: en un juego de brincar, esas centésimas se sienten. Por eso no es un botón común. Cada dedo que llega brinca, aunque el otro siga apoyado.
+- **Cada compañero juega con su estatura**: la canasta va en su cabeza (una cría la lleva más abajo) y choca con su cuerpo, no con el cuadro de su dibujo.
+- **Al terminar, el dibujo queda limpio**: sin pedacitos, sin sacudida y con el compañero entero, antes de enseñar el resultado.
+- Fondo en tres capas que corren a distinta velocidad (lomas, cerca y suelo), nubes lentas y el sol o la luna.
+- Lo que se brinca: maceta, cubeta, tronco, nopal; el pájaro vuela y se pasa por debajo. Lo que ayuda: estrellas, corazón, burbuja (aguanta un golpe) e imán (atrae estrellas).
+- **Se siente vivo**: se estira al subir y se aplasta al caer, levanta polvo, las estrellas sueltan destellos, un golpe sacude el dibujo un instante y pasar rozando dice «¡Por poquito! +10».
+- **Es justo**: la primera cosa tarda más de dos segundos, la dificultad sube poco a poco, y cada grupo de obstáculos deja siempre un rato para brincarlo (una prueba lo juega un minuto entero en 24 pistas sin un golpe).
+
+### Lluvia de fruta
+
+- En su patio de siempre, con la canasta en la cabeza. **Va a donde pones el dedo**: en el dibujo o en la franja ancha de abajo («Desliza aquí»), caminando, no de golpe.
+- Dura un minuto. Cada cinco seguidas valen más (×2, ×3, ×4); la estrella dorada vale cinco. El abejorro lo aturde un momento y corta la racha.
+- **El abejorro nunca estorba una fruta**: cae a un lado de todas las que vienen, apartado. Justo debajo de una fruta no pica; pica a quien se pasa de largo o se le arrima.
+- Arriba se ven los puntos, el tiempo que queda y el multiplicador.
+
+### Pares
+
+- Dieciséis cartas con los dibujos de los premios. **Sin reloj y sin nada que se mueva solo**: sirve igual con «reducir movimiento».
+- Lo que no es pareja se queda a la vista un momento (menos de un segundo) y se esconde; si tocas otra carta antes, se esconde ya.
+- Cien puntos si no hay un solo error; seis menos por cada intento de más. **Oro con 12 intentos o menos**, plata con 15 y bronce con 20: el oro se gana con memoria, no con suerte.
+
+### Medallas, reto y empujón
+
+- **Bronce, plata y oro** por puntos en cada juego (nueve medallas en total). El resultado dice una sola frase: medalla nueva, marca nueva o cuánto falta para la siguiente. Nunca regaña.
+- **Reto de hoy**: uno de siete, el mismo todo el día. No da premio; queda la palomita y la cuenta de retos cumplidos.
+- **El empujón**: lo que cumples hoy (pendientes u objetivos) le da ventaja en el juego: un corazón más en «A brincar» o cinco segundos más en «Lluvia de fruta», hasta dos. «Pares» no lleva.
+- **Qué NO hay, a propósito:** monedas, tienda, anuncios, vidas que se recargan con el tiempo ni rachas diarias que se rompen. **Jugar no cambia sus barras ni su energía**; eso solo lo mueve lo que cumples.
+- Una medalla nueva suelta confeti y, si los sonidos están encendidos, suena el de «nivel»; una marca nueva, el de «premio». Nada vibra.
+
+### El movimiento (regla nueva)
+
+- Un juego se mueve cuadro por cuadro. Es la **única excepción** a «nada se repite»: vive en `interfaz/juego.tsx`, con un solo motor que corre **solo mientras se juega** y se apaga al pausar, al terminar, al salir y cuando la app se va al fondo (ahí se pone en pausa sola).
+- Con «reducir movimiento» el menú lo avisa. «A brincar» y «Lluvia de fruta» se juegan igual (son de moverse), pero **sin polvo, destellos, sacudidas ni estirones**; el confeti tampoco sale.
+- Para quien no ve el dibujo: cada tablero se describe con una frase, y aparte quedan la pausa, los puntos y los corazones con su etiqueta; «Brincar» se activa como cualquier botón; la franja de «Lluvia de fruta» se mueve con los gestos de subir y bajar; cada carta dice su número y su dibujo, y el resultado se anuncia.
+
