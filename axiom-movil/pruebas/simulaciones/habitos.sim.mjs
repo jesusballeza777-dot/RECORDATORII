@@ -3,14 +3,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ejecutar } from "../../datos/ordenes.ts";
-import { leer, cambiosDeDia, movimientosEntre, REPASO_DE_FABRICA } from "../../datos/consultas.ts";
+import { leer, cambiosDeDia, movimientosEntre, guardarAjuste, REPASO_DE_FABRICA } from "../../datos/consultas.ts";
 import { conciliar, conciliarHabitos } from "../../datos/conciliar.ts";
 import { exportar, restaurar, leerContenido } from "../../datos/respaldo.ts";
 import { estadoDeHabito } from "../../nucleo/habitos.ts";
 import { armarReporte, tramoDe } from "../../nucleo/reporte.ts";
 import { hallazgos } from "../../nucleo/patrones.ts";
 import { DIAS_DE_REPASO, TOPE_DE_RECORDATORIOS, esDeRepaso } from "../../nucleo/recordatorios.ts";
-import { DIAS_DE_PULSO, HORA_DE_CIERRE, HORAS_DE_PULSO, esDePulso } from "../../nucleo/pulsos.ts";
+import { DIAS_DE_PULSO, HORA_DE_CIERRE, HORA_DE_MANANA, HORA_DE_TARDE, HORAS_DE_PULSO, esDePulso } from "../../nucleo/pulsos.ts";
 import { base, telefono } from "../apoyo.mjs";
 import { azar, diaMas, foto, instantesDe, local } from "./apoyo-sim.mjs";
 
@@ -31,12 +31,17 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
   let avisosVistos = 0;
   let repasosVistos = 0;
   let pulsosVistos = 0;
+  let pocosVistos = 0;
   for (let semilla = 1; semilla <= SEMILLAS; semilla++) {
     const r = azar(7000 + semilla);
     const zona = ZONAS[semilla % ZONAS.length];
     const inicio = diaMas("2027-01-04", r.entero(0, 400)); // cualquier día del año, cruza cambios de horario y fin de año
     const b = base(instante(inicio, "06:00", zona));
     const t = telefono();
+    // (0.14.0) De fábrica el compañero avisa una o dos veces al día. La mitad de las historias corre así y la otra
+    // mitad con «cada tres horas», que sigue siendo una opción: las dos formas se revisan.
+    const ritmo = semilla % 2 ? "tres_horas" : "pocos";
+    if (ritmo === "tres_horas") guardarAjuste(b, "ritmoDeAvisos", "tres_horas", instante(inicio, "06:00", zona));
     /** El modelo: lo que debería haber, llevado a mano. */
     const modelo = { habitos: new Map(), notas: new Map() };
     let n = 0;
@@ -171,12 +176,16 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
         const l = local(x.instante, zona);
         assert.ok(x.instante > noche, "ningún aviso de cada tres horas en el pasado");
         assert.ok(HORAS_DE_PULSO.includes(l.hora) || l.hora === HORA_DE_CIERRE, `aviso de cada tres horas a una hora rara: ${id} · ${l.hora}`);
+        // Con pocos avisos solo existen el de la mañana y el de la tarde: nunca el cierre ni los de en medio.
+        if (ritmo === "pocos") assert.ok(l.hora === HORA_DE_MANANA || l.hora === HORA_DE_TARDE, `con pocos avisos sonó uno a las ${l.hora}: ${id}`);
         assert.ok(!vistosDePulso.has(`${l.dia} ${l.hora}`), `dos avisos de cada tres horas a la misma hora: ${id}`);
         vistosDePulso.add(`${l.dia} ${l.hora}`);
         // A las diez suena uno solo: si ese día hay repaso, no hay cierre.
         if (l.hora === HORA_DE_CIERRE) assert.ok(!losDeRepaso.some((r) => local(t.guardados.get(r).instante, zona).dia === l.dia), `cierre y repaso el mismo día: ${id}`);
         pulsosVistos++;
       }
+      if (ritmo === "pocos") assert.ok(losDePulso.length <= DIAS_DE_PULSO * 2, `con pocos avisos hay ${losDePulso.length} en tres días`);
+      if (ritmo === "pocos") pocosVistos += losDePulso.length;
       const enTelefono = todosLosDeHabito.filter((id) => !esDeRepaso(id) && !esDePulso(id));
       assert.ok(losDeRepaso.length <= DIAS_DE_REPASO);
       assert.equal(new Set(losDeRepaso.map((id) => local(t.guardados.get(id).instante, zona).dia)).size, losDeRepaso.length, "un solo repaso por día");
@@ -234,7 +243,7 @@ test(`S60 hábitos y notas: ${SEMILLAS} historias de ${DIAS} días; las marcas, 
     assert.deepEqual(otro.lista().filter((id) => id.startsWith("habito:")).sort(), t.lista().filter((id) => id.startsWith("habito:")).sort());
   }
   console.log(`    ${ordenes} órdenes aplicadas, ${rechazos} rechazadas sin dejar rastro, ${avisosVistos} avisos de hábito, ${repasosVistos} repasos del día y ${pulsosVistos} avisos de cada tres horas comprobados`);
-  assert.ok(ordenes > SEMILLAS * DIAS && rechazos > SEMILLAS && avisosVistos > 0 && repasosVistos > 0 && pulsosVistos > 0);
+  assert.ok(ordenes > SEMILLAS * DIAS && rechazos > SEMILLAS && avisosVistos > 0 && repasosVistos > 0 && pulsosVistos > 0 && pocosVistos > 0 && pulsosVistos > pocosVistos * 2);
 });
 
 test("S61 reportes: los doce meses, los cuatro trimestres y el año suman lo mismo, y cada completado cae en un solo día", () => {

@@ -329,6 +329,15 @@ export function Voz() {
     else ponerAviso({ t: FALLO[sesion.fallo ?? "otro"], tono: "alerta" });
   }, [sesion, resolver, alCorregir, a]);
 
+  // Llegar desde el widget «Dictar»: se empieza a escuchar de una vez, como si se hubiera tocado el micrófono.
+  useEffect(() => {
+    if (!a.porDictar) return;
+    a.atenderDictado();
+    if (sesion?.estado !== "escuchando") void tocarMicrofono();
+    // Solo cuando llega la señal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.porDictar]);
+
   /** El micrófono, pero para corregir lo que está en pantalla. Lo que ya se escribió en el título se respeta. */
   async function corregirConVoz() {
     if (sesion?.estado === "escuchando") return dictado.detener();

@@ -265,6 +265,8 @@ export interface Ajustes {
   pulsos: boolean;
   /** Cuántos: «pocos» (uno o dos al día, de fábrica desde la 0.14.0) o «tres_horas» (seis al día, como en la 0.13.0). */
   ritmoDeAvisos: "pocos" | "tres_horas";
+  /** «Haz que tus avisos lleguen» (0.14.0): los pasos ya hechos y el aviso de prueba, en JSON. De este teléfono: no viaja en el respaldo. */
+  llegada: string;
   /** Usar a Claude por internet cuando haya una llave guardada en ESTE teléfono. Apagado de fábrica; no viaja en el respaldo. */
   claude: boolean;
   /** Qué tan capaz (y caro) es el Claude que contesta: «automatico» sigue la tabla del documento de Kora. */
@@ -287,7 +289,7 @@ export interface Ajustes {
 /** 22:00 desde la 0.9.1: a las 21:30 el dueño ya tiene su aviso de «Meditar 30 minutos» y pidió no juntarlos. */
 export const REPASO_DE_FABRICA = "22:00";
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", ritmoDeAvisos: "ritmo_de_avisos", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude", respaldoAuto: "respaldo_auto", carpetaDeRespaldo: "carpeta_de_respaldo", intentoDeRespaldo: "intento_de_respaldo", falloDeRespaldo: "fallo_de_respaldo" };
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", ritmoDeAvisos: "ritmo_de_avisos", llegada: "llegada", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude", respaldoAuto: "respaldo_auto", carpetaDeRespaldo: "carpeta_de_respaldo", intentoDeRespaldo: "intento_de_respaldo", falloDeRespaldo: "fallo_de_respaldo" };
 
 /** Tope de fábrica del gasto mensual en Claude: tres dólares. */
 export const TOPE_DE_CLAUDE_DE_FABRICA = 300;
@@ -315,6 +317,7 @@ export function leerAjustes(b: Base): Ajustes {
     companeroDesde: /^\d{4}-\d{2}-\d{2}$/.test(v[CLAVES.companeroDesde] ?? "") ? v[CLAVES.companeroDesde]! : "",
     pulsos: v[CLAVES.pulsos] !== "0",
     ritmoDeAvisos: v[CLAVES.ritmoDeAvisos] === "tres_horas" ? "tres_horas" : "pocos",
+    llegada: v[CLAVES.llegada] ?? "",
     claude: v[CLAVES.claude] === "1",
     modeloDeClaude: v[CLAVES.modeloDeClaude] === "rapido" ? "rapido" : v[CLAVES.modeloDeClaude] === "capaz" ? "capaz" : "automatico",
     topeDeClaude: /^\d{1,6}$/.test(v[CLAVES.topeDeClaude] ?? "") ? Number(v[CLAVES.topeDeClaude]) : TOPE_DE_CLAUDE_DE_FABRICA,

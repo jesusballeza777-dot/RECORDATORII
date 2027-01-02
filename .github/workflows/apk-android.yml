@@ -155,6 +155,13 @@ jobs:
           # El lector de letras (ML Kit) no debe poder mandar estadisticas de uso: su camino de salida se quita al compilar.
           "$herramientas/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > manifiesto.txt
           if grep -q "CctBackendFactory" manifiesto.txt; then echo "::error::El APK trae el camino de salida de estadisticas de ML Kit (CctBackendFactory)."; exit 1; fi
+          # Los tres widgets de la pantalla de inicio (0.14.0) deben venir declarados.
+          for widget in Dictar Hoy Companero; do
+            grep -q "\.widget\.$widget\"" manifiesto.txt || { echo "::error::Falta el widget $widget en el APK."; exit 1; }
+          done
+          grep -q "android.appwidget.action.APPWIDGET_UPDATE" manifiesto.txt || { echo "::error::Los widgets no escuchan las actualizaciones de Android."; exit 1; }
+          grep -q "rnwidget.imageprovider" manifiesto.txt || { echo "::error::Falta la pieza que entrega la imagen de los widgets."; exit 1; }
+          echo "Los tres widgets vienen en el APK."
           echo "Sin camino de salida de estadisticas."
           # El lector debe venir dentro del APK (modelo incluido), no depender de una descarga.
           unzip -l "$apk" | grep -i "mlkit" || true

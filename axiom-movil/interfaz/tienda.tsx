@@ -12,6 +12,9 @@ import type { EstadoDeRecordatorios } from "../datos/conciliar";
 import { cambioDelCompanero, type EstadoDelCompanero } from "../nucleo/companero";
 import { ID_DE_REPASO } from "../nucleo/recordatorios";
 import { ID_DE_PULSO } from "../nucleo/pulsos";
+import { esEnlaceDeDictar, fotoDeWidget } from "../nucleo/widget";
+import { dejarFoto } from "../nativo/widgets";
+import { alAbrirConEnlace } from "../nativo/enlaces";
 import type { Propuesta } from "../nucleo/guardian";
 import { aprobar as aprobarEnLaBase, deshacerAprobada, rechazar as rechazarEnLaBase, type Aprobacion, type OrdenConClave } from "../datos/aprobar";
 import { claudeListo, preguntar as preguntarEnLaBase, type Contestado } from "../datos/platica";
@@ -56,6 +59,9 @@ export type Vista =
   | { tipo: "canceladas" }
   | { tipo: "respaldo" }
   | { tipo: "diagnostico" }
+  | { tipo: "widgets" }
+  /** «Haz que tus avisos lleguen». `llego` = se abrió tocando el aviso de prueba. */
+  | { tipo: "llegada"; llego?: boolean }
   | { tipo: "habitos" }
   | { tipo: "habito"; id: string }
   | { tipo: "habito_nuevo"; inicial?: HabitoInicial }
@@ -156,6 +162,9 @@ export interface Axiom extends Marco {
   platicar(frase?: string): void;
   /** Lo que la plática debe preguntar en cuanto se abra (se consume una sola vez). */
   encargo: { frase: string; n: number } | null;
+  /** true = se llegó desde el widget «Dictar»: la pantalla de voz debe empezar a escuchar (y avisar con `atenderDictado`). */
+  porDictar: boolean;
+  atenderDictado(): void;
   /** true = en esta instalación Claude está encendido, con llave y con permiso. */
   claudeListo: boolean;
   /** false = esta instalación se compiló sin permiso de internet: Claude no se puede encender aquí. */
@@ -209,6 +218,8 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   const [pestana, ponerPestana] = useState<Pestana>("Hoy");
   const [seccion, ponerSeccion] = useState<SeccionElegida>({ Plan: "Agenda", Voz: "Guardar", Biblioteca: "Papeles", Progreso: "Tablero" });
   const [encargo, ponerEncargo] = useState<{ frase: string; n: number } | null>(null);
+  const [porDictar, ponerPorDictar] = useState(false);
+  const atenderDictado = useCallback(() => ponerPorDictar(false), []);
   const [vistas, ponerVistas] = useState<Vista[]>(() => (vistaInicial ? [vistaInicial] : []));
   const [mensaje, ponerMensaje] = useState<Mensaje | null>(null);
   const [recordatorios, ponerRecordatorios] = useState<EstadoDeRecordatorios | null>(null);
@@ -486,6 +497,11 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
           ponerPestana("Hoy");
         } else ponerVistas([{ tipo: habito === ID_DE_REPASO ? "repaso" : "habitos" }]);
       },
+      // El aviso de prueba abre su pantalla y queda anotado que llegó.
+      () => {
+        refrescar();
+        ponerVistas([{ tipo: "llegada", llego: true }]);
+      },
     );
     return () => {
       clearInterval(cadaTanto);
@@ -514,6 +530,38 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   const hoy = hoyLocal(reloj.ahora, reloj.zona);
   const companero = useMemo(() => companeroDe(estado.datos, reloj.zona, hoy), [estado.datos, reloj.zona, hoy]);
   const cuidado = useMemo(() => cuidadoDe(estado.datos, reloj.zona, hoy, companero), [estado.datos, reloj.zona, hoy, companero]);
+
+  // Los widgets de la pantalla de inicio (0.14.0): cada vez que algo cambia se les deja una foto nueva de hoy y de los
+  // dos días que siguen. Con «ocultar contenido» la foto no lleva títulos. Espera un momento para no repintar de más.
+  const especie = estado.ajustes.companero;
+  const nombreDelCompanero = estado.ajustes.nombreDelCompanero;
+  const ocultar = estado.ajustes.ocultarContenido;
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void dejarFoto(
+        fotoDeWidget({
+          ahora: leerReloj(),
+          zona: reloj.zona,
+          ocultar,
+          fichas: estado.datos.fichas,
+          habitos: estado.datos.habitos,
+          marcas: estado.datos.marcas,
+          companero: especie ? { especie, etapa: companero.etapa, animo: companero.animo, nombre: nombreDelCompanero, nivel: companero.nivel } : null,
+        }),
+      );
+    }, 600);
+    return () => clearTimeout(t);
+  }, [estado.datos.fichas, estado.datos.habitos, estado.datos.marcas, especie, nombreDelCompanero, ocultar, companero.etapa, companero.animo, companero.nivel, hoy, reloj.zona]);
+
+  // El widget «Dictar» abre Nemi con la dirección nemi://dictar: se va a Guardar y se empieza a escuchar.
+  useEffect(() => {
+    return alAbrirConEnlace((url) => {
+      if (!esEnlaceDeDictar(url)) return;
+      ponerMensaje(null);
+      irA("Voz", "Guardar");
+      ponerPorDictar(true);
+    });
+  }, [irA]);
 
   // El globo se retira solo: lo dicho al cumplir, a los 9 segundos (como la confirmación); el mensaje del turno, a los 14.
   useEffect(() => {
@@ -545,6 +593,8 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       irA,
       platicar,
       encargo,
+      porDictar,
+      atenderDictado,
       claudeListo: listo,
       hayInternet: hayInternetEnEstaInstalacion(),
       preguntar,
@@ -565,7 +615,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       respaldarSolo: respaldar,
       restaurar,
     }),
-    [base, respaldar, estado, recordatorios, companero, festejo, cerrarFestejo, cuidado, turno, globo, dicho, hablar, gesto, gesticular, reloj, hoy, pestana, ir, seccion, irA, platicar, encargo, listo, preguntar, aprobar, rechazar, deshacerPropuesta, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
+    [base, respaldar, estado, recordatorios, companero, festejo, cerrarFestejo, cuidado, turno, globo, dicho, hablar, gesto, gesticular, reloj, hoy, pestana, ir, seccion, irA, platicar, encargo, porDictar, atenderDictado, listo, preguntar, aprobar, rechazar, deshacerPropuesta, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

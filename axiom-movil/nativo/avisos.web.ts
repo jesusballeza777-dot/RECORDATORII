@@ -1,6 +1,7 @@
 // Avisos de la vista previa: un teléfono de mentira guardado en la página. Usa la misma vuelta de conciliación que el real.
 import { conciliar, conciliarHabitos, enFila, textoDe, type EstadoDeRecordatorios, type Telefono } from "../datos/conciliar";
 import { habitoDeRecordatorio } from "../nucleo/recordatorios";
+import { esDePrueba } from "../nucleo/llegada";
 import { fichaDeAviso, fichaPorId } from "../datos/consultas";
 import type { Base } from "../datos/base";
 import { almacen, previa } from "./previa.web";
@@ -58,8 +59,9 @@ export function conciliarAvisos(b: Base): Promise<void> {
 let recordatorios: EstadoDeRecordatorios | null = null;
 export const estadoDeRecordatorios = (): EstadoDeRecordatorios | null => recordatorios;
 
-export function alTocarAviso(b: Base, abrir: (ficha: string) => void, abrirHabito?: (habito: string) => void): () => void {
+export function alTocarAviso(b: Base, abrir: (ficha: string) => void, abrirHabito?: (habito: string) => void, abrirPrueba?: () => void): () => void {
   const tocar = (clave: string) => {
+    if (esDePrueba(clave)) return abrirPrueba?.();
     const habito = habitoDeRecordatorio(clave);
     if (habito) return abrirHabito?.(habito);
     const id = fichaDeAviso(b, clave);

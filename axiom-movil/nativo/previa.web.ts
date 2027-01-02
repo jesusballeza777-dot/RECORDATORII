@@ -65,6 +65,9 @@ export const previa = {
   sesion: null as string | null,
   alDictar: null as ((e: EventoDeVoz) => void) | null,
   alTocar: null as ((clave: string) => void) | null,
+  /** (0.14.0) Quien atiende una dirección como nemi://dictar, y la que venía en ?enlace= al abrir. */
+  alEnlace: null as ((url: string) => void) | null,
+  enlaceInicial: q.get("enlace"),
 };
 
 /** Simula lo que entrega el micrófono: parciales, uno o más finales y el fin. `sesion` permite enviar resultados tardíos. */
@@ -84,6 +87,11 @@ function decir(frase: string, o: { parciales?: string[]; finales?: number; sesio
   parcial: (texto: string) => (previa.sesion && previa.alDictar ? (previa.alDictar({ sesion: previa.sesion, tipo: "parcial", texto }), true) : false),
   fallar: (fallo: FalloDeVoz) => (previa.sesion && previa.alDictar ? (previa.alDictar({ sesion: previa.sesion, tipo: "fallo", fallo }), true) : false),
   tocarAviso: (clave: string) => previa.alTocar?.(clave),
+  /** (0.14.0) Como tocar el widget «Dictar»: abre la app con esa dirección. */
+  abrirEnlace: (url: string) => previa.alEnlace?.(url),
+  /** La foto que Nemi dejó para los widgets, y los ajustes del sistema que se pidieron abrir. */
+  widget: () => JSON.parse(almacen.leer("axiom-widget") ?? "null") as unknown,
+  ajustesAbiertos: () => JSON.parse(almacen.leer("axiom-ajustes-abiertos") ?? "[]") as unknown,
   telefono: () => JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as unknown,
   /** Lo mismo, sin los avisos de cada tres horas (0.12.0): los de los pendientes, los hábitos y el repaso. */
   avisos: () => Object.fromEntries(Object.entries(JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as Record<string, unknown>).filter(([id]) => !id.startsWith("habito:@pulso:"))),

@@ -213,6 +213,8 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
   guardarAjuste(origen, "carpetaDeRespaldo", "content://viejo/tree/primary%3ADocuments", a("08:00"));
   guardarAjuste(origen, "intentoDeRespaldo", a("08:00"), a("08:00"));
   guardarAjuste(origen, "falloDeRespaldo", "carpeta", a("08:00"));
+  // (0.14.0) Los pasos hechos y el aviso de prueba hablan de ESE teléfono: en otro hay que volver a comprobarlo.
+  guardarAjuste(origen, "llegada", JSON.stringify({ hechos: ["permiso", "bateria"], prueba: { instante: a("08:02"), estado: "llego", error: null } }), a("08:00"));
   const contenido = exportar(origen, a("09:00"), ZONA, VERSION_DE_AXIOM);
   assert.deepEqual(contenido.tablas.ajuste.map((x) => x.clave).sort(), ["burbuja", "revisar_siempre", "tema"]);
   const nuevo = base();
@@ -227,7 +229,9 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
     // Desde la 0.13.0: el respaldo automático, apagado de fábrica en el teléfono nuevo (lo del viejo no vino).
     respaldoAuto: false, carpetaDeRespaldo: "", intentoDeRespaldo: "", falloDeRespaldo: "",
     // Desde la 0.14.0: cuántos avisos da el compañero; de fábrica, uno o dos al día.
-    ritmoDeAvisos: "pocos" });
+    ritmoDeAvisos: "pocos",
+    // Los pasos de «Haz que tus avisos lleguen» y su prueba son de cada teléfono: en el nuevo se empieza de cero.
+    llegada: "" });
   // Sin tema guardado (un respaldo de antes de la 0.8.0), la app sigue al teléfono.
   assert.equal(leerAjustes(base()).tema, "automatico");
   // De fábrica el compañero flota, abajo a la derecha, y un lugar mal escrito se ignora.

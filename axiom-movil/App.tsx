@@ -24,6 +24,8 @@ import { Ajustes, Buscar, Canceladas } from "./pantallas/Ajustes";
 import { Aprendido } from "./pantallas/Aprendido";
 import { Respaldo } from "./pantallas/Respaldo";
 import { Diagnostico } from "./pantallas/Diagnostico";
+import { Llegada } from "./pantallas/Llegada";
+import { Widgets } from "./pantallas/Widgets";
 import { Recuperar } from "./pantallas/Recuperar";
 import { DetalleDeHabito, Habitos, NuevoHabito } from "./pantallas/Habitos";
 import { Notas } from "./pantallas/Notas";
@@ -70,6 +72,8 @@ function Contenido() {
   if (v?.tipo === "canceladas") return <Canceladas />;
   if (v?.tipo === "respaldo") return <Respaldo />;
   if (v?.tipo === "diagnostico") return <Diagnostico />;
+  if (v?.tipo === "llegada") return <Llegada llego={v.llego} />;
+  if (v?.tipo === "widgets") return <Widgets />;
   if (v?.tipo === "habitos") return <Habitos />;
   if (v?.tipo === "habito") return <DetalleDeHabito key={v.id} id={v.id} />;
   if (v?.tipo === "habito_nuevo") return <NuevoHabito inicial={v.inicial} />;

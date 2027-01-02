@@ -81,6 +81,18 @@ export function configuracion(env: Entorno): ExpoConfig {
     ["expo-image-picker", { cameraPermission: "Toma la foto de un recibo o de un papel para guardarlo.", photosPermission: "Elige la foto de un papel para guardarlo.", microphonePermission: "Dicta pendientes al tocar el micrófono." }],
     // El lector de letras (modules/nemi-lector) no manda estadísticas a nadie: se le quita su camino de salida.
     "./herramientas/sin-telemetria.plugin.cjs",
+    // Los widgets de la pantalla de inicio (0.14.0). Los nombres son los de nucleo/widget.ts (WIDGETS). El teléfono
+    // los repinta solo cada media hora (el mínimo que Android permite) y Nemi, cada vez que algo cambia.
+    [
+      "react-native-android-widget",
+      {
+        widgets: [
+          { name: "Dictar", label: `${NOMBRE[variante]} · Dictar`, description: "Un toque y Nemi te escucha.", minWidth: "110dp", minHeight: "40dp", targetCellWidth: 2, targetCellHeight: 1, resizeMode: "horizontal", previewImage: "./assets/widgets/dictar.png" },
+          { name: "Hoy", label: `${NOMBRE[variante]} · Hoy`, description: "Tu día: cuánto falta y lo que sigue.", minWidth: "250dp", minHeight: "110dp", targetCellWidth: 4, targetCellHeight: 2, resizeMode: "horizontal|vertical", updatePeriodMillis: 1_800_000, previewImage: "./assets/widgets/hoy.png" },
+          { name: "Companero", label: `${NOMBRE[variante]} · Mi compañero`, description: "Tu compañero y cómo está hoy.", minWidth: "110dp", minHeight: "110dp", targetCellWidth: 2, targetCellHeight: 2, resizeMode: "horizontal|vertical", updatePeriodMillis: 1_800_000, previewImage: "./assets/widgets/companero.png" },
+        ],
+      },
+    ],
   ];
   // La firma propia va en las variantes que se instalan de verdad. «desarrollo» conserva la llave de pruebas.
   if (variante !== "desarrollo") plugins.push("./herramientas/firma.plugin.cjs");

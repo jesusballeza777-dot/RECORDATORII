@@ -8,6 +8,7 @@ import { diasEntre } from "../dominio/fechas";
 import { estadoDeFicha, textoDeDiaCorto, VERSION_DE_AXIOM } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
 import { Boton, Campo, Encabezado, Fila, Interruptor, Nota, Opciones, Seccion } from "../interfaz/piezas";
+import { leerLlegada, resumenDeLlegada } from "../nucleo/llegada";
 import { useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
@@ -84,6 +85,8 @@ export function Ajustes() {
       <Seccion t="Voz" />
       <Interruptor prueba="ajuste-revisar" titulo="Revisar siempre antes de guardar" detalle="Si lo enciendes, ningún dictado se guarda sin tu confirmación." valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
       <Seccion t="Avisos" />
+      <Boton tono="claro" t="Haz que tus avisos lleguen" prueba="abrir-llegada" fn={() => a.abrir({ tipo: "llegada" })} />
+      <Text style={s.txt} testID="llegada-resumen">{resumenDeLlegada(leerLlegada(a.ajustes.llegada))}</Text>
       <Interruptor prueba="ajuste-pulsos" titulo="Avisos de tu compañero" detalle={a.ajustes.pulsos ? "Tu compañero te dice cómo vas. Nunca marca nada por ti." : "Apagado. Siguen sonando los avisos de tus pendientes, de tus hábitos y el repaso."} valor={a.ajustes.pulsos} alCambiar={(v) => a.ajustar("pulsos", v)} />
       {a.ajustes.pulsos && (
         <>
@@ -115,6 +118,7 @@ export function Ajustes() {
       <Boton tono="linea" t="Buscar en todos mis pendientes" prueba="abrir-buscar" fn={() => a.abrir({ tipo: "buscar" })} />
       <Boton tono="linea" t="Ver pendientes cancelados" prueba="abrir-canceladas" fn={() => a.abrir({ tipo: "canceladas" })} />
       <Boton tono="claro" t="Respaldo en un archivo cifrado" prueba="abrir-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
+      <Boton tono="claro" t="Widgets para tu pantalla de inicio" prueba="abrir-widgets" fn={() => a.abrir({ tipo: "widgets" })} />
       <Boton tono="linea" t="Diagnóstico del teléfono y de Nemi" prueba="abrir-diagnostico" fn={() => a.abrir({ tipo: "diagnostico" })} />
       {sinRespaldo && <Nota tono="alerta" t={a.ajustes.ultimoRespaldo ? `Tu último respaldo tiene ${diasSinRespaldo} días. Lo que hayas guardado después solo existe en este teléfono.` : "Aún no tienes ningún respaldo. Si el teléfono se pierde o se daña, se pierde todo."} />}
       <Text style={s.txt}>

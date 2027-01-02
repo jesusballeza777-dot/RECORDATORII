@@ -3,6 +3,7 @@
 import { planear, type Plan } from "../nucleo/avisos.ts";
 import { esDeHabito, recordatoriosDe, repasosDe, textoDeRecordatorio, TEXTO_DE_REPASO } from "../nucleo/recordatorios.ts";
 import { pulsosDe, type Pulso } from "../nucleo/pulsos.ts";
+import { esDePrueba } from "../nucleo/llegada.ts";
 import { hoyLocal, sumarDias } from "../dominio/fechas.ts";
 import type { Base, Ficha, Habito } from "./base.ts";
 import { planesDeHabitos, anotarAviso, colaDeAvisos, fichaPorId, leerAjustes } from "./consultas.ts";
@@ -24,7 +25,8 @@ export const SIN_CONFIRMAR = "El teléfono no confirmó el aviso.";
  */
 export async function conciliar(b: Base, t: Telefono, ahora: () => string): Promise<Plan> {
   // Los avisos de hábitos viven en el mismo teléfono con otra clave y tienen su propia vuelta: aquí no se tocan.
-  const plan = planear(colaDeAvisos(b), (await t.programados()).filter((id) => !esDeHabito(id)), ahora());
+  // El aviso de prueba de «Haz que tus avisos lleguen» tampoco: no es de ningún pendiente y nadie más lo retira.
+  const plan = planear(colaDeAvisos(b), (await t.programados()).filter((id) => !esDeHabito(id) && !esDePrueba(id)), ahora());
   let encargados = 0;
   for (const x of plan.acciones) {
     if (x.tipo === "anotar") anotarAviso(b, x.id, x.estado, x.error, ahora());

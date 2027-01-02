@@ -8,7 +8,12 @@ import { textoDeRecordatorio } from "../nucleo/recordatorios.ts";
 import { guardarAjuste, leerAjustes, planesDeHabitos } from "../datos/consultas.ts";
 import { exportar, restaurar } from "../datos/respaldo.ts";
 import { proponer, abrirSesion } from "../nucleo/captura.ts";
-import { ZONA, DIA, a, base, ejecutar, leer, historial, telefono, conciliarHabitos } from "./apoyo.mjs";
+import { VERSION_DE_AXIOM } from "../nucleo/textos.ts";
+import { PASOS_DE_LLEGADA, MINUTOS_DE_PRUEBA, ID_DE_PRUEBA, esDePrueba, leerLlegada, escribirLlegada, conPaso, pedirPrueba, conPrueba, estadoDePrueba, resumenDeLlegada } from "../nucleo/llegada.ts";
+import { esDeHabito } from "../nucleo/recordatorios.ts";
+import { DIAS_DE_FOTO, LARGO_DE_TITULO, PENDIENTES_POR_DIA, TEXTO_SIN_FOTO, WIDGETS, enlaceDeDictar, esEnlaceDeDictar, fotoDeWidget, leerFoto, svgDeAgave, svgDeCompanero, vistaDeCompanero, vistaDeHoy } from "../nucleo/widget.ts";
+import { ESPECIES } from "../nucleo/criaturas.ts";
+import { ZONA, DIA, a, base, conciliar, ejecutar, leer, historial, telefono, conciliarHabitos } from "./apoyo.mjs";
 
 const dia = (n) => new Date(Date.UTC(2027, 0, 4 + n)).toISOString().slice(0, 10);
 const falla = (fn, codigo) => assert.throws(fn, (e) => e.codigo === codigo, `debió fallar con «${codigo}»`);
@@ -142,9 +147,9 @@ test("G06 el plan viaja en el respaldo y el aviso del hábito lo recuerda; con �
   assert.deepEqual(textoDeRecordatorio({ nombre: "Leer", detalle: null, plan: { cuando: "Después de cenar", donde: "" } }, false), { titulo: "Leer", cuerpo: "Después de cenar. Toca para marcarlo." });
   assert.deepEqual(textoDeRecordatorio({ nombre: "Leer", detalle: null, plan: { cuando: "Después de cenar", donde: "en la sala" } }, true), { titulo: "Nemi", cuerpo: "Tienes un hábito por hoy. Toca para verlo." });
   // Respaldo: el plan vive en el historial, así que llega al teléfono nuevo sin hacer nada más.
-  const copia = await exportar(b, "clave-de-prueba-123", a("09:00"));
+  const copia = exportar(b, a("09:00"), ZONA, VERSION_DE_AXIOM);
   const nuevo = base();
-  await restaurar(nuevo, copia, "clave-de-prueba-123", a("09:05"));
+  restaurar(nuevo, copia, a("09:05"));
   assert.deepEqual(leer(nuevo).planes, { h1: { cuando: "Después de cenar", donde: "en la sala", obstaculo: "", salida: "" } });
 });
 
@@ -173,4 +178,157 @@ test("G08 por voz, el plan solo se ofrece si ya existe ese hábito; nunca se gua
   assert.ok(["guardar", "revisar", "falta_hora"].includes(pendiente.tipo), pendiente.tipo);
   // Un pendiente de siempre no se confunde.
   assert.notEqual(proponer(s("Dentista mañana a las 10"), "Dentista mañana a las 10", c).tipo, "plan");
+});
+
+// --- «Haz que tus avisos lleguen» --------------------------------------------------------------------------------------
+
+test("G09 los pasos para el Honor: cuatro, con su ruta escrita, y se marcan y desmarcan sin perder la cuenta", () => {
+  assert.deepEqual(PASOS_DE_LLEGADA.map((p) => p.clave), ["permiso", "inicio", "bateria", "candado"]);
+  for (const p of PASOS_DE_LLEGADA) assert.ok(p.titulo && p.detalle.length > 40 && (p.destino === "ninguno") === !p.boton, p.clave);
+  assert.match(PASOS_DE_LLEGADA[1].detalle, /Inicio de apps/);
+  assert.match(PASOS_DE_LLEGADA[1].detalle, /Inicio automático.*Inicio secundario.*Ejecutar en segundo plano/);
+  let l = leerLlegada("");
+  assert.deepEqual(l, { hechos: [], prueba: null });
+  assert.equal(resumenDeLlegada(l), "Faltan 4 pasos y el aviso de prueba.");
+  l = conPaso(conPaso(conPaso(l, "permiso", true), "bateria", true), "permiso", true);
+  assert.deepEqual(l.hechos, ["bateria", "permiso"]);
+  l = conPaso(l, "bateria", false);
+  assert.deepEqual(leerLlegada(escribirLlegada(l)), { hechos: ["permiso"], prueba: null });
+  assert.equal(resumenDeLlegada(conPaso(conPaso(conPaso(l, "inicio", true), "bateria", true), "candado", true)), "Pasos hechos. Falta mandar el aviso de prueba.");
+  assert.equal(resumenDeLlegada(conPaso(conPaso(l, "inicio", true), "bateria", true)), "Falta 1 paso y el aviso de prueba.");
+  // Lo que no se entiende se toma como «nada hecho»: nunca truena.
+  for (const raro of ["{", "null", "7", '{"hechos":"permiso"}', '{"hechos":["inventado",3],"prueba":{"instante":"ayer","estado":"llego"}}', '{"prueba":{"instante":"2027-01-04T14:02:00Z","estado":"otra"}}']) assert.deepEqual(leerLlegada(raro), { hechos: [], prueba: null }, raro);
+});
+
+test("G10 el aviso de prueba: se guarda «pedida», solo se dice «programada» si el teléfono confirma, y al final alguien dice si llegó", () => {
+  assert.equal(MINUTOS_DE_PRUEBA, 2);
+  const vacia = leerLlegada("");
+  assert.equal(estadoDePrueba(vacia, a("08:00")), "ninguna");
+  const pedida = pedirPrueba(vacia, a("08:00"));
+  assert.deepEqual(pedida.prueba, { instante: a("08:02"), estado: "pedida", error: null });
+  assert.equal(estadoDePrueba(pedida, a("08:00")), "sin_confirmar", "guardada, pero el teléfono todavía no contesta");
+  const programada = conPrueba(pedida, "programada");
+  assert.equal(estadoDePrueba(programada, a("08:01")), "esperando");
+  assert.equal(estadoDePrueba(programada, a("08:02")), "preguntar", "a su hora ya se puede preguntar");
+  assert.equal(estadoDePrueba(programada, a("09:30")), "preguntar");
+  assert.equal(estadoDePrueba(conPrueba(programada, "llego"), a("08:03")), "llego");
+  assert.equal(resumenDeLlegada(conPrueba(programada, "llego")), "Tu aviso de prueba sí llegó.");
+  assert.equal(resumenDeLlegada(conPrueba(programada, "no_llego")), "Tu aviso de prueba no llegó. Revisa los pasos.");
+  const fallo = conPrueba(pedida, "fallo", "Sin permiso de notificaciones");
+  assert.equal(estadoDePrueba(fallo, a("08:05")), "fallo");
+  assert.deepEqual(leerLlegada(escribirLlegada(fallo)).prueba, { instante: a("08:02"), estado: "fallo", error: "Sin permiso de notificaciones" });
+  assert.deepEqual(conPrueba(vacia, "llego"), vacia, "sin prueba pedida no hay nada que marcar");
+  // Mandar otra empieza de nuevo y conserva los pasos hechos.
+  const otra = pedirPrueba(conPaso(conPrueba(programada, "no_llego"), "inicio", true), a("10:00"));
+  assert.deepEqual([otra.hechos, otra.prueba], [["inicio"], { instante: a("10:02"), estado: "pedida", error: null }]);
+});
+
+test("G11 ninguna de las dos vueltas de avisos retira el aviso de prueba, y él no estorba a los demás", async () => {
+  assert.ok(esDePrueba(ID_DE_PRUEBA) && !esDeHabito(ID_DE_PRUEBA));
+  const b = base();
+  const t = telefono();
+  ejecutar(b, "f1", { tipo: "alta", titulo: "Dentista", dia: DIA, aviso: a("17:00"), meta: null, origen: "teclado", zona: ZONA }, a("08:00"));
+  ejecutar(b, "h1", { tipo: "habito", nombre: "Leer", ritmo: "diario", veces: 7, hora: "21:00" }, a("08:00"));
+  t.guardados.set(ID_DE_PRUEBA, { instante: a("08:02"), ficha: null, titulo: "Aviso de prueba de Nemi", cuerpo: "…" });
+  await conciliar(b, t, a("08:00"));
+  await conciliarHabitos(b, t, a("08:00"));
+  assert.ok(t.lista().includes(ID_DE_PRUEBA), "sigue en el teléfono");
+  assert.equal(t.lista().filter((id) => !esDeHabito(id) && !esDePrueba(id)).length, 1, "el aviso del dentista también");
+  await conciliar(b, t, a("08:01"));
+  await conciliarHabitos(b, t, a("08:01"));
+  assert.ok(t.lista().includes(ID_DE_PRUEBA));
+  assert.equal(t.llamadas.retirar, 0, "nadie retiró nada");
+});
+
+// --- Los widgets ---------------------------------------------------------------------------------------------------------
+
+const fichasDeWidget = [
+  { titulo: "Dentista", dia: DIA, hecha: 0, cancelada: 0, aviso: a("17:00") },
+  { titulo: "Comprar tóner", dia: DIA, hecha: 0, cancelada: 0, aviso: null },
+  { titulo: "Junta de las 9", dia: DIA, hecha: 0, cancelada: 0, aviso: a("09:00") },
+  { titulo: "Pagar la luz", dia: DIA, hecha: 1, cancelada: 0, aviso: null },
+  { titulo: "Cancelado", dia: DIA, hecha: 0, cancelada: 1, aviso: null },
+  { titulo: "Llevar el coche al taller para la revisión de los diez mil kilómetros", dia: dia(1), hecha: 0, cancelada: 0, aviso: null },
+];
+const habitosDeWidget = [{ id: "h1", ritmo: "diario", veces: 7, dias: null, creado: "2027-01-01T15:00:00Z" }];
+const entradaDeFoto = (extra = {}) => ({ ahora: a("08:00"), zona: ZONA, ocultar: false, fichas: fichasDeWidget, habitos: habitosDeWidget, marcas: [], companero: { especie: "ajolote", etapa: 1, animo: "feliz", nombre: "Pipo", nivel: 4 }, ...extra });
+
+test("G12 la foto para los widgets trae hoy y los dos días que siguen, pesa poco y recorta los títulos largos", () => {
+  const f = fotoDeWidget(entradaDeFoto());
+  assert.deepEqual(Object.keys(f.dias), [DIA, dia(1), dia(2)]);
+  assert.equal(DIAS_DE_FOTO, 3);
+  const hoy = f.dias[DIA];
+  assert.deepEqual([hoy.total, hoy.hechas, hoy.quedan, hoy.habitos], [5, 1, 3, 1], "cuatro pendientes de hoy (uno hecho; el cancelado no cuenta) y un hábito");
+  assert.deepEqual(hoy.p.map((x) => x.t), ["Junta de las 9", "Dentista", "Comprar tóner"], "primero los que tienen hora, en su orden");
+  const manana = f.dias[dia(1)].p[0].t;
+  assert.ok(manana.length <= LARGO_DE_TITULO && manana.endsWith("…"), manana);
+  assert.ok(JSON.stringify(f).length < 1500, `la foto pesa ${JSON.stringify(f).length} letras`);
+  assert.deepEqual(leerFoto(JSON.stringify(f)), f);
+  for (const raro of ["", "null", "{", "7", '{"v":2}', '{"v":1,"hecha":"x","zona":"y","dias":{"2027-01-04":{"total":"muchos"}}}']) assert.equal(leerFoto(raro), null, raro);
+  // Muchos pendientes: la foto guarda solo los que caben y dice cuántos son de verdad.
+  const muchos = fotoDeWidget(entradaDeFoto({ fichas: Array.from({ length: 30 }, (_, i) => ({ titulo: `Pendiente ${i}`, dia: DIA, hecha: 0, aviso: null })) }));
+  assert.deepEqual([muchos.dias[DIA].p.length, muchos.dias[DIA].quedan], [PENDIENTES_POR_DIA, 30]);
+});
+
+test("G13 el widget de Hoy dice cuánto falta y lo que sigue con la hora del momento; lo que ya pasó deja de ser «lo que sigue»", () => {
+  const f = fotoDeWidget(entradaDeFoto());
+  const temprano = vistaDeHoy(f, a("08:05"));
+  assert.deepEqual([temprano.vigente, temprano.fecha, temprano.cifra, temprano.frase], [true, "lun 4 ene", "4", "Te quedan cuatro para hoy"]);
+  assert.deepEqual(temprano.renglones, ["09:00 · Junta de las 9", "17:00 · Dentista", "y 1 más"]);
+  // A las 10, la junta de las 9 ya no es lo que sigue: sube el dentista. La foto es la misma; nadie abrió Nemi.
+  assert.deepEqual(vistaDeHoy(f, a("10:00")).renglones, ["17:00 · Dentista", "09:00 · Junta de las 9", "y 1 más"]);
+  assert.match(temprano.voz, /^Nemi, lun 4 ene\. Te quedan cuatro para hoy\./);
+  // Día vacío y día cumplido.
+  const vacio = vistaDeHoy(fotoDeWidget(entradaDeFoto({ fichas: [], habitos: [] })), a("08:05"));
+  assert.deepEqual([vacio.cifra, vacio.frase, vacio.renglones], ["", "Planea tu día", []]);
+  const cumplido = vistaDeHoy(fotoDeWidget(entradaDeFoto({ fichas: [{ titulo: "Pagar la luz", dia: DIA, hecha: 1, aviso: null }], habitos: [] })), a("08:05"));
+  assert.deepEqual([cumplido.cifra, cumplido.frase, cumplido.renglones], ["0", "Cumpliste todo lo de hoy", []]);
+  // Solo un hábito pendiente.
+  assert.deepEqual(vistaDeHoy(fotoDeWidget(entradaDeFoto({ fichas: [] })), a("08:05")).renglones, ["Falta 1 hábito"]);
+});
+
+test("G14 con la foto vieja el widget no inventa: pide abrir Nemi; mañana y pasado sí los conoce", () => {
+  const f = fotoDeWidget(entradaDeFoto());
+  const manana = vistaDeHoy(f, "2027-01-05T15:00:00Z");
+  assert.equal(manana.vigente, true);
+  assert.equal(manana.fecha, "mar 5 ene");
+  assert.equal(manana.renglones[0].endsWith("…"), true);
+  const viejo = vistaDeHoy(f, "2027-01-07T15:00:00Z");
+  assert.deepEqual([viejo.vigente, viejo.frase, viejo.cifra, viejo.renglones], [false, TEXTO_SIN_FOTO, "", []]);
+  assert.deepEqual([vistaDeHoy(null, a("08:00")).vigente, vistaDeHoy(null, a("08:00")).frase], [false, "Abre Nemi para ponerlo al día"]);
+  // El compañero: con foto del día dice cómo está; con foto vieja no afirma su ánimo.
+  assert.deepEqual(vistaDeCompanero(f, a("09:00")), { vigente: true, nombre: "Pipo", frase: "Nivel 4 · Feliz: hoy ya cumpliste algo", especie: "ajolote", etapa: 1, animo: "feliz", voz: "Pipo. Nivel 4 · Feliz: hoy ya cumpliste algo." });
+  const despues = vistaDeCompanero(f, "2027-01-09T15:00:00Z");
+  assert.deepEqual([despues.vigente, despues.frase, despues.animo], [false, "Abre Nemi para saludarlo", "tranquilo"]);
+  assert.equal(vistaDeCompanero(fotoDeWidget(entradaDeFoto({ companero: null })), a("09:00")).frase, "Abre Nemi y elige a tu compañero");
+  assert.equal(vistaDeCompanero(null, a("09:00")).frase, TEXTO_SIN_FOTO);
+});
+
+test("G15 con «ocultar contenido» la foto no guarda ningún título ni el nombre del compañero, y el widget solo dice cuántos", () => {
+  const f = fotoDeWidget(entradaDeFoto({ ocultar: true }));
+  const texto = JSON.stringify(f);
+  for (const palabra of ["Dentista", "tóner", "Junta", "coche", "Pipo", "Pagar"]) assert.ok(!texto.includes(palabra), palabra);
+  const v = vistaDeHoy(f, a("08:05"));
+  assert.deepEqual([v.cifra, v.frase, v.renglones], ["4", "Te quedan cuatro para hoy", ["3 pendientes", "Falta 1 hábito"]]);
+  assert.equal(vistaDeCompanero(f, a("08:05")).nombre, "Tu compañero");
+});
+
+test("G16 los dibujos del widget son SVG completos y el enlace de «Dictar» solo abre el dictado", () => {
+  assert.deepEqual([...WIDGETS], ["Dictar", "Hoy", "Companero"]);
+  const ajolote = svgDeCompanero("ajolote", 1, "feliz", 64);
+  assert.match(ajolote, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="64" height="64" viewBox="0 0 32 32"/);
+  assert.ok((ajolote.match(/<rect /g) ?? []).length > 40 && ajolote.endsWith("</svg>"));
+  assert.notEqual(svgDeCompanero("ajolote", 1, "dormido", 64), ajolote, "dormido se dibuja distinto");
+  assert.match(svgDeCompanero(null, 0, "tranquilo", 64), /viewBox="0 0 16 16"|viewBox="0 0 32 32"/, "sin compañero, el huevo");
+  for (const e of ESPECIES) for (const etapa of [0, 1, 2]) assert.ok(svgDeCompanero(e.clave, etapa, "triste", 48).includes("<rect"), e.clave);
+  const colores = { cumplida: "#9DD0D8", falta: "#2C7C8A", sigue: "#F4C56E", borde: "#1F6977" };
+  const agave = svgDeAgave(5, 2, 34, colores);
+  assert.equal((agave.match(/<path /g) ?? []).length, 5);
+  assert.deepEqual([(agave.match(/#9DD0D8/g) ?? []).length, (agave.match(/#F4C56E/g) ?? []).length, (agave.match(/fill="#2C7C8A"/g) ?? []).length], [2, 1, 2]);
+  assert.equal((svgDeAgave(0, 0, 34, colores).match(/fill-opacity/g) ?? []).length, 5, "día vacío: cinco pencas tenues");
+  assert.equal((svgDeAgave(40, 40, 34, colores).match(/<path /g) ?? []).length, 12, "nunca más de doce");
+  assert.ok(!/NaN|undefined/.test(agave + ajolote));
+  assert.equal(enlaceDeDictar("nemi"), "nemi://dictar");
+  for (const si of ["nemi://dictar", "nemiprueba://dictar", "NEMI://dictar/", " nemi://dictar "]) assert.ok(esEnlaceDeDictar(si), si);
+  for (const no of ["nemi://borrar", "nemi://dictar/otra", "https://dictar", "otra://dictar", "", null, undefined, "nemi://"]) assert.ok(!esEnlaceDeDictar(no), String(no));
 });

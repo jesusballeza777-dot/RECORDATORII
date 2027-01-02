@@ -19,7 +19,7 @@ type Fila = Record<string, Param>;
  * respaldó y (0.10.0) dónde quedó el compañero flotante en esta pantalla y cuántas veces se ha abierto la app aquí. Desde la
  * 0.13.0 tampoco viaja el respaldo automático (su carpeta es de este teléfono).
  */
-const AJUSTES_DEL_TELEFONO: readonly string[] = ["borrador", "calendario", "ultimo_respaldo", "lugar_de_burbuja", "turno_de_mensaje", "claude", "permiso_de_claude", "respaldo_auto", "carpeta_de_respaldo", "intento_de_respaldo", "fallo_de_respaldo"];
+const AJUSTES_DEL_TELEFONO: readonly string[] = ["borrador", "calendario", "ultimo_respaldo", "lugar_de_burbuja", "turno_de_mensaje", "claude", "permiso_de_claude", "respaldo_auto", "carpeta_de_respaldo", "intento_de_respaldo", "fallo_de_respaldo", "llegada"];
 
 export interface Contenido {
   /** Versión de Nemi que hizo el respaldo. */

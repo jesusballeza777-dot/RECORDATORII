@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import * as N from "expo-notifications";
 import { conciliar, conciliarHabitos, enFila, textoDe, type EstadoDeRecordatorios, type Telefono } from "../datos/conciliar";
 import { habitoDeRecordatorio } from "../nucleo/recordatorios";
+import { esDePrueba } from "../nucleo/llegada";
 import { fichaDeAviso, fichaPorId } from "../datos/consultas";
 import type { Base } from "../datos/base";
 import { ahora, zonaDelTelefono } from "./reloj";
@@ -84,9 +85,15 @@ function fichaDe(b: Base, r: N.NotificationResponse | null): string | null {
  * Tocar un aviso abre su ficha, también si la app estaba cerrada. No cambia nada: ver un aviso no es atenderlo.
  * Devuelve cómo dejar de escuchar.
  */
-export function alTocarAviso(b: Base, abrir: (ficha: string) => void, abrirHabito?: (habito: string) => void): () => void {
+export function alTocarAviso(b: Base, abrir: (ficha: string) => void, abrirHabito?: (habito: string) => void, abrirPrueba?: () => void): () => void {
   const atender = (r: N.NotificationResponse | null): void => {
     if (!r) return;
+    // El aviso de prueba de «Haz que tus avisos lleguen»: tocarlo es la señal de que llegó.
+    if (esDePrueba(r.notification.request.identifier)) {
+      N.clearLastNotificationResponse();
+      abrirPrueba?.();
+      return;
+    }
     const habito = habitoDeRecordatorio(r.notification.request.identifier);
     const id = habito ? null : fichaDe(b, r);
     N.clearLastNotificationResponse();
