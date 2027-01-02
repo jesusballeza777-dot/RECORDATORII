@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { disponibleDeClaude } from "../datos/platica";
-import { NOMBRE_DE_MODELO, modeloPara, textoDeMicros } from "../nucleo/modelos";
+import { MODELO_DE_NEMI, NOMBRE_DE_MODELO, textoDeMicros } from "../nucleo/modelos";
 import { CAUSA_DE_FALLA } from "../nucleo/orquesta";
 import { FORMA_DE_LLAVE_DE_CLAUDE, llaveDisfrazada } from "../nucleo/peticion";
 import { probarLlave } from "../nativo/claude";
@@ -27,7 +27,6 @@ export function Claude() {
   const llave = useMemo(() => leerLlaveDeClaude(), [a.datos, a.claudeListo]);
   const cuenta = useMemo(() => disponibleDeClaude(a.base, a.ahora, a.zona), [a.base, a.datos, a.ahora, a.zona]);
   const porcentaje = cuenta.tope > 0 ? Math.min(100, Math.round((cuenta.gastado / cuenta.tope) * 100)) : null;
-  const preferencia = a.ajustes.modeloDeClaude;
 
   function guardar() {
     ponerError("");
@@ -131,21 +130,9 @@ export function Claude() {
       <Barra p={porcentaje} nombre={`Gasto del mes: ${porcentaje ?? 0} por ciento del tope`} />
       <Text style={s.txt}>Al llegar al tope, Claude deja de usarse hasta el mes siguiente y contesta el teléfono. Además, ninguna respuesta puede pasar de 5 centavos de dólar.</Text>
 
-      <Seccion t="4. Qué tan listo" />
-      <Opciones
-        nombre="Modelo de Claude"
-        prueba="claude-modelo"
-        valor={preferencia}
-        alElegir={(v) => a.ajustar("modeloDeClaude", v)}
-        opciones={[
-          { v: "automatico", t: "Automático" },
-          { v: "rapido", t: "Económico" },
-          { v: "capaz", t: "El más capaz" },
-        ]}
-      />
+      <Seccion t="4. Qué modelo usa" />
       <Text testID="claude-modelo-texto" style={s.txt}>
-        {preferencia === "automatico" ? "Recomendado. " : preferencia === "rapido" ? "Gasta lo menos posible. " : "Contesta mejor lo difícil, pero cuesta varias veces más. "}
-        Para platicar usa {NOMBRE_DE_MODELO[modeloPara("platica", preferencia)]}; para preguntas sobre tus papeles, {NOMBRE_DE_MODELO[modeloPara("papel", preferencia)]}; para leer fotos y PDF, {NOMBRE_DE_MODELO[modeloPara("leer", preferencia)]}.
+        Todo lo que Nemi le pide a Claude (platicar, preguntas sobre tus papeles y leer fotos o PDF) va con {NOMBRE_DE_MODELO[MODELO_DE_NEMI]}, el más económico: una pregunta normal cuesta menos de una décima de centavo de dólar.
       </Text>
 
       <Boton tono="linea" t="Ver todo lo que hizo el asistente" prueba="claude-actividad" fn={() => a.abrir({ tipo: "actividad" })} />

@@ -2,7 +2,7 @@
 // Un widget se pinta con la app cerrada y no puede abrir la base cifrada cada vez, así que Nemi le deja una **foto**
 // pequeña de hoy y de los dos días que siguen cada vez que algo cambia. El widget lee la foto y decide qué enseñar con
 // la hora del momento. Si la foto ya no trae el día de hoy, no inventa: pide abrir Nemi.
-// Regla pura: sin React, sin reloj y sin teléfono. Con «ocultar contenido», la foto no guarda ningún título.
+// Regla pura: sin React, sin reloj y sin teléfono. Si se apagan los títulos (`ocultar`), la foto no guarda ninguno.
 import { hoyLocal, horaLocal, sumarDias, textoDeDia } from "../dominio/fechas.ts";
 import { cuentaDelDia, fraseDelDia, lienzoDelAgave, pencasDelAgave, bordeDelAgave, type HabitoContable } from "./agave.ts";
 import { ESPECIES, HUEVO } from "./criaturas.ts";

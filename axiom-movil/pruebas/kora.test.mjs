@@ -949,7 +949,7 @@ test("K53 los topes de una respuesta: seis vueltas, cinco centavos de dólar y 4
   assert.match(vueltas.respuesta.texto, /12 de marzo de 2027/);
   assert.match(terco.recibidas.at(-1).mensajes.at(-1).content[0].content, /Ya buscaste dos veces/);
   // Uno carísimo: a la segunda llamada ya no hay presupuesto.
-  const caro = claudeDeMentira([(l) => usa("buscar", { consulta: "prima" }, `t${l.mensajes.length}`, { entrada: 200_000, salida: 20_000 })]);
+  const caro = claudeDeMentira([(l) => usa("buscar", { consulta: "prima" }, `t${l.mensajes.length}`, { entrada: 90_000, salida: 40_000 })]); // 0.15.0: antes 200 mil de entrada; con la tarifa larga de Haiku una sola llamada así ya pasaría el tope
   const gasto = await conClaude(s, "¿Cuándo vence mi póliza?", "k", ruta, opciones(caro.llamar));
   assert.equal(gasto.llamadas, 2);
   assert.ok(gasto.micros >= TOPE_POR_RESPUESTA);
@@ -961,10 +961,14 @@ test("K53 los topes de una respuesta: seis vueltas, cinco centavos de dólar y 4
   assert.ok(terco.recibidas.every((l) => l.plazo > 0 && l.plazo <= 45_000));
 });
 
-test("K54 qué modelo se usa y cuánto cuesta: el chico para platicar, el mediano para leer papeles; el dueño puede elegir otro", () => {
-  assert.deepEqual([modeloPara("platica", "automatico"), modeloPara("pregunta", "automatico"), modeloPara("papel", "automatico"), modeloPara("leer", "automatico")], ["claude-haiku-5-5", "claude-haiku-5-5", "claude-sonnet-5-6", "claude-sonnet-5-6"]);
-  assert.deepEqual([modeloPara("leer", "rapido"), modeloPara("platica", "capaz")], ["claude-haiku-5-5", "claude-opus-5-6"]);
-  assert.equal(costoEnMicros("claude-haiku-5-5", { entrada: 1_000_000, salida: 1_000_000 }), 600_000);
+// 0.15.0: el dueño pidió que todo lo de Claude vaya por Haiku. Antes, leer papeles usaba el mediano y se podía elegir el grande.
+test("K54 qué modelo se usa y cuánto cuesta: siempre el chico (Haiku), para todo, diga lo que diga la preferencia guardada", () => {
+  for (const tarea of ["platica", "pregunta", "papel", "leer"]) for (const pref of [undefined, "automatico", "rapido", "capaz"]) assert.equal(modeloPara(tarea, pref), "claude-haiku-5-5", `${tarea} · ${pref}`);
+  // El chico tiene dos tarifas: pasando de 100 mil tokens de entrada cuesta cinco veces más, y la cuenta lo sabe.
+  assert.equal(costoEnMicros("claude-haiku-5-5", { entrada: 100_000, salida: 1_000 }), 10_500);
+  assert.equal(costoEnMicros("claude-haiku-5-5", { entrada: 100_001, salida: 1_000 }), 52_501);
+  assert.equal(costoEnMicros("claude-haiku-5-5", { entrada: 100_000, salida: 1_000_000 }), 510_000);
+  assert.equal(costoEnMicros("claude-haiku-5-5", { entrada: 1_000_000, salida: 1_000_000 }), 3_000_000, "entrada larga: cinco veces más");
   assert.equal(costoEnMicros("claude-sonnet-5-6", { entrada: 1_000_000, salida: 1_000_000 }), 12_000_000);
   assert.equal(costoEnMicros("claude-opus-5-6", { entrada: 1_000_000, salida: 1_000_000 }), 24_000_000);
   assert.equal(costoEnMicros("claude-haiku-5-5", { entrada: 1, salida: 0 }), 1, "se redondea hacia arriba: nunca se cuenta de menos");

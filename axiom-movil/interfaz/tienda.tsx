@@ -15,6 +15,8 @@ import { ID_DE_PULSO } from "../nucleo/pulsos";
 import { esEnlaceDeDictar, fotoDeWidget } from "../nucleo/widget";
 import { dejarFoto } from "../nativo/widgets";
 import { alAbrirConEnlace } from "../nativo/enlaces";
+import { alRecibirCompartido } from "../nativo/compartido";
+import type { Compartido } from "../nucleo/compartido";
 import type { Propuesta } from "../nucleo/guardian";
 import { aprobar as aprobarEnLaBase, deshacerAprobada, rechazar as rechazarEnLaBase, type Aprobacion, type OrdenConClave } from "../datos/aprobar";
 import { claudeListo, preguntar as preguntarEnLaBase, type Contestado } from "../datos/platica";
@@ -165,6 +167,9 @@ export interface Axiom extends Marco {
   /** true = se llegó desde el widget «Dictar»: la pantalla de voz debe empezar a escuchar (y avisar con `atenderDictado`). */
   porDictar: boolean;
   atenderDictado(): void;
+  /** Lo que otra app compartió con Nemi y todavía no se atiende (0.15.0). La pantalla de voz lo lleva a revisión. */
+  compartido: Compartido | null;
+  atenderCompartido(): void;
   /** true = en esta instalación Claude está encendido, con llave y con permiso. */
   claudeListo: boolean;
   /** false = esta instalación se compiló sin permiso de internet: Claude no se puede encender aquí. */
@@ -220,6 +225,8 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   const [encargo, ponerEncargo] = useState<{ frase: string; n: number } | null>(null);
   const [porDictar, ponerPorDictar] = useState(false);
   const atenderDictado = useCallback(() => ponerPorDictar(false), []);
+  const [compartido, ponerCompartido] = useState<Compartido | null>(null);
+  const atenderCompartido = useCallback(() => ponerCompartido(null), []);
   const [vistas, ponerVistas] = useState<Vista[]>(() => (vistaInicial ? [vistaInicial] : []));
   const [mensaje, ponerMensaje] = useState<Mensaje | null>(null);
   const [recordatorios, ponerRecordatorios] = useState<EstadoDeRecordatorios | null>(null);
@@ -532,10 +539,10 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   const cuidado = useMemo(() => cuidadoDe(estado.datos, reloj.zona, hoy, companero), [estado.datos, reloj.zona, hoy, companero]);
 
   // Los widgets de la pantalla de inicio (0.14.0): cada vez que algo cambia se les deja una foto nueva de hoy y de los
-  // dos días que siguen. Con «ocultar contenido» la foto no lleva títulos. Espera un momento para no repintar de más.
+  // dos días que siguen. Sin «títulos en el widget» la foto no lleva títulos. Espera un momento para no repintar de más.
   const especie = estado.ajustes.companero;
   const nombreDelCompanero = estado.ajustes.nombreDelCompanero;
-  const ocultar = estado.ajustes.ocultarContenido;
+  const ocultar = !estado.ajustes.titulosEnWidget;
   useEffect(() => {
     const t = setTimeout(() => {
       void dejarFoto(
@@ -560,6 +567,15 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       ponerMensaje(null);
       irA("Voz", "Guardar");
       ponerPorDictar(true);
+    });
+  }, [irA]);
+
+  // «Compartir → Nemi» desde otra app (0.15.0): se va a Guardar y ahí se revisa. Nada de lo que llega se guarda solo.
+  useEffect(() => {
+    return alRecibirCompartido((c) => {
+      ponerMensaje(null);
+      irA("Voz", "Guardar");
+      ponerCompartido(c);
     });
   }, [irA]);
 
@@ -595,6 +611,8 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       encargo,
       porDictar,
       atenderDictado,
+      compartido,
+      atenderCompartido,
       claudeListo: listo,
       hayInternet: hayInternetEnEstaInstalacion(),
       preguntar,
@@ -615,7 +633,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
       respaldarSolo: respaldar,
       restaurar,
     }),
-    [base, respaldar, estado, recordatorios, companero, festejo, cerrarFestejo, cuidado, turno, globo, dicho, hablar, gesto, gesticular, reloj, hoy, pestana, ir, seccion, irA, platicar, encargo, porDictar, atenderDictado, listo, preguntar, aprobar, rechazar, deshacerPropuesta, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
+    [base, respaldar, estado, recordatorios, companero, festejo, cerrarFestejo, cuidado, turno, globo, dicho, hablar, gesto, gesticular, reloj, hoy, pestana, ir, seccion, irA, platicar, encargo, compartido, atenderCompartido, porDictar, atenderDictado, listo, preguntar, aprobar, rechazar, deshacerPropuesta, vistas, abrir, cerrar, mensaje, decir, refrescar, intentar, orden, ajustar, conciliar, exportarTodo, restaurar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

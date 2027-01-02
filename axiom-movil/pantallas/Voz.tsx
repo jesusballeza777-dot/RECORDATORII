@@ -18,7 +18,8 @@ import { detalleDeFicha, mayuscula, textoDeDiaCorto } from "../nucleo/textos";
 import type { Ficha } from "../datos/base";
 import { avisoDeVoz, useDictado } from "../nativo/voz";
 import { ahora as leerReloj, nuevaClave, zonaDelTelefono } from "../nativo/reloj";
-import { elegirFoto, tomarFoto, type PapelElegido } from "../nativo/papeles";
+import { elegirFoto, fotoCompartida, tomarFoto, type PapelElegido } from "../nativo/papeles";
+import { avisoDeCompartido } from "../nucleo/compartido";
 import { Boton, Campo, Chip, Fila, Interruptor, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeHora } from "../interfaz/selectores";
 import { EtiquetaDeClase, FichaEntendida, SelectorDeClase } from "../interfaz/clases";
@@ -100,6 +101,10 @@ export function Voz() {
   const [enCorreccion, ponerEnCorreccion] = useState(false);
   /** La persona dijo «no, es un pendiente»: esa frase se lee sin buscarle notas ni hábitos. */
   const comoPendiente = useRef(false);
+  /** true = lo que se analiza llegó de otra app: pasa por revisión aunque «revisar siempre» esté apagado. */
+  const conRevision = useRef(false);
+  /** «Llegó un texto desde otra app…»: se queda a la vista mientras se revisa lo que llegó. */
+  const [llegada, ponerLlegada] = useState<string | null>(null);
   const datos = useRef(a);
   datos.current = a;
   const elegido = useRef({ elegidas, meta, claseElegida });
@@ -205,7 +210,7 @@ export function Voz() {
       const x = datos.current;
       limpiar();
       const ahora = leerReloj();
-      const p = proponer(s, frase, { ahora, zona: zonaDelTelefono(), fichas: x.datos.fichas, metas: x.datos.metas, revisarSiempre: x.ajustes.revisarSiempre, habitos: x.datos.habitos, soloPendiente: comoPendiente.current });
+      const p = proponer(s, frase, { ahora, zona: zonaDelTelefono(), fichas: x.datos.fichas, metas: x.datos.metas, revisarSiempre: x.ajustes.revisarSiempre || conRevision.current, habitos: x.datos.habitos, soloPendiente: comoPendiente.current });
       const soltar = () => {
         x.ajustar("borrador", "");
         ponerTexto("");
@@ -338,6 +343,20 @@ export function Voz() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a.porDictar]);
 
+  // Llegar desde «Compartir → Nemi» en otra app (0.15.0). Un texto se analiza como si se hubiera escrito, pero SIEMPRE
+  // pasa por revisión (aunque «revisar siempre» esté apagado); una foto entra por el mismo camino que «Tomar una foto».
+  useEffect(() => {
+    const c = a.compartido;
+    if (!c) return;
+    a.atenderCompartido();
+    if (c.clase === "texto") analizar(c.texto, false, true);
+    else void conFoto(() => fotoCompartida(c.uri));
+    // Después de analizar: así el aviso de que llegó de otra app no lo borra la limpieza de la propuesta anterior.
+    ponerLlegada(avisoDeCompartido(c));
+    // Solo cuando llega algo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.compartido]);
+
   /** El micrófono, pero para corregir lo que está en pantalla. Lo que ya se escribió en el título se respeta. */
   async function corregirConVoz() {
     if (sesion?.estado === "escuchando") return dictado.detener();
@@ -363,8 +382,10 @@ export function Voz() {
     if (fallo) ponerSesion((previa) => recibir(previa, { sesion: nueva.id, tipo: "fallo", fallo }));
   }
 
-  function analizar(frase: string, soloPendiente = false) {
+  function analizar(frase: string, soloPendiente = false, deAfuera = false) {
     comoPendiente.current = soloPendiente;
+    conRevision.current = deAfuera;
+    if (!deAfuera) ponerLlegada(null);
     if (sesion?.estado === "escuchando") {
       dictado.abortar();
       ponerSesion(cancelarSesion(sesion));
@@ -462,6 +483,7 @@ export function Voz() {
         {!!avisoDeVoz && <Nota tono="info" t={avisoDeVoz} />}
       </View>
 
+      {llegada && <Nota tono="info" t={llegada} />}
       {aviso && <Nota tono={aviso.tono} t={aviso.t} />}
 
       {p?.tipo === "duda" && (

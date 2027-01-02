@@ -162,6 +162,10 @@ jobs:
           grep -q "android.appwidget.action.APPWIDGET_UPDATE" manifiesto.txt || { echo "::error::Los widgets no escuchan las actualizaciones de Android."; exit 1; }
           grep -q "rnwidget.imageprovider" manifiesto.txt || { echo "::error::Falta la pieza que entrega la imagen de los widgets."; exit 1; }
           echo "Los tres widgets vienen en el APK."
+          # «Compartir → Nemi» desde otra app (0.15.0): el APK debe ofrecerse para recibir textos y fotos.
+          grep -q "android.intent.action.SEND" manifiesto.txt || { echo "::error::El APK no recibe lo que comparten otras apps."; exit 1; }
+          grep -q "image/\*" manifiesto.txt || { echo "::error::El APK no recibe fotos compartidas."; exit 1; }
+          echo "Nemi recibe textos y fotos compartidos desde otras apps."
           echo "Sin camino de salida de estadisticas."
           # El lector debe venir dentro del APK (modelo incluido), no depender de una descarga.
           unzip -l "$apk" | grep -i "mlkit" || true

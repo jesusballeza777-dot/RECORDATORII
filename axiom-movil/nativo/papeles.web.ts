@@ -39,6 +39,8 @@ export function tomarFoto(): Promise<PapelElegido> {
 }
 
 export const elegirFoto = tomarFoto;
+/** Una foto compartida desde otra app: en la vista previa es la misma foto de mentira (`aTomar` dice lo que trae). */
+export const fotoCompartida = (_uri: string): Promise<PapelElegido> => tomarFoto();
 
 export function elegirPapel(): Promise<PapelElegido> {
   const fijo = papeles.aElegir;

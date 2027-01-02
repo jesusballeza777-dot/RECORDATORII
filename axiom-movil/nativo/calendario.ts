@@ -1,9 +1,11 @@
-// Calendario del teléfono, solo lectura. No se guardan títulos ni se escribe nada en él.
+// Calendario del teléfono, solo lectura. No se guardan títulos ni se escribe nada en él: para apuntar un pendiente se
+// abre la app de calendario con el evento ya lleno y la persona lo guarda ahí (abrirCalendarioCon).
 import { PermissionsAndroid, Platform } from "react-native";
-import { EntityTypes } from "expo-calendar";
+import { createEventInCalendarAsync, EntityTypes } from "expo-calendar";
 import * as Cal from "expo-calendar/next";
 import { instanteDe } from "../dominio/fechas";
 import { rangoParaConsultar, type EventoDeCalendario } from "../nucleo/libre";
+import type { EventoParaCalendario } from "../nucleo/cita";
 
 export interface CalendarioVisible {
   id: string;
@@ -43,4 +45,17 @@ export async function eventosDelDia(calendario: string, dia: string, zona: strin
     libre: e.availability === "free",
     cancelado: e.status === "canceled",
   }));
+}
+
+/**
+ * Abre la app de calendario del teléfono con un evento ya lleno (0.15.0). Nemi no escribe nada: la persona lo guarda o
+ * lo descarta ahí. No pide permiso. Android no avisa si al final se guardó, así que aquí solo se sabe si se pudo abrir.
+ */
+export async function abrirCalendarioCon(e: EventoParaCalendario): Promise<boolean> {
+  try {
+    await createEventInCalendarAsync({ title: e.titulo, startDate: new Date(e.inicio), endDate: new Date(e.fin), allDay: e.todoElDia, notes: e.nota });
+    return true;
+  } catch {
+    return false;
+  }
 }

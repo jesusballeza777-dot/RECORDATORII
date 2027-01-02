@@ -44,7 +44,7 @@ export const previa = {
   avisos: q.get("avisos") !== "denegado",
   /** ?telefono=apagado simula que la app se cerró antes de tocar el teléfono: no se concilia nada. */
   telefonoApagado: q.get("telefono") === "apagado",
-  /** ?calendario=sin_permiso (aún no se concede) o ?calendario=negado (se niega al pedirlo). */
+  /** ?calendario=sin_permiso (aún no se concede), ?calendario=negado (se niega al pedirlo) o ?calendario=roto (no hay app de calendario que abrir). */
   calendario: q.get("calendario") ?? "concedido",
   /** ?datos=kora agrega a «completo» una Biblioteca de ejemplo (papeles inventados) y recuerdos, para ver al asistente. */
   /** ?datos=completo siembra además tres semanas de hábitos, notas y pendientes hechos, para ver los reportes. */
@@ -68,6 +68,9 @@ export const previa = {
   /** (0.14.0) Quien atiende una dirección como nemi://dictar, y la que venía en ?enlace= al abrir. */
   alEnlace: null as ((url: string) => void) | null,
   enlaceInicial: q.get("enlace"),
+  /** (0.15.0) Quien atiende lo que otra app comparte, y el texto que venía en ?compartido= al abrir. */
+  alCompartir: null as ((crudo: unknown) => void) | null,
+  compartidoInicial: q.get("compartido"),
 };
 
 /** Simula lo que entrega el micrófono: parciales, uno o más finales y el fin. `sesion` permite enviar resultados tardíos. */
@@ -89,9 +92,13 @@ function decir(frase: string, o: { parciales?: string[]; finales?: number; sesio
   tocarAviso: (clave: string) => previa.alTocar?.(clave),
   /** (0.14.0) Como tocar el widget «Dictar»: abre la app con esa dirección. */
   abrirEnlace: (url: string) => previa.alEnlace?.(url),
+  /** (0.15.0) Como «Compartir → Nemi» desde otra app, con Nemi ya abierta. */
+  compartir: (crudo: unknown) => previa.alCompartir?.(crudo),
   /** La foto que Nemi dejó para los widgets, y los ajustes del sistema que se pidieron abrir. */
   widget: () => JSON.parse(almacen.leer("axiom-widget") ?? "null") as unknown,
   ajustesAbiertos: () => JSON.parse(almacen.leer("axiom-ajustes-abiertos") ?? "[]") as unknown,
+  /** (0.15.0) Los eventos con los que se habría abierto la app de calendario del teléfono. */
+  calendarioAbierto: () => JSON.parse(almacen.leer("axiom-calendario-abierto") ?? "[]") as unknown,
   telefono: () => JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as unknown,
   /** Lo mismo, sin los avisos de cada tres horas (0.12.0): los de los pendientes, los hábitos y el repaso. */
   avisos: () => Object.fromEntries(Object.entries(JSON.parse(almacen.leer("axiom-telefono") ?? "{}") as Record<string, unknown>).filter(([id]) => !id.startsWith("habito:@pulso:"))),

@@ -3,6 +3,7 @@ import { valorVigente } from "../nucleo/medicion.ts";
 import { textoPlano } from "../dominio/texto.ts";
 import type { Accion } from "../nucleo/avisos.ts";
 import { limpiarPlan, type PlanDeHabito } from "../nucleo/plan.ts";
+import { buscarEn } from "../nucleo/busqueda.ts";
 import type { Apunte, Aviso, Base, CuidadoGuardado, EstadoDeAviso, Ficha, Habito, Lectura, Marca, Meta, Movimiento, Olvido, Papel, Recuerdo, Trozo } from "./base.ts";
 
 export interface Todo {
@@ -160,10 +161,22 @@ export const movimientosEntre = (b: Base, desde: string, hasta: string): Movimie
 export function buscarApuntes(b: Base, texto: string): Apunte[] {
   const q = textoPlano(texto).trim().replace(/\s+/g, " ");
   if (!q) return [];
-  return b
-    .getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=0 ORDER BY creado DESC, rowid DESC")
-    .filter((p) => textoPlano(p.texto).includes(q))
-    .slice(0, MAXIMO_DE_BUSQUEDA);
+  const todos = b.getAllSync<Apunte>("SELECT * FROM apunte WHERE archivado=0 ORDER BY creado DESC, rowid DESC");
+  return conParecidos(todos, todos.filter((p) => textoPlano(p.texto).includes(q)), texto, (p) => p.texto);
+}
+
+/**
+ * Primero lo que trae la frase tal cual; después (0.15.0) lo que habla de lo mismo con otras palabras o con un
+ * dedazo: «doctor» encuentra «médico» y «polisa» encuentra «póliza». Lo parecido solo entra si cubre todo lo buscado.
+ */
+function conParecidos<T extends { id: string }>(todos: readonly T[], exactos: readonly T[], texto: string, textoDe: (x: T) => string): T[] {
+  const ya = new Set(exactos.map((x) => x.id));
+  const porId = new Map(todos.map((x) => [x.id, x]));
+  const parecidos = buscarEn(todos.filter((x) => !ya.has(x.id)).map((x) => ({ id: x.id, texto: textoDe(x) })), texto, MAXIMO_DE_BUSQUEDA)
+    .filter((h) => h.cobertura === 1)
+    .map((h) => porId.get(h.id)!)
+    .filter(Boolean);
+  return [...exactos, ...parecidos].slice(0, MAXIMO_DE_BUSQUEDA);
 }
 
 export const fichaPorId = (b: Base, id: string): Ficha | null => b.getAllSync<Ficha>("SELECT * FROM ficha WHERE id=?", id)[0] ?? null;
@@ -183,10 +196,9 @@ export const lecturasDeMeta = (b: Base, meta: string): Lectura[] => b.getAllSync
 export function buscar(b: Base, texto: string): Ficha[] {
   const q = textoPlano(texto).trim().replace(/\s+/g, " ");
   if (!q) return [];
-  return b
-    .getAllSync<Ficha>("SELECT * FROM ficha ORDER BY dia DESC, rowid DESC")
-    .filter((f) => textoPlano(`${f.titulo} ${f.paso ?? ""} ${f.nota ?? ""}`).includes(q))
-    .slice(0, MAXIMO_DE_BUSQUEDA);
+  const todas = b.getAllSync<Ficha>("SELECT * FROM ficha ORDER BY dia DESC, rowid DESC");
+  const textoDe = (f: Ficha): string => `${f.titulo} ${f.paso ?? ""} ${f.nota ?? ""}`;
+  return conParecidos(todas, todas.filter((f) => textoPlano(textoDe(f)).includes(q)), texto, textoDe);
 }
 
 // --- Cola de avisos ---
@@ -265,6 +277,8 @@ export interface Ajustes {
   pulsos: boolean;
   /** Cuántos: «pocos» (uno o dos al día, de fábrica desde la 0.14.0) o «tres_horas» (seis al día, como en la 0.13.0). */
   ritmoDeAvisos: "pocos" | "tres_horas";
+  /** Los widgets enseñan los títulos de los pendientes (0.15.0, el dueño lo pidió). Apagado: solo dicen cuántos son. */
+  titulosEnWidget: boolean;
   /** «Haz que tus avisos lleguen» (0.14.0): los pasos ya hechos y el aviso de prueba, en JSON. De este teléfono: no viaja en el respaldo. */
   llegada: string;
   /** Usar a Claude por internet cuando haya una llave guardada en ESTE teléfono. Apagado de fábrica; no viaja en el respaldo. */
@@ -289,7 +303,7 @@ export interface Ajustes {
 /** 22:00 desde la 0.9.1: a las 21:30 el dueño ya tiene su aviso de «Meditar 30 minutos» y pidió no juntarlos. */
 export const REPASO_DE_FABRICA = "22:00";
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", ritmoDeAvisos: "ritmo_de_avisos", llegada: "llegada", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude", respaldoAuto: "respaldo_auto", carpetaDeRespaldo: "carpeta_de_respaldo", intentoDeRespaldo: "intento_de_respaldo", falloDeRespaldo: "fallo_de_respaldo" };
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", ritmoDeAvisos: "ritmo_de_avisos", titulosEnWidget: "titulos_en_widget", llegada: "llegada", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude", respaldoAuto: "respaldo_auto", carpetaDeRespaldo: "carpeta_de_respaldo", intentoDeRespaldo: "intento_de_respaldo", falloDeRespaldo: "fallo_de_respaldo" };
 
 /** Tope de fábrica del gasto mensual en Claude: tres dólares. */
 export const TOPE_DE_CLAUDE_DE_FABRICA = 300;
@@ -317,6 +331,7 @@ export function leerAjustes(b: Base): Ajustes {
     companeroDesde: /^\d{4}-\d{2}-\d{2}$/.test(v[CLAVES.companeroDesde] ?? "") ? v[CLAVES.companeroDesde]! : "",
     pulsos: v[CLAVES.pulsos] !== "0",
     ritmoDeAvisos: v[CLAVES.ritmoDeAvisos] === "tres_horas" ? "tres_horas" : "pocos",
+    titulosEnWidget: v[CLAVES.titulosEnWidget] !== "0",
     llegada: v[CLAVES.llegada] ?? "",
     claude: v[CLAVES.claude] === "1",
     modeloDeClaude: v[CLAVES.modeloDeClaude] === "rapido" ? "rapido" : v[CLAVES.modeloDeClaude] === "capaz" ? "capaz" : "automatico",

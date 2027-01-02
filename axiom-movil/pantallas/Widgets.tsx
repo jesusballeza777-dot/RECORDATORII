@@ -6,7 +6,7 @@ import { SvgXml } from "react-native-svg";
 import { Mic } from "lucide-react-native";
 import { fotoDeWidget, svgDeAgave, svgDeCompanero, vistaDeCompanero, vistaDeHoy, type NombreDeWidget } from "../nucleo/widget";
 import { hayWidgets, ponerEnInicio, widgetsPuestos } from "../nativo/widgets";
-import { Boton, Encabezado, Nota, Seccion } from "../interfaz/piezas";
+import { Boton, Encabezado, Interruptor, Nota, Seccion } from "../interfaz/piezas";
 import { F, useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
 
@@ -33,13 +33,13 @@ export function Widgets() {
       fotoDeWidget({
         ahora: a.ahora,
         zona: a.zona,
-        ocultar: a.ajustes.ocultarContenido,
+        ocultar: !a.ajustes.titulosEnWidget,
         fichas: a.datos.fichas,
         habitos: a.datos.habitos,
         marcas: a.datos.marcas,
         companero: a.ajustes.companero ? { especie: a.ajustes.companero, etapa: a.companero.etapa, animo: a.companero.animo, nombre: a.ajustes.nombreDelCompanero, nivel: a.companero.nivel } : null,
       }),
-    [a.ahora, a.zona, a.ajustes.ocultarContenido, a.ajustes.companero, a.ajustes.nombreDelCompanero, a.datos.fichas, a.datos.habitos, a.datos.marcas, a.companero.etapa, a.companero.animo, a.companero.nivel],
+    [a.ahora, a.zona, a.ajustes.titulosEnWidget, a.ajustes.companero, a.ajustes.nombreDelCompanero, a.datos.fichas, a.datos.habitos, a.datos.marcas, a.companero.etapa, a.companero.animo, a.companero.nivel],
   );
   const hoy = vistaDeHoy(foto, a.ahora);
   const comp = vistaDeCompanero(foto, a.ahora);
@@ -91,7 +91,13 @@ export function Widgets() {
           </View>
         </View>
         {pie("Hoy")}
-        {a.ajustes.ocultarContenido && <Text style={s.txt}>Tienes encendido «ocultar contenido»: el widget dice cuántos pendientes hay, pero no cuáles.</Text>}
+        <Interruptor
+          prueba="widget-titulos"
+          titulo="Mostrar los títulos"
+          detalle={a.ajustes.titulosEnWidget ? "El widget dice qué sigue por su nombre. Cualquiera que vea tu pantalla de inicio lo puede leer." : "El widget solo dice cuántos pendientes hay, no cuáles. Tampoco dice el nombre de tu compañero."}
+          valor={a.ajustes.titulosEnWidget}
+          alCambiar={(v) => a.ajustar("titulosEnWidget", v)}
+        />
       </View>
 
       <Seccion t={TITULO.Companero} />

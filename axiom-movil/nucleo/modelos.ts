@@ -2,6 +2,8 @@
 // El dinero se cuenta en millonésimas de dólar, enteras: así una respuesta de centavo y medio no se pierde en redondeos
 // y el tope del mes se puede sumar sin decimales.
 // Precios comprobados el 1 de enero de 2027 (dólares por millón de tokens). Si cambian, se cambian aquí y en su prueba.
+// Desde la 0.15.0, por decisión del dueño, TODO lo que Nemi le pide a Claude va con el modelo chico (Haiku): es el más
+// económico. Los otros dos siguen en la tabla de precios solo para poder leer cuentas viejas de la actividad.
 
 export type Modelo = "claude-haiku-5-5" | "claude-sonnet-5-6" | "claude-opus-5-6";
 
@@ -19,14 +21,15 @@ export type Preferencia = "automatico" | "rapido" | "capaz";
 export type Tarea = "platica" | "pregunta" | "papel" | "leer";
 export type Esfuerzo = "low" | "medium" | "high";
 
+/** El único modelo que usa Nemi. */
+export const MODELO_DE_NEMI: Modelo = "claude-haiku-5-5";
+
 /**
- * Automático: el modelo chico para platicar y contestar con lo guardado (rápido y de centavos), y el mediano cuando hay
- * que leer un papel completo, una foto o un PDF. «Rápido» usa siempre el chico; «capaz», siempre el grande.
+ * Siempre el modelo chico, para cualquier tarea. La preferencia guardada de versiones anteriores («automático»,
+ * «económico», «el más capaz») ya no cambia nada: el dueño pidió que todo vaya por Haiku para que sea económico.
  */
-export function modeloPara(tarea: Tarea, preferencia: Preferencia): Modelo {
-  if (preferencia === "rapido") return "claude-haiku-5-5";
-  if (preferencia === "capaz") return "claude-opus-5-6";
-  return tarea === "papel" || tarea === "leer" ? "claude-sonnet-5-6" : "claude-haiku-5-5";
+export function modeloPara(_tarea: Tarea, _preferencia?: Preferencia): Modelo {
+  return MODELO_DE_NEMI;
 }
 
 export const esfuerzoPara = (tarea: Tarea): Esfuerzo => (tarea === "papel" || tarea === "leer" ? "medium" : "low");
@@ -38,9 +41,15 @@ export interface Uso {
   salida: number;
 }
 
+/** El modelo chico tiene dos tarifas: la de la tabla hasta 100 mil tokens de entrada, y cinco veces más de ahí en adelante. */
+export const ENTRADA_LARGA = 100_000;
+const RECARGO_DE_ENTRADA_LARGA = 5;
+
 /** Lo que costó una llamada, en millonésimas de dólar, redondeado hacia arriba (nunca se cobra de menos en la cuenta). */
 export function costoEnMicros(modelo: Modelo, uso: Uso): number {
-  const p = PRECIOS[modelo];
+  const base = PRECIOS[modelo];
+  const veces = modelo === "claude-haiku-5-5" && uso.entrada > ENTRADA_LARGA ? RECARGO_DE_ENTRADA_LARGA : 1;
+  const p = { entrada: base.entrada * veces, salida: base.salida * veces };
   return Math.ceil(Math.max(0, uso.entrada) * p.entrada + Math.max(0, uso.salida) * p.salida);
 }
 

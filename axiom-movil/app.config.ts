@@ -12,7 +12,7 @@
 import type { ExpoConfig } from "expo/config";
 
 /** Debe coincidir con package.json y con nucleo/textos.ts (lo comprueba la prueba M220). */
-export const VERSION = "0.14.0";
+export const VERSION = "0.15.0";
 
 export const VARIANTES = ["desarrollo", "local", "nube"] as const;
 export type Variante = (typeof VARIANTES)[number];
@@ -113,6 +113,8 @@ export function configuracion(env: Entorno): ExpoConfig {
       // está limitado a apps de alarmas, temporizadores y calendarios (ver README).
       permissions: ["android.permission.USE_EXACT_ALARM"],
       blockedPermissions: conInternet ? BLOQUEADOS : [...BLOQUEADOS, "android.permission.INTERNET"],
+      // «Compartir → Nemi» desde otra app (0.15.0): un texto o una foto. Lo recibe modules/nemi-lector y siempre va a revisión.
+      intentFilters: [{ action: "SEND", category: ["DEFAULT"], data: [{ mimeType: "text/plain" }, { mimeType: "image/*" }] }],
       // Icono adaptable: el agave de cinco pencas en cempasúchil sobre agave hondo, dentro de la zona segura,
       // con su versión de un color para los iconos temáticos de Android 13 o posterior.
       adaptiveIcon: { foregroundImage: "./assets/icono-frente.png", monochromeImage: "./assets/icono-un-color.png", backgroundColor: COLORES_DE_ARRANQUE.hondo },

@@ -13,7 +13,7 @@ const VACIAS = new Set(
 );
 
 /** Palabras que en la práctica preguntan por lo mismo. Cada renglón es un grupo. */
-const GRUPOS: readonly (readonly string[])[] = [
+export const GRUPOS: readonly (readonly string[])[] = [
   ["vence", "vencimiento", "vigencia", "caduca", "caducidad", "expira", "expiracion", "termina", "limite"],
   ["pago", "pagar", "cobro", "cobrar", "cuota", "mensualidad", "abono"],
   ["costo", "cuesta", "precio", "vale", "cobra", "importe", "monto", "total"],
@@ -32,6 +32,25 @@ const GRUPOS: readonly (readonly string[])[] = [
   ["luz", "cfe", "electricidad"],
   ["trabajo", "empleo", "oficina", "chamba"],
   ["talla", "medida"],
+  // 0.15.0: más vida diaria, para encontrar aunque no se use la palabra exacta.
+  ["internet", "wifi", "modem", "telmex", "izzi", "totalplay"],
+  ["tarjeta", "plastico", "debito", "credito"],
+  ["banco", "bancario", "sucursal"],
+  ["deuda", "prestamo", "adeudo", "debo"],
+  ["medicina", "medicamento", "receta", "pastilla", "tratamiento", "dosis"],
+  ["dentista", "odontologo", "dental", "muela", "diente"],
+  ["escuela", "colegio", "colegiatura", "inscripcion", "universidad"],
+  ["gimnasio", "gym", "ejercicio", "rutina", "entrenamiento", "entrenar"],
+  ["casa", "hogar", "departamento", "depa", "vivienda"],
+  ["garantia", "devolucion", "reembolso"],
+  ["impuesto", "sat", "predial", "tenencia", "declaracion"],
+  ["viaje", "vuelo", "avion", "boleto", "hotel", "reservacion", "reserva"],
+  ["mascota", "perro", "gato", "veterinario", "vacuna"],
+  ["super", "supermercado", "despensa", "mandado"],
+  ["licencia", "placa", "verificacion", "circulacion"],
+  ["identificacion", "ine", "credencial", "pasaporte"],
+  ["sueldo", "nomina", "salario", "quincena"],
+  ["regalo", "obsequio", "detalle"],
 ];
 
 const SUFIJOS = ["imientos", "imiento", "amientos", "amiento", "aciones", "acion", "iciones", "icion", "idades", "idad", "mente", "ando", "iendo", "aron", "ieron", "aban", "aba", "ados", "adas", "idos", "idas", "ado", "ada", "ido", "ida", "ues", "ue", "es", "an", "en", "ar", "er", "ir", "as", "os", "s", "a", "o", "e"];
@@ -81,6 +100,57 @@ const K1 = 1.4;
 const B = 0.75;
 const PESO_DE_SINONIMO = 0.6;
 const PESO_DE_TITULO = 0.5;
+/** Una palabra que solo se parece (un dedazo) vale menos que la palabra exacta y un poco más que un sinónimo. */
+const PESO_DE_PARECIDA = 0.7;
+
+/**
+ * ¿Cuántas letras hay que cambiar para pasar de una palabra a otra? (agregar, quitar, cambiar una, o voltear dos
+ * vecinas). Se detiene en cuanto pasa del tope: devuelve `tope + 1`.
+ */
+export function distancia(a: string, b: string, tope = 2): number {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > tope) return tope + 1;
+  let antes: number[] = [];
+  let fila = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const nueva = [i];
+    let menor = i;
+    for (let j = 1; j <= b.length; j++) {
+      const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(fila[j]! + 1, nueva[j - 1]! + 1, fila[j - 1]! + costo);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, antes[j - 2]! + 1);
+      nueva.push(v);
+      if (v < menor) menor = v;
+    }
+    if (menor > tope) return tope + 1;
+    antes = fila;
+    fila = nueva;
+  }
+  return fila[b.length]!;
+}
+
+/**
+ * La palabra guardada que más se parece a una que no aparece en ningún lado («polisa» → «poliza»). Solo palabras de 5
+ * letras o más, sin números: con una letra de diferencia, o dos si la palabra es larga. null si nada se parece, o si
+ * dos palabras distintas se parecen igual (más vale no adivinar).
+ */
+export function palabraParecida(raiz: string, conocidas: Iterable<string>): string | null {
+  if (raiz.length < 5 || /\d/.test(raiz)) return null;
+  const tope = raiz.length >= 8 ? 2 : 1;
+  let mejor: string | null = null;
+  let menor = tope + 1;
+  let empate = false;
+  for (const c of conocidas) {
+    if (c.length < 4 || /\d/.test(c) || c[0] !== raiz[0]) continue;
+    const d = distancia(raiz, c, tope);
+    if (d < menor) {
+      menor = d;
+      mejor = c;
+      empate = false;
+    } else if (d === menor && d <= tope && c !== mejor) empate = true;
+  }
+  return mejor && menor <= tope && !empate ? mejor : null;
+}
 
 /**
  * Lo guardado que mejor contesta una pregunta, de mayor a menor. Devuelve vacío si nada se parece lo suficiente:
@@ -107,6 +177,23 @@ export function buscarEn(documentos: readonly Documento[], consulta: string, max
     }
     return v;
   };
+  // Dedazos (0.15.0): una palabra pedida que no está en ningún texto, ni ella ni sus sinónimos, se cambia por la
+  // guardada que más se le parece. Así «polisa del carro» encuentra la póliza.
+  const parecida = new Map<string, string>();
+  const esta = (r: string): boolean => enCuantos(r) > 0;
+  const faltantes = pedidas.filter((r) => !esta(r) && !(GRUPO_DE.get(r) !== undefined && RAICES_DEL_GRUPO[GRUPO_DE.get(r)!]!.some(esta)));
+  if (faltantes.length) {
+    const conocidas = new Set<string>();
+    for (const x of listos) {
+      for (const r of x.cuenta.keys()) conocidas.add(r);
+      for (const r of x.titulo) conocidas.add(r);
+    }
+    for (const r of faltantes) {
+      const p = palabraParecida(r, conocidas);
+      if (p) parecida.set(r, p);
+    }
+  }
+  const paraCitar = pedidas.map((r) => parecida.get(r) ?? r);
   const salida: Hallazgo[] = [];
   for (const x of listos) {
     let puntos = 0;
@@ -121,6 +208,10 @@ export function buscarEn(documentos: readonly Documento[], consulta: string, max
         const g = GRUPO_DE.get(r);
         if (g !== undefined) for (const otra of RAICES_DEL_GRUPO[g]!) if (otra !== r) propio = Math.max(propio, (bm(otra) + (x.titulo.has(otra) ? pesoDe(otra) * PESO_DE_TITULO : 0)) * PESO_DE_SINONIMO);
       }
+      if (!propio) {
+        const p = parecida.get(r);
+        if (p) propio = (bm(p) + (x.titulo.has(p) ? pesoDe(p) * PESO_DE_TITULO : 0)) * PESO_DE_PARECIDA;
+      }
       if (propio > 0) halladas++;
       puntos += propio;
     }
@@ -130,7 +221,7 @@ export function buscarEn(documentos: readonly Documento[], consulta: string, max
     if (pedidas.length > 2 && cobertura < 0.5) continue;
     // Si la pregunta espera una fecha (o un teléfono, o una cantidad), vale más el texto que sí trae una.
     const conDato = pista ? frasesDe(x.d.texto).some(pista) : null;
-    salida.push({ id: x.d.id, puntos: puntos * (0.5 + cobertura / 2) * (conDato === null ? 1 : conDato ? 2 : 0.4), frase: mejorFrase(x.d.texto, pedidas, pista), cobertura });
+    salida.push({ id: x.d.id, puntos: puntos * (0.5 + cobertura / 2) * (conDato === null ? 1 : conDato ? 2 : 0.4), frase: mejorFrase(x.d.texto, paraCitar, pista), cobertura });
   }
   salida.sort((a, b) => b.puntos - a.puntos || (a.id < b.id ? -1 : 1));
   // Lo que queda muy por debajo del mejor es ruido.

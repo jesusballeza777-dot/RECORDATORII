@@ -62,6 +62,15 @@ export async function elegirFoto(): Promise<PapelElegido> {
   }
 }
 
+/** Una foto que otra app compartió con Nemi (0.15.0): ya es una copia en la carpeta temporal de Nemi. */
+export async function fotoCompartida(uri: string): Promise<PapelElegido> {
+  try {
+    return await prepararFoto(uri, nombreDeFoto(), true);
+  } catch {
+    return { ok: false, motivo: "error" };
+  }
+}
+
 export async function elegirPapel(): Promise<PapelElegido> {
   let archivo: File;
   try {

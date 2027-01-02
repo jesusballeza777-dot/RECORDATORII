@@ -1,11 +1,13 @@
 // La ficha: todo lo que se puede hacer con un pendiente y su historial. Solo se muestran los campos que aplican.
 import React, { useMemo, useState } from "react";
 import { Text, View } from "react-native";
-import { hoyLocal, sumarDias, textoDeDiaCompleto, textoDeInstante } from "../dominio/fechas";
+import { hoyLocal, horaLocal, sumarDias, textoDeDiaCompleto, textoDeInstante } from "../dominio/fechas";
 import { fichaPorId, historialDeFicha } from "../datos/consultas";
 import type { Ficha } from "../datos/base";
 import type { CamposEditables } from "../datos/ordenes";
 import { instanteDeAviso } from "../nucleo/entrada";
+import { eventoDe, textoDeEvento } from "../nucleo/cita";
+import { abrirCalendarioCon } from "../nativo/calendario";
 import { avisoDeFicha, cuando, estadoDeFicha, textoDeDiaCorto, textoDeMovimiento } from "../nucleo/textos";
 import { Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
 import { SelectorDeDia, SelectorDeHora } from "../interfaz/selectores";
@@ -54,6 +56,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
   const aprendidas = aprendidasDe(a.datos.fichas.filter((x) => x.id !== f.id));
   const deducida = claseDe(f.titulo, aprendidas);
   const pendiente = estado === "Pendiente";
+  const evento = eventoDe(f, a.zona);
   const aviso = avisoDeFicha(f, a.avisos[f.id], marco);
   const avisoVivo = pendiente && f.aviso !== null && f.aviso > a.ahora;
   const nombres = Object.fromEntries(a.datos.metas.map((m) => [m.id, m.nombre]));
@@ -208,6 +211,26 @@ export function DetalleDeFicha({ id }: { id: string }) {
           </>
         )}
       </View>
+
+      {/* Calendario del teléfono (0.15.0): Nemi abre la app de calendario con el evento lleno; la persona lo guarda ahí. */}
+      {pendiente && (
+        <View style={s.panel}>
+          <Text style={s.marca}>Tu calendario</Text>
+          <Text testID="ficha-calendario-texto" style={s.txt}>
+            {textoDeEvento(evento, horaLocal(evento.inicio, a.zona))} Nemi no escribe en tu calendario: te lo abre con todo lleno y tú lo guardas.
+          </Text>
+          <Boton
+            tono="linea"
+            t="Apuntar en mi calendario"
+            prueba="ficha-calendario"
+            fn={() => {
+              void abrirCalendarioCon(evento).then((abrio) =>
+                a.decir(abrio ? { texto: `Se abrió tu calendario con «${evento.titulo}». Guárdalo ahí para que quede apuntado.`, tono: "ok" } : { texto: "No se pudo abrir tu calendario. Revisa que el teléfono tenga una app de calendario.", tono: "error" }),
+              );
+            }}
+          />
+        </View>
+      )}
 
       {/* Aviso personal */}
       {pendiente && (

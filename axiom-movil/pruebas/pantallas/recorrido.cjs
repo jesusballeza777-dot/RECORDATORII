@@ -1670,7 +1670,7 @@ caso("P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nem
   await revisar("Ajustes");
   await dice(pg, "«Nemi nota»");
   await toca(pg, "abrir-diagnostico");
-  await dice(pg, "0.14.0 (vista previa)");
+  await dice(pg, "0.15.0 (vista previa)");
   await revisar("Diagnóstico");
   await toca(pg, "regresar");
   await toca(pg, "abrir-respaldo");
@@ -2710,9 +2710,9 @@ caso("P73 Ajustes de Claude: la llave se escribe una vez y no se vuelve a ver; c
   await dice(pg, "Encendido. Cuando el teléfono no alcanza a contestar, pregunta a Claude.");
   await toca(pg, "claude-tope-500");
   await dice(pg, "de $5.00 USD");
-  await toca(pg, "claude-modelo-capaz");
-  await dice(pg, "cuesta varias veces más");
-  await toca(pg, "claude-modelo-automatico");
+  // 0.15.0: ya no se elige modelo. Todo va por el más económico y la pantalla lo dice.
+  await dice(pg, "va con Claude Haiku, el más económico");
+  igual(await pg.getByTestId("claude-modelo-capaz").count(), 0, "no hay selector de modelo");
   await cabeYSeToca(pg, "Ajustes de Claude con llave");
   await foto(pg, "123-claude-encendido");
   // Ahora la plática usa a Claude cuando hay de dónde, lo dice, y la certeza la sigue poniendo Nemi.
@@ -3495,7 +3495,9 @@ caso("P90 el plan por voz: «Después de cenar voy a leer en la sala» se ofrece
   await pg.close();
 });
 
-caso("P91 los widgets: la pantalla enseña cómo se ven con tus datos; de fábrica no dicen títulos, y la foto que se les deja no trae nada de más", async (abrir) => {
+// 0.15.0: el dueño pidió ver los títulos. Ahora es un interruptor propio de los widgets, encendido de fábrica, y ya no
+// depende de «ocultar contenido» (que sigue mandando en los avisos).
+caso("P91 los widgets: la pantalla enseña cómo se ven con tus datos; dicen los títulos, se pueden apagar, y la foto que se les deja no trae nada de más", async (abrir) => {
   let pg = await abrir();
   await teclea(pg, "dentista secreto hoy a las 5 pm");
   await toca(pg, "previa-guardar");
@@ -3506,27 +3508,34 @@ caso("P91 los widgets: la pantalla enseña cómo se ven con tus datos; de fábri
   await abre(pg, "widgets");
   await dice(pg, "Los widgets solo existen en el teléfono Android.");
   for (const t of ["Dictar", "Hoy", "Mi compañero", "Cómo ponerlos a mano"]) await dice(pg, t);
-  igual([await textoDe(pg, "widget-hoy-cifra"), await textoDe(pg, "widget-hoy-frase"), await textoDe(pg, "widget-hoy-renglon-0")], ["2", "Te quedan dos para hoy", "2 pendientes"], "con el contenido oculto: cuántos, no cuáles");
-  igual(await pg.getByTestId("widget-poner-Hoy").count(), 0, "en la vista previa no se ofrece ponerlo");
-  // La foto que Nemi deja para los widgets: tres días, sin títulos.
-  await pg.waitForFunction(() => window.axiom.widget()?.dias?.["2027-01-04"]?.quedan === 2);
-  const oculta = await pg.evaluate(() => window.axiom.widget());
-  igual(Object.keys(oculta.dias), ["2027-01-04", "2027-01-05", "2027-01-06"], "hoy y los dos días que siguen");
-  if (/dentista|tóner/i.test(JSON.stringify(oculta))) throw new Error("La foto del widget guardó títulos con el contenido oculto");
-  await foto(pg, "151-widgets-ocultos");
-  // Con el contenido a la vista, el widget dice lo que sigue con su hora.
-  await toca(pg, "regresar");
-  await toca(pg, "ajuste-ocultar");
-  await toca(pg, "abrir-widgets");
+  // De fábrica el widget dice lo que sigue con su hora, aunque los avisos sigan con el contenido oculto.
+  igual(await pg.getByTestId("widget-titulos").getAttribute("aria-checked"), "true", "los títulos vienen encendidos");
+  igual([await textoDe(pg, "widget-hoy-cifra"), await textoDe(pg, "widget-hoy-frase")], ["2", "Te quedan dos para hoy"], "la cuenta del día");
   igual([await textoDe(pg, "widget-hoy-renglon-0"), await textoDe(pg, "widget-hoy-renglon-1")], ["17:00 · Dentista secreto", "Comprar tóner"], "lo que sigue y lo demás");
+  igual(await pg.getByTestId("widget-poner-Hoy").count(), 0, "en la vista previa no se ofrece ponerlo");
   await pg.waitForFunction(() => window.axiom.widget()?.dias?.["2027-01-04"]?.p?.[0]?.t === "Dentista secreto");
+  igual(Object.keys((await pg.evaluate(() => window.axiom.widget())).dias), ["2027-01-04", "2027-01-05", "2027-01-06"], "hoy y los dos días que siguen");
   await foto(pg, "152-widgets");
+  // Apagando los títulos: cuántos, no cuáles; y la foto que se deja ya no guarda ninguno.
+  await toca(pg, "widget-titulos");
+  await dice(pg, "El widget solo dice cuántos pendientes hay, no cuáles.");
+  igual(await textoDe(pg, "widget-hoy-renglon-0"), "2 pendientes", "sin títulos: cuántos, no cuáles");
+  await pg.waitForFunction(() => window.axiom.widget()?.ocultar === true);
+  if (/dentista|tóner/i.test(JSON.stringify(await pg.evaluate(() => window.axiom.widget())))) throw new Error("La foto del widget guardó títulos con los títulos apagados");
+  await foto(pg, "151-widgets-ocultos");
+  // La elección se conserva al volver a abrir.
+  await toca(pg, "regresar");
+  await toca(pg, "abrir-widgets");
+  igual(await pg.getByTestId("widget-titulos").getAttribute("aria-checked"), "false", "se quedó apagado");
   // Sin compañero elegido el widget invita a elegirlo; con compañero dice su nombre y su nivel.
   igual(await textoDe(pg, "widget-companero-frase"), "Abre Nemi y elige a tu compañero", "sin compañero");
   await pg.close();
   pg = await abrir();
   await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
   await abre(pg, "widgets");
+  // Los títulos siguen apagados (la elección se conserva): el widget tampoco dice el nombre del compañero.
+  igual([await textoDe(pg, "widget-companero-nombre"), await textoDe(pg, "widget-companero-frase")], ["Tu compañero", "Nivel 1 · Tranquilo, listo para hoy"], "con los títulos apagados no dice su nombre");
+  await toca(pg, "widget-titulos");
   igual([await textoDe(pg, "widget-companero-nombre"), await textoDe(pg, "widget-companero-frase")], ["Pipo", "Nivel 1 · Tranquilo, listo para hoy"], "con compañero: su nombre, su nivel y cómo está");
   await pg.waitForFunction(() => window.axiom.widget()?.companero?.especie === "ajolote");
   await foto(pg, "153-widget-del-companero");
@@ -3598,6 +3607,153 @@ caso("P93 la respuesta de Claude se ve llegar poco a poco: el texto crece, sin m
   await pregunta(pg, "Proponme un pendiente para revisar la póliza", "Lo dejé listo para que lo apruebes");
   igual((await cuenta12(pg, "SELECT COUNT(*) n FROM ficha WHERE titulo='Revisar lo que platicamos'"))[0].n, 0, "nada guardado sin aprobar");
   await pg.close();
+});
+
+// ----- 0.15.0: las respuestas del dueño a las diez preguntas -----
+
+caso("P94 «Apuntar en mi calendario»: Nemi abre el calendario del teléfono con el pendiente ya lleno y no escribe nada; con hora va una hora, sin hora va de todo el día", async (abrir) => {
+  let pg = await abrir();
+  await teclea(pg, "dentista hoy a las 5 pm");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Hoy");
+  await teclea(pg, "comprar tóner hoy");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Hoy");
+  const antes = (await cuenta12(pg, "SELECT COUNT(*) n FROM historial"))[0].n;
+  await pg.getByText("Dentista").first().click();
+  await dice(pg, "Tu calendario");
+  igual(await textoDe(pg, "ficha-calendario-texto"), "Irá a las 17:00, con una hora de duración. Lo puedes cambiar en tu calendario. Nemi no escribe en tu calendario: te lo abre con todo lleno y tú lo guardas.", "lo que se propone, dicho antes de abrir");
+  await pg.getByTestId("ficha-calendario").scrollIntoViewIfNeeded();
+  await foto(pg, "154-apuntar-en-calendario");
+  await toca(pg, "ficha-calendario");
+  await dice(pg, "Se abrió tu calendario con «Dentista». Guárdalo ahí para que quede apuntado.");
+  igual(await pg.evaluate(() => window.axiom.calendarioAbierto()), [{ titulo: "Dentista", inicio: "2027-01-04T23:00:00Z", fin: "2027-01-05T00:00:00Z", todoElDia: false, nota: "Apuntado desde Nemi." }], "el evento con el que se abrió el calendario");
+  // Un pendiente sin hora: de todo el día. Nunca se inventa una hora.
+  await toca(pg, "mensaje-cerrar");
+  await toca(pg, "regresar");
+  await pg.getByText("Comprar tóner").first().click();
+  await dice(pg, "Irá como evento de todo el día: este pendiente no tiene hora.");
+  await toca(pg, "ficha-calendario");
+  await dice(pg, "Se abrió tu calendario con «Comprar tóner».");
+  const abiertos = await pg.evaluate(() => window.axiom.calendarioAbierto());
+  igual([abiertos.length, abiertos[1].todoElDia, abiertos[1].inicio, abiertos[1].fin], [2, true, "2027-01-04T00:00:00Z", "2027-01-05T00:00:00Z"], "de todo el día, en su día");
+  // Nemi no cambió nada suyo: ni historial ni pendientes. Apuntar es cosa del calendario.
+  igual((await cuenta12(pg, "SELECT COUNT(*) n FROM historial"))[0].n, antes, "no se escribió nada en Nemi");
+  await pg.close();
+  // Sin app de calendario que abrir: se dice, y no pasa nada más.
+  pg = await abrir("calendario=roto");
+  await teclea(pg, "comprar tóner hoy");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Hoy");
+  await pg.getByText("Comprar tóner").first().click();
+  await toca(pg, "ficha-calendario");
+  await dice(pg, "No se pudo abrir tu calendario.");
+  await pg.close();
+});
+
+caso("P95 «Compartir → Nemi» desde otra app: un texto llega a revisión y no se guarda solo; una foto entra por el lector del teléfono; lo que no tiene forma se ignora", async (abrir) => {
+  // Con la app cerrada: otra app comparte un texto.
+  let pg = await abrir("compartido=" + encodeURIComponent("Junta con Ana mañana a las 5 pm"));
+  await dice(pg, "Llegó un texto desde otra app. Revísalo: no se guarda nada hasta que lo confirmes.");
+  igual([await pg.getByTestId("previa-titulo").inputValue(), await textoDe(pg, "entendi-dia"), await textoDe(pg, "entendi-hora")], ["Junta con Ana", "Mañana", "Aviso 17:00"], "lo que entendió del texto compartido");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM ficha"), [{ n: 0 }], "llegó, pero no se guardó nada");
+  await foto(pg, "155-compartido-texto");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado");
+  igual(await cuenta12(pg, "SELECT titulo, dia FROM ficha"), [{ titulo: "Junta con Ana", dia: "2027-01-05" }], "se guardó al confirmarlo");
+  // Con la app abierta en otra pantalla y «revisar siempre» apagado (así viene): una orden directa tampoco se guarda sola.
+  await irA(pg, "Voz");
+  igual(await pg.getByTestId("revisar-siempre").getAttribute("aria-checked"), "false", "«revisar siempre» está apagado, como viene de fábrica");
+  await irA(pg, "Hoy");
+  await pg.evaluate(() => window.axiom.compartir({ clase: "texto", texto: "Agrega a mis pendientes de hoy\ncomprar   leche" }));
+  await dice(pg, "Llegó un texto desde otra app.");
+  igual(await pg.getByTestId("previa-titulo").inputValue(), "Comprar leche", "en una sola línea y a revisión");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM ficha"), [{ n: 1 }], "sigue habiendo solo el primero: lo compartido espera la revisión");
+  // Lo que no tiene la forma esperada se ignora: la dirección de otra app, una ruta que se sale, un texto vacío.
+  await irA(pg, "Hoy");
+  for (const malo of [{ clase: "foto", uri: "content://com.otra.app/foto.jpg" }, { clase: "foto", uri: "file:///cache/../databases/compartido-1.jpg" }, { clase: "texto", texto: "   " }, { clase: "otra" }, null]) await pg.evaluate((m) => window.axiom.compartir(m), malo);
+  await pg.waitForTimeout(500);
+  await noDice(pg, "desde otra app");
+  await pg.close();
+  // Una foto compartida (la copia que Nemi deja en su carpeta): se lee dentro del teléfono y se revisa como cualquier foto.
+  pg = await abrir();
+  await pg.evaluate((t) => { window.axiom.papeles.aTomar = { texto: t }; }, RECIBO_DE_LUZ);
+  await pg.evaluate(() => window.axiom.compartir({ clase: "foto", uri: "file:///data/user/0/mx.nemi/cache/compartido-1767500000000.jpg" }));
+  await dice(pg, "Esto leyó tu teléfono");
+  await dice(pg, "Se leyó dentro de tu teléfono: la foto no salió a ningún lado.");
+  igual(await textoDe(pg, "entendido-clase"), "Recibo de luz", "la foto compartida se entiende igual que una tomada");
+  igual(await cuenta12(pg, "SELECT COUNT(*) n FROM papel"), [{ n: 0 }], "y tampoco se guarda sola");
+  await foto(pg, "156-compartido-foto");
+  await pg.close();
+});
+
+caso("P96 el diario del compañero: la semana contada por él en el reporte semanal, con los números de verdad y sin regaños", async (abrir) => {
+  const pg = await abrir();
+  await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
+  await teclea(pg, "comprar tóner hoy");
+  await toca(pg, "previa-guardar");
+  await dice(pg, "Guardado en Hoy");
+  await abre(pg, "reporte");
+  // Semana en curso y sin nada hecho todavía.
+  igual(await textoDe(pg, "diario-titulo"), "Diario de Pipo", "el diario lleva su nombre");
+  igual(await textoDe(pg, "diario-parrafo-0"), "En lo que va de la semana todavía no completas ningún pendiente. Hay tiempo.", "sin regaños");
+  await toca(pg, "regresar");
+  await toca(pg, "regresar");
+  await irA(pg, "Hoy");
+  await toca(pg, "ficha-Comprar tóner-completar").catch(async () => { await pg.getByText("Comprar tóner").first().click(); await toca(pg, "ficha-completar"); });
+  await dice(pg, "Completada · Comprar tóner");
+  await abre(pg, "reporte");
+  igual(await textoDe(pg, "diario-parrafo-0"), "En lo que va de la semana te vi completar 1 pendiente.", "cuenta lo que dice el reporte");
+  igual(await textoDe(pg, "reporte-hechas"), "1", "el mismo número que el reporte");
+  await cabeYSeToca(pg, "Reporte con el diario");
+  await foto(pg, "157-diario-del-companero");
+  // En el mes no hay diario: es de la semana.
+  await toca(pg, "reporte-mes");
+  igual(await pg.getByTestId("diario").count(), 0, "solo en la semana");
+  for (const feo of ["fallaste", "racha", "debiste"]) await noDice(pg, feo);
+  await pg.close();
+});
+
+caso("P97 buscar aunque no sea la palabra exacta: «doctor» encuentra al médico y «polisa del auto» la póliza del carro; lo exacto va primero", async (abrir) => {
+  const pg = await abrir();
+  for (const frase of ["cita con el médico hoy", "pagar la póliza del carro hoy", "doctor pedir resultados hoy", "comprar pan hoy"]) {
+    await teclea(pg, frase);
+    await toca(pg, "previa-guardar");
+    await dice(pg, "Guardado en Hoy");
+  }
+  await toca(pg, "mensaje-cerrar");
+  await toca(pg, "buscar");
+  await escribe(pg, "buscar-texto", "doctor");
+  await dice(pg, "Doctor pedir resultados");
+  await dice(pg, "Cita con el médico");
+  await noDice(pg, "Comprar pan");
+  const texto = await pg.evaluate(() => document.body.innerText);
+  if (texto.indexOf("Doctor pedir resultados") > texto.indexOf("Cita con el médico")) throw new Error("Lo exacto debe ir primero");
+  await escribe(pg, "buscar-texto", "polisa del auto");
+  await dice(pg, "Pagar la póliza del carro");
+  await noDice(pg, "Cita con el médico");
+  await foto(pg, "158-buscar-con-dedazo");
+  await escribe(pg, "buscar-texto", "zapatos");
+  await noDice(pg, "Pagar la póliza del carro");
+  await pg.close();
+});
+
+caso("P98 las anclas nuevas del plan («Al salir del trabajo», «Después del gym») y la pantalla de Claude, que ya no pide elegir modelo", async (abrir) => {
+  const pg = await abrir();
+  await abre(pg, "habitos");
+  await toca(pg, "habito-nuevo");
+  igual([await textoDe(pg, "plan-ancla-3"), await textoDe(pg, "plan-ancla-5")], ["Al salir del trabajo", "Después del gym"], "las dos anclas nuevas, en el orden del día");
+  await toca(pg, "plan-ancla-5");
+  igual(await pg.getByTestId("plan-cuando").inputValue(), "Después del gym", "tocar el ancla llena el campo; también se puede escribir uno propio");
+  await pg.getByTestId("plan-ancla-5").scrollIntoViewIfNeeded();
+  await foto(pg, "159-anclas-nuevas");
+  await pg.close();
+  const pg2 = await abrir("claude=simulado");
+  await abre(pg2, "claude");
+  await dice(pg2, "4. Qué modelo usa");
+  await dice(pg2, "va con Claude Haiku, el más económico");
+  igual(await pg2.getByTestId("claude-modelo-automatico").count(), 0, "ya no hay selector de modelo");
+  await pg2.close();
 });
 
 servidor.listen(0, async () => {

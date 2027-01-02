@@ -5,6 +5,7 @@ import { Text, View } from "react-native";
 import { cambiosDeDia, movimientosEntre } from "../datos/consultas";
 import { inicioDelDia, sumarDias } from "../dominio/fechas";
 import { hallazgos, type Hallazgo } from "../nucleo/patrones";
+import { diarioDe } from "../nucleo/diario";
 import { armarReporte, DIAS, NOMBRE_DE_PERIODO, tramoDe, type Periodo, type Reporte as DatosDelReporte } from "../nucleo/reporte";
 import { textoDeDiaCorto } from "../nucleo/textos";
 import { Barra, Boton, Chip, Encabezado, Seccion } from "../interfaz/piezas";
@@ -106,6 +107,8 @@ export function Reporte({ periodo = "semana", atras = 0 }: { periodo?: Periodo; 
     );
   }, [a.base, a.datos, a.hoy, a.zona, p, n]);
   const notados = useHallazgos(a);
+  // El diario del compañero (0.15.0): la misma semana, contada por él. Solo en el reporte semanal.
+  const diario = useMemo(() => diarioDe(r, a.ajustes.companero ? a.ajustes.nombreDelCompanero : "", Object.keys(a.datos.planes ?? {})), [r, a.ajustes.companero, a.ajustes.nombreDelCompanero, a.datos.planes]);
 
   return (
     <>
@@ -125,6 +128,16 @@ export function Reporte({ periodo = "semana", atras = 0 }: { periodo?: Periodo; 
             <Cifra prueba="reporte-hechas" n={String(r.hechas)} t="Hechos" />
             <Cifra prueba="reporte-pendientes" n={String(r.pendientes)} t="Por hacer" />
             <Cifra prueba="reporte-cumplimiento" n={r.cumplimiento === null ? "—" : `${r.cumplimiento}%`} t="Cumplido" />
+          </View>
+        )}
+        {p === "semana" && diario.parrafos.length > 0 && (
+          <View testID="diario" accessible accessibilityLabel={`${diario.titulo}. ${diario.parrafos.join(" ")}`} style={[s.panel, { gap: 8 }]}>
+            <Text testID="diario-titulo" style={s.marca}>{diario.titulo}</Text>
+            {diario.parrafos.map((t, i) => (
+              <Text key={i} testID={"diario-parrafo-" + i} style={s.txt}>
+                {t}
+              </Text>
+            ))}
           </View>
         )}
         <View style={{ gap: 6 }} testID="reporte-frases">

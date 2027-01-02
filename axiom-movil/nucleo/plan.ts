@@ -17,7 +17,8 @@ export interface PlanDeHabito {
 
 export const LARGO_DE_PLAN = 80;
 /** Momentos de todos los días para elegir de un toque. */
-export const ANCLAS: readonly string[] = ["Al despertar", "Después de desayunar", "Después de comer", "Al llegar del trabajo", "Después de cenar", "Antes de dormir"];
+// «Al salir del trabajo» y «Después del gym» los pidió el dueño en la 0.15.0. Van en el orden del día.
+export const ANCLAS: readonly string[] = ["Al despertar", "Después de desayunar", "Después de comer", "Al salir del trabajo", "Al llegar del trabajo", "Después del gym", "Después de cenar", "Antes de dormir"];
 
 const limpio = (t: unknown): string => (typeof t === "string" ? t.replace(/\s+/g, " ").trim().replace(/[.,;:]+$/, "") : "");
 const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
@@ -56,7 +57,7 @@ export const senalDePlan = (p: PlanDeHabito | null | undefined): string | null =
 
 // --- El plan dicho de corrido ---------------------------------------------------------------------------------------
 
-const INICIO = /^(despues de|luego de|saliendo de|saliendo del|llegando de|llegando del|llegando a|terminando de|terminando|antes de|al|cuando|en cuanto)\s+/;
+const INICIO = /^(despues del|despues de|luego del|luego de|antes del|saliendo de|saliendo del|llegando de|llegando del|llegando a|terminando de|terminando|antes de|al|cuando|en cuanto)\s+/;
 const HARE = /(?:,\s*|\s+)(voy a la|voy al|voy a|hare|hago|quiero|me toca|toca|practico|leo|medito|estudio|camino|corro)\s+/;
 const LUGARES = /\s+(en|a)\s+((?:la|el|mi|su)\s+)?(casa|sala|cuarto|recamara|cocina|oficina|gym|gimnasio|parque|trabajo|escuela|cama|escritorio|comedor|patio|estudio|jardin|terraza|balcon|azotea|cochera)\s*$/;
 const VERBO: Record<string, string> = { practico: "practicar", leo: "leer", medito: "meditar", estudio: "estudiar", camino: "caminar", corro: "correr" };
