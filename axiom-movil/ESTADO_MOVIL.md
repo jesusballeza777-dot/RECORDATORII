@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · Nemi (antes «AXIOM Personal»)
 
-Última actualización: 1 de enero de 2027 · versión 0.13.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 2 de enero de 2027 · versión 0.14.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -21,6 +21,8 @@ En la **0.11.0** (sección 4 duodecies) la **voz entiende como se habla**: «gym
 En la **0.12.0** (sección 4 terdecies) el compañero **ya es asistente**: se integró el documento maestro de «Kora» como un módulo dentro de Nemi. Se le pregunta y contesta **con lo guardado, diciendo de qué papel y página salió** y qué tan seguro es; guarda **papeles** y **recuerdos** en una Biblioteca; **no guarda nada sin un «Aprobar»**; trae **veinte funciones** que trabajan sin internet, un **tablero**, un **aviso cada dos horas** (8:30 a 10 pm) y el compañero estrena **nombre, ropero y cuarto**. **Claude es opcional**: el dueño escribe su llave en el teléfono, y si Claude falla contesta el teléfono. La barra ahora es Hoy · Plan · micrófono · Biblioteca · Progreso. **Nada se ha probado con una llave real ni en un teléfono.**
 
 En la **0.13.0** (sección 4 quaterdecies) Nemi **entiende fotos**: se le toma foto a un recibo y, dentro del teléfono, lee la fecha de pago y el total y propone el pendiente **4 días antes**; también lee la rutina del gym y contesta qué toca cada día. Los avisos pasaron a **cada tres horas**, Platicar **saluda con el resumen**, las **metas se crean por voz**, el **reto se elige entre dos**, el compañero tiene **diez gestos** y hay **respaldo automático cada semana**. Apuntar en el calendario del teléfono quedó para la siguiente. **Sigue sin instalarse en ningún teléfono.**
+
+En la **0.14.0** (sección 4 quindecies) se aplicó una **investigación externa** que pegó el dueño: los avisos del compañero bajaron a **uno o dos al día** (8:30, y 5:30 solo si queda algo), hay una guía **«Haz que tus avisos lleguen»** para el Honor con un aviso de prueba de 2 minutos, **tres widgets** para la pantalla de inicio (Dictar, Hoy y Mi compañero), los hábitos aceptan un **plan «después de…, haré…, en…»**, la respuesta de Claude **se ve llegar poco a poco** y cuesta menos por la memoria de la API, y hay frases de **«nuevo comienzo»** los lunes y a principio de mes. **Los widgets, la guía y el aviso de prueba solo se pueden comprobar en el teléfono, y nadie lo ha instalado.**
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -1139,6 +1141,131 @@ Detalle: `evidencia/resultados-0.13.0.txt`. Fotos nuevas: `evidencia/pantallas/1
 2. **Apuntar en el calendario del teléfono con aprobación** (decisión 108), con sus preguntas antes.
 3. El resto de las 20 dinámicas del compañero que no se han hecho.
 
+## 4 quindecies. 0.14.0: lo que recomendó la investigación externa — avisos que sí llegan, widgets, plan «si-entonces» y Claude por partes (2-ene-2027)
+
+El dueño pegó un documento («Nemi 0.13 → siguiente nivel: investigación externa», con corte al 1 de enero de 2027) y pidió: **«Aplica las mejoras del documento»**. Esta versión es eso. El documento no está en el repositorio (llegó pegado en la conversación); aquí queda lo que decía y qué se hizo con cada punto.
+
+### Lo que recomendaba el documento y qué se hizo con cada punto
+
+| # | Recomendación | Qué se hizo |
+|---|---|---|
+| 1 | Instalar en el Honor 400 y medir | **No se puede hacer desde aquí: lo hace el dueño.** Sigue siendo lo primero (sección 8) |
+| 2 | Pantalla guiada de MagicOS «Haz que tus avisos lleguen», con botones y un aviso de prueba a los 2 minutos | **Hecho** (engrane › «Haz que tus avisos lleguen») |
+| 3 | Widgets con `react-native-android-widget`: «Dictar», «Hoy» y «Compañero» | **Hecho**: los tres vienen declarados en el APK. **Nunca se han visto en un teléfono** |
+| 4 | De 6 avisos al día a 1 o 2 con contexto, y que se callen solos | **Hecho**: de fábrica, 8:30 siempre y 5:30 solo si queda algo. «Cada tres horas» sigue en Ajustes. Lo de callarse solos ya existía (si no se abre Nemi en tres días, deja de avisar) |
+| 5 | Hábitos con plan «Después de [ancla], haré [acción] en [lugar]» y obstáculo opcional | **Hecho**, a mano y por voz |
+| 6 | Plática con respuesta que llega poco a poco (`expo/fetch`) y tarjetas de aprobación dentro de la plática | **Hecho el «poco a poco»**; las tarjetas de aprobación dentro de la plática ya existían desde la 0.12.0. **Sin probar con una llave real** |
+| 7 | Guardar en la memoria de la API lo que no cambia (instrucciones y herramientas) | **Hecho**. Sin probar con una llave real |
+| 8 | Mandar a Claude solo las páginas que vienen al caso, respetando el tope de 5 centavos | **Ya estaba** desde la 0.12.0 (solo viajan los fragmentos que contestan la pregunta; tope de 5 centavos por respuesta). No se tocó |
+| 9 | Búsqueda por significado (EmbeddingGemma + sqlite-vec) | **No se hizo.** Es un modelo de unos 200 MB dentro del APK, no se puede medir sin teléfono y hay que comprobar que convive con la base cifrada. Primero instalar y medir |
+| 10 | Listas que solo dibujan lo que se ve | **No se hizo.** Es una mejora de velocidad: sin teléfono no hay qué medir, y cambiar las listas a ciegas puede romper lo que ya funciona |
+| 11 | Reanimated 4.2.1; y el compañero dentro de la plática, no flotando | **No se hizo ninguna de las dos.** Reanimated: misma razón que el 10 (y las reglas de movimiento M284 ya se cumplen con lo que hay). El compañero **sigue flotando** porque el dueño lo pidió así, textual: «Flotando en la aplicación», «en todas las pantallas de Nemi». Su palabra manda sobre el documento; se puede guardar desde Ajustes |
+| 12 | Respaldo cifrado | **Ya estaba** (0.5.0; automático desde la 0.13.0) |
+| 13 | Diario semanal del compañero escrito por Claude (Haiku) | **No se hizo.** Claude está apagado por decisión del dueño, y el reporte semanal local ya existe. Se agregó, eso sí, el «nuevo comienzo» (abajo), que no necesita internet |
+| 14 | Recibir lo que se comparte desde otras apps | No se hizo: el documento mismo lo deja para después |
+| 15 | Subir de Expo 55 a 59 | No se hizo: el documento dice esperar y **no mezclarlo con funciones nuevas** |
+| 16 | Gemini Nano en el teléfono | No se hizo: el documento dice no depender de él en el Honor 400 |
+| 17 | Respuestas habladas, opcionales | No se hizo: el dueño pidió que la app **solo escuche** (regla 10) |
+| — | «Nuevo comienzo» (lunes, inicio de mes, fechas de México) | **Hecho** |
+| — | Métricas de bienestar locales | No se hizo: ya hay Tablero, «Mi avance» y reportes; otra pantalla de números compite con la sencillez |
+
+Lo que el documento pide **no hacer** se respeta desde antes: sin rachas diarias ni castigos, sin llave de Claude compartida dentro de la app, sin mandar papeles enteros, sin `expo-widgets`, sin saltar de versión de Expo, sin Skia/Rive/Lottie, sin premios tipo tragamonedas.
+
+### Qué hace ahora
+
+| Zona | Qué hace |
+|---|---|
+| **Avisos del compañero** | De fábrica: **uno a las 8:30** («Buenos días…» con lo del día) y **otro a las 5:30 de la tarde solo si ese día todavía queda algo** (un pendiente sin hacer o un hábito sin marcar). Si todo está hecho, la tarde queda en silencio. En Ajustes › «Avisos de tu compañero» se elige **Uno o dos al día** o **Cada tres horas** (los seis de la 0.13.0), o se apagan. El repaso de las 10 de la noche es aparte y no cambió |
+| **Haz que tus avisos lleguen** | Engrane › «Haz que tus avisos lleguen». Cuatro pasos para el Honor: notificaciones, inicio de apps, batería y candado en recientes. Los tres primeros traen un botón que abre el ajuste del teléfono; cada uno se marca con «Ya lo hice». Abajo, **Manda un aviso de prueba**: llega en 2 minutos. Después Nemi pregunta «¿Llegó?»; si se toca el aviso, lo anota sola. Si no llegó, dice qué revisar |
+| **Plan de un hábito** | Al crear un hábito o desde su ficha: **¿Cuándo lo vas a hacer?** Seis momentos de un toque («Después de desayunar», «Al llegar del trabajo»…) o el tuyo, y **dónde**. Opcional: **qué podría estorbar** y **qué harás si pasa**. Se lee como frase: «Después de desayunar, leer, en la sala. Si llego cansado, entonces leo solo dos páginas.» El aviso del hábito lo recuerda. Se cambia y se quita con Deshacer |
+| **Plan por voz** | «Después de cenar voy a leer en la sala»: si ya existe el hábito «Leer», Nemi pregunta **«¿Es tu plan para «Leer»?»**. Nunca lo guarda sola, y «Es un pendiente» lo manda a su camino de siempre |
+| **Widgets** | Tres, para la pantalla de inicio: **Dictar** (un toque y Nemi se abre escuchando), **Hoy** (el agave del día, cuántos faltan y lo que sigue) y **Mi compañero** (su dibujo, su nivel y cómo está). Engrane › «Widgets para tu pantalla de inicio» enseña cómo se ven con tus datos y cómo ponerlos. Con «ocultar contenido» encendido (así viene), los widgets dicen cuántos pendientes hay, no cuáles |
+| **Claude, por partes** | Con Claude encendido, la respuesta **se ve llegar** en la plática en vez de esperar a que termine. Lo que se guarda y la certeza se deciden igual, al final |
+| **Claude, más barato** | Las instrucciones fijas y las herramientas van marcadas para que la API las guarde unos minutos y cobre una fracción por releerlas. La fecha y la hora van aparte para no estropear esa memoria |
+| **Nuevo comienzo** | Los lunes, el primero de cada mes, el 1 de enero y el 7 de enero (cuando se acaban las fiestas), el aviso de la mañana empieza con «Semana nueva.» (o «Mes nuevo.», «Año nuevo.») y Platicar lo dice en su saludo. Es una frase de ánimo: no borra ni mueve nada |
+
+### Decisiones
+
+110. **En los avisos, el documento mandó sobre dos respuestas anteriores del dueño.** Había contestado «De 8:30 a 10 pm, siempre» (0.12.0) y «Cada tres horas» (0.13.0). Su petición más reciente es aplicar un documento que dice lo contrario (uno ancla y uno con contexto). Se aplicó lo más reciente, **y se le dice claro en la entrega**; «Cada tres horas» está a un toque en Ajustes. Interpretación mía: el de la tarde va a las 5:30 y solo si queda algo.
+111. **En el ritmo nuevo no hay «cierre» a las 10.** El repaso («¿Cumpliste hoy?») ya suena a esa hora cuando hay hábitos; un segundo aviso a la misma hora sería el ruido que el documento pide quitar.
+112. **El plan del hábito vive en el historial** (orden `habito_plan`), como el reto elegido: sin migración, la estructura sigue en la **7**. Guardar un plan sube la versión del hábito para que su aviso se renueve con el texto nuevo. **Tener plan no marca el hábito ni suma a nada** (regla 5).
+113. **El plan por voz solo se ofrece si la frase calza con exactamente un hábito que ya existe**, y siempre como pregunta. Si calza con dos o con ninguno, la frase sigue su camino normal.
+114. **Un plan vacío no es «quitar el plan».** Quitar es una orden aparte (`plan: null`); un plan con los campos vacíos se rechaza. Lo encontró la prueba G05.
+115. **«Ya lo hice» es la palabra del dueño: Nemi no puede comprobar los ajustes de MagicOS**, y no lo finge. Tampoco abre directo la pantalla «Inicio de apps»: no hay una puerta pública y documentada para eso, y no se inventó una; el botón abre los ajustes de Nemi y el paso dice la ruta. El candado de recientes no tiene botón porque se pone con el dedo.
+116. **El aviso de prueba sigue la regla 2**: primero se guarda «pedida», después se encarga al teléfono, y solo dice «programado» cuando el teléfono lo confirma en su lista. Que **llegó** solo lo sabe Nemi si el dueño lo dice o lo toca. Su estado es de ese teléfono: **no viaja en el respaldo**. Ninguna de las dos vueltas de avisos lo retira.
+117. **Widgets con `react-native-android-widget` 0.25.0, fijada en esa versión exacta.** La 0.26 está hecha para React Native 0.88 y este proyecto usa 0.83. No se usó `expo-widgets` (el documento lo desaconseja en Expo 55).
+118. **El widget no abre la base de datos.** La base está cifrada y el widget se dibuja con la app cerrada; abrirla desde ahí es un riesgo que no se puede probar sin teléfono. En su lugar, cada vez que algo cambia, Nemi deja una **«foto» chica** con hoy y los dos días siguientes en el almacén seguro del teléfono. El widget solo lee esa foto. Si la foto no alcanza al día de hoy, el widget dice **«Abre Nemi para ponerlo al día»**: nunca inventa (regla 4). Con «ocultar contenido», la foto **no guarda ningún título** ni el nombre del compañero.
+119. **Los widgets siguen el modo claro u oscuro del teléfono**, no el tema elegido dentro de Nemi: así lo hace la librería y así lo espera Android.
+120. **El widget «Dictar» abre la dirección `nemi://dictar`, y es la única que Nemi atiende.** Cualquier otra se ignora (prueba G16 y recorrido P92). Abrirla solo lleva al micrófono; guardar sigue pidiendo lo de siempre. **La dirección con la que arrancó la app se atiende una sola vez**: Android la vuelve a entregar cuando restaura la app (por ejemplo, si la cerró por memoria y se regresa desde «recientes»), y sin ese candado el micrófono se abriría solo. Por eso cada dibujo del widget lleva una marca distinta y Nemi anota, en el almacén seguro, la última que atendió. Un toque con la app ya abierta siempre se atiende.
+121. **La librería de widgets trae una pieza que entrega la imagen del widget a la pantalla de inicio** y que Android exige «exportada». Es de solo lectura y cada imagen lleva un nombre al azar de 64 letras que hace de contraseña. Con «ocultar contenido» esas imágenes no llevan títulos. Queda anotado en el README.
+122. **Las instrucciones para Claude se partieron en dos**: lo fijo (marcado para la memoria de la API) y lo del momento (día y hora). Si la hora fuera dentro de lo fijo, esa memoria no serviría nunca. El reintento «mínimo» las manda juntas y sin marca.
+123. **La cuenta de lo gastado nunca sale de menos**: lo que se escribe en la memoria de la API se cuenta con su recargo (un cuarto más), lo leído de ella como entrada normal aunque cueste una fracción, y si contestó un modelo de respaldo se suman todos los intentos.
+124. **Respuesta por partes**: se pide con el `fetch` de Expo. Si no se puede ni empezar, o la API no acepta el pedido así, se usa el camino de siempre (que no ha cobrado nada). **Una transmisión que se corta no se da por buena**: se descarta lo que se vio y contesta el teléfono. Lo que Claude pide guardar solo se acepta si llegó completo. El texto a medias es **solo para la vista**; lo que queda en la plática es la respuesta final, con sus fuentes y su certeza. Se sigue llamando a la API directo, sin agregar el paquete oficial de Anthropic: es la decisión de la 0.12.0 (una dependencia menos dentro del teléfono) y no se cambió.
+125. **Si a media respuesta contestó un modelo de respaldo**, lo anterior a la frontera no se regresa ni se ejecuta (solo su texto), como pide la API. Sin probar con una llave real.
+126. **«Nuevo comienzo» es una frase, no una regla**: no reinicia contadores ni mueve pendientes (reglas 3 y 6). Las fechas son cuatro y fijas; «el día después de Reyes» es la única propia de México que se puso.
+
+### Dependencia nueva
+
+- **`react-native-android-widget` 0.25.0** (MIT), versión exacta. Agrega al APK los tres widgets, un servicio para listas y la pieza que entrega la imagen (decisión 121). **No agrega permisos.**
+- `expo/fetch` ya venía dentro de Expo: no es un paquete nuevo.
+
+### Pruebas que cambiaron, y por qué
+
+Ninguna se debilitó ni se borró.
+
+| Prueba | Qué cambió | Por qué |
+|---|---|---|
+| K40 a K44 | Su entrada de ejemplo elige «cada tres horas»; K43 y K44 lo eligen en Ajustes al empezar | Describen ese ritmo, que ya no es el de fábrica (decisión 110). Siguen comprobando lo mismo |
+| K41, K43 | Tres textos del aviso de las 8:30 ahora empiezan con «Semana nueva.» | El día de la prueba (4-ene-2027) es lunes: «nuevo comienzo» |
+| M168 | Espera los dos ajustes nuevos (`ritmoDeAvisos: "pocos"`, `llegada: ""`) y comprueba que la guía de avisos **no viaja** en el respaldo | Ajustes nuevos |
+| P66 | Primero elige «Cada tres horas» en Ajustes y busca el texto nuevo del interruptor | Ya no es lo de fábrica |
+| P47 | Busca «0.14.0 (vista previa)» | Cambió la versión |
+| S60 | La mitad de las 24 historias corre con «uno o dos al día» y la otra mitad con «cada tres horas»; en las primeras exige que solo suenen 8:30 y 5:30 | Para revisar los dos ritmos |
+
+### Lo que encontraron las pruebas
+
+1. **G05 · un plan vacío se guardaba como «quitar el plan».** Corregido (decisión 114).
+2. **G07 y G08 · «voy a la…» y el lugar.** El lector del plan dicho confundía «voy a» con «voy a la» y no separaba el lugar en frases como «voy a leer en la sala». Corregido.
+3. **G17 · a Claude se le decía «Hoy es lunes lunes 4 de enero».** Venía así desde la 0.12.0: el día de la semana se ponía dos veces. No rompía nada, pero estaba mal. Corregido.
+4. **G20 · después del final de una respuesta por partes, un evento tardío en el mismo trozo todavía se escuchaba.** Corregido: después del final ya no se escucha nada.
+5. **La revisión del APK que agregué buscaba un nombre que no existe** en la librería de widgets. Lo vi al leer su código antes de subirlo; la revisión ahora busca las tres piezas que sí declara.
+6. **La revisión independiente del código que solo corre en el teléfono encontró dos defectos**, los dos corregidos antes de entregar:
+   - *El micrófono podía abrirse solo.* Si Nemi se abría desde el widget «Dictar» y después Android la restauraba (al volver desde «recientes»), la app volvía a recibir la misma dirección y se ponía a escuchar sin que nadie tocara nada. Corregido (decisión 120), con prueba (G16) y recorrido (P92).
+   - *La plática con Claude podía quedarse «pensando» para siempre* si el plazo se vencía justo cuando empezaba a llegar la respuesta (una ventana de milésimas). Corregido en `nativo/claude.ts`. No tiene prueba automática: depende de la red del teléfono.
+   La misma revisión comparó contra el código de las librerías el resto de lo nuevo (los widgets, la guía de avisos, el aviso de prueba y el lector de la respuesta por partes) y no encontró más.
+7. **El historial de un hábito decía «Cambio registrado» al poner un plan.** Lo vi al abrir la foto de la pantalla. Ahora dice «Se puso un plan: Después de desayunar, en la sala», «Se cambió el plan…» o «Se quitó el plan» (prueba G24).
+8. P88, P91, P92 y P93 fallaron la primera vez por el guion (cómo leía un texto o cómo elegía al compañero), no por la app. G06 pasó la primera vez **por accidente** con una llamada mal escrita; se corrigió la prueba.
+
+### Resultados reales (2-ene-2027, Linux, Node 24)
+
+| Qué se corrió (sobre el código final) | Resultado |
+|---|---|
+| `npm run revisar` | Salida 0. Tipos limpios, **387 de 387 pruebas** y paquete de Android exportado (2,700 módulos). |
+| `npm run simular` | **25 de 25.** S60 comprobó los dos ritmos: en «pocos» solo hay avisos a las 8:30 y a las 17:30 (8,082 órdenes, 49,693 avisos de hábito, 18,310 repasos y 22,151 avisos del compañero revisados). |
+| `npm run previa && npm run pantallas` | **93 de 93**, dos corridas completas: una antes y otra después de las correcciones de la revisión. Capturas nuevas 144 a 153, abiertas y miradas. |
+| `MONOS=12 PASOS=400 npm run mono` | **12 de 12**, 4,800 pasos (2,786 toques, 548 dictados, 363 reaperturas), sin pantalla rota ni dato perdido. |
+| `npm run demo` | `dist-web/nemi-demo.html` (4.7 MB). Abierta como archivo: «Uno o dos al día» elegido, la guía con su aviso de prueba, los tres widgets con datos de ejemplo y el plan por voz «Después de cenar voy a leer en la sala». Sin errores de la app. |
+| GitHub | `07ad94b` · corrida 53232187288 de «APK de Android»: **APK local, APK nube y APK prueba en verde**, 387 pruebas en cada uno y la revisión nueva «Los tres widgets vienen en el APK.» Archivos: Nemi-apk, Nemi-con-Claude-apk y Nemi-PRUEBA-apk. «Instalador de Windows» (53232187279) también en verde. |
+
+Detalle: `evidencia/resultados-0.14.0.txt`. Fotos nuevas: `evidencia/pantallas/144` a `153`.
+
+### Por probar en el teléfono (0.14.0)
+
+Casi todo lo de esta versión **solo se puede ver en el teléfono**. Aquí se probaron las reglas, las pantallas en la vista previa y que el APK compila con todo adentro.
+
+- **Los tres widgets**: que aparezcan en la lista de widgets del Honor, que se dibujen bien en claro y en oscuro, que se actualicen al cambiar algo en Nemi, y que la «foto» se pueda leer con la app cerrada (vive en el almacén seguro; si MagicOS no deja leerla en segundo plano, el widget dirá «Abre Nemi para ponerlo al día» y habrá que cambiar dónde se guarda).
+- **El widget «Dictar»**: que un toque abra Nemi ya escuchando (la primera vez pedirá el permiso del micrófono). Y lo contrario: después de abrir Nemi con el widget, salir, esperar un rato y volver desde «recientes»: **el micrófono no debe abrirse solo** (se corrigió en esta versión; en el teléfono no se ha visto).
+- **«Haz que tus avisos lleguen»**: que cada botón abra el ajuste correcto en MagicOS 10, y **el aviso de prueba de 2 minutos con Nemi cerrada**. Es la prueba que más importa de toda la versión.
+- Los avisos de las 8:30 y las 5:30 a su hora.
+- **Claude por partes y la memoria de la API**, con una llave real: que el texto llegue poco a poco, y que en la segunda pregunta la API diga que leyó de su memoria. Nada de esto se ha probado contra la API de verdad.
+- Todo lo pendiente de las versiones anteriores sigue pendiente (cámara, respaldo automático, etc.).
+
+### Lo que sigue
+
+1. **Instalar en el Honor** y hacer la guía «Haz que tus avisos lleguen» con su aviso de prueba.
+2. Con lo que salga del teléfono: medir, y entonces decidir listas más rápidas, animaciones y la búsqueda por significado (puntos 9 a 11 del documento).
+3. Apuntar en el calendario con aprobación (decisión 108), que sigue esperando sus preguntas.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -1207,6 +1334,7 @@ Nuevos:
 - 0.9.0: `nucleo/catalogo.ts`, `nucleo/companero.ts`, `nucleo/criaturas.ts`, `nucleo/pixeles.ts`, `nucleo/premios.ts`, `interfaz/criatura.tsx`, `interfaz/companero.ts`, `pantallas/Companero.tsx`, `pantallas/Objetivos.tsx`, `pantallas/Repaso.tsx`, `nativo/sonidos.ts` y `sonidos.web.ts`, `assets/sonidos/*.wav`, `firma/nemi-abierta.jks` y `firma/LEEME.md`, `pruebas/nemi.test.mjs`, `pruebas/simulaciones/companero.sim.mjs`, `evidencia/resultados-0.9.0.txt`
 - 0.10.0: `nucleo/cuidado.ts`, `nucleo/retos.ts`, `nucleo/historia.ts`, `nucleo/mensajes.ts`, `nucleo/curiosos.ts`, `nucleo/burbuja.ts`, `datos/companero.ts`, `interfaz/burbuja.tsx`, `interfaz/gestos.tsx`, `interfaz/mensajes.ts`, `pantallas/Avance.tsx`, `pruebas/cuidado.test.mjs`, `pruebas/simulaciones/cuidado.sim.mjs`, `herramientas/arte32/*`, `evidencia/resultados-0.10.0.txt`. Reescritos: `nucleo/criaturas.ts` y `nucleo/pixeles.ts` (32×32), `pantallas/Companero.tsx`
 - 0.12.0: `nucleo/` asistente, habilidades, saber, busqueda, trozos, extraer, cuentas, certeza, guardian, memoria, huella, orquesta, instrucciones, peticion, modelos, pulsos, tablero, atuendo · `datos/` saber, platica, charla, aprobar · `nativo/` claude, secreto, papeles (y sus dobles `.web.ts`) · `interfaz/atuendo.tsx` · `pantallas/` Charla, Biblioteca, Recuerdos, Tablero, Claude, Funciones · `pruebas/kora.test.mjs`, `pruebas/atuendo.test.mjs` · `herramientas/atuendo-hoja.mjs` · `evidencia/resultados-0.12.0.txt`
+- 0.14.0: `nucleo/` pulsos (ritmo «pocos»), plan, llegada, widget, flujo, comienzo · `widgets/` dibujos, tarea, registro (y `registro.web.ts`) · `nativo/` llegada, widgets, enlaces (con sus dobles `*.web.ts`) · `pantallas/` Llegada, Widgets · `herramientas/imagenes-de-widgets.mjs`, `assets/widgets/*.png` · `pruebas/catorce.test.mjs` (G01–G24) · recorridos P87–P93 · `evidencia/resultados-0.14.0.txt`
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
 - `evidencia/resultados-0.2.0.txt`, `evidencia/pantallas/*.png`, este archivo
@@ -1220,7 +1348,10 @@ Nuevos:
 | Android no encuentra una letra y pone la del sistema | Posible. La app sigue funcionando y se lee bien; solo pierde carácter. Se corrige revisando los nombres en `assets/fuentes`. |
 | Hábitos, notas y reporte quedaron a dos toques (engrane) | **Resuelto en 0.12.0**: Plan › Hábitos, Biblioteca › Notas y Progreso › Avance. |
 | El APK compila en GitHub pero **nadie lo ha instalado** | Abierto y es lo primero. Que compile no prueba que abra, que oiga ni que avise. |
-| Honor / MagicOS cierra la app y los avisos no suenan | Sin probar. Los pasos están en la sección 4 sexies; falta la pantalla «Que tus avisos sí suenen» con prueba a 1 minuto (mejora 1). |
+| Honor / MagicOS cierra la app y los avisos no suenan | Sin probar en el teléfono. **Desde la 0.14.0 existe la pantalla «Haz que tus avisos lleguen»** con su aviso de prueba de 2 minutos: es lo primero que hay que hacer al instalar. Nemi no puede comprobar los ajustes de MagicOS; solo la prueba dice si llegan. |
+| **Los widgets nunca se han visto en un teléfono** (0.14.0) | Abierto. El APK los declara y compila. Falta ver que se dibujen, que se actualicen y que la «foto» se pueda leer con la app cerrada. Si MagicOS no deja leer el almacén seguro en segundo plano, el widget dirá «Abre Nemi para ponerlo al día» y habrá que guardar la foto en otro lado. |
+| La librería de widgets entrega la imagen por una pieza «exportada» (0.14.0) | Aceptado y anotado (decisión 121): solo lectura, nombre al azar de 64 letras, y sin títulos cuando «ocultar contenido» está encendido. |
+| Claude por partes y la memoria de la API, sin llave real (0.14.0) | Abierto. Probado con respuestas de ejemplo y un doble. Si algo no cuadra con la API de verdad, el camino de siempre (de un jalón) sigue ahí y se usa solo. |
 | Avisos de hábito: alcance de 14 días | Si la app no se abre en dos semanas, dejan de sonar hasta abrirla. Aceptado; se puede subir el tope si el teléfono lo aguanta. |
 | «Ya lo hice» depende de cómo escriba el dictado los verbos («fui», «medité», «leí») | Probado con texto; **nadie ha visto qué escribe el dictado de un Honor** con acentos y pasados. Si falla, la frase se va a revisión como pendiente y el botón de marcar sigue a un toque. |
 | Los patrones pueden sonar raros con pocos datos | Hay mínimos de evidencia; aun así los textos solo se han leído con datos de ejemplo. Revisar con dos o tres semanas de uso real. |
@@ -1267,28 +1398,29 @@ Nuevos:
 
 ## 8. Primer paso de la siguiente sesión
 
-1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar de GitHub → Actions → «APK de Android» el archivo **Nemi-apk**, instalarlo en el Honor 400 y dar los permisos de MagicOS. Eligió «Construir todo y luego instalar»: **esto es lo que sigue**.
-2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0 a 0.13.0). Lo más valioso ahora: **qué tan bien lee la cámara un recibo de verdad** y si el respaldo automático conserva su carpeta.
-3. Si quiere Claude: cuenta en la Consola de Claude, una llave y **escribirla él mismo en Nemi** (Ajustes › Asistente › Claude), con el archivo **Nemi-con-Claude-apk**. **Nunca pedirle la llave por chat ni escribirla en el código.**
-4. **Calendario con aprobación** (decisión 108): antes de tocar nada, preguntar qué calendario y qué se apunta; después quitar `WRITE_CALENDAR` de la lista prohibida solo para lo necesario, con su prueba, y que cada apunte pase por una tarjeta de «Aprobar».
-5. El asistente solo puede proponer **recordatorios y pendientes en Nemi** hasta que eso se construya. No mandar correos ni mensajes, no borrar. No publicar en tiendas.
+1. **Lo que solo puede hacer el dueño** (pasos en `README.md`): bajar de GitHub → Actions → «APK de Android» el archivo **Nemi-apk**, instalarlo en el Honor 400 y, ya dentro de Nemi, hacer **engrane → «Haz que tus avisos lleguen»** con su aviso de prueba. Eligió «Construir todo y luego instalar»: **esto es lo que sigue**.
+2. Con lo que reporte del teléfono, corregir primero las listas «Por probar en el teléfono» (0.7.0 a 0.14.0). Lo más valioso ahora: **si el aviso de prueba llega con Nemi cerrada**, si los **widgets** se dibujan y se actualizan, y qué tan bien lee la cámara un recibo de verdad.
+3. Solo después de medir en el teléfono: listas más rápidas, animaciones nuevas y búsqueda por significado (puntos 9 a 11 del documento de la 0.14.0). No antes.
+4. Si quiere Claude: cuenta en la Consola de Claude, una llave y **escribirla él mismo en Nemi** (Ajustes › Asistente › Claude), con el archivo **Nemi-con-Claude-apk**. **Nunca pedirle la llave por chat ni escribirla en el código.** Con llave: comprobar la respuesta por partes y que la segunda pregunta lea de la memoria de la API.
+5. **Calendario con aprobación** (decisión 108): antes de tocar nada, preguntar qué calendario y qué se apunta.
+6. El asistente solo puede proponer **recordatorios y pendientes en Nemi**. No mandar correos ni mensajes, no borrar. No publicar en tiendas. No subir de versión de Expo junto con funciones nuevas.
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Nunca reconstruir `dist-web` mientras corren `pantallas` o `mono`.
 
 ## 9. Preguntas para el dueño
 
-Las diez de la 0.12.0 ya se contestaron (tabla de la 4 quaterdecies). Las diez de ahora:
+Las diez de la 0.13.0 quedaron sin contestar porque el dueño mandó el documento de investigación en su lugar; siguen valiendo (calendario, recibos de cada mes, alarma del pago). Las diez de ahora, sobre lo nuevo:
 
-1. Ya está todo construido. ¿Instalamos Nemi en tu Honor ahora (te guío paso por paso) o quieres agregar algo antes?
-2. Calendario del teléfono: ¿en cuál apunto (el de Google o el del Honor) y qué apunto: solo lo que tiene hora, o todo lo que tiene fecha?
-3. ¿Qué recibos pagas cada mes (luz, agua, gas, internet, teléfono, tarjeta, renta…)? Con eso afino los que reconoce.
-4. El pendiente de pago, ¿lo quieres con alarma a una hora (por ejemplo 10 de la mañana) o sin alarma, solo en tu lista?
-5. Cuando un recibo se repite cada mes o cada dos, ¿quieres que Nemi te pregunte si lo vuelve un recordatorio fijo?
-6. El aviso del gym, ¿quieres que diga lo que toca ese día según tu rutina («Hoy: pierna»)?
-7. Seis avisos al día: ¿así está bien, o todavía son muchos?
-8. Respaldo automático: ¿guardo todos los archivos de cada semana o te aviso cuando haya más de cuatro para que borres los viejos?
-9. Los gestos del compañero, ¿callados como ahora o con un sonido cortito en algunos?
-10. Claude: ¿ya quieres abrir tu cuenta en la Consola de Claude para que lea mejor las fotos difíciles, o seguimos solo con el teléfono?
+1. ¿Instalamos Nemi en tu Honor ahora? Te guío paso por paso, y lo primero será el aviso de prueba de 2 minutos.
+2. Avisos: los dejé en **uno o dos al día** porque eso dice el documento, aunque tú habías elegido «cada tres horas». ¿Así se queda, o regreso «cada tres horas» como lo de fábrica?
+3. El aviso de la tarde suena a las **5:30** y solo si te queda algo. ¿Esa hora te sirve, o prefieres otra (por ejemplo al salir del trabajo)?
+4. Widgets: ¿cuál pondrías primero en tu pantalla: **Dictar**, **Hoy** o **Mi compañero**?
+5. En el widget de Hoy, ¿quieres ver **los títulos** de tus pendientes, o solo **cuántos** son (como viene, por privacidad)?
+6. Plan de un hábito: ¿qué momentos de tu día usarías de «ancla»? Ahora hay seis (al despertar, después de desayunar, después de comer, al llegar del trabajo, después de cenar, antes de dormir).
+7. ¿El plan lo dejo **opcional** (como ahora) o quieres que Nemi te lo pregunte siempre al crear un hábito?
+8. Los lunes el aviso de la mañana dice «Semana nueva». ¿Te gusta, o lo quito?
+9. Claude: ¿ya quieres abrir tu cuenta en la Consola de Claude para probar la respuesta que llega poco a poco, o seguimos solo con el teléfono?
+10. De lo que no hice todavía, ¿qué va primero: **apuntar en tu calendario**, **recibir lo que compartes desde otras apps** (por ejemplo una foto desde WhatsApp hacia Nemi), un **diario semanal** de tu compañero, o la **búsqueda por significado**?
 
 ## 10. Lo que el dueño contestó y cómo queda especificada cada mejora (28-dic-2026)
 
