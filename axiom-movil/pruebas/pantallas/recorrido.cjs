@@ -4276,6 +4276,67 @@ caso("P105 con «reducir movimiento» los juegos avisan y se juegan igual: sin c
   igual(await pg.getByText("Con «reducir movimiento» se juega igual").count(), 0, "Pares no necesita el aviso: no se mueve sola");
 });
 
+// ---------------------------------------------------------------------------------------------------------------------
+// 0.18.0 · «Mercado vivo» (referencias/PROMPT_1_VISUAL.md). Los recorridos nuevos del giro visual empiezan en P106.
+
+/** El fondo de la página de cada paleta, en claro y en oscuro (los valores del encargo). */
+const FONDOS_DE_PALETA = {
+  mercado: ["Mercado", "#FAF6F0", "#141020"],
+  cempasuchil: ["Cempasúchil", "#FCF6EE", "#181010"],
+  laguna: ["Laguna", "#F0F8FA", "#101820"],
+  nopal: ["Nopal", "#F4F8F0", "#101810"],
+  jacaranda: ["Jacaranda", "#F8F4FC", "#181020"],
+  contraste: ["Alto contraste", "#FFFFFF", "#000000"],
+};
+const aRgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+const CLASES_DE_PENDIENTE = ["ejercicio", "salud", "personas", "trabajo", "estudio", "dinero", "compras", "casa", "otro"];
+
+caso("P106 el Muestrario enseña las seis paletas en claro y en oscuro: la app entera cambia de color, la elección se guarda y las nueve clases tienen su color", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-muestrario");
+  await dice(pg, "Muestrario");
+  await dice(pg, "Mercado · claro · Añil y rosa mexicano sobre crema");
+  const fondoDe = (id) => pg.getByTestId(id).first().evaluate((e) => getComputedStyle(e.firstElementChild).backgroundColor);
+  const vistos = new Set();
+  for (const [clave, [nombre, claro, oscuro]] of Object.entries(FONDOS_DE_PALETA)) {
+    await toca(pg, "muestra-paleta-" + clave);
+    for (const [modo, fondo] of [["claro", claro], ["oscuro", oscuro]]) {
+      await toca(pg, "muestra-modo-" + modo);
+      await dice(pg, `${nombre} · ${modo} · `);
+      await pg.waitForFunction(([id, c]) => getComputedStyle(document.querySelector(`[data-testid="${id}"]`).firstElementChild).backgroundColor === c, ["muestra-fondo", aRgb(fondo)], { timeout: 6000 }).catch(() => {});
+      igual(await fondoDe("muestra-fondo"), aRgb(fondo), `${clave} en ${modo}: el fondo de la página`);
+      // La página de verdad (no solo la muestra) lleva ese fondo.
+      const pagina = await pg.evaluate((c) => [...document.querySelectorAll("div")].some((d) => d.getBoundingClientRect().height >= window.innerHeight - 1 && getComputedStyle(d).backgroundColor === c), aRgb(fondo));
+      if (!pagina) throw new Error(`${clave} en ${modo}: la página no tomó el fondo ${fondo}`);
+      for (const c of CLASES_DE_PENDIENTE) igual(await pg.getByTestId("muestra-clase-" + c).count(), 1, `la clase ${c} está en el Muestrario`);
+      vistos.add(await fondoDe("muestra-acento"));
+      await foto(pg, `180-muestrario-${clave}-${modo}`);
+    }
+  }
+  igual(vistos.size >= 11, true, "cada combinación tiene su propio acento");
+  // Lo elegido queda guardado: al volver a abrir la app sigue la última paleta y el último modo.
+  await toca(pg, "regresar");
+  await pg.reload();
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-muestrario");
+  await dice(pg, "Alto contraste · oscuro · ");
+  igual(await fondoDe("muestra-fondo"), aRgb("#000000"), "después de reabrir, la paleta guardada");
+  // Y se deja como estaba: Mercado, siguiendo al teléfono.
+  await toca(pg, "muestra-paleta-mercado");
+  // La página entera, de arriba abajo, en la paleta de fábrica: en una pantalla muy alta para que quepa sin deslizar.
+  const medida = pg.viewportSize();
+  await pg.setViewportSize({ width: medida.width, height: 3600 });
+  for (const modo of ["oscuro", "claro"]) {
+    await toca(pg, "muestra-modo-" + modo);
+    await dice(pg, `Mercado · ${modo} · `);
+    await foto(pg, "181-muestrario-completo-" + modo);
+  }
+  await pg.setViewportSize(medida);
+  await toca(pg, "muestra-modo-automatico");
+  await dice(pg, "Mercado · claro · ");
+});
+
 servidor.listen(0, async () => {
   const url = "http://localhost:" + servidor.address().port;
   // Si hay un Chromium ya instalado en la máquina (variable CHROMIUM o la ruta habitual de este entorno), se usa ese.

@@ -101,7 +101,7 @@ export function Glifo({ semilla, tamano = 44 }: { semilla: string; tamano?: numb
       <Svg width={tamano} height={tamano}>
         {pencas.map((p) => (
           <G key={p.i} transform={`translate(${c + p.x} ${c + t * 0.42 + p.y}) rotate(${p.angulo})`}>
-            <Path d={p.trazo} fill={p.angulo === 0 || (n % 2 === 0 && p.i === n / 2) ? color.acento : color.acentoMedio} stroke={color.acentoSuave} strokeWidth={1} strokeLinejoin="round" />
+            <Path d={p.trazo} fill={p.angulo === 0 || (n % 2 === 0 && p.i === n / 2) ? color.acento : color.contorno} stroke={color.acentoSuave} strokeWidth={1} strokeLinejoin="round" />
           </G>
         ))}
       </Svg>
@@ -125,8 +125,8 @@ export function Orbe({ tamano, estado = "reposo", children }: { tamano: number; 
   const r = tamano / 2;
   return (
     <View style={[sinToques, { width: tamano, height: tamano, alignItems: "center", justifyContent: "center" }]}>
-      {escucha && <Animated.View style={{ position: "absolute", width: tamano, height: tamano, borderRadius: r, backgroundColor: color.acentoMedio, opacity: mueve ? late.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.5] }) : 0.35, transform: [{ scale: mueve ? late.interpolate({ inputRange: [0, 1], outputRange: [1, 1.16] }) : 1.12 }] }} />}
-      <View style={{ position: "absolute", width: tamano, height: tamano, borderRadius: r, backgroundColor: escucha ? color.acento : color.hondo, borderWidth: color.oscura ? 1 : 0, borderColor: color.acentoBorde }} />
+      {escucha && <Animated.View style={{ position: "absolute", width: tamano, height: tamano, borderRadius: r, backgroundColor: color.contorno, opacity: mueve ? late.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.5] }) : 0.35, transform: [{ scale: mueve ? late.interpolate({ inputRange: [0, 1], outputRange: [1, 1.16] }) : 1.12 }] }} />}
+      <View style={{ position: "absolute", width: tamano, height: tamano, borderRadius: r, backgroundColor: escucha ? color.acento : color.acento, borderWidth: color.oscura ? 1 : 0, borderColor: color.acento }} />
       <View style={{ alignItems: "center", justifyContent: "center" }}>{children}</View>
     </View>
   );
@@ -270,7 +270,7 @@ export function Chispas() {
     };
   }, [mueve, v]);
   if (!donde) return null;
-  const tintas = [color.acento, color.calido, color.acentoMedio, color.ambar];
+  const tintas = [color.acento, color.secundario, color.contorno, color.atencion];
   return (
     <View testID="chispas" {...sinToques} {...oculto} style={{ position: "absolute", left: donde.x, top: donde.y, width: 0, height: 0 }}>
       {RUMBOS.map(([dx, dy], i) => {
@@ -351,7 +351,7 @@ export function Confeti({ senal }: { senal: string | number | null }) {
     previa.current = senal;
   }, [senal, v, mueve]);
   if (!cae) return null;
-  const tintas = [color.acento, color.calido, color.ambar, color.acentoMedio, color.pencaCumplida];
+  const tintas = [color.acento, color.secundario, color.atencion, color.contorno, color.sobre];
   return (
     <View testID="confeti" {...sinToques} {...oculto} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, overflow: "hidden" }}>
       {Array.from({ length: PAPELITOS }, (_, i) => {

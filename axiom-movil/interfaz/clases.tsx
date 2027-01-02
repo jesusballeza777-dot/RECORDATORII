@@ -1,27 +1,28 @@
 // El tipo de un pendiente, a la vista: su dibujo, su etiqueta chica y las fichas de «Entendí» que se corrigen con un toque.
 import React from "react";
 import { Text, View } from "react-native";
-import { BookOpen, Briefcase, CalendarDays, Clock, Dumbbell, HeartPulse, House, ShoppingCart, Tag, Users, Wallet, type LucideIcon } from "lucide-react-native";
+import { BookOpen, Briefcase, CalendarDays, Clock, Dumbbell, HeartPulse, House, ShoppingBag, Sparkles, Users, Wallet, type LucideIcon } from "lucide-react-native";
 import { CLASES, nombreDeClase, type Clase } from "../nucleo/clases";
 import { Toque } from "./vivo";
 import { F, letra, useTema } from "./tema";
 
-const DIBUJO: Record<Clase, LucideIcon> = {
+/** El icono de cada clase: siempre acompaña a su color, porque varias clases se parecen para quien distingue mal los colores. */
+export const DIBUJO: Record<Clase, LucideIcon> = {
   ejercicio: Dumbbell,
   salud: HeartPulse,
   personas: Users,
   trabajo: Briefcase,
   estudio: BookOpen,
   dinero: Wallet,
-  compras: ShoppingCart,
+  compras: ShoppingBag,
   casa: House,
-  otro: Tag,
+  otro: Sparkles,
 };
 
 export function IconoDeClase({ clase, tamano = 16, color }: { clase: Clase; tamano?: number; color?: string }) {
   const tema = useTema();
   const Dibujo = DIBUJO[clase];
-  return <Dibujo size={tamano} color={color ?? tema.color.suave} strokeWidth={2} />;
+  return <Dibujo size={tamano} color={color ?? tema.color.clase[clase].color} strokeWidth={2} />;
 }
 
 /** El tipo junto al título de un pendiente: chico y callado. «General» no se dibuja: no dice nada. */
@@ -31,7 +32,7 @@ export function EtiquetaDeClase({ clase }: { clase: Clase }) {
   return (
     <View accessible accessibilityLabel={`Tipo: ${nombreDeClase(clase)}`} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
       <IconoDeClase clase={clase} tamano={13} />
-      <Text style={{ fontSize: letra.minima, fontFamily: F.semi, color: color.suave }}>{nombreDeClase(clase)}</Text>
+      <Text style={{ fontSize: letra.minima, fontFamily: F.semi, color: color.tintaSuave }}>{nombreDeClase(clase)}</Text>
     </View>
   );
 }

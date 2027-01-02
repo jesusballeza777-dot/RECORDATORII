@@ -34,7 +34,7 @@ function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ gap: 6, pointerEvents: "none" }}>
       <View style={{ height: 30, borderRadius: 10, backgroundColor: color.riel, overflow: "hidden" }}>
-        {agenda.hueco && <View style={{ position: "absolute", top: 0, bottom: 0, left: porciento(agenda.hueco.inicio), width: ancho(agenda.hueco), backgroundColor: color.acentoSuave, borderLeftWidth: 2, borderRightWidth: 2, borderColor: color.acentoMedio }} />}
+        {agenda.hueco && <View style={{ position: "absolute", top: 0, bottom: 0, left: porciento(agenda.hueco.inicio), width: ancho(agenda.hueco), backgroundColor: color.acentoSuave, borderLeftWidth: 2, borderRightWidth: 2, borderColor: color.contorno }} />}
         {agenda.bloques.map((b) => (
           <View key={b.inicio} style={{ position: "absolute", top: 0, bottom: 0, left: porciento(b.inicio), width: ancho(b), backgroundColor: color.acento, borderRadius: 6 }} />
         ))}
@@ -42,7 +42,7 @@ function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
       </View>
       <View style={[s.linea, { justifyContent: "space-between" }]}>
         {horas.map((h) => (
-          <Text key={h} style={{ color: color.suave, fontSize: 12.5, fontFamily: F.semi }}>
+          <Text key={h} style={{ color: color.tintaSuave, fontSize: 12.5, fontFamily: F.semi }}>
             {aHora(h)}
           </Text>
         ))}
@@ -50,12 +50,12 @@ function Cinta({ agenda, minuto }: { agenda: AgendaDelDia; minuto: number }) {
       <View style={[s.envuelve, { gap: 14 }]}>
         {[
           { t: "Ocupado", c: color.acento, b: color.acento },
-          { t: "Siguiente hueco", c: color.acentoSuave, b: color.acentoMedio },
+          { t: "Siguiente hueco", c: color.acentoSuave, b: color.contorno },
           { t: "Ahora", c: color.tinta, b: color.tinta },
         ].map((x) => (
           <View key={x.t} style={[s.linea, { gap: 6 }]}>
             <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: x.c, borderWidth: 1.5, borderColor: x.b }} />
-            <Text style={{ color: color.suave, fontSize: 12.5, fontFamily: F.semi }}>{x.t}</Text>
+            <Text style={{ color: color.tintaSuave, fontSize: 12.5, fontFamily: F.semi }}>{x.t}</Text>
           </View>
         ))}
       </View>

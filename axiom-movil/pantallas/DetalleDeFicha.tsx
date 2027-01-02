@@ -104,7 +104,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
   return (
     <>
       <Encabezado titulo={estado} atras={a.cerrar} />
-      <Text testID="ficha-titulo" style={[s.titulo, { fontSize: 26 }, estado !== "Pendiente" && { color: color.suave }]}>
+      <Text testID="ficha-titulo" style={[s.titulo, { fontSize: 26 }, estado !== "Pendiente" && { color: color.tintaSuave }]}>
         {f.titulo}
       </Text>
       {estado === "Cancelada" && <Nota tono="alerta" t={`Cancelada${f.cancelada_en ? " (" + textoDeInstante(f.cancelada_en, a.zona, a.hoy) + ")" : ""}. Motivo: ${f.motivo ?? "sin motivo"}`} />}
@@ -191,7 +191,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
         <Text testID="ficha-dia" style={s.fuerte}>
           {textoDeDiaCorto(f.dia, a.hoy)} · {textoDeDiaCompleto(f.dia)}
         </Text>
-        {pendiente && f.dia < a.hoy && <Text style={[s.txt, { color: color.ambar, fontFamily: F.negrita }]}>Quedó de un día anterior. Sigue con su fecha hasta que tú la cambies.</Text>}
+        {pendiente && f.dia < a.hoy && <Text style={[s.txt, { color: color.atencion, fontFamily: F.negrita }]}>Quedó de un día anterior. Sigue con su fecha hasta que tú la cambies.</Text>}
         {pendiente && panel !== "dia" && <Boton tono="linea" t="Cambiar de día" prueba="ficha-cambiar-dia" fn={() => { ponerDia(f.dia < a.hoy ? a.hoy : sumarDias(f.dia, 1)); ponerQueAviso(avisoVivo ? "mover" : f.aviso ? "quitar" : "conservar"); abrirPanel("dia"); }} />}
         {panel === "dia" && (
           <>
@@ -241,7 +241,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
       {pendiente && (
         <View style={s.panel}>
           <Text style={s.marca}>Aviso</Text>
-          <Text testID="ficha-aviso" style={[s.fuerte, aviso.clase === "fallo" && { color: color.rojo }]}>
+          <Text testID="ficha-aviso" style={[s.fuerte, aviso.clase === "fallo" && { color: color.error }]}>
             {aviso.texto}
             {f.aviso && hoyLocal(f.aviso, a.zona) !== a.hoy ? " · " + textoDeDiaCorto(hoyLocal(f.aviso, a.zona), a.hoy) : ""}
           </Text>

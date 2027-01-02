@@ -208,6 +208,8 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
   // El tema elegido (0.8.0) sí es una preferencia de la persona: viaja con el respaldo. Y esconder al compañero flotante (0.10.0), también.
   guardarAjuste(origen, "tema", "oscuro", a("08:00"));
   guardarAjuste(origen, "burbuja", false, a("08:00"));
+  // (0.18.0) La paleta de colores elegida también es una preferencia de la persona: viaja con el respaldo.
+  guardarAjuste(origen, "paleta", "nopal", a("08:00"));
   // (0.13.0) El respaldo automático es de ese teléfono: su carpeta no existe en otro. Tampoco viaja.
   guardarAjuste(origen, "respaldoAuto", true, a("08:00"));
   guardarAjuste(origen, "carpetaDeRespaldo", "content://viejo/tree/primary%3ADocuments", a("08:00"));
@@ -216,14 +218,14 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
   // (0.14.0) Los pasos hechos y el aviso de prueba hablan de ESE teléfono: en otro hay que volver a comprobarlo.
   guardarAjuste(origen, "llegada", JSON.stringify({ hechos: ["permiso", "bateria"], prueba: { instante: a("08:02"), estado: "llego", error: null } }), a("08:00"));
   const contenido = exportar(origen, a("09:00"), ZONA, VERSION_DE_AXIOM);
-  assert.deepEqual(contenido.tablas.ajuste.map((x) => x.clave).sort(), ["burbuja", "revisar_siempre", "tema"]);
+  assert.deepEqual(contenido.tablas.ajuste.map((x) => x.clave).sort(), ["burbuja", "paleta", "revisar_siempre", "tema"]);
   const nuevo = base();
   guardarAjuste(nuevo, "calendario", "cal-del-nuevo", a("08:00"));
   guardarAjuste(nuevo, "borrador", "lo que escribía aquí", a("08:00"));
   guardarAjuste(nuevo, "lugarDeBurbuja", "der:0.5", a("08:00"));
   guardarAjuste(nuevo, "turno", 3, a("08:00"));
   restaurar(nuevo, contenido, a("10:00"));
-  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}", tema: "oscuro", companero: "", nombreDelCompanero: "", sonidos: true, repaso: "22:00", burbuja: false, lugarDeBurbuja: "der:0.5", turno: 3,
+  assert.deepEqual(leerAjustes(nuevo), { revisarSiempre: true, ocultarContenido: true, calendario: "cal-del-nuevo", borrador: "lo que escribía aquí", ultimoRespaldo: null, descartes: "{}", tema: "oscuro", paleta: "nopal", companero: "", nombreDelCompanero: "", sonidos: true, repaso: "22:00", burbuja: false, lugarDeBurbuja: "der:0.5", turno: 3,
     // Desde la 0.12.0: la ropa del compañero, los avisos cada tres horas y lo de Claude, todo de fábrica (nada de esto venía en el respaldo).
     // 0.15.0: los títulos en el widget, encendidos de fábrica.
     titulosEnWidget: true,

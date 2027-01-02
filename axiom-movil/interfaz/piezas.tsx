@@ -9,8 +9,8 @@ import { Relleno, Salto, Toque, chispear } from "./vivo";
 
 type Tono = "principal" | "claro" | "linea" | "peligro";
 
-const fondoDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.acento : t === "claro" ? c.acentoSuave : t === "peligro" ? c.rojoFondo : "transparent");
-const letraDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.sobre : t === "claro" ? c.acento : t === "peligro" ? c.rojo : c.tinta);
+const fondoDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.acento : t === "claro" ? c.acentoSuave : t === "peligro" ? c.errorSuave : "transparent");
+const letraDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.sobre : t === "claro" ? c.acento : t === "peligro" ? c.error : c.tinta);
 const bordeDe = (c: Paleta, t: Tono): string => (t === "linea" ? c.contorno : fondoDe(c, t));
 
 export function Boton({ t, fn, tono = "principal", icono, apagado = false, nombre, prueba, festeja = false }: { t: string; fn: () => void; tono?: Tono; icono?: ReactNode; apagado?: boolean; nombre?: string; prueba?: string; /** Suelta chispas al tocarlo: el «Hecho» de lo que sigue. */ festeja?: boolean }) {
@@ -83,8 +83,8 @@ export function Campo(p: TextInputProps & { nombre: string }) {
 /** Un recuadro con una nota: información, advertencia o error. Lleva palabra además de color. */
 export function Nota({ t, tono = "info", children }: { t: string; tono?: "info" | "alerta" | "error"; children?: ReactNode }) {
   const { color } = useTema();
-  const fondo = tono === "info" ? color.acentoSuave : tono === "alerta" ? color.ambarFondo : color.rojoFondo;
-  const tinta = tono === "info" ? color.acento : tono === "alerta" ? color.ambar : color.rojo;
+  const fondo = tono === "info" ? color.acentoSuave : tono === "alerta" ? color.atencionSuave : color.errorSuave;
+  const tinta = tono === "info" ? color.acento : tono === "alerta" ? color.atencion : color.error;
   return (
     <View accessibilityRole={tono === "info" ? "text" : "alert"} style={{ backgroundColor: fondo, borderRadius: 14, padding: 14, gap: 10 }}>
       <Text style={{ color: tinta, fontSize: letra.apoyo, fontFamily: F.semi, lineHeight: 21 }}>{t}</Text>
@@ -145,12 +145,12 @@ export function Fila({ titulo, detalle, hecha, alMarcar, alAbrir, alerta, childr
         <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${titulo}${detalle ? ". " + detalle : ""}`} testID={prueba ? prueba + "-abrir" : undefined} onPress={alAbrir} style={({ pressed }) => [s.linea, { flex: 1, minHeight: 56, paddingVertical: 10, paddingLeft: 6, opacity: pressed ? 0.5 : 1 }]}>
           <View style={{ flex: 1, gap: 2 }}>
             {!!etiqueta && <Text style={[s.marca, { fontSize: letra.minima }]}>{etiqueta}</Text>}
-            <Text style={[s.fuerte, hecha && { textDecorationLine: "line-through", color: color.suave, fontFamily: F.regular }]}>{titulo}</Text>
+            <Text style={[s.fuerte, hecha && { textDecorationLine: "line-through", color: color.tintaSuave, fontFamily: F.regular }]}>{titulo}</Text>
             {!!tipo && <View testID={prueba ? prueba + "-tipo" : undefined}>{tipo}</View>}
             {!!detalle && <Text style={s.txt}>{detalle}</Text>}
-            {!!alerta && <Text style={[s.txt, { color: color.ambar, fontFamily: F.negrita }]}>{alerta}</Text>}
+            {!!alerta && <Text style={[s.txt, { color: color.atencion, fontFamily: F.negrita }]}>{alerta}</Text>}
           </View>
-          {!!derecha && <Text style={[s.txt, { color: hecha ? color.suave : color.acento, fontFamily: F.negrita, fontVariant: ["tabular-nums"] }]}>{derecha}</Text>}
+          {!!derecha && <Text style={[s.txt, { color: hecha ? color.tintaSuave : color.acento, fontFamily: F.negrita, fontVariant: ["tabular-nums"] }]}>{derecha}</Text>}
         </Pressable>
       </View>
       {children}

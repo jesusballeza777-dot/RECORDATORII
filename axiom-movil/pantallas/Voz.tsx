@@ -68,7 +68,7 @@ function Pasos({ paso }: { paso: number }) {
               <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 1.75, borderColor: hecho || actual ? color.acento : color.linea, backgroundColor: hecho ? color.acento : color.fondo }}>
                 {hecho ? <Check size={14} color={color.sobre} strokeWidth={3.5} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: actual ? color.acento : "transparent" }} />}
               </View>
-              <Text style={{ fontSize: 13, fontFamily: hecho || actual ? F.negrita : F.semi, textAlign: "center", color: hecho || actual ? color.tinta : color.suave }}>{t}</Text>
+              <Text style={{ fontSize: 13, fontFamily: hecho || actual ? F.negrita : F.semi, textAlign: "center", color: hecho || actual ? color.tinta : color.tintaSuave }}>{t}</Text>
             </View>
           );
         })}
@@ -456,7 +456,7 @@ export function Voz() {
           style={({ pressed }) => ({ width: orbe + 8, height: orbe + 8, borderRadius: (orbe + 8) / 2, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
         >
           <Orbe tamano={orbe} estado={escuchando ? "escuchando" : "activo"}>
-            {escuchando ? <AudioLines size={orbe / 3} color={color.sobre} /> : <Mic size={orbe / 3} color={color.sobreHondo} strokeWidth={2.2} />}
+            {escuchando ? <AudioLines size={orbe / 3} color={color.sobre} /> : <Mic size={orbe / 3} color={color.sobre} strokeWidth={2.2} />}
           </Orbe>
         </Pressable>
         {!p && <Onda activa={escuchando} />}

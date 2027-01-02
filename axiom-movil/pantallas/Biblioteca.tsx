@@ -164,7 +164,7 @@ export function DetalleDePapel({ id, pagina }: { id: string; pagina?: number | n
       {!borrando ? (
         <Boton tono="linea" t="Borrar para siempre" prueba="papel-borrar" fn={() => ponerBorrando(true)} />
       ) : (
-        <View style={[s.panel, { borderColor: color.rojo }]}>
+        <View style={[s.panel, { borderColor: color.error }]}>
           <Text style={s.fuerte}>¿Borrar «{p.titulo}» para siempre?</Text>
           <Text style={s.txt}>Se borra su texto, lo que tu compañero aprendió de él y lo que platicaron sobre él. Esto no se puede deshacer. Los pendientes que ya aprobaste se quedan.</Text>
           <Boton

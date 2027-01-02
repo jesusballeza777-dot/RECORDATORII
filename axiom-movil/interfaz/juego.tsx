@@ -464,7 +464,7 @@ function BotonDeBrincar({ alTocar }: { alTocar: () => void }) {
       onResponderRelease={() => hundir(false)}
       onResponderTerminate={() => hundir(false)}
       onResponderTerminationRequest={() => false}
-      style={{ minHeight: 132, borderRadius: radio.heroe, borderWidth: 2, borderColor: color.acentoBorde, backgroundColor: hundido ? color.acentoBorde : color.acentoSuave, alignItems: "center", justifyContent: "center", gap: 4 }}
+      style={{ minHeight: 132, borderRadius: radio.heroe, borderWidth: 2, borderColor: color.acento, backgroundColor: hundido ? color.acento : color.acentoSuave, alignItems: "center", justifyContent: "center", gap: 4 }}
     >
       <Text {...sinToques} style={{ color: color.acento, fontFamily: F.titulo, fontSize: 26, lineHeight: 32 }}>Brincar</Text>
       <Text {...sinToques} style={[s.txt, { color: color.acento }]}>Toca aquí o en el dibujo</Text>
@@ -685,7 +685,7 @@ export function TableroDeCarrera({ jugador, momento, semilla, vidas, marca, part
   });
 
   const tintas = useMemo(
-    () => ({ luz: [COSAS_DE_JUEGO.estrella!.colores.A!, COSAS_DE_JUEGO.estrella!.colores.W!, color.calido], polvo: [FRANJAS.suelo.colores.A!, FRANJAS.suelo.colores.z!], golpe: [COSAS_DE_JUEGO.corazon!.colores.A!, color.panel, COSAS_DE_JUEGO.maceta!.colores.A!] }),
+    () => ({ luz: [COSAS_DE_JUEGO.estrella!.colores.A!, COSAS_DE_JUEGO.estrella!.colores.W!, color.secundario], polvo: [FRANJAS.suelo.colores.A!, FRANJAS.suelo.colores.z!], golpe: [COSAS_DE_JUEGO.corazon!.colores.A!, color.panel, COSAS_DE_JUEGO.maceta!.colores.A!] }),
     [color],
   );
   const lado = EL.lado * px;
@@ -911,7 +911,7 @@ export function TableroDeCosecha({ jugador, momento, semilla, impulsos, partida,
   });
 
   const tintas = useMemo(
-    () => ({ luz: [COSAS_DE_JUEGO.dorada!.colores.A!, COSAS_DE_JUEGO.dorada!.colores.W!, color.calido], polvo: [COSAS_DE_JUEGO.manzana!.colores.A!, COSAS_DE_JUEGO.pera!.colores.A!], golpe: [COSAS_DE_JUEGO.abejorro!.colores.A!, color.panel] }),
+    () => ({ luz: [COSAS_DE_JUEGO.dorada!.colores.A!, COSAS_DE_JUEGO.dorada!.colores.W!, color.secundario], polvo: [COSAS_DE_JUEGO.manzana!.colores.A!, COSAS_DE_JUEGO.pera!.colores.A!], golpe: [COSAS_DE_JUEGO.abejorro!.colores.A!, color.panel] }),
     [color],
   );
   const lado = RECOLECTOR.lado * px;
@@ -981,7 +981,7 @@ export function TableroDeCosecha({ jugador, momento, semilla, impulsos, partida,
           // Con lector de pantalla: subir lo lleva a la derecha y bajar a la izquierda, un tramo cada vez.
           accessibilityActions={[{ name: "increment", label: "A la derecha" }, { name: "decrement", label: "A la izquierda" }]}
           onAccessibilityAction={(e) => empujar(e.nativeEvent.actionName === "increment" ? 24 : -24)}
-          {...dedo} style={{ alignSelf: "center", width: ancho, minHeight: 132, borderRadius: radio.heroe, borderWidth: 2, borderColor: color.acentoBorde, backgroundColor: color.acentoSuave, alignItems: "center", justifyContent: "center", gap: 4 }}>
+          {...dedo} style={{ alignSelf: "center", width: ancho, minHeight: 132, borderRadius: radio.heroe, borderWidth: 2, borderColor: color.acento, backgroundColor: color.acentoSuave, alignItems: "center", justifyContent: "center", gap: 4 }}>
           {/* Los letreros van dentro de una caja que no recibe toques: en Android un texto solo sí los recibiría. */}
           <View {...sinToques} style={{ alignItems: "center", gap: 4 }}>
             <Text selectable={false} style={{ color: color.acento, fontFamily: F.titulo, fontSize: 22, lineHeight: 28 }}>◀  Desliza aquí  ▶</Text>
@@ -1050,14 +1050,14 @@ export function TableroDePares({ semilla, partida, jugando, alTerminar, children
               accessibilityLabel={c.hallada ? `Carta ${i + 1}: ${nombre}, ya con su pareja` : c.vista ? `Carta ${i + 1}: ${nombre}` : `Carta ${i + 1}, boca abajo`}
               disabled={!jugando || abierta}
               onPress={() => ponerP((antes) => voltear(antes, i))}
-              style={({ pressed }) => ({ width: lado, height: lado, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center", borderColor: c.hallada ? color.acento : abierta ? color.acentoBorde : color.hondo, backgroundColor: abierta ? color.panel : color.hondo, opacity: pressed ? 0.7 : 1 })}
+              style={({ pressed }) => ({ width: lado, height: lado, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center", borderColor: c.hallada ? color.acento : abierta ? color.acento : color.acento, backgroundColor: abierta ? color.panel : color.acento, opacity: pressed ? 0.7 : 1 })}
             >
               {abierta ? (
                 <View testID={`carta-${i}-${c.premio}`} style={{ opacity: c.hallada ? 1 : 0.95 }}>
                   <Premio premio={c.premio} lado={dibujo} />
                 </View>
               ) : (
-                <View {...oculto} style={{ width: lado * 0.36, height: lado * 0.36, borderRadius: 8, borderWidth: 3, borderColor: color.suaveEnHondo, transform: [{ rotate: "45deg" }] }} />
+                <View {...oculto} style={{ width: lado * 0.36, height: lado * 0.36, borderRadius: 8, borderWidth: 3, borderColor: color.sobre, transform: [{ rotate: "45deg" }] }} />
               )}
             </Pressable>
           );

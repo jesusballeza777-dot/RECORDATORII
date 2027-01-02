@@ -2,7 +2,7 @@
 // Aquí no hay reglas: solo se pinta lo que nucleo/widget.ts ya decidió. Cada uno va en versión de día y de noche.
 import React from "react";
 import { FlexWidget, SvgWidget, TextWidget, type ColorProp, type WidgetRepresentation } from "react-native-android-widget";
-import { PALETAS, type Paleta } from "../interfaz/paletas";
+import { PALETAS, PALETA_DE_FABRICA, type Paleta } from "../interfaz/paletas";
 import { enlaceDeDictar, svgDeAgave, svgDeCompanero, vistaDeCompanero, vistaDeHoy, type FotoDeWidget, type NombreDeWidget, type VistaDeCompanero, type VistaDeHoy } from "../nucleo/widget";
 
 const c = (v: string): ColorProp => v as ColorProp;
@@ -18,10 +18,10 @@ function Dictar({ p, enlace }: { p: Paleta; enlace: string }) {
       clickAction="OPEN_URI"
       clickActionData={{ uri: enlace }}
       accessibilityLabel="Dictar a Nemi"
-      style={{ height: "match_parent", width: "match_parent", backgroundColor: c(p.hondo), borderRadius: RADIO, flexDirection: "row", alignItems: "center", justifyContent: "center", flexGap: 10, padding: 12 }}
+      style={{ height: "match_parent", width: "match_parent", backgroundColor: c(p.acento), borderRadius: RADIO, flexDirection: "row", alignItems: "center", justifyContent: "center", flexGap: 10, padding: 12 }}
     >
-      <SvgWidget svg={microfono(p.sobreHondo)} style={{ height: 30, width: 30 }} />
-      <TextWidget text="Dictar" maxLines={1} style={{ color: c(p.sobreHondo), fontSize: 18, fontWeight: "700" }} />
+      <SvgWidget svg={microfono(p.sobre)} style={{ height: 30, width: 30 }} />
+      <TextWidget text="Dictar" maxLines={1} style={{ color: c(p.sobre), fontSize: 18, fontWeight: "700" }} />
     </FlexWidget>
   );
 }
@@ -30,22 +30,22 @@ function Dictar({ p, enlace }: { p: Paleta; enlace: string }) {
 function Hoy({ p, v }: { p: Paleta; v: VistaDeHoy }) {
   if (!v.vigente)
     return (
-      <FlexWidget clickAction="OPEN_APP" accessibilityLabel={v.voz} style={{ height: "match_parent", width: "match_parent", backgroundColor: c(p.hondo), borderRadius: RADIO, alignItems: "center", justifyContent: "center", padding: 16 }}>
-        <TextWidget text="Nemi" style={{ color: c(p.suaveEnHondo), fontSize: 13, fontWeight: "600" }} />
-        <TextWidget text={v.frase} maxLines={2} style={{ color: c(p.sobreHondo), fontSize: 16, fontWeight: "700", textAlign: "center" }} />
+      <FlexWidget clickAction="OPEN_APP" accessibilityLabel={v.voz} style={{ height: "match_parent", width: "match_parent", backgroundColor: c(p.acento), borderRadius: RADIO, alignItems: "center", justifyContent: "center", padding: 16 }}>
+        <TextWidget text="Nemi" style={{ color: c(p.sobre), fontSize: 13, fontWeight: "600" }} />
+        <TextWidget text={v.frase} maxLines={2} style={{ color: c(p.sobre), fontSize: 16, fontWeight: "700", textAlign: "center" }} />
       </FlexWidget>
     );
   return (
-    <FlexWidget clickAction="OPEN_APP" accessibilityLabel={v.voz} style={{ height: "match_parent", width: "match_parent", backgroundColor: c(p.hondo), borderRadius: RADIO, flexDirection: "row", alignItems: "center", flexGap: 12, padding: 14 }}>
+    <FlexWidget clickAction="OPEN_APP" accessibilityLabel={v.voz} style={{ height: "match_parent", width: "match_parent", backgroundColor: c(p.acento), borderRadius: RADIO, flexDirection: "row", alignItems: "center", flexGap: 12, padding: 14 }}>
       <FlexWidget style={{ alignItems: "center", justifyContent: "center", width: 84 }}>
-        <SvgWidget svg={svgDeAgave(v.total, v.hechas, 34, { cumplida: p.pencaCumplida, falta: p.pencaFalta, sigue: p.calido, borde: p.hondo })} style={{ width: 74, height: 43 }} />
-        {!!v.cifra && <TextWidget text={v.cifra} maxLines={1} style={{ color: c(p.sobreHondo), fontSize: 30, fontWeight: "700" }} />}
+        <SvgWidget svg={svgDeAgave(v.total, v.hechas, 34, { cumplida: p.sobre, falta: p.contorno, sigue: p.secundario, borde: p.acento })} style={{ width: 74, height: 43 }} />
+        {!!v.cifra && <TextWidget text={v.cifra} maxLines={1} style={{ color: c(p.sobre), fontSize: 30, fontWeight: "700" }} />}
       </FlexWidget>
       <FlexWidget style={{ flex: 1, justifyContent: "center", flexGap: 2 }}>
-        <TextWidget text={`Nemi · ${v.fecha}`} maxLines={1} style={{ color: c(p.suaveEnHondo), fontSize: 12, fontWeight: "600" }} />
-        <TextWidget text={v.frase} maxLines={1} truncate="END" style={{ color: c(p.sobreHondo), fontSize: 16, fontWeight: "700" }} />
+        <TextWidget text={`Nemi · ${v.fecha}`} maxLines={1} style={{ color: c(p.sobre), fontSize: 12, fontWeight: "600" }} />
+        <TextWidget text={v.frase} maxLines={1} truncate="END" style={{ color: c(p.sobre), fontSize: 16, fontWeight: "700" }} />
         {v.renglones.map((t, i) => (
-          <TextWidget key={i} text={t} maxLines={1} truncate="END" style={{ color: c(i === 0 ? p.sobreHondo : p.suaveEnHondo), fontSize: 13 }} />
+          <TextWidget key={i} text={t} maxLines={1} truncate="END" style={{ color: c(i === 0 ? p.sobre : p.sobre), fontSize: 13 }} />
         ))}
       </FlexWidget>
     </FlexWidget>
@@ -71,5 +71,7 @@ export function pintarWidget(nombre: string, foto: FotoDeWidget | null, ahora: s
     if (cual === "Companero") return <Companero p={p} v={vistaDeCompanero(foto, ahora)} />;
     return <Hoy p={p} v={vistaDeHoy(foto, ahora)} />;
   };
-  return { light: uno(PALETAS.dia), dark: uno(PALETAS.noche) };
+  // Hasta la fase 8 del giro visual los widgets van con la paleta de fábrica; ahí pasan a usar la elegida.
+  const paleta = PALETAS[PALETA_DE_FABRICA];
+  return { light: uno(paleta.claro), dark: uno(paleta.oscuro) };
 }

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { PALETAS, PREFERENCIAS_DE_TEMA, contraste, esPreferenciaDeTema, faseDe, paletaPara, parejasDe } from "../interfaz/paletas.ts";
+import { CLAVES_DE_PALETA, PALETAS, PALETA_DE_FABRICA, PREFERENCIAS_DE_TEMA, contraste, esPreferenciaDeTema, faseDe, modoPara, parejasDe } from "../interfaz/paletas.ts";
 
 const HEX = /^#[0-9A-F]{6}$/;
 
@@ -17,11 +17,22 @@ function tonoDe(hex) {
   return { tono: (t * 60 + 360) % 360, saturacion: d / max };
 }
 
-test("M130 contraste: cada pareja de letra y fondo que usa la app se puede leer, de día y de noche", () => {
-  assert.deepEqual(Object.keys(PALETAS), ["dia", "noche"]);
-  for (const [nombre, p] of Object.entries(PALETAS)) {
+// 0.18.0 · «Mercado vivo». El dueño pidió un giro visual completo con seis paletas para elegir (referencias/PROMPT_1_VISUAL.md).
+// Las pruebas M130 a M135 describían «Agave suave» (dos paletas, un solo matiz). Lo que cambia y por qué:
+// - M130 y M131 conservan su regla (todo texto se lee; todo color es #RRGGBB) y ahora la revisan en las 12 combinaciones.
+// - M132 decía «un solo matiz de marca». Esa regla se reemplaza a propósito por «un color, un significado» (prueba MV06).
+//   Aquí queda lo que sigue en pie: claro es claro, oscuro es oscuro y las superficies son calladas.
+// - M133 fijaba los valores de «Agave suave»; ahora fija los de «Mercado», la paleta de fábrica (las otras cinco, en MV01).
+// - M134 sigue pidiendo que los estados se distingan por matiz; con seis paletas el acento puede ser cálido, y ahí la
+//   distancia se pide contra el color de la acción contraria (ver la prueba).
+// - M135 conserva lo que prueba; la función se llama `modoPara` y devuelve «claro» u «oscuro».
+const COMBINACIONES = CLAVES_DE_PALETA.flatMap((clave) => ["claro", "oscuro"].map((modo) => [`${clave} en ${modo}`, PALETAS[clave][modo], clave, modo]));
+
+test("M130 contraste: cada pareja de letra y fondo que usa la app se puede leer, en las seis paletas, en claro y en oscuro", () => {
+  assert.equal(COMBINACIONES.length, 12);
+  for (const [nombre, p] of COMBINACIONES) {
     const parejas = parejasDe(p);
-    assert.ok(parejas.length >= 35, `${nombre}: se esperaban al menos 35 parejas reales y hay ${parejas.length}`);
+    assert.ok(parejas.length >= 90, `${nombre}: se esperaban al menos 90 parejas reales y hay ${parejas.length}`);
     for (const par of parejas) {
       const c = contraste(par.letra, par.fondo);
       assert.ok(par.minimo === 4.5 || par.minimo === 3, `${nombre}: ${par.que} pide ${par.minimo}; solo hay 4.5 (texto) y 3 (contornos y dibujos)`);
@@ -30,80 +41,98 @@ test("M130 contraste: cada pareja de letra y fondo que usa la app se puede leer,
   }
 });
 
-test("M131 formato: todos los colores son #RRGGBB, sin transparencias escondidas, y las dos paletas tienen las mismas piezas", () => {
+test("M131 formato: todos los colores son #RRGGBB, sin transparencias escondidas, y las doce paletas tienen las mismas piezas", () => {
   const llaves = (p) => Object.keys(p).sort();
-  assert.deepEqual(llaves(PALETAS.dia), llaves(PALETAS.noche));
-  for (const [nombre, p] of Object.entries(PALETAS)) {
+  for (const [nombre, p] of COMBINACIONES) {
+    assert.deepEqual(llaves(p), llaves(PALETAS.mercado.claro), nombre);
     const todos = Object.entries(p).filter(([, v]) => typeof v === "string");
-    assert.ok(todos.length >= 28, `${nombre}: se esperaban al menos 28 colores y hay ${todos.length}`);
+    assert.equal(todos.length, 23, `${nombre}: se esperaban 23 colores y hay ${todos.length}`);
     for (const [k, v] of todos) assert.match(v, HEX, `${nombre}.${k} = ${v}`);
+    for (const [clase, k] of Object.entries(p.clase)) for (const v of Object.values(k)) assert.match(v, HEX, `${nombre}.clase.${clase} = ${v}`);
   }
 });
 
-test("M132 calma: de día es clara y de noche es honda; las dos en un solo matiz y sin colores chillones", () => {
-  const { dia, noche } = PALETAS;
-  assert.equal(dia.oscura, false);
-  assert.equal(noche.oscura, true);
-  // Superficies casi sin color de día; de noche oscuras pero dentro del mismo matiz (nunca negro puro ni neón).
-  for (const k of ["fondo", "panel", "panelAlto", "riel", "linea"]) assert.ok(tonoDe(dia[k]).saturacion <= 0.08, `día: ${k} tiene demasiado color`);
-  for (const k of ["fondo", "panel", "panelAlto"]) {
-    assert.ok(contraste(noche[k], "#000000") < 1.5, `noche: ${k} no es un fondo oscuro`);
-    assert.notEqual(noche[k], "#000000");
-  }
-  // Marca: toda en el mismo matiz azul agave (entre 185 y 205 grados), nunca saturada a tope.
-  for (const [nombre, p] of Object.entries(PALETAS)) {
-    for (const k of ["acento", "hondo", "acentoMedio", "acentoBorde", "acentoSuave", "tinta", "suave", "pencaCumplida", "pencaFalta"]) {
-      const { tono } = tonoDe(p[k]);
-      assert.ok(tono >= 185 && tono <= 205, `${nombre}: ${k} se salió del matiz de marca: ${tono.toFixed(0)}`);
+test("M132 calma: en claro el fondo es claro y en oscuro es hondo; las superficies son calladas y nada es negro puro ni neón", () => {
+  for (const [nombre, p, , modo] of COMBINACIONES) {
+    assert.equal(p.oscura, modo === "oscuro", nombre);
+    if (modo === "claro") {
+      // Superficies claras y casi sin color: el color lo ponen las clases, el acento y el personaje.
+      for (const k of ["fondo", "panel", "panelAlto"]) assert.ok(contraste(p[k], "#FFFFFF") < 1.35, `${nombre}: ${k} no es una superficie clara`);
+      for (const k of ["fondo", "panel", "panelAlto", "riel", "linea"]) assert.ok(tonoDe(p[k]).saturacion <= 0.1, `${nombre}: ${k} tiene demasiado color`);
+    } else {
+      for (const k of ["fondo", "panel", "panelAlto"]) assert.ok(contraste(p[k], "#000000") < 1.9, `${nombre}: ${k} no es un fondo oscuro`);
+      // Nunca negro puro, salvo en «Alto contraste», que existe justo para eso.
+      if (!nombre.startsWith("contraste")) assert.notEqual(p.fondo, "#000000");
     }
-    assert.ok(tonoDe(p.acento).saturacion <= 0.8, `${nombre}: el acento es chillón`);
   }
+  assert.equal(PALETAS.contraste.claro.fondo, "#FFFFFF");
+  assert.equal(PALETAS.contraste.oscuro.fondo, "#000000");
 });
 
-test("M133 identidad: los colores de «Agave suave» están tal cual, más amables que los del plan, y el acento no se parece al de otros asistentes", () => {
-  const { dia, noche } = PALETAS;
+test("M133 identidad: los colores de «Mercado», la paleta de fábrica, están tal cual; y la recomendada no se parece a la de otros asistentes", () => {
+  const { claro, oscuro } = PALETAS.mercado;
+  assert.equal(PALETA_DE_FABRICA, "mercado");
   assert.deepEqual(
-    { fondo: dia.fondo, panel: dia.panel, tinta: dia.tinta, suave: dia.suave, agave: dia.acento, hondo: dia.hondo, claro: dia.acentoSuave, linea: dia.linea, contorno: dia.contorno, sobreHondo: dia.sobreHondo, suaveEnHondo: dia.suaveEnHondo, cempasuchil: dia.calido, cumplida: dia.pencaCumplida, falta: dia.pencaFalta },
-    // «Agave suave» (0.11.0): el dueño pidió «colores más amables». Los del plan (0.7.0) eran #EFF4F6, #10252C, #1E6479, #0F4454 y #F0BE5A.
-    { fondo: "#F2F6F6", panel: "#FFFFFF", tinta: "#1A2F34", suave: "#4F6468", agave: "#1F6C7E", hondo: "#1F6977", claro: "#DCEEF1", linea: "#D9E4E4", contorno: "#718689", sobreHondo: "#FFFFFF", suaveEnHondo: "#D3E8EC", cempasuchil: "#F4C56E", cumplida: "#9DD0D8", falta: "#2C7C8A" },
+    { fondo: claro.fondo, panel: claro.panel, panelAlto: claro.panelAlto, tinta: claro.tinta, tintaSuave: claro.tintaSuave, tenue: claro.tenue, linea: claro.linea, riel: claro.riel, contorno: claro.contorno, acento: claro.acento, sobre: claro.sobre, acentoSuave: claro.acentoSuave, secundario: claro.secundario, secundarioSuave: claro.secundarioSuave },
+    { fondo: "#FAF6F0", panel: "#FFFFFF", panelAlto: "#EDE8E4", tinta: "#1A1430", tintaSuave: "#5A5070", tenue: "#716C7B", linea: "#DDD9D7", riel: "#DDD9D7", contorno: "#86808C", acento: "#4A30C0", sobre: "#FFFFFF", acentoSuave: "#F1EEFA", secundario: "#C81E66", secundarioSuave: "#FBEDF3" },
   );
   assert.deepEqual(
-    { fondo: noche.fondo, panel: noche.panel, tinta: noche.tinta, suave: noche.suave, agave: noche.acento, sobre: noche.sobre, hondo: noche.hondo, claro: noche.acentoSuave, linea: noche.linea, contorno: noche.contorno, cumplida: noche.pencaCumplida, falta: noche.pencaFalta },
-    { fondo: "#111C1F", panel: "#19282C", tinta: "#E8F0F1", suave: "#A1B5B9", agave: "#8FCAD8", sobre: "#111C1F", hondo: "#17393F", claro: "#203F46", linea: "#283C41", contorno: "#72898D", cumplida: "#78B7C2", falta: "#1F4750" },
+    { exito: claro.exito, exitoSuave: claro.exitoSuave, atencion: claro.atencion, atencionSuave: claro.atencionSuave, error: claro.error, errorSuave: claro.errorSuave, inverso: claro.inverso, sobreInverso: claro.sobreInverso, accionEnInverso: claro.accionEnInverso },
+    { exito: "#207840", exitoSuave: "#EDF4F0", atencion: "#B05000", atencionSuave: "#F9F1EB", error: "#C0202A", errorSuave: "#FAEDEE", inverso: "#1A1430", sobreInverso: "#FAF6F0", accionEnInverso: "#8876D5" },
   );
-  // «Más amables», medido y no solo dicho: el encabezado pesa menos que el del plan, la tinta ya no es casi negra y nada perdió lectura.
-  assert.ok(contraste(dia.hondo, dia.fondo) < contraste("#0F4454", "#EFF4F6") - 2, "el encabezado es más suave contra el fondo");
-  assert.ok(contraste(dia.tinta, dia.panel) < contraste("#10252C", "#FFFFFF") && contraste(dia.tinta, dia.panel) >= 12, "tinta más suave y todavía muy legible");
-  assert.ok(contraste(dia.sobreHondo, dia.hondo) >= 6, "la cifra del día se lee de sobra");
-  for (const [nombre, p] of Object.entries(PALETAS)) {
+  assert.deepEqual(
+    { fondo: oscuro.fondo, panel: oscuro.panel, panelAlto: oscuro.panelAlto, tinta: oscuro.tinta, tintaSuave: oscuro.tintaSuave, tenue: oscuro.tenue, linea: oscuro.linea, contorno: oscuro.contorno, acento: oscuro.acento, sobre: oscuro.sobre, acentoSuave: oscuro.acentoSuave, secundario: oscuro.secundario, secundarioSuave: oscuro.secundarioSuave },
+    { fondo: "#141020", panel: "#201A30", panelAlto: "#2F2B3A", tinta: "#F6F0FA", tintaSuave: "#C0B8D8", tenue: "#8C8794", linea: "#3D3847", contorno: "#7C7784", acento: "#AAA0FF", sobre: "#141020", acentoSuave: "#332D4D", secundario: "#FF6CA8", secundarioSuave: "#3F2541" },
+  );
+  assert.deepEqual(
+    { exito: oscuro.exito, exitoSuave: oscuro.exitoSuave, atencion: oscuro.atencion, atencionSuave: oscuro.atencionSuave, error: oscuro.error, errorSuave: oscuro.errorSuave, inverso: oscuro.inverso, sobreInverso: oscuro.sobreInverso, accionEnInverso: oscuro.accionEnInverso },
+    { exito: "#58D088", exitoSuave: "#28333C", atencion: "#FFB040", atencionSuave: "#3F2F32", error: "#FF7077", errorSuave: "#3F263A", inverso: "#F6F0FA", sobreInverso: "#141020", accionEnInverso: "#6B64A1" },
+  );
+  // La franja de Deshacer va invertida: su fondo es la tinta y su letra es el fondo de la página.
+  for (const [nombre, p] of COMBINACIONES) assert.equal(p.inverso, p.tinta, `${nombre}: la franja es del color de la tinta`);
+  // La recomendada tiene identidad propia: su añil no es el naranja terracota, el verde esmeralda ni el azul eléctrico de
+  // otros asistentes. (Antes también se pedía lejos del morado; el dueño eligió el añil para «Mercado» en el encargo.)
+  for (const p of [claro, oscuro]) {
     const { tono } = tonoDe(p.acento);
     const lejos = (otro) => Math.min(Math.abs(tono - otro), 360 - Math.abs(tono - otro));
-    assert.ok(lejos(tonoDe("#D97757").tono) >= 90, `${nombre}: muy cerca del naranja terracota`);
-    assert.ok(lejos(tonoDe("#10A37F").tono) >= 25, `${nombre}: muy cerca del verde esmeralda`);
-    assert.ok(lejos(tonoDe("#8B5CF6").tono) >= 50, `${nombre}: muy cerca del morado`);
-    assert.ok(lejos(tonoDe("#2563EB").tono) >= 25, `${nombre}: muy cerca del azul eléctrico`);
+    assert.ok(lejos(tonoDe("#D97757").tono) >= 90, "muy cerca del naranja terracota");
+    assert.ok(lejos(tonoDe("#10A37F").tono) >= 60, "muy cerca del verde esmeralda");
+    assert.ok(lejos(tonoDe("#2563EB").tono) >= 20, "muy cerca del azul eléctrico");
   }
 });
 
-test("M134 estados: atención y error se distinguen del acento y entre sí por matiz, no solo por claridad", () => {
-  for (const [nombre, p] of Object.entries(PALETAS)) {
-    const [acento, ambar, rojo] = [p.acento, p.ambar, p.rojo].map((c) => tonoDe(c).tono);
-    const lejos = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
-    assert.ok(lejos(acento, ambar) >= 60, `${nombre}: ámbar muy cerca del acento`);
-    assert.ok(lejos(acento, rojo) >= 60, `${nombre}: rojo muy cerca del acento`);
-    assert.ok(lejos(ambar, rojo) >= 20, `${nombre}: ámbar y rojo se confunden`);
+test("M134 estados: éxito, atención y error se distinguen entre sí por matiz, y del acento por matiz o llevan otra familia", () => {
+  const lejos = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  for (const [nombre, p] of COMBINACIONES) {
+    const [acento, exito, atencion, error] = [p.acento, p.exito, p.atencion, p.error].map((c) => tonoDe(c).tono);
+    assert.ok(lejos(exito, atencion) >= 60, `${nombre}: éxito y atención se confunden`);
+    assert.ok(lejos(exito, error) >= 100, `${nombre}: éxito y error se confunden`);
+    assert.ok(lejos(atencion, error) >= 15, `${nombre}: atención y error se confunden`);
+    // Contra el acento: en las paletas de acento frío (Mercado, Laguna, Jacaranda) y verde (Nopal, salvo el éxito) hay
+    // distancia de matiz. Donde el acento es cálido (Cempasúchil, y Alto contraste en oscuro) la atención queda cerca:
+    // ahí, y en todas, el estado nunca va solo: lleva su palabra o su icono (regla del encargo, sección 3 y 11).
+    const calido = lejos(acento, atencion) < 40;
+    if (!calido) assert.ok(lejos(acento, atencion) >= 40 && lejos(acento, error) >= 40, `${nombre}: atención o error muy cerca del acento`);
+    else assert.ok(["cempasuchil", "contraste"].some((c) => nombre.startsWith(c)), `${nombre}: el acento es cálido y no es una de las dos paletas donde se aceptó`);
+  }
+  // Los estados son iguales de familia en todas: el éxito es verde, la atención ámbar o naranja y el error rojo.
+  for (const [nombre, p] of COMBINACIONES) {
+    const [exito, atencion, error] = [p.exito, p.atencion, p.error].map((c) => tonoDe(c).tono);
+    assert.ok(exito >= 90 && exito <= 170, `${nombre}: el éxito es verde (${exito.toFixed(0)})`);
+    assert.ok(atencion >= 15 && atencion <= 60, `${nombre}: la atención es ámbar o naranja (${atencion.toFixed(0)})`);
+    assert.ok(error >= 340 || error <= 12, `${nombre}: el error es rojo (${error.toFixed(0)})`);
   }
 });
 
 test("M135 tema: sigue al teléfono, o se queda en claro u oscuro si así se elige; las horas siguen cayendo en su fase", () => {
   assert.deepEqual([...PREFERENCIAS_DE_TEMA], ["automatico", "claro", "oscuro"]);
-  assert.equal(paletaPara("automatico", "light"), "dia");
-  assert.equal(paletaPara("automatico", "dark"), "noche");
-  // Si el teléfono no dice nada, de día: nunca oscuro por sorpresa.
-  assert.equal(paletaPara("automatico", null), "dia");
-  assert.equal(paletaPara("automatico", undefined), "dia");
-  assert.equal(paletaPara("claro", "dark"), "dia");
-  assert.equal(paletaPara("oscuro", "light"), "noche");
+  assert.equal(modoPara("automatico", "light"), "claro");
+  assert.equal(modoPara("automatico", "dark"), "oscuro");
+  // Si el teléfono no dice nada, claro: nunca oscuro por sorpresa.
+  assert.equal(modoPara("automatico", null), "claro");
+  assert.equal(modoPara("automatico", undefined), "claro");
+  assert.equal(modoPara("claro", "dark"), "claro");
+  assert.equal(modoPara("oscuro", "light"), "oscuro");
   assert.equal(esPreferenciaDeTema("oscuro"), true);
   assert.equal(esPreferenciaDeTema("negro"), false);
   assert.equal(esPreferenciaDeTema(null), false);
@@ -133,7 +162,8 @@ test("M137 letra: nada por debajo de 12.5 y ningún peso pedido a mano (el peso 
     assert.equal(/fontWeight/.test(texto), false, `${ruta} pide un peso con fontWeight; en Android no sale confiable`);
   }
   const tema = leer("interfaz/tema.tsx");
-  for (const n of [76, 38, 29, 18, 16, 14.5, 12.5]) assert.match(tema, new RegExp(`\\b${String(n).replace(".", "\\.")}\\b`), `falta el tamaño ${n} en la escala`);
+  // 0.18.0: la escala de «Mercado vivo» (antes 76, 38, 29…). El detalle, con sus altos de renglón, en la prueba MV11.
+  for (const n of [48, 32, 24, 18, 16, 14.5, 12.5]) assert.match(tema, new RegExp(`\\b${String(n).replace(".", "\\.")}\\b`), `falta el tamaño ${n} en la escala`);
 });
 
 test("M138 sin mayúsculas sostenidas: ningún letrero de las pantallas va todo en mayúsculas", () => {
@@ -166,14 +196,17 @@ test("M139 letras dentro de la app: los cinco archivos estáticos, sus licencias
   assert.deepEqual(complemento[1].fonts, LETRAS.map((l) => `./assets/fuentes/${l}.ttf`));
 });
 
-test("M140 icono y arranque: los archivos existen, la configuración los usa y sus colores son los de la paleta", async () => {
+// 0.18.0: el icono y el arranque ya no siguen a la paleta elegida: siempre son el añil de «Mercado» (encargo, sección 12).
+test("M140 icono y arranque: los archivos existen, la configuración los usa y sus colores son los de «Mercado»", async () => {
   const { COLORES_DE_ARRANQUE, configuracion } = await import("../app.config.ts");
-  assert.deepEqual(COLORES_DE_ARRANQUE, { hondo: PALETAS.dia.hondo, hondoDeNoche: PALETAS.noche.hondo, fondoDeDia: PALETAS.dia.fondo, agave: PALETAS.dia.acento });
+  const { claro, oscuro } = PALETAS.mercado;
+  assert.deepEqual(COLORES_DE_ARRANQUE, { marca: claro.acento, marcaDeNoche: oscuro.panel, fondoDeDia: claro.fondo, aviso: claro.acento });
+  assert.equal(COLORES_DE_ARRANQUE.marca, "#4A30C0");
   const c = configuracion({});
   assert.equal(c.userInterfaceStyle, "automatic");
-  assert.deepEqual(c.android.adaptiveIcon, { foregroundImage: "./assets/icono-frente.png", monochromeImage: "./assets/icono-un-color.png", backgroundColor: PALETAS.dia.hondo });
-  assert.equal(c.android.splash.backgroundColor, PALETAS.dia.hondo);
-  assert.equal(c.android.splash.dark.backgroundColor, PALETAS.noche.hondo);
+  assert.deepEqual(c.android.adaptiveIcon, { foregroundImage: "./assets/icono-frente.png", monochromeImage: "./assets/icono-un-color.png", backgroundColor: claro.acento });
+  assert.equal(c.android.splash.backgroundColor, claro.acento);
+  assert.equal(c.android.splash.dark.backgroundColor, oscuro.panel);
   const aviso = c.plugins.find((p) => Array.isArray(p) && p[0] === "expo-notifications")[1];
   const archivos = [c.icon, c.android.adaptiveIcon.foregroundImage, c.android.adaptiveIcon.monochromeImage, c.android.splash.image, c.android.splash.dark.image, aviso.icon, c.web.favicon];
   for (const ruta of archivos) {

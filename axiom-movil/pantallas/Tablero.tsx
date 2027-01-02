@@ -74,14 +74,14 @@ export function Tablero() {
             const lleno = x.total ? Math.round((x.hechos / x.total) * alto) : 0;
             return (
               <View key={x.dia} testID={`tablero-dia-${x.dia}`} style={{ flex: 1, alignItems: "center", gap: 4 }}>
-                <Text style={{ color: color.suave, fontSize: letra.minima, fontFamily: F.semi }}>{x.total || ""}</Text>
+                <Text style={{ color: color.tintaSuave, fontSize: letra.minima, fontFamily: F.semi }}>{x.total || ""}</Text>
                 <View style={{ width: "100%", maxWidth: 34, height: ALTO_DE_BARRAS, justifyContent: "flex-end" }}>
                   <View style={{ height: alto, borderRadius: 6, backgroundColor: color.riel, justifyContent: "flex-end", overflow: "hidden" }}>
                     <View style={{ height: lleno, backgroundColor: color.acento, borderRadius: 6 }} />
                   </View>
                 </View>
-                <Text style={{ color: x.esHoy ? color.acento : color.suave, fontSize: letra.minima, fontFamily: x.esHoy ? F.negrita : F.semi }}>{x.letra}</Text>
-                <Text style={{ color: color.suave, fontSize: letra.minima, fontFamily: F.regular, minHeight: 16 }}>{x.marcas ? `+${x.marcas}` : ""}</Text>
+                <Text style={{ color: x.esHoy ? color.acento : color.tintaSuave, fontSize: letra.minima, fontFamily: x.esHoy ? F.negrita : F.semi }}>{x.letra}</Text>
+                <Text style={{ color: color.tintaSuave, fontSize: letra.minima, fontFamily: F.regular, minHeight: 16 }}>{x.marcas ? `+${x.marcas}` : ""}</Text>
               </View>
             );
           })}

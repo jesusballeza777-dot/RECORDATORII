@@ -125,7 +125,7 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
               {especie ? nombre : "Tu compañero"}
             </Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Cerrar lo que dice" testID="globo-cerrar" onPress={() => a.hablar(false)} style={({ pressed }) => ({ width: 48, height: 48, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.5 : 1 })}>
-              <X size={20} color={color.suave} />
+              <X size={20} color={color.tintaSuave} />
             </Pressable>
           </View>
           <Text testID="globo-texto" style={{ color: color.tinta, fontSize: letra.cuerpo, lineHeight: 22, fontFamily: F.semi, paddingRight: 14, marginTop: -6 }}>
@@ -185,10 +185,10 @@ export function Burbuja({ arriba, abajo }: { arriba: number; abajo: number }) {
           accessibilityLabel={`${especie ? nombre : "Tu compañero"} dice: ${mensaje.texto} ${a.globo ? "Toca para cerrar." : "Toca para leerlo."} Se puede arrastrar a otro lugar.`}
           testID="burbuja"
           onPress={tocar}
-          style={({ pressed }) => ({ width: DISCO_DE_BURBUJA, height: DISCO_DE_BURBUJA, borderRadius: DISCO_DE_BURBUJA / 2, backgroundColor: color.suaveEnHondo, borderWidth: 2, borderColor: a.globo ? color.acento : color.panel, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1, boxShadow: sombra })}
+          style={({ pressed }) => ({ width: DISCO_DE_BURBUJA, height: DISCO_DE_BURBUJA, borderRadius: DISCO_DE_BURBUJA / 2, backgroundColor: color.sobre, borderWidth: 2, borderColor: a.globo ? color.acento : color.panel, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1, boxShadow: sombra })}
         >
           <Criatura especie={especie?.clave ?? ""} etapa={c.etapa} animo={c.animo} lado={64} energia={c.energia} gesto={a.gesto} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} prendas={ropaDe(a.datos, a.ajustes, c, a.hoy)} />
-          {pide && <View testID="burbuja-pide" style={{ position: "absolute", top: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: color.calido, borderWidth: 2, borderColor: color.panel }} />}
+          {pide && <View testID="burbuja-pide" style={{ position: "absolute", top: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: color.secundario, borderWidth: 2, borderColor: color.panel }} />}
         </Pressable>
       </Animated.View>
     </>

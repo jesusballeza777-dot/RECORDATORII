@@ -66,7 +66,7 @@ function TextoConCitas({ texto }: { texto: string }) {
 
 function Certeza({ nivel }: { nivel: NonNullable<RespuestaAnotada["certeza"]> }) {
   const { color } = useTema();
-  const tono = nivel === "verificado" ? { c: color.acento, f: color.acentoSuave, I: BadgeCheck } : nivel === "probable" ? { c: color.ambar, f: color.ambarFondo, I: CircleHelp } : { c: color.rojo, f: color.rojoFondo, I: ShieldAlert };
+  const tono = nivel === "verificado" ? { c: color.acento, f: color.acentoSuave, I: BadgeCheck } : nivel === "probable" ? { c: color.atencion, f: color.atencionSuave, I: CircleHelp } : { c: color.error, f: color.errorSuave, I: ShieldAlert };
   const explica = nivel === "verificado" ? "Está tal cual en tu fuente." : nivel === "probable" ? "Compruébalo en la fuente." : "No salió de lo que guardaste.";
   return (
     <View testID={`certeza-${nivel}`} accessibilityLabel={`${NOMBRE_DE_NIVEL[nivel]}. ${explica}`} style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, backgroundColor: tono.f, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, maxWidth: "100%" }}>
@@ -91,7 +91,7 @@ function Tarjeta({ p, estado, deshacer }: { p: Propuesta; estado: EstadoDePropue
         {p.resumen}
       </Text>
       {!!p.procedencia && <Text style={s.txt}>De: {p.procedencia}</Text>}
-      {estado === "espera" && !!aviso && <Text style={[s.txt, { color: color.ambar, fontFamily: F.semi }]}>{aviso}</Text>}
+      {estado === "espera" && !!aviso && <Text style={[s.txt, { color: color.atencion, fontFamily: F.semi }]}>{aviso}</Text>}
       {!!error && <Nota tono="error" t={error} />}
       {estado === "espera" && (
         <View style={s.envuelve}>
@@ -139,7 +139,7 @@ function Respuesta({ r, vistas, ultima }: { r: RespuestaAnotada; vistas: ReturnT
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: color.linea, paddingHorizontal: 12, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}
             >
               <Text style={{ color: color.acento, fontFamily: F.negrita, fontSize: letra.apoyo, minWidth: 14 }}>{c.n}</Text>
-              <FileText size={17} color={color.suave} />
+              <FileText size={17} color={color.tintaSuave} />
               <Text numberOfLines={2} style={{ flex: 1, color: color.tintaSuave, fontSize: letra.apoyo, fontFamily: F.semi }}>
                 {c.titulo}
                 {c.pagina ? `, página ${c.pagina}` : c.clase === "nota" ? " (nota)" : c.clase === "pendiente" ? " (pendiente)" : ""}
@@ -159,7 +159,7 @@ function Respuesta({ r, vistas, ultima }: { r: RespuestaAnotada; vistas: ReturnT
       {!!r.ir && <Boton tono="claro" t={r.ir.rotulo} prueba="respuesta-ir" fn={() => irAlDestino(a, r.ir!)} />}
       {r.cerebro === "claude" && (
         <View style={[s.linea, { gap: 6 }]}>
-          <Sparkles size={14} color={color.suave} />
+          <Sparkles size={14} color={color.tintaSuave} />
           <Text testID="con-claude" style={[s.txt, { fontSize: letra.minima }]}>
             Contestó Claude. La certeza la calculó Nemi.
           </Text>
@@ -297,7 +297,7 @@ export function Charla() {
         <View style={{ flex: 1 }}>
           <Boton t={pensando ? "Pensando…" : "Enviar"} prueba="charla-enviar" apagado={!texto.trim() || !!pensando} icono={<SendHorizontal size={19} color={color.sobre} />} fn={() => void enviar(texto)} />
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={escucha ? "Dejar de escuchar" : "Dictar la pregunta"} testID="charla-microfono" onPress={() => void microfono()} style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: escucha ? color.calido : color.acentoSuave, opacity: pressed ? 0.6 : 1 })}>
+        <Pressable accessibilityRole="button" accessibilityLabel={escucha ? "Dejar de escuchar" : "Dictar la pregunta"} testID="charla-microfono" onPress={() => void microfono()} style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: escucha ? color.secundario : color.acentoSuave, opacity: pressed ? 0.6 : 1 })}>
           {escucha ? <Square size={20} color={color.tinta} fill={color.tinta} /> : <Mic size={22} color={color.acento} />}
         </Pressable>
       </View>

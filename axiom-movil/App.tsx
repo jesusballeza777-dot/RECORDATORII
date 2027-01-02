@@ -8,7 +8,7 @@ import type { Base } from "./datos/base";
 import { abrirBase, apartarBaseIlegible, type Arranque } from "./nativo/base";
 import { useLetras } from "./nativo/letras";
 import { Boton, Nota, Opciones } from "./interfaz/piezas";
-import { ALTO_DE_BARRA, ANCHO_MAXIMO, F, letra, MARGEN, ProveedorDeTema, usePreferenciaDeTema, useTema } from "./interfaz/tema";
+import { ALTO_DE_BARRA, ANCHO_MAXIMO, F, letra, MARGEN, ProveedorDeTema, usePaleta, usePreferenciaDeTema, useTema } from "./interfaz/tema";
 import { PESTANAS, Proveedor, SECCIONES, useAxiom, type Pestana, type PestanaConSecciones, type Seccion } from "./interfaz/tienda";
 import { Chispas, Confeti, Entrada, Orbe, Rebote } from "./interfaz/vivo";
 import { Burbuja } from "./interfaz/burbuja";
@@ -41,6 +41,7 @@ import { Recuerdos } from "./pantallas/Recuerdos";
 import { Actividad, Tablero } from "./pantallas/Tablero";
 import { Claude } from "./pantallas/Claude";
 import { Funciones } from "./pantallas/Funciones";
+import { Muestrario } from "./pantallas/Muestrario";
 
 const ICONO: Record<Pestana, typeof Sun> = { Hoy: Sun, Plan: CalendarDays, Voz: Mic, Biblioteca: LibraryBig, Progreso: ChartColumn };
 /** Lo que se lee bajo el título, según la sección que se está viendo. */
@@ -95,6 +96,7 @@ function Contenido() {
   if (v?.tipo === "actividad") return <Actividad />;
   if (v?.tipo === "claude") return <Claude />;
   if (v?.tipo === "funciones") return <Funciones />;
+  if (v?.tipo === "muestrario") return <Muestrario />;
   if (a.pestana === "Hoy") return <Hoy />;
   switch (a.seccion[a.pestana]) {
     case "Agenda":
@@ -144,11 +146,13 @@ function useTeclado(): boolean {
   return abierto;
 }
 
-/** El tema elegido en Ajustes viaja con los datos: al abrir la base se le avisa al tema. */
+/** El tema y la paleta elegidos en Ajustes viajan con los datos: al abrir la base se le avisa al tema. */
 function TemaDeAjustes() {
   const a = useAxiom();
   const [, preferir] = usePreferenciaDeTema();
+  const [, elegirPaleta] = usePaleta();
   useEffect(() => preferir(a.ajustes.tema), [a.ajustes.tema, preferir]);
+  useEffect(() => elegirPaleta(a.ajustes.paleta), [a.ajustes.paleta, elegirPaleta]);
   return null;
 }
 
@@ -170,9 +174,9 @@ function Marco() {
   // La confirmación va invertida (tinta sobre claro) para distinguirse de todo; la advertencia y el error llevan su color y su borde.
   const mensaje =
     m?.tono === "error"
-      ? { fondo: color.rojoFondo, borde: color.rojo, letra: color.tinta, boton: color.panel, accion: color.rojo }
+      ? { fondo: color.errorSuave, borde: color.error, letra: color.tinta, boton: color.panel, accion: color.error }
       : m?.tono === "alerta"
-        ? { fondo: color.ambarFondo, borde: color.ambar, letra: color.tinta, boton: color.panel, accion: color.ambar }
+        ? { fondo: color.atencionSuave, borde: color.atencion, letra: color.tinta, boton: color.panel, accion: color.atencion }
         : { fondo: color.inverso, borde: color.inverso, letra: color.sobreInverso, boton: color.acentoSuave, accion: color.acento };
   // Lo que ocupa la barra de abajo. Con el teclado abierto se quita para dejar sitio a lo que escribes.
   const barra = teclado ? 0 : ALTO_DE_BARRA + margen.bottom;
@@ -271,13 +275,13 @@ function Marco() {
                   {central ? (
                     <View style={{ marginTop: -24, borderRadius: 40, borderWidth: 5, borderColor: color.panel }}>
                       <Orbe tamano={66} estado={activa ? "activo" : "reposo"}>
-                        <Icono size={27} color={color.sobreHondo} strokeWidth={2.2} />
+                        <Icono size={27} color={color.sobre} strokeWidth={2.2} />
                       </Orbe>
                     </View>
                   ) : (
                     <Rebote activa={activa}>
-                      <Icono size={23} color={activa ? color.acento : color.suave} strokeWidth={activa ? 2.3 : 1.9} />
-                      <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: activa ? color.acento : color.suave, fontSize: letra.minima, fontFamily: activa ? F.negrita : F.semi }}>
+                      <Icono size={23} color={activa ? color.acento : color.tintaSuave} strokeWidth={activa ? 2.3 : 1.9} />
+                      <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: activa ? color.acento : color.tintaSuave, fontSize: letra.minima, fontFamily: activa ? F.negrita : F.semi }}>
                         {p}
                       </Text>
                       <View style={{ position: "absolute", bottom: -7, width: activa ? 18 : 0, height: 3, borderRadius: 2, backgroundColor: color.acento }} />

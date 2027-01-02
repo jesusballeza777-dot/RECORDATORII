@@ -74,7 +74,7 @@ function CirculoDeHabito({ v, ancho }: { v: HabitoVivo; ancho: `${number}%` }) {
         <Text numberOfLines={2} style={{ fontSize: letra.apoyo, lineHeight: 18, fontFamily: F.semi, color: color.tinta, textAlign: "center" }}>
           {v.h.nombre}
         </Text>
-        <Text numberOfLines={1} style={{ fontSize: letra.minima, lineHeight: 17, fontFamily: F.regular, color: color.suave, fontVariant: ["tabular-nums"] }}>
+        <Text numberOfLines={1} style={{ fontSize: letra.minima, lineHeight: 17, fontFamily: F.regular, color: color.tintaSuave, fontVariant: ["tabular-nums"] }}>
           {abajo}
         </Text>
       </Pressable>
@@ -194,7 +194,7 @@ export function Hoy() {
   const cabeElCompanero = !bajo && ancho >= 300 && altoDelTexto >= LADO_DEL_COMPANERO - 4;
   const alturaDelCompanero = cabeElCompanero ? LADO_DEL_COMPANERO : 0;
   const frase = (
-    <Text testID="resumen-del-dia" maxFontSizeMultiplier={1.5} style={{ flexShrink: 1, color: color.suaveEnHondo, fontSize: letra.cuerpo, lineHeight: 21, fontFamily: F.regular, marginTop: bajo ? 0 : 4, marginLeft: bajo ? 8 : 0 }}>
+    <Text testID="resumen-del-dia" maxFontSizeMultiplier={1.5} style={{ flexShrink: 1, color: color.sobre, fontSize: letra.cuerpo, lineHeight: 21, fontFamily: F.regular, marginTop: bajo ? 0 : 4, marginLeft: bajo ? 8 : 0 }}>
       {fraseDelDia(cuenta)}
     </Text>
   );
@@ -202,34 +202,34 @@ export function Hoy() {
   return (
     <View>
       {/* (a) Encabezado: llega hasta el borde de arriba, detrás de la barra de estado. */}
-      <View testID="encabezado-de-hoy" style={{ backgroundColor: color.hondo, paddingTop: margen.top + 4, paddingBottom: MONTADA + holgura, overflow: "hidden" }}>
+      <View testID="encabezado-de-hoy" style={{ backgroundColor: color.acento, paddingTop: margen.top + 4, paddingBottom: MONTADA + holgura, overflow: "hidden" }}>
         <View style={{ width: "100%", maxWidth: ANCHO_MAXIMO, alignSelf: "center", paddingHorizontal: MARGEN }}>
           <View style={[s.linea, { justifyContent: "space-between", minHeight: 48 }]}>
-            <Text numberOfLines={1} testID="fecha-de-hoy" style={{ flexShrink: 1, color: color.sobreHondo, fontSize: letra.cuerpo, fontFamily: F.semi }}>
+            <Text numberOfLines={1} testID="fecha-de-hoy" style={{ flexShrink: 1, color: color.sobre, fontSize: letra.cuerpo, fontFamily: F.semi }}>
               {fecha}
             </Text>
             <View style={[s.linea, { gap: 0, marginRight: -12 }]}>
               <Pressable accessibilityRole="button" accessibilityLabel="Buscar" testID="buscar" onPress={() => a.abrir({ tipo: "buscar" })} style={({ pressed }) => [s.redondo, { opacity: pressed ? 0.5 : 1 }]}>
-                <Search size={22} color={color.sobreHondo} />
+                <Search size={22} color={color.sobre} />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Ajustes" testID="ajustes" onPress={() => a.abrir({ tipo: "ajustes" })} style={({ pressed }) => [s.redondo, { opacity: pressed ? 0.5 : 1 }]}>
-                <Settings size={22} color={color.sobreHondo} />
+                <Settings size={22} color={color.sobre} />
               </Pressable>
             </View>
           </View>
           <View accessible accessibilityRole="header" accessibilityLabel={`${etiqueta}. ${fraseDelDia(cuenta)}`} testID="plan-del-dia" style={{ marginTop: bajo ? 0 : 6, maxWidth: !bajo && !a.ajustes.burbuja ? ancho - 2 * MARGEN - lugarDelCompanero : undefined, justifyContent: "flex-start" }}>
            <View onLayout={(e) => setAltoDelTexto(Math.round(e.nativeEvent.layout.height))}>
             {vacio ? (
-              <Text maxFontSizeMultiplier={1.3} style={{ color: color.sobreHondo, fontSize: letra.titulo, lineHeight: 42, fontFamily: F.titulo, letterSpacing: -0.6, marginTop: 10 }}>
+              <Text maxFontSizeMultiplier={1.3} style={{ color: color.sobre, fontSize: letra.titulo, lineHeight: 42, fontFamily: F.titulo, letterSpacing: -0.6, marginTop: 10 }}>
                 Planea tu día
               </Text>
             ) : (
               <>
                 <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}>
-                  <Text testID="cifra-del-dia" maxFontSizeMultiplier={1.3} style={{ color: color.sobreHondo, fontSize: cifra, lineHeight: Math.round(cifra * 1.04), fontFamily: F.titulo, letterSpacing: -2, fontVariant: ["tabular-nums"] }}>
+                  <Text testID="cifra-del-dia" maxFontSizeMultiplier={1.3} style={{ color: color.sobre, fontSize: cifra, lineHeight: Math.round(cifra * 1.04), fontFamily: F.titulo, letterSpacing: -2, fontVariant: ["tabular-nums"] }}>
                     {cuenta.hechas}
                   </Text>
-                  <Text maxFontSizeMultiplier={1.3} style={{ color: color.suaveEnHondo, fontSize: letra.sigue, fontFamily: F.tituloSemi, letterSpacing: -0.5 }}>
+                  <Text maxFontSizeMultiplier={1.3} style={{ color: color.sobre, fontSize: letra.protagonista, fontFamily: F.tituloSemi, letterSpacing: -0.5 }}>
                     de {cuenta.total}
                   </Text>
                   {bajo && frase}
@@ -238,7 +238,7 @@ export function Hoy() {
               </>
             )}
             {vacio && (
-              <Text testID="resumen-del-dia" maxFontSizeMultiplier={1.5} style={{ color: color.suaveEnHondo, fontSize: letra.cuerpo, lineHeight: 21, fontFamily: F.regular, marginTop: 6 }}>
+              <Text testID="resumen-del-dia" maxFontSizeMultiplier={1.5} style={{ color: color.sobre, fontSize: letra.cuerpo, lineHeight: 21, fontFamily: F.regular, marginTop: 6 }}>
                 Toca el micrófono y dilo
               </Text>
             )}
@@ -261,13 +261,13 @@ export function Hoy() {
             <View testID={"ficha-" + sigue.titulo} style={{ gap: 12 }}>
               <View style={[s.linea, { justifyContent: "space-between" }]}>
                 <View style={[s.linea, { gap: 8 }]}>
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.calido }} />
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.secundario }} />
                   <Text style={s.marca}>Lo que sigue</Text>
                 </View>
                 {!!sigue.aviso && <Text style={s.txt}>{cuantoFalta(sigue.aviso, a.ahora)}</Text>}
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${sigue.titulo}`} testID={"ficha-" + sigue.titulo + "-abrir"} onPress={() => a.abrir({ tipo: "ficha", id: sigue.id })} style={({ pressed }) => [s.linea, { alignItems: "flex-end", justifyContent: "space-between", gap: 12, minHeight: 48, opacity: pressed ? 0.6 : 1 }]}>
-                <Text numberOfLines={2} testID="sigue-titulo" maxFontSizeMultiplier={1.4} style={{ flex: 1, color: color.tinta, fontSize: letra.sigue, lineHeight: 33, fontFamily: F.titulo, letterSpacing: -0.5 }}>
+                <Text numberOfLines={2} testID="sigue-titulo" maxFontSizeMultiplier={1.4} style={{ flex: 1, color: color.tinta, fontSize: letra.protagonista, lineHeight: 33, fontFamily: F.titulo, letterSpacing: -0.5 }}>
                   {sigue.titulo}
                 </Text>
                 {!!sigue.aviso && (
@@ -285,8 +285,8 @@ export function Hoy() {
               {!!sigue.aviso && (
                 // «Aviso programado» solo se dice cuando el teléfono lo confirmó; si no, se dice lo que de verdad pasa.
                 <View style={[s.linea, { gap: 6, marginTop: -6 }]} testID="sigue-aviso">
-                  {avisoDeSigue.clase === "programado" ? <Bell size={15} color={color.suave} /> : <BellOff size={15} color={avisoDeSigue.clase === "fallo" ? color.ambar : color.suave} />}
-                  <Text style={[s.txt, { flex: 1 }, avisoDeSigue.clase === "fallo" && { color: color.ambar, fontFamily: F.negrita }]}>{avisoDeSigue.texto}{avisoDeSigue.clase === "fallo" ? ". Ábrelo para revisarlo." : ""}</Text>
+                  {avisoDeSigue.clase === "programado" ? <Bell size={15} color={color.tintaSuave} /> : <BellOff size={15} color={avisoDeSigue.clase === "fallo" ? color.atencion : color.tintaSuave} />}
+                  <Text style={[s.txt, { flex: 1 }, avisoDeSigue.clase === "fallo" && { color: color.atencion, fontFamily: F.negrita }]}>{avisoDeSigue.texto}{avisoDeSigue.clase === "fallo" ? ". Ábrelo para revisarlo." : ""}</Text>
                 </View>
               )}
               <View style={[s.linea, { gap: 10 }]}>
@@ -311,13 +311,13 @@ export function Hoy() {
             <>
               <View style={[s.linea, { justifyContent: "space-between" }]}>
                 <View style={[s.linea, { gap: 8 }]}>
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.calido }} />
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.secundario }} />
                   <Text style={s.marca}>Lo que sigue</Text>
                 </View>
                 <Text style={s.txt}>{textoDeSemana(habitoQueSigue.e)}</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Abrir el hábito ${habitoQueSigue.h.nombre}`} onPress={() => a.abrir({ tipo: "habito", id: habitoQueSigue.h.id })} style={({ pressed }) => [s.linea, { alignItems: "flex-end", justifyContent: "space-between", gap: 12, minHeight: 48, opacity: pressed ? 0.6 : 1 }]}>
-                <Text numberOfLines={2} testID="sigue-titulo" maxFontSizeMultiplier={1.4} style={{ flex: 1, color: color.tinta, fontSize: letra.sigue, lineHeight: 33, fontFamily: F.titulo, letterSpacing: -0.5 }}>
+                <Text numberOfLines={2} testID="sigue-titulo" maxFontSizeMultiplier={1.4} style={{ flex: 1, color: color.tinta, fontSize: letra.protagonista, lineHeight: 33, fontFamily: F.titulo, letterSpacing: -0.5 }}>
                   {habitoQueSigue.h.nombre}
                 </Text>
                 {!!habitoQueSigue.h.hora && (

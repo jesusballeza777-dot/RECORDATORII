@@ -72,7 +72,7 @@ export function Recuerdos() {
             {r.texto}
           </Text>
           <Text style={s.txt}>
-            <Text style={{ fontFamily: F.negrita, color: nivelDe(r.certeza) === "verificado" ? color.acento : color.ambar }}>{NOMBRE_DE_NIVEL[nivelDe(r.certeza)]}</Text>
+            <Text style={{ fontFamily: F.negrita, color: nivelDe(r.certeza) === "verificado" ? color.acento : color.atencion }}>{NOMBRE_DE_NIVEL[nivelDe(r.certeza)]}</Text>
             {` · ${origenDe(r)} · ${cuando(r.creado, marco)}`}
             {r.sensible ? " · delicado" : ""}
           </Text>

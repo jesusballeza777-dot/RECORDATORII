@@ -11,6 +11,10 @@ import { Boton, Campo, Encabezado, Fila, Interruptor, Nota, Opciones, Seccion } 
 import { leerLlegada, resumenDeLlegada } from "../nucleo/llegada";
 import { useTema } from "../interfaz/tema";
 import { useAxiom } from "../interfaz/tienda";
+import { variante } from "../nativo/diagnostico";
+
+/** El Muestrario es una pantalla interna: solo la ofrecen la variante de desarrollo y la vista previa del navegador. */
+const esDePrueba = ["desarrollo", "vista previa"].includes(variante());
 
 /** Cada cuántos días se recuerda hacer un respaldo. Lo eligió la persona: una vez por semana. */
 export const DIAS_ENTRE_RESPALDOS = 7;
@@ -120,6 +124,7 @@ export function Ajustes() {
       <Boton tono="claro" t="Respaldo en un archivo cifrado" prueba="abrir-respaldo" fn={() => a.abrir({ tipo: "respaldo" })} />
       <Boton tono="claro" t="Widgets para tu pantalla de inicio" prueba="abrir-widgets" fn={() => a.abrir({ tipo: "widgets" })} />
       <Boton tono="linea" t="Diagnóstico del teléfono y de Nemi" prueba="abrir-diagnostico" fn={() => a.abrir({ tipo: "diagnostico" })} />
+      {esDePrueba && <Boton tono="linea" t="Muestrario" prueba="abrir-muestrario" fn={() => a.abrir({ tipo: "muestrario" })} />}
       {sinRespaldo && <Nota tono="alerta" t={a.ajustes.ultimoRespaldo ? `Tu último respaldo tiene ${diasSinRespaldo} días. Lo que hayas guardado después solo existe en este teléfono.` : "Aún no tienes ningún respaldo. Si el teléfono se pierde o se daña, se pierde todo."} />}
       <Text style={s.txt}>
         Todo se guarda solo en este teléfono, cifrado, sin cuenta y sin internet. No hay copia en la nube: si desinstalas la app se pierden los datos y su llave; solo regresan con un respaldo y su contraseña.{"\n"}Nemi {VERSION_DE_AXIOM} · Estructura de datos: versión {versionDe(a.base)} · Zona: {a.zona}

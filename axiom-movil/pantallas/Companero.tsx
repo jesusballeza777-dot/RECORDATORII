@@ -50,11 +50,11 @@ export function CompaneroDeHoy({ lado }: { lado: number }) {
       accessibilityLabel={especie ? `${nombre}, nivel ${c.nivel}. ${fraseDeAnimo(c.animo, nombre)} Abrir` : "Elige a tu compañero"}
       testID="companero-de-hoy"
       onPress={() => a.abrir({ tipo: especie ? "companero" : "elegir_companero" })}
-      style={({ pressed }) => ({ width: disco, height: disco, borderRadius: disco / 2, backgroundColor: color.suaveEnHondo, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ width: disco, height: disco, borderRadius: disco / 2, backgroundColor: color.sobre, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
     >
       <Criatura especie={especie?.clave ?? ""} etapa={c.etapa} animo={c.animo} lado={lado} energia={c.energia} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} prendas={ropaDe(a.datos, a.ajustes, c, a.hoy)} />
       {!!a.festejo && (
-        <View testID="festejo" style={{ position: "absolute", top: -4, right: -4, width: 28, height: 28, borderRadius: 14, backgroundColor: color.calido, alignItems: "center", justifyContent: "center" }}>
+        <View testID="festejo" style={{ position: "absolute", top: -4, right: -4, width: 28, height: 28, borderRadius: 14, backgroundColor: color.secundario, alignItems: "center", justifyContent: "center" }}>
           <Premio premio="estrella" lado={16} />
         </View>
       )}
@@ -78,7 +78,7 @@ export function TarjetaDelCompanero() {
           <Text style={s.fuerte}>Elige a tu compañero</Text>
           <Text style={s.txt}>Hay diez. El tuyo crece con lo que cumples.</Text>
         </View>
-        <ChevronRight size={22} color={color.suave} />
+        <ChevronRight size={22} color={color.tintaSuave} />
       </Pressable>
     );
   }
@@ -121,7 +121,7 @@ const TEXTO_DE_NIVEL: Readonly<Record<BarraDeCuidado["nivel"], string>> = { nuev
 export function DiscoDePremio({ premio, disco = 48 }: { premio: string; disco?: number }) {
   const { color } = useTema();
   return (
-    <View style={{ width: disco, height: disco, borderRadius: disco / 2, backgroundColor: color.suaveEnHondo, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: disco, height: disco, borderRadius: disco / 2, backgroundColor: color.sobre, alignItems: "center", justifyContent: "center" }}>
       <Premio premio={premio} lado={32} />
     </View>
   );
@@ -208,7 +208,7 @@ export function Companero() {
       {/* Los juegos (0.17.0): correr, atrapar fruta y pares. Jugar no cambia sus barras; es por gusto. */}
       <Boton t={`Jugar con ${nombre}`} fn={() => a.abrir({ tipo: "juegos" })} prueba="ir-a-juegos" />
       <View style={[s.heroe, { alignItems: "center" }]}>
-        <Text testID="companero-nombre" style={{ color: color.tinta, fontSize: letra.sigue, lineHeight: 34, fontFamily: F.titulo, letterSpacing: -0.5, textAlign: "center" }}>
+        <Text testID="companero-nombre" style={{ color: color.tinta, fontSize: letra.protagonista, lineHeight: 34, fontFamily: F.titulo, letterSpacing: -0.5, textAlign: "center" }}>
           {nombre}
         </Text>
         <Text testID="companero-ficha" style={s.marca}>
@@ -348,7 +348,7 @@ export function Companero() {
                       onPress={() => vestir(p.clave)}
                       style={({ pressed }) => ({ width: "33.33%", minHeight: 116, alignItems: "center", paddingVertical: 8, paddingHorizontal: 4, gap: 2, opacity: !ganada ? 0.45 : pressed ? 0.5 : 1 })}
                     >
-                      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: color.suaveEnHondo, borderWidth: 2, borderColor: puesta ? color.acento : color.suaveEnHondo, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: color.sobre, borderWidth: 2, borderColor: puesta ? color.acento : color.sobre, alignItems: "center", justifyContent: "center" }}>
                         <Prenda clave={p.clave} lado={40} />
                         {puesta && (
                           <View testID={"puesta-" + p.clave} style={{ position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: color.acento, alignItems: "center", justifyContent: "center" }}>

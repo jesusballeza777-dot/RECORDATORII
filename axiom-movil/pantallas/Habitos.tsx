@@ -46,7 +46,7 @@ export function Semana({ e, alTocar, nombre }: { e: EstadoDeHabito; alTocar?: (d
               borderStyle: d.toca ? "solid" : "dashed",
             }}
           >
-            {d.hecho ? <Check size={chica ? 13 : 20} color={color.sobre} strokeWidth={3} /> : <Text style={{ fontSize: chica ? 10 : 14, fontFamily: F.negrita, color: d.futuro ? color.contorno : color.suave }}>{LETRAS[i]}</Text>}
+            {d.hecho ? <Check size={chica ? 13 : 20} color={color.sobre} strokeWidth={3} /> : <Text style={{ fontSize: chica ? 10 : 14, fontFamily: F.negrita, color: d.futuro ? color.contorno : color.tintaSuave }}>{LETRAS[i]}</Text>}
           </View>
         );
         if (chica) return <View key={d.dia}>{circulo}</View>;

@@ -85,7 +85,9 @@ export type Vista =
   | { tipo: "papel_nuevo"; foto?: Extract<PapelElegido, { ok: true; clase: "pdf" | "foto" }> }
   | { tipo: "actividad" }
   | { tipo: "claude" }
-  | { tipo: "funciones" };
+  | { tipo: "funciones" }
+  /** Pantalla interna con todos los colores y piezas. Solo se ofrece en la variante de desarrollo y en la vista previa. */
+  | { tipo: "muestrario" };
 
 /** Lo que ya se sabe de una meta nueva cuando se dictó. Lo que faltó llega en null y se pregunta en el formulario. */
 export interface MetaInicial {

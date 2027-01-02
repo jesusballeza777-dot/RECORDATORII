@@ -273,6 +273,8 @@ export interface Ajustes {
   descartes: string;
   /** Tema de la app: seguir al teléfono, siempre claro o siempre oscuro. */
   tema: "automatico" | "claro" | "oscuro";
+  /** La paleta de colores elegida (0.18.0). Viaja en el respaldo. Lo que falta o no se reconoce es «mercado». */
+  paleta: PaletaGuardable;
   /** El compañero elegido («ajolote», «colibri»…). Vacío = todavía no elige. */
   companero: string;
   /** El nombre que la persona le puso a su compañero. Vacío = se usa el de la especie. */
@@ -323,7 +325,14 @@ export interface Ajustes {
 /** 22:00 desde la 0.9.1: a las 21:30 el dueño ya tiene su aviso de «Meditar 30 minutos» y pidió no juntarlos. */
 export const REPASO_DE_FABRICA = "22:00";
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", ritmoDeAvisos: "ritmo_de_avisos", titulosEnWidget: "titulos_en_widget", lugar: "lugar_del_companero", llegada: "llegada", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude", respaldoAuto: "respaldo_auto", carpetaDeRespaldo: "carpeta_de_respaldo", intentoDeRespaldo: "intento_de_respaldo", falloDeRespaldo: "fallo_de_respaldo" };
+/**
+ * Las paletas que se pueden guardar, con la de fábrica primero. datos/ no importa interfaz/: la lista va escrita aquí
+ * y la prueba MV08 exige que sea la misma que la de interfaz/paletas.ts.
+ */
+export const PALETAS_GUARDABLES = ["mercado", "cempasuchil", "laguna", "nopal", "jacaranda", "contraste"] as const;
+export type PaletaGuardable = (typeof PALETAS_GUARDABLES)[number];
+
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", paleta: "paleta", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", ritmoDeAvisos: "ritmo_de_avisos", titulosEnWidget: "titulos_en_widget", lugar: "lugar_del_companero", llegada: "llegada", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude", respaldoAuto: "respaldo_auto", carpetaDeRespaldo: "carpeta_de_respaldo", intentoDeRespaldo: "intento_de_respaldo", falloDeRespaldo: "fallo_de_respaldo" };
 
 /** Tope de fábrica del gasto mensual en Claude: tres dólares. */
 export const TOPE_DE_CLAUDE_DE_FABRICA = 300;
@@ -339,6 +348,7 @@ export function leerAjustes(b: Base): Ajustes {
     ultimoRespaldo: v[CLAVES.ultimoRespaldo] || null,
     descartes: v[CLAVES.descartes] || "{}",
     tema: v[CLAVES.tema] === "claro" ? "claro" : v[CLAVES.tema] === "oscuro" ? "oscuro" : "automatico",
+    paleta: PALETAS_GUARDABLES.find((p) => p === v[CLAVES.paleta]) ?? PALETAS_GUARDABLES[0],
     companero: v[CLAVES.companero] ?? "",
     nombreDelCompanero: v[CLAVES.nombreDelCompanero] ?? "",
     sonidos: v[CLAVES.sonidos] !== "0",

@@ -52,7 +52,7 @@ export const LETRAS = ["Figtree-Regular", "Figtree-SemiBold", "Figtree-Bold", "B
  * Colores del icono y del arranque: los mismos de interfaz/paletas.ts (lo comprueba la prueba M140).
  * Aquí van escritos porque este archivo lo lee Expo al compilar, antes de que exista la app.
  */
-export const COLORES_DE_ARRANQUE = { hondo: "#1F6977", hondoDeNoche: "#17393F", fondoDeDia: "#F2F6F6", agave: "#1F6C7E" } as const;
+export const COLORES_DE_ARRANQUE = { marca: "#4A30C0", marcaDeNoche: "#201A30", fondoDeDia: "#FAF6F0", aviso: "#4A30C0" } as const;
 
 /** Permisos que nunca debe tener ninguna variante. */
 const BLOQUEADOS = [
@@ -73,7 +73,7 @@ export function configuracion(env: Entorno): ExpoConfig {
     "expo-secure-store",
     ["expo-font", { fonts: LETRAS.map((l) => `./assets/fuentes/${l}.ttf`) }],
     // El icono chico del aviso: el agave en blanco sobre transparente; Android lo tiñe con el agave de la marca.
-    ["expo-notifications", { icon: "./assets/aviso.png", color: COLORES_DE_ARRANQUE.agave }],
+    ["expo-notifications", { icon: "./assets/aviso.png", color: COLORES_DE_ARRANQUE.aviso }],
     ["expo-calendar", { calendarPermission: "Consulta horarios de los calendarios que elijas para encontrar tiempo libre.", remindersPermission: false }],
     ["expo-speech-recognition", { microphonePermission: "Dicta pendientes al tocar el micrófono.", speechRecognitionPermission: "Convierte tu voz en un pendiente." }],
     // La cámara solo se abre al tocar «Tomar una foto» (0.13.0). OJO: aquí el micrófono NO se pone en false, porque
@@ -119,20 +119,20 @@ export function configuracion(env: Entorno): ExpoConfig {
       intentFilters: [{ action: "SEND", category: ["DEFAULT"], data: [{ mimeType: "text/plain" }, { mimeType: "image/*" }] }],
       // Icono adaptable: el agave de cinco pencas en cempasúchil sobre agave hondo, dentro de la zona segura,
       // con su versión de un color para los iconos temáticos de Android 13 o posterior.
-      adaptiveIcon: { foregroundImage: "./assets/icono-frente.png", monochromeImage: "./assets/icono-un-color.png", backgroundColor: COLORES_DE_ARRANQUE.hondo },
+      adaptiveIcon: { foregroundImage: "./assets/icono-frente.png", monochromeImage: "./assets/icono-un-color.png", backgroundColor: COLORES_DE_ARRANQUE.marca },
       // La pantalla de inicio, a juego con el icono y con el encabezado de Hoy.
       splash: {
         image: "./assets/arranque.png",
-        backgroundColor: COLORES_DE_ARRANQUE.hondo,
+        backgroundColor: COLORES_DE_ARRANQUE.marca,
         resizeMode: "contain",
-        dark: { image: "./assets/arranque-noche.png", backgroundColor: COLORES_DE_ARRANQUE.hondoDeNoche },
+        dark: { image: "./assets/arranque-noche.png", backgroundColor: COLORES_DE_ARRANQUE.marcaDeNoche },
       },
     },
     ios: { bundleIdentifier: IDENTIFICADOR[variante] },
     plugins,
     web: { bundler: "metro", output: "single", favicon: "./assets/favicon.png" },
     backgroundColor: COLORES_DE_ARRANQUE.fondoDeDia,
-    splash: { image: "./assets/arranque.png", backgroundColor: COLORES_DE_ARRANQUE.hondo, resizeMode: "contain" },
+    splash: { image: "./assets/arranque.png", backgroundColor: COLORES_DE_ARRANQUE.marca, resizeMode: "contain" },
     extra: { variante },
   };
 }

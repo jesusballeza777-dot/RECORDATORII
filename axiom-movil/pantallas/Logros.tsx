@@ -19,7 +19,7 @@ function Casilla({ cifra, de, que, alto = false }: { cifra: number; de?: number;
     <View accessible accessibilityLabel={`${que}: ${cifra}${de === undefined ? "" : ` de ${de}`}`} style={[s.panel, { flex: 1, gap: 2, padding: 14, justifyContent: "flex-end" }, alto && { minHeight: 148, backgroundColor: color.acento, borderColor: color.acento }]}>
       <View style={[s.linea, { gap: 4, alignItems: "baseline" }]}>
         <Text style={[s.cifra, { fontSize: alto ? 54 : 30, lineHeight: alto ? 58 : 34 }, alto && { color: color.sobre }]}>{cifra}</Text>
-        {de !== undefined && <Text style={{ color: alto ? color.acentoSuave : color.suave, fontSize: alto ? 18 : 15, fontFamily: F.negrita }}>de {de}</Text>}
+        {de !== undefined && <Text style={{ color: alto ? color.acentoSuave : color.tintaSuave, fontSize: alto ? 18 : 15, fontFamily: F.negrita }}>de {de}</Text>}
       </View>
       <Text style={[s.txt, { fontSize: 13, lineHeight: 17 }, alto && { color: color.acentoSuave }]}>{que}</Text>
     </View>
@@ -75,7 +75,7 @@ export function Logros() {
                       <Trophy size={20} color={l.logrado ? color.sobre : color.contorno} />
                     </View>
                     <Text style={[s.fuerte, { fontSize: 15 }]}>{l.tramo} %</Text>
-                    <Text style={{ fontSize: 12.5, fontFamily: F.negrita, color: l.logrado ? color.acento : color.suave, textAlign: "center" }}>{l.logrado ? "Logrado" : `Faltan ${l.faltan}`}</Text>
+                    <Text style={{ fontSize: 12.5, fontFamily: F.negrita, color: l.logrado ? color.acento : color.tintaSuave, textAlign: "center" }}>{l.logrado ? "Logrado" : `Faltan ${l.faltan}`}</Text>
                   </View>
                 ))}
               </View>

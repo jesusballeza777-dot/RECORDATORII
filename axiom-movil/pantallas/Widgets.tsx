@@ -68,25 +68,25 @@ export function Widgets() {
 
       <Seccion t={TITULO.Dictar} />
       <View style={s.panel} testID="widget-Dictar">
-        <View accessible accessibilityRole="image" accessibilityLabel="Así se ve el widget Dictar" style={[marco, { backgroundColor: color.hondo, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, padding: 14, alignSelf: "flex-start", minWidth: 150 }]}>
-          <Mic size={28} color={color.sobreHondo} />
-          <Text style={{ color: color.sobreHondo, fontSize: 18, fontFamily: F.negrita }}>Dictar</Text>
+        <View accessible accessibilityRole="image" accessibilityLabel="Así se ve el widget Dictar" style={[marco, { backgroundColor: color.acento, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, padding: 14, alignSelf: "flex-start", minWidth: 150 }]}>
+          <Mic size={28} color={color.sobre} />
+          <Text style={{ color: color.sobre, fontSize: 18, fontFamily: F.negrita }}>Dictar</Text>
         </View>
         {pie("Dictar")}
       </View>
 
       <Seccion t={TITULO.Hoy} />
       <View style={s.panel} testID="widget-Hoy">
-        <View accessible accessibilityRole="image" accessibilityLabel={hoy.voz} style={[marco, { backgroundColor: color.hondo, flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }]}>
+        <View accessible accessibilityRole="image" accessibilityLabel={hoy.voz} style={[marco, { backgroundColor: color.acento, flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }]}>
           <View style={{ alignItems: "center", width: 84 }}>
-            <SvgXml xml={svgDeAgave(hoy.total, hoy.hechas, 34, { cumplida: color.pencaCumplida, falta: color.pencaFalta, sigue: color.calido, borde: color.hondo })} width={74} height={43} />
-            {!!hoy.cifra && <Text testID="widget-hoy-cifra" style={{ color: color.sobreHondo, fontSize: 30, lineHeight: 34, fontFamily: F.titulo }}>{hoy.cifra}</Text>}
+            <SvgXml xml={svgDeAgave(hoy.total, hoy.hechas, 34, { cumplida: color.sobre, falta: color.contorno, sigue: color.secundario, borde: color.acento })} width={74} height={43} />
+            {!!hoy.cifra && <Text testID="widget-hoy-cifra" style={{ color: color.sobre, fontSize: 30, lineHeight: 34, fontFamily: F.titulo }}>{hoy.cifra}</Text>}
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text numberOfLines={1} style={{ color: color.suaveEnHondo, fontSize: 12.5, fontFamily: F.semi }}>Nemi · {hoy.fecha}</Text>
-            <Text testID="widget-hoy-frase" numberOfLines={1} style={{ color: color.sobreHondo, fontSize: 16, fontFamily: F.negrita }}>{hoy.frase}</Text>
+            <Text numberOfLines={1} style={{ color: color.sobre, fontSize: 12.5, fontFamily: F.semi }}>Nemi · {hoy.fecha}</Text>
+            <Text testID="widget-hoy-frase" numberOfLines={1} style={{ color: color.sobre, fontSize: 16, fontFamily: F.negrita }}>{hoy.frase}</Text>
             {hoy.renglones.map((t, i) => (
-              <Text key={i} testID={"widget-hoy-renglon-" + i} numberOfLines={1} style={{ color: i === 0 ? color.sobreHondo : color.suaveEnHondo, fontSize: 13, fontFamily: F.regular }}>{t}</Text>
+              <Text key={i} testID={"widget-hoy-renglon-" + i} numberOfLines={1} style={{ color: i === 0 ? color.sobre : color.sobre, fontSize: 13, fontFamily: F.regular }}>{t}</Text>
             ))}
           </View>
         </View>

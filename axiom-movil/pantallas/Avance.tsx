@@ -82,7 +82,7 @@ export function Avance({ enSeccion = false }: { enSeccion?: boolean }) {
             <View style={{ height: 1, backgroundColor: color.linea }} />
             <View style={{ flexDirection: "row", gap: 6 }}>
               {h.semanas.map((x) => (
-                <Text key={x.lunes} numberOfLines={1} style={{ flex: 1, textAlign: "center", color: x.lunes === lunesDeHoy ? color.tinta : color.suave, fontSize: 12.5, fontFamily: x.lunes === lunesDeHoy ? F.negrita : F.semi }}>
+                <Text key={x.lunes} numberOfLines={1} style={{ flex: 1, textAlign: "center", color: x.lunes === lunesDeHoy ? color.tinta : color.tintaSuave, fontSize: 12.5, fontFamily: x.lunes === lunesDeHoy ? F.negrita : F.semi }}>
                   {x.lunes === lunesDeHoy ? "Hoy" : String(Number(x.lunes.slice(8, 10)))}
                 </Text>
               ))}

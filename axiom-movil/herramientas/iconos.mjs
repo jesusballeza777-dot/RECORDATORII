@@ -41,7 +41,7 @@ const trazos = ({ lista, cx, cy, tamano, borde }, relleno, raya) =>
 /** El agave a color: pencas en cempasúchil con la raya del color del fondo. `fondo` nulo = transparente. */
 function aColor(lado, ancho, fondo, raya) {
   const g = pencas(lado, ancho);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}">${fondo ? `<rect width="${lado}" height="${lado}" fill="${fondo}"/>` : ""}${trazos(g, PALETAS.dia.calido, raya)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}">${fondo ? `<rect width="${lado}" height="${lado}" fill="${fondo}"/>` : ""}${trazos(g, PALETAS.mercado.claro.fondo, raya)}</svg>`;
 }
 
 /** El agave en un solo color (blanco) y transparente entre pencas: para el icono temático y el de las notificaciones. */
@@ -50,8 +50,9 @@ function unColor(lado, ancho) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${lado}" height="${lado}"><rect width="${lado}" height="${lado}" fill="#000"/>${trazos(g, "#FFF", "#000")}</mask><rect width="${lado}" height="${lado}" fill="#FFF" mask="url(#m)"/></svg>`;
 }
 
-const HONDO = PALETAS.dia.hondo;
-const HONDO_DE_NOCHE = PALETAS.noche.hondo;
+// El icono no cambia con la paleta elegida: siempre es el añil de «Mercado» (encargo, sección 12).
+const HONDO = PALETAS.mercado.claro.acento;
+const HONDO_DE_NOCHE = PALETAS.mercado.oscuro.panel;
 // En un icono adaptable solo el círculo central (66 de 108) se ve seguro: 1024 × 66 / 108 ≈ 626 de diámetro.
 // El ancho que se pide incluye un margen alrededor de las puntas: el agave del icono adaptable mide unos 550.
 const DIBUJOS = [

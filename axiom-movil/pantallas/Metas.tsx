@@ -72,12 +72,12 @@ function Tarjeta({ m }: { m: Meta }) {
         <View style={[s.linea, { gap: 12 }]}>
           <Glifo semilla={m.nombre} tamano={46} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[s.marca, estado === "Pasó su fecha" ? { color: color.ambar } : estado === "Objetivo" ? { color: color.suave } : null]}>
+            <Text style={[s.marca, estado === "Pasó su fecha" ? { color: color.atencion } : estado === "Objetivo" ? { color: color.tintaSuave } : null]}>
               {estado} · {textoDeDia(m.corte, a.hoy)}
             </Text>
             <Text style={s.h}>{m.nombre}</Text>
           </View>
-          <ChevronRight size={20} color={color.suave} />
+          <ChevronRight size={20} color={color.tintaSuave} />
         </View>
         <View style={[s.linea, { gap: 14 }]}>
           <Anillo p={av.porcentaje} tamano={72} grosor={8} nombre={`Avance de ${m.nombre}`}>
@@ -183,7 +183,7 @@ function Renglon({ p, meta, alCorregir }: { p: PasoDeSerie; meta: Meta; alCorreg
   return (
     <View style={{ gap: 2, paddingVertical: 6, borderTopWidth: 1, borderTopColor: color.riel }}>
       <View style={[s.linea, { justifyContent: "space-between" }]}>
-        <Text style={[s.fuerte, anulada && { textDecorationLine: "line-through", color: color.suave }]}>{que}</Text>
+        <Text style={[s.fuerte, anulada && { textDecorationLine: "line-through", color: color.tintaSuave }]}>{que}</Text>
         <Text style={s.fuerte}>{p.total === null || anulada ? "" : `→ ${p.total}`}</Text>
       </View>
       <Text style={s.txt}>

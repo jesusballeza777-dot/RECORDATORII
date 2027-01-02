@@ -39,7 +39,7 @@ function PorDia({ r }: { r: DatosDelReporte }) {
       <View style={{ height: 1, backgroundColor: color.linea }} />
       <View style={{ flexDirection: "row", gap: 6 }}>
         {DIAS.map((d, i) => (
-          <Text key={d} style={{ flex: 1, textAlign: "center", color: i === r.mejorDia ? color.tinta : color.suave, fontSize: 12.5, fontFamily: i === r.mejorDia ? F.negrita : F.semi }}>
+          <Text key={d} style={{ flex: 1, textAlign: "center", color: i === r.mejorDia ? color.tinta : color.tintaSuave, fontSize: 12.5, fontFamily: i === r.mejorDia ? F.negrita : F.semi }}>
             {d.slice(0, 2)}
           </Text>
         ))}
@@ -55,7 +55,7 @@ function Cifra({ n, t, prueba }: { n: string; t: string; prueba: string }) {
       <Text testID={prueba} numberOfLines={1} adjustsFontSizeToFit style={[s.cifra, { fontSize: 30 }]}>
         {n}
       </Text>
-      <Text numberOfLines={1} style={{ color: color.suave, fontSize: 12.5, fontFamily: F.negrita, letterSpacing: 0.4 }}>
+      <Text numberOfLines={1} style={{ color: color.tintaSuave, fontSize: 12.5, fontFamily: F.negrita, letterSpacing: 0.4 }}>
         {t}
       </Text>
     </View>
