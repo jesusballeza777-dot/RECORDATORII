@@ -170,7 +170,7 @@ export interface Axiom extends Marco {
   /** false = esta instalación se compiló sin permiso de internet: Claude no se puede encender aquí. */
   hayInternet: boolean;
   /** Le pregunta al compañero. Nunca falla: si Claude no puede, contestan las reglas. */
-  preguntar(frase: string, clave: string): Promise<Contestado>;
+  preguntar(frase: string, clave: string, alAvance?: (texto: string) => void): Promise<Contestado>;
   /** La persona dijo que sí a una propuesta del asistente. Se guarda por la puerta de siempre. */
   aprobar(p: Propuesta): Aprobacion;
   rechazar(p: Propuesta): void;
@@ -345,9 +345,9 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
   // --- El asistente ---
   const listo = useMemo(() => claudeListo(base, { llamar: hayInternetEnEstaInstalacion() ? llamarAClaude : null, hayLlave: leerLlaveDeClaude() !== null }), [base, estado]);
   const preguntar = useCallback(
-    async (frase: string, clave: string): Promise<Contestado> => {
+    async (frase: string, clave: string, alAvance?: (texto: string) => void): Promise<Contestado> => {
       gesticular("piensa");
-      const r = await preguntarEnLaBase(base, frase, clave, { llamar: hayInternetEnEstaInstalacion() ? llamarAClaude : null, hayLlave: leerLlaveDeClaude() !== null, reloj: () => Date.now(), ahora: leerReloj, zona: zonaDelTelefono() });
+      const r = await preguntarEnLaBase(base, frase, clave, { llamar: hayInternetEnEstaInstalacion() ? llamarAClaude : null, hayLlave: leerLlaveDeClaude() !== null, reloj: () => Date.now(), ahora: leerReloj, zona: zonaDelTelefono(), alAvance });
       refrescar();
       return r;
     },

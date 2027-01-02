@@ -3,7 +3,7 @@
 import React from "react";
 import { FlexWidget, SvgWidget, TextWidget, type ColorProp, type WidgetRepresentation } from "react-native-android-widget";
 import { PALETAS, type Paleta } from "../interfaz/paletas";
-import { svgDeAgave, svgDeCompanero, vistaDeCompanero, vistaDeHoy, type FotoDeWidget, type NombreDeWidget, type VistaDeCompanero, type VistaDeHoy } from "../nucleo/widget";
+import { enlaceDeDictar, svgDeAgave, svgDeCompanero, vistaDeCompanero, vistaDeHoy, type FotoDeWidget, type NombreDeWidget, type VistaDeCompanero, type VistaDeHoy } from "../nucleo/widget";
 
 const c = (v: string): ColorProp => v as ColorProp;
 const RADIO = 24;
@@ -67,7 +67,7 @@ function Companero({ p, v }: { p: Paleta; v: VistaDeCompanero }) {
 export function pintarWidget(nombre: string, foto: FotoDeWidget | null, ahora: string, esquema: string): WidgetRepresentation {
   const cual = nombre as NombreDeWidget;
   const uno = (p: Paleta): React.JSX.Element => {
-    if (cual === "Dictar") return <Dictar p={p} enlace={`${esquema}://dictar`} />;
+    if (cual === "Dictar") return <Dictar p={p} enlace={enlaceDeDictar(esquema, ahora)} />;
     if (cual === "Companero") return <Companero p={p} v={vistaDeCompanero(foto, ahora)} />;
     return <Hoy p={p} v={vistaDeHoy(foto, ahora)} />;
   };

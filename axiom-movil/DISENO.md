@@ -295,3 +295,16 @@ Reglas nuevas para quien cambie esto:
 - **El reto a elegir** son dos fichas dentro de la tarjeta del reto; la elegida lleva la palomita. Sin elegir queda la primera: no hay pantalla que estorbe el lunes.
 - **Sus gestos**: diez fichas; al tocar una, el compañero la hace una vez y abajo dice cuándo ocurre. Siguen las reglas de movimiento de siempre (una vez, menos de un segundo, nada con «reducir movimiento»).
 - **Respaldo automático**: una sola tarjeta con interruptor. Apagado explica en una línea qué hará; encendido dice dónde guarda y cuándo toca el siguiente. Los fallos se dicen en ámbar, sin rojo.
+
+## Widgets, la guía de avisos y el plan (0.14.0)
+
+- **Los widgets son el agave y el compañero, no una app chiquita.** Tres piezas: **Dictar** (una pastilla del color de acento con el micrófono: un toque y se abre escuchando), **Hoy** (el agave del día a la izquierda con la cifra que falta; a la derecha la frase y hasta tres renglones) y **Mi compañero** (su dibujo de pixeles, su nombre y una línea de cómo está). Mismo fondo de acento, esquinas redondas de 22 y letras blancas: se reconocen como de Nemi sin leer.
+- **El widget dice cuánto falta, no cuánto llevas mal.** «Te quedan dos para hoy», «Cumpliste todo lo de hoy», «Planea tu día». Sin rojo y sin rachas (regla 6).
+- **Con «ocultar contenido» el widget dice cuántos, no cuáles.** Es el mismo interruptor de los avisos: un solo lugar decide qué se ve con el teléfono en la mesa.
+- **Si no sabe, lo dice:** «Abre Nemi para ponerlo al día». Nunca enseña el día de ayer como si fuera hoy.
+- **Siguen el claro u oscuro del teléfono**, no el tema de Nemi: viven en la pantalla de inicio, junto a los demás.
+- **La pantalla «Widgets»** los enseña dibujados con los datos del momento, cada uno en su tarjeta con una línea de para qué sirve, y al final cómo ponerlos a mano. En el teléfono, además, un botón «Ponerlo en mi pantalla de inicio».
+- **«Haz que tus avisos lleguen» es una lista numerada, no un asistente de pasos.** Cuatro tarjetas con su número, un botón que abre el ajuste y «Ya lo hice», que se vuelve «✓ Hecho». Se puede hacer en desorden y dejar a medias. El aviso de prueba va abajo, en su propia tarjeta, con un solo botón; su resultado se dice en una frase («Tus avisos sí llegan») y, si no llegó, en ámbar y con qué revisar.
+- **El plan de un hábito se escribe con fichas y se lee como frase.** Seis momentos de un toque llenan el «cuándo»; debajo, el lugar. Lo de «qué podría estorbar» está más abajo y es opcional: quien no lo quiere ni lo ve como obligación. Ya guardado no es un formulario: es una frase en la ficha del hábito, con «Cambiar» y «Quitar».
+- **La respuesta de Claude que llega** ocupa el lugar de «lo está viendo…», con la misma letra de una respuesta y sin las marcas de fuente; al terminar, se cambia por la respuesta completa con sus fuentes y su certeza. No parpadea ni trae cursor: respeta «reducir movimiento» porque no hay animación, solo texto que crece.
+- **Avisos en Ajustes:** un interruptor y, debajo, dos opciones («Uno o dos al día», «Cada tres horas») con una línea que explica la elegida. Apagados, las opciones se esconden.

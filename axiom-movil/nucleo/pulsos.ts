@@ -9,6 +9,7 @@
 // cambia lo que hay que decir (se completó el pendiente, se agregó otro), el aviso viejo se retira y se encarga el nuevo.
 // Se preparan tres días; se renuevan cada vez que se abre Nemi.
 import { horaLocal, hoyLocal, localAUTC, sumarDias } from "../dominio/fechas.ts";
+import { nuevoComienzo } from "./comienzo.ts";
 import { DATOS_CURIOSOS } from "./curiosos.ts";
 import { tocaEseDia, type HabitoMedible } from "./habitos.ts";
 import { PREFIJO_DE_HABITO, type Recordatorio } from "./recordatorios.ts";
@@ -85,9 +86,12 @@ export function textoDePulso(x: EntradaDePulsos, dia: string, hora: string, turn
   const habitos = x.habitos.filter((h) => tocaEseDia(h, dia) && !marcadas.has(h.id));
 
   if (hora === HORAS_DE_PULSO[0]) {
-    if (!delDia.length) return { titulo: `Buenos días, de parte de ${firma}`, cuerpo: habitos.length ? `Hoy no tienes pendientes. Te ${habitos.length === 1 ? "espera un hábito" : `esperan ${habitos.length} hábitos`}.` : "Hoy no tienes pendientes. Buen día para adelantar algo." };
-    if (x.ocultar) return { titulo: `Buenos días, de parte de ${firma}`, cuerpo: `Hoy tienes ${plural(delDia.length, "pendiente", "pendientes")}. Toca para ${delDia.length === 1 ? "verlo" : "verlos"}.` };
-    return { titulo: `Buenos días: hoy tienes ${plural(delDia.length, "pendiente", "pendientes")}`, cuerpo: sigue ? `Primero: ${sigue.titulo}, a las ${horaLocal(sigue.aviso!, x.zona)}.` : `Empieza por: ${sinHora[0]?.titulo ?? delDia[0]!.titulo}.` };
+    // (0.14.0) En un «nuevo comienzo» (lunes, primero de mes, año nuevo) el aviso de la mañana lo dice al empezar.
+    const inicio = nuevoComienzo(dia);
+    const conComienzo = (y: { titulo: string; cuerpo: string }): { titulo: string; cuerpo: string } => (inicio ? { titulo: y.titulo, cuerpo: `${inicio.corto}. ${y.cuerpo}` } : y);
+    if (!delDia.length) return conComienzo({ titulo: `Buenos días, de parte de ${firma}`, cuerpo: habitos.length ? `Hoy no tienes pendientes. Te ${habitos.length === 1 ? "espera un hábito" : `esperan ${habitos.length} hábitos`}.` : "Hoy no tienes pendientes. Buen día para adelantar algo." });
+    if (x.ocultar) return conComienzo({ titulo: `Buenos días, de parte de ${firma}`, cuerpo: `Hoy tienes ${plural(delDia.length, "pendiente", "pendientes")}. Toca para ${delDia.length === 1 ? "verlo" : "verlos"}.` });
+    return conComienzo({ titulo: `Buenos días: hoy tienes ${plural(delDia.length, "pendiente", "pendientes")}`, cuerpo: sigue ? `Primero: ${sigue.titulo}, a las ${horaLocal(sigue.aviso!, x.zona)}.` : `Empieza por: ${sinHora[0]?.titulo ?? delDia[0]!.titulo}.` });
   }
   if (sigue) return x.ocultar ? { titulo: firma, cuerpo: "Tienes algo más tarde. Toca para verlo." } : { titulo: `Sigue: ${sigue.titulo}`, cuerpo: `A las ${horaLocal(sigue.aviso!, x.zona)}. ${firma} te avisa a su hora.` };
   if (sinHora.length && turno % 2 === 0) return x.ocultar ? { titulo: firma, cuerpo: `Te ${sinHora.length === 1 ? "queda 1 pendiente" : `quedan ${sinHora.length} pendientes`} por hoy. Toca para ${sinHora.length === 1 ? "verlo" : "verlos"}.` } : { titulo: `Te ${sinHora.length === 1 ? "queda 1 pendiente" : `quedan ${sinHora.length} pendientes`} por hoy`, cuerpo: `Por ejemplo: ${sinHora[0]!.titulo}.` };

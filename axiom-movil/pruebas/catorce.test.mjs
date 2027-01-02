@@ -11,8 +11,16 @@ import { proponer, abrirSesion } from "../nucleo/captura.ts";
 import { VERSION_DE_AXIOM } from "../nucleo/textos.ts";
 import { PASOS_DE_LLEGADA, MINUTOS_DE_PRUEBA, ID_DE_PRUEBA, esDePrueba, leerLlegada, escribirLlegada, conPaso, pedirPrueba, conPrueba, estadoDePrueba, resumenDeLlegada } from "../nucleo/llegada.ts";
 import { esDeHabito } from "../nucleo/recordatorios.ts";
-import { DIAS_DE_FOTO, LARGO_DE_TITULO, PENDIENTES_POR_DIA, TEXTO_SIN_FOTO, WIDGETS, enlaceDeDictar, esEnlaceDeDictar, fotoDeWidget, leerFoto, svgDeAgave, svgDeCompanero, vistaDeCompanero, vistaDeHoy } from "../nucleo/widget.ts";
+import { DIAS_DE_FOTO, LARGO_DE_TITULO, PENDIENTES_POR_DIA, TEXTO_SIN_FOTO, WIDGETS, atenderEnlaceInicial, enlaceDeDictar, esEnlaceDeDictar, fotoDeWidget, leerFoto, svgDeAgave, svgDeCompanero, vistaDeCompanero, vistaDeHoy } from "../nucleo/widget.ts";
 import { ESPECIES } from "../nucleo/criaturas.ts";
+import { textoDeMovimiento } from "../nucleo/textos.ts";
+import { nuevoComienzo } from "../nucleo/comienzo.ts";
+import { saludoDelDia } from "../nucleo/habilidades.ts";
+import { saberDe } from "../datos/saber.ts";
+import { LINEA_DE_LA_VIDA } from "../nucleo/asistente.ts";
+import { armadorDeFlujo, textoDeAvance } from "../nucleo/flujo.ts";
+import { bloquesParaRegresar, cuerpoDe, leerContestacion, usoDeLaRespuesta } from "../nucleo/peticion.ts";
+import { HERRAMIENTAS, instruccionesDe, instruccionesFijas, momentoDe } from "../nucleo/instrucciones.ts";
 import { ZONA, DIA, a, base, conciliar, ejecutar, leer, historial, telefono, conciliarHabitos } from "./apoyo.mjs";
 
 const dia = (n) => new Date(Date.UTC(2027, 0, 4 + n)).toISOString().slice(0, 10);
@@ -329,6 +337,200 @@ test("G16 los dibujos del widget son SVG completos y el enlace de «Dictar» sol
   assert.equal((svgDeAgave(40, 40, 34, colores).match(/<path /g) ?? []).length, 12, "nunca más de doce");
   assert.ok(!/NaN|undefined/.test(agave + ajolote));
   assert.equal(enlaceDeDictar("nemi"), "nemi://dictar");
+  // Cada dibujo del widget lleva su marca, y la dirección sigue siendo la de dictar.
+  assert.equal(enlaceDeDictar("nemi", "2027-01-04T14:00:00Z"), "nemi://dictar?t=2027-01-04T14%3A00%3A00Z");
+  assert.ok(esEnlaceDeDictar(enlaceDeDictar("nemiprueba", a("08:00"))));
+  // La dirección de arranque se atiende una sola vez: si Android la vuelve a entregar al restaurar la app, se ignora.
+  const toque = enlaceDeDictar("nemi", a("08:00"));
+  assert.equal(atenderEnlaceInicial(toque, null), true, "la primera vez");
+  assert.equal(atenderEnlaceInicial(toque, toque), false, "la misma, otra vez: no se abre el micrófono solo");
+  assert.equal(atenderEnlaceInicial(enlaceDeDictar("nemi", a("09:00")), toque), true, "un toque nuevo sí");
+  for (const nada of [null, undefined, "", "  "]) assert.equal(atenderEnlaceInicial(nada, null), false);
   for (const si of ["nemi://dictar", "nemiprueba://dictar", "NEMI://dictar/", " nemi://dictar "]) assert.ok(esEnlaceDeDictar(si), si);
   for (const no of ["nemi://borrar", "nemi://dictar/otra", "https://dictar", "otra://dictar", "", null, undefined, "nemi://"]) assert.ok(!esEnlaceDeDictar(no), String(no));
+});
+
+// --- Claude: memoria de la API y respuesta por partes ----------------------------------------------------------------------
+
+const evento = (x) => `event: ${x.type}\ndata: ${JSON.stringify(x)}\n\n`;
+/** Una respuesta de ejemplo tal como la manda la API por partes: razonamiento con firma, texto y una herramienta. */
+const FLUJO_DE_EJEMPLO = [
+  { type: "message_start", message: { id: "msg_1", model: "claude-haiku-5-5", usage: { input_tokens: 40, cache_creation_input_tokens: 0, cache_read_input_tokens: 900, output_tokens: 1 } } },
+  { type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "", signature: "" } },
+  { type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "Veo la póliza. " } },
+  { type: "ping" },
+  { type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "FIRMA" } },
+  { type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "-123" } },
+  { type: "content_block_stop", index: 0 },
+  { type: "content_block_start", index: 1, content_block: { type: "text", text: "" } },
+  { type: "content_block_delta", index: 1, delta: { type: "text_delta", text: "Tu póliza vence el 12 de " } },
+  { type: "content_block_delta", index: 1, delta: { type: "text_delta", text: "marzo [c1]. ¿Te lo dejo de pendiente? 🙂" } },
+  { type: "content_block_stop", index: 1 },
+  { type: "content_block_start", index: 2, content_block: { type: "tool_use", id: "toolu_1", name: "proponer_pendiente", input: {} } },
+  { type: "content_block_delta", index: 2, delta: { type: "input_json_delta", partial_json: '{"titulo": "Renovar la pó' } },
+  { type: "content_block_delta", index: 2, delta: { type: "input_json_delta", partial_json: 'liza", "dia": "2027-03-08", "hora": null}' } },
+  { type: "content_block_stop", index: 2 },
+  { type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 57 } },
+  { type: "message_stop" },
+];
+const LLAMADA = { modelo: "claude-haiku-5-5", sistema: "S", momento: "Hoy es lunes.", mensajes: [{ role: "user", content: "hola" }], herramientas: HERRAMIENTAS, salidaMaxima: 2000, esfuerzo: "low", plazo: 45000 };
+
+test("G17 lo fijo de las instrucciones va marcado para la memoria de la API y la hora va aparte; el cuerpo mínimo no lleva marca", () => {
+  const fijo = instruccionesFijas({ nombre: "Pipo", lineaDeLaVida: LINEA_DE_LA_VIDA });
+  // Nada que cambie de una pregunta a otra puede estar en lo fijo: ni el día ni la hora.
+  assert.equal(fijo, instruccionesFijas({ nombre: "Pipo", lineaDeLaVida: LINEA_DE_LA_VIDA }));
+  assert.doesNotMatch(fijo, /Hoy es|son las|\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2} (?:h|de la)/);
+  assert.equal(momentoDe({ hoy: DIA, hora: "12:00" }), "Hoy es lunes 4 de enero (2027-01-04) y son las 12:00.");
+  assert.equal(instruccionesDe({ nombre: "Pipo", hoy: DIA, hora: "12:00", lineaDeLaVida: LINEA_DE_LA_VIDA }), `${fijo}\n\nHoy es lunes 4 de enero (2027-01-04) y son las 12:00.`);
+  // Lo fijo más las herramientas pasa holgado el mínimo de 512 fichas de los modelos que usa Nemi (a ~3.5 letras por ficha).
+  assert.ok((fijo.length + JSON.stringify(HERRAMIENTAS).length) / 3.5 > 800, `lo fijo mide ${fijo.length} letras`);
+  const cuerpo = cuerpoDe({ ...LLAMADA, sistema: fijo });
+  assert.deepEqual(cuerpo.system, [{ type: "text", text: fijo, cache_control: { type: "ephemeral" } }, { type: "text", text: "Hoy es lunes." }]);
+  assert.equal("stream" in cuerpo, false, "de un jalón no se pide por partes");
+  assert.equal(cuerpoDe(LLAMADA, false, true).stream, true);
+  assert.deepEqual(Object.keys(cuerpoDe(LLAMADA, false, true)), ["model", "max_tokens", "system", "messages", "tools", "output_config", "stream"]);
+  // El reintento con lo mínimo manda las instrucciones como un solo texto, sin marca.
+  assert.equal(cuerpoDe(LLAMADA, true).system, "S\n\nHoy es lunes.");
+  // Sin «momento» (la prueba de la llave) tampoco hay nada que marcar.
+  assert.equal(cuerpoDe({ ...LLAMADA, momento: undefined }).system, "S");
+  // Las herramientas van siempre en el mismo orden: si cambiara, la memoria de la API no serviría.
+  assert.equal(JSON.stringify(cuerpoDe(LLAMADA).tools), JSON.stringify(cuerpoDe({ ...LLAMADA, mensajes: [] }).tools));
+});
+
+test("G18 la cuenta de lo que cuesta: guardar en la memoria de la API lleva su recargo, y con modelo de respaldo se suman todos los intentos", () => {
+  assert.deepEqual(usoDeLaRespuesta({ input_tokens: 10, cache_read_input_tokens: 5, output_tokens: 3 }), { entrada: 15, salida: 3 });
+  assert.deepEqual(usoDeLaRespuesta({ input_tokens: 40, cache_creation_input_tokens: 1000, output_tokens: 20 }), { entrada: 1290, salida: 20 }, "lo escrito cuenta un cuarto más");
+  assert.deepEqual(usoDeLaRespuesta({ input_tokens: 40, cache_creation_input_tokens: 3, output_tokens: 20 }), { entrada: 44, salida: 20 }, "se redondea hacia arriba");
+  const conRespaldo = { input_tokens: 100, output_tokens: 50, iterations: [{ type: "message", input_tokens: 100, output_tokens: 30 }, { type: "fallback_message", input_tokens: 120, output_tokens: 50 }] };
+  assert.deepEqual(usoDeLaRespuesta(conRespaldo), { entrada: 220, salida: 80 });
+  assert.deepEqual(usoDeLaRespuesta({ input_tokens: 100, output_tokens: 50, iterations: [{ input_tokens: 100, output_tokens: 50 }] }), { entrada: 100, salida: 50 }, "un solo intento no se cuenta dos veces");
+  for (const raro of [null, undefined, 7, "x", [], { input_tokens: -5, output_tokens: "muchas", iterations: "no" }]) assert.deepEqual(usoDeLaRespuesta(raro), { entrada: 0, salida: 0 });
+  assert.deepEqual(leerContestacion(200, { content: [{ type: "text", text: "Hola" }], stop_reason: "end_turn", usage: { input_tokens: 10, cache_creation_input_tokens: 100, output_tokens: 3 } }).uso, { entrada: 135, salida: 3 });
+});
+
+test("G19 la respuesta por partes se arma igual que de un jalón: razonamiento con su firma, texto, lo que pide guardar y la cuenta", () => {
+  const todo = FLUJO_DE_EJEMPLO.map(evento).join("");
+  const esperado = {
+    ok: true,
+    bloques: [
+      { type: "thinking", thinking: "Veo la póliza. ", signature: "FIRMA-123" },
+      { type: "text", text: "Tu póliza vence el 12 de marzo [c1]. ¿Te lo dejo de pendiente? 🙂" },
+      { type: "tool_use", id: "toolu_1", name: "proponer_pendiente", input: { titulo: "Renovar la póliza", dia: "2027-03-08", hora: null } },
+    ],
+    paro: "tool_use",
+    uso: { entrada: 940, salida: 57 },
+  };
+  // De un solo trozo, letra por letra, en trozos de cualquier tamaño y con saltos de línea de Windows: siempre lo mismo.
+  for (const paso of [todo.length, 1, 7, 64, 333]) {
+    for (const texto of [todo, todo.replace(/\n/g, "\r\n")]) {
+      const vistos = [];
+      const armador = armadorDeFlujo((t) => vistos.push(t));
+      for (let i = 0; i < texto.length; i += paso) armador.recibir(texto.slice(i, i + paso));
+      assert.deepEqual(armador.terminar(), esperado, `en trozos de ${paso}`);
+      // Lo que se fue enseñando: solo el texto, siempre creciendo, sin el razonamiento ni lo de la herramienta.
+      assert.equal(vistos.at(-1), "Tu póliza vence el 12 de marzo [c1]. ¿Te lo dejo de pendiente? 🙂");
+      for (let i = 1; i < vistos.length; i++) assert.ok(vistos[i].startsWith(vistos[i - 1]) && vistos[i] !== vistos[i - 1], "cada aviso agrega algo");
+      assert.ok(!vistos.some((t) => /Veo la póliza|titulo|FIRMA/.test(t)));
+    }
+  }
+  // Sin nadie mirando también se arma.
+  const callado = armadorDeFlujo();
+  callado.recibir(todo);
+  assert.equal(callado.texto(), "Tu póliza vence el 12 de marzo [c1]. ¿Te lo dejo de pendiente? 🙂");
+  assert.deepEqual(callado.terminar(), esperado);
+  // Lo que se enseña a medias no lleva las marcas de fuente, ni una marca a medio llegar.
+  assert.equal(textoDeAvance("Tu póliza vence el 12 de marzo [c1]. Cuesta $1,284 [c2]"), "Tu póliza vence el 12 de marzo. Cuesta $1,284");
+  for (const medio of ["Vence el 12 de marzo [", "Vence el 12 de marzo [c", "Vence el 12 de marzo [c1"]) assert.equal(textoDeAvance(medio), "Vence el 12 de marzo", medio);
+  assert.equal(textoDeAvance("Son [3] cosas"), "Son [3] cosas", "lo que no es una marca se queda");
+});
+
+test("G20 una transmisión cortada no se da por buena, un error a media respuesta se traduce, y una propuesta a medias jamás se usa", () => {
+  const hasta = (n) => FLUJO_DE_EJEMPLO.slice(0, n).map(evento).join("");
+  // Se cortó a media frase: no hay respuesta, aunque ya se hubiera enseñado texto.
+  const cortado = armadorDeFlujo();
+  cortado.recibir(hasta(10));
+  assert.equal(cortado.texto(), "Tu póliza vence el 12 de marzo [c1]. ¿Te lo dejo de pendiente? 🙂");
+  assert.deepEqual(cortado.terminar(), { ok: false, motivo: "sin_red", detalle: "flujo_cortado" });
+  assert.deepEqual(armadorDeFlujo().terminar(), { ok: false, motivo: "sin_red", detalle: "flujo_cortado" }, "ni un solo evento");
+  // La API avisa de un error a media respuesta: se conserva solo su clase.
+  const saturado = armadorDeFlujo();
+  saturado.recibir(hasta(9) + evento({ type: "error", error: { type: "overloaded_error", message: "texto que podría repetir lo enviado: sk-ant-secreto" } }));
+  assert.deepEqual(saturado.terminar(), { ok: false, motivo: "saturado", detalle: "overloaded_error" });
+  // Se acabó el espacio a media propuesta (JSON incompleto): el texto queda, la propuesta no.
+  const sinEspacio = armadorDeFlujo();
+  sinEspacio.recibir(hasta(13) + evento({ type: "content_block_stop", index: 2 }) + evento({ type: "message_delta", delta: { stop_reason: "max_tokens" }, usage: { output_tokens: 2000 } }) + evento({ type: "message_stop" }));
+  const r = sinEspacio.terminar();
+  assert.deepEqual([r.ok, r.paro, r.bloques.map((b) => b.type)], [true, "max_tokens", ["thinking", "text"]]);
+  // Igual si el bloque de la propuesta nunca cerró, o si lo que llegó no es un objeto.
+  const sinCerrar = armadorDeFlujo();
+  sinCerrar.recibir(hasta(14) + evento({ type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 9 } }) + evento({ type: "message_stop" }));
+  assert.deepEqual(sinCerrar.terminar().bloques.map((b) => b.type), ["thinking", "text"]);
+  const lista = armadorDeFlujo();
+  lista.recibir(evento({ type: "content_block_start", index: 0, content_block: { type: "tool_use", id: "t", name: "proponer_nota", input: {} } }) + evento({ type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: "[1,2]" } }) + evento({ type: "content_block_stop", index: 0 }) + evento({ type: "message_stop" }));
+  assert.deepEqual(lista.terminar().bloques, []);
+  // Eventos ilegibles, desconocidos o con índices absurdos no tumban nada; después del final ya no se escucha.
+  const ruidoso = armadorDeFlujo();
+  ruidoso.recibir(": comentario\n\n" + "data: {esto no es json\n\n" + evento({ type: "algo_nuevo", index: 0 }) + evento({ type: "content_block_delta", index: 999999, delta: { type: "text_delta", text: "x" } }) + evento({ type: "content_block_delta", index: 5, delta: { type: "text_delta", text: "sin bloque" } }));
+  ruidoso.recibir(FLUJO_DE_EJEMPLO.map(evento).join("") + evento({ type: "content_block_start", index: 1, content_block: { type: "text", text: "tarde" } }));
+  assert.equal(ruidoso.texto(), "Tu póliza vence el 12 de marzo [c1]. ¿Te lo dejo de pendiente? 🙂");
+  assert.equal(ruidoso.terminar().ok, true);
+  // Un rechazo a media respuesta llega como motivo de paro: el director lo trata como siempre.
+  const rechazo = armadorDeFlujo();
+  rechazo.recibir(hasta(9) + evento({ type: "message_delta", delta: { stop_reason: "refusal" }, usage: { output_tokens: 12 } }) + evento({ type: "message_stop" }));
+  assert.equal(rechazo.terminar().paro, "refusal");
+});
+
+test("G21 si a media respuesta contestó un modelo de respaldo, de lo anterior a la frontera solo se regresa el texto", () => {
+  const sinFrontera = [{ type: "thinking", thinking: "a", signature: "s" }, { type: "text", text: "Hola" }, { type: "tool_use", id: "t1", name: "buscar", input: {} }];
+  assert.deepEqual(bloquesParaRegresar(sinFrontera), sinFrontera, "lo normal: todo tal cual, con el razonamiento y su firma");
+  const frontera = { type: "fallback", from: { model: "claude-sonnet-5-6" }, to: { model: "claude-sonnet-5" } };
+  const mezclado = [{ type: "thinking", thinking: "a", signature: "s" }, { type: "text", text: "Empecé" }, { type: "tool_use", id: "t0", name: "buscar", input: {} }, frontera, { type: "thinking", thinking: "b", signature: "z" }, { type: "text", text: "Sigo" }, { type: "tool_use", id: "t1", name: "buscar", input: {} }];
+  assert.deepEqual(bloquesParaRegresar(mezclado), [{ type: "text", text: "Empecé" }, frontera, { type: "thinking", thinking: "b", signature: "z" }, { type: "text", text: "Sigo" }, { type: "tool_use", id: "t1", name: "buscar", input: {} }]);
+  assert.deepEqual(bloquesParaRegresar([frontera, { type: "text", text: "Hola" }]), [frontera, { type: "text", text: "Hola" }], "la frontera al principio se queda en su lugar");
+  assert.deepEqual(bloquesParaRegresar([]), []);
+});
+
+// --- Nuevo comienzo --------------------------------------------------------------------------------------------------------
+
+test("G22 «nuevo comienzo»: lunes, primero de mes, año nuevo y el día después de Reyes; cualquier otro día, nada", () => {
+  assert.deepEqual(nuevoComienzo("2027-01-04"), { clase: "semana", corto: "Semana nueva", frase: "Semana nueva. Tus hábitos empiezan de cero y lo de la semana pasada ya quedó atrás." });
+  assert.equal(nuevoComienzo("2027-01-01").clase, "anio");
+  assert.equal(nuevoComienzo("2027-01-07").clase, "regreso");
+  assert.deepEqual([nuevoComienzo("2027-03-01").clase, nuevoComienzo("2027-03-01").frase], ["mes", "Empieza marzo. Lo del mes pasado ya quedó atrás: hoy cuenta de nuevo."], "lunes y primero de mes: gana el mes");
+  assert.equal(nuevoComienzo("2027-02-01").clase, "mes");
+  for (const d of ["2027-01-05", "2027-01-06", "2027-01-08", "2027-01-09", "2027-01-10", "2027-12-31", "", "ayer", "2027-13-01"]) assert.equal(nuevoComienzo(d), null, d);
+  // Nunca habla de fallar ni de lo que no se hizo.
+  for (const d of ["2027-01-01", "2027-01-04", "2027-01-07", "2027-02-01"]) assert.doesNotMatch(nuevoComienzo(d).frase, /fall|no cumpl|perdiste|racha/i);
+});
+
+test("G23 el aviso de la mañana dice el nuevo comienzo el día que toca, sin nombrar nada, y los demás avisos no cambian", () => {
+  const oculta = (extra = {}) => entrada({ ahora: a("06:00"), ocultar: true, ...extra });
+  const deLaManana = (x) => pulsosDe(x).filter((p) => p.id.includes(":0830-")).map((p) => p.cuerpo);
+  // Lunes 4, martes 5 y miércoles 6 de enero: solo el lunes lleva «Semana nueva».
+  assert.deepEqual(deLaManana(oculta()), ["Semana nueva. Hoy no tienes pendientes. Buen día para adelantar algo.", "Hoy no tienes pendientes. Buen día para adelantar algo.", "Hoy no tienes pendientes. Buen día para adelantar algo."]);
+  // Con pendientes, igual: primero el comienzo y luego lo del día.
+  const conUno = oculta({ ocultar: false, fichas: [{ titulo: "Ir al banco", dia: DIA, hecha: 0, aviso: null }] });
+  assert.equal(deLaManana(conUno)[0], "Semana nueva. Empieza por: Ir al banco.");
+  assert.equal(deLaManana({ ...conUno, ocultar: true })[0], "Semana nueva. Hoy tienes 1 pendiente. Toca para verlo.");
+  // El de la tarde no lo repite.
+  assert.ok(!pulsosDe(conUno).filter((p) => p.id.includes(":1730-")).some((p) => /nueva/.test(p.titulo + p.cuerpo)));
+  // El saludo de «Platicar» lo dice aparte del resumen.
+  const b = base();
+  assert.equal(saludoDelDia(saberDe(b, a("08:00"), ZONA, "Pipo")).comienzo, "Semana nueva. Tus hábitos empiezan de cero y lo de la semana pasada ya quedó atrás.");
+  assert.equal(saludoDelDia(saberDe(b, "2027-01-05T14:00:00Z", ZONA, "Pipo")).comienzo, null);
+});
+
+test("G24 el historial cuenta el plan de un hábito con palabras: se puso, se cambió o se quitó", () => {
+  const marco = { zona: ZONA, hoy: DIA, ahora: a("09:00") };
+  const mov = (antes, despues) => ({ id: 1, tipo: "habito_plan", habito: "h1", instante: a("09:00"), origen: "teclado", antes: JSON.stringify(antes), despues: JSON.stringify(despues) });
+  const plan = { cuando: "Después de desayunar", donde: "en la sala", obstaculo: "", salida: "" };
+  assert.equal(textoDeMovimiento(mov({ plan: null }, { plan }), marco), "Se puso un plan: Después de desayunar, en la sala");
+  assert.equal(textoDeMovimiento(mov({ plan }, { plan: { ...plan, donde: "" } }), marco), "Se cambió el plan: Después de desayunar");
+  assert.equal(textoDeMovimiento(mov({ plan }, { plan: null }), marco), "Se quitó el plan");
+  // Y sale así de una orden de verdad.
+  const b = base();
+  ejecutar(b, "h1", { tipo: "habito", nombre: "Leer", ritmo: "diario", veces: 7 }, a("08:00"));
+  ejecutar(b, "p", { tipo: "habito_plan", id: "h1", plan: { cuando: "después de cenar" } }, a("08:05"));
+  const ultimo = historial(b).filter((m) => m.tipo === "habito_plan").at(-1);
+  assert.equal(textoDeMovimiento(ultimo, marco), "Se puso un plan: Después de cenar");
 });

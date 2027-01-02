@@ -1,4 +1,4 @@
-# Nemi · móvil 0.13.0
+# Nemi · móvil 0.14.0
 
 > Hasta la 0.8.0 esta app se llamó «AXIOM Personal». El dueño pidió un nombre más tranquilo y amigable: desde la 0.9.0 es **Nemi** (del náhuatl *nemi*, «vivir»). La carpeta se sigue llamando `axiom-movil/` y por dentro quedan nombres como `axiom.db` o `AXIOM_VARIANTE`: cambiarlos no le sirve a nadie y rompería respaldos y compilaciones. El programa de escritorio de la carpeta de arriba **sigue siendo AXIOM** y no se tocó.
 
@@ -56,6 +56,14 @@ En la demo contesta solo el teléfono («Contesto dentro de tu teléfono. Nada s
 6. Engrane → **Mi compañero**: en **Reto de la semana** hay **dos para elegir**; más abajo, **Sus gestos** (toca uno para verlo).
 7. Engrane → **Respaldo en un archivo cifrado** → **Automático, cada semana**: enciéndelo con una contraseña de prueba. En la demo no hay carpetas de verdad; solo enseña cómo se ve.
 
+**Lo nuevo de la 0.14.0.** En la demo no hay teléfono: los widgets se enseñan como se verían y los botones de «abrir ajustes» no abren nada.
+
+1. Toca el **engrane**. En **Avisos de tu compañero** ahora dice **Uno o dos al día**: uno a las 8:30 y otro a las 5:30 de la tarde solo si te queda algo. Ahí mismo puedes regresar a **Cada tres horas**.
+2. Toca **Haz que tus avisos lleguen**: son cuatro pasos para que tu Honor no cierre la app, y abajo **Manda un aviso de prueba**. En la demo dice «programado para las …»; en el teléfono llega de verdad a los 2 minutos.
+3. Regresa y toca **Widgets para tu pantalla de inicio**: ahí están **Dictar**, **Hoy** y **Mi compañero**, dibujados con tus datos de ese momento.
+4. Engrane → **Hábitos** → abre uno → **¿Cuándo y dónde lo vas a hacer?** Toca un momento («Después de desayunar»), escribe un lugar y **Guardar plan**. Queda como frase: «Después de desayunar, leer, en la sala.»
+5. Toca el **micrófono**, escribe **Después de cenar voy a leer en la sala** y toca **Revisar y guardar**: si ya tienes un hábito de leer, pregunta **«¿Es tu plan para «Leer»?»**.
+
 ## Instalarla en un teléfono Android
 
 GitHub compila la app cada vez que cambia esta carpeta (flujo **«APK de Android»**). **Ya no tienes que crear ninguna llave ni cargar secretos**: desde la 0.9.0 el proyecto trae su propia llave de firma y el instalador sale listo.
@@ -68,8 +76,9 @@ GitHub compila la app cada vez que cambia esta carpeta (flujo **«APK de Android
 4. Abre el `.zip` y saca el archivo `.apk`. Si lo bajaste en la computadora, pásalo al teléfono con el cable (carpeta Descargas).
 5. En el teléfono, toca el `.apk`. Android pedirá permiso para **instalar apps de esta fuente**: acéptalo solo para el explorador de archivos que estés usando e instala.
 6. Abre **Nemi** y acepta micrófono y notificaciones cuando los pida.
-7. En tu **Honor 400 (MagicOS 10)**: Ajustes → Aplicaciones → Inicio de aplicaciones → **Nemi** → apaga «Gestionar automáticamente» y deja encendidos **inicio automático**, **inicio secundario** y **ejecutar en segundo plano**. Sin eso, MagicOS puede cerrar la app y los avisos no suenan.
-8. En la app: engrane → **Diagnóstico del teléfono y de Nemi**. Debe decir **«Cifrado de la base: activo (SQLCipher …); el archivo no se lee por fuera»**.
+7. En tu **Honor 400 (MagicOS 10)**, dentro de Nemi: engrane → **Haz que tus avisos lleguen**. Te lleva por los cuatro ajustes (notificaciones, inicio de apps, batería y candado) y al final manda un **aviso de prueba** que llega en 2 minutos. El más importante, por si lo quieres hacer a mano: Ajustes → Aplicaciones → Inicio de aplicaciones → **Nemi** → apaga «Gestionar automáticamente» y deja encendidos **inicio automático**, **inicio secundario** y **ejecutar en segundo plano**. Sin eso, MagicOS puede cerrar la app y los avisos no suenan.
+8. Para poner un **widget**: deja el dedo en un espacio vacío de tu pantalla de inicio → **Widgets** → busca **Nemi** → arrastra **Dictar**, **Hoy** o **Mi compañero**. (En Nemi: engrane → «Widgets para tu pantalla de inicio» enseña cómo se ven.)
+9. En la app: engrane → **Diagnóstico del teléfono y de Nemi**. Debe decir **«Cifrado de la base: activo (SQLCipher …); el archivo no se lee por fuera»**.
 
 No viene de ninguna tienda y no se actualiza sola: para poner una versión nueva se instala el APK nuevo encima (los datos se conservan porque la firma es la misma). Antes de desinstalar, crea un respaldo.
 
@@ -122,13 +131,13 @@ Hoy el repositorio es público. No trae datos reales, pero cualquiera puede ver 
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 363 pruebas (desde la 0.13.0, F01–F19 de fotos, recibos, rutina, saludo, meta por voz, reto, respaldo automático y gestos; desde la 0.12.0, K01–K74 del asistente y V01–V15 de la ropa y el cuarto) de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
+| `npm test` | 387 pruebas (desde la 0.14.0, G01–G24 de avisos, plan de hábitos, guía de avisos, widgets, Claude por partes y nuevo comienzo; desde la 0.13.0, F01–F19 de fotos, recibos, rutina, saludo, meta por voz, reto, respaldo automático y gestos; desde la 0.12.0, K01–K74 del asistente y V01–V15 de la ropa y el cuarto) de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
 | `npm run simular` | 25 simulaciones (desde la 0.11.0, S64 y S65: 38,000 frases dichas de prisa y 690 con números que no son horas) y con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
-| `npm run pantallas` | 86 recorridos automáticos sobre la vista previa (P79–P86, de la 0.13.0, recorren la foto de un recibo, la rutina del gym, la foto desde el micrófono, la meta por voz, el saludo, el reto a elegir, el respaldo automático y los gestos; P66–P78, de la 0.12.0, recorren los avisos de cada dos horas, la barra nueva, la plática con fuentes, aprobar y deshacer, los recuerdos, la Biblioteca, leer una foto con permiso, los ajustes de Claude, el tablero, las veinte funciones, un papel con órdenes escondidas y el compañero con ropa y cuarto; P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run pantallas` | 93 recorridos automáticos sobre la vista previa (P87–P93, de la 0.14.0, recorren los avisos, la guía con su aviso de prueba, el plan de un hábito a mano y por voz, los widgets, la dirección de «Dictar» y la respuesta de Claude por partes; P79–P86, de la 0.13.0, recorren la foto de un recibo, la rutina del gym, la foto desde el micrófono, la meta por voz, el saludo, el reto a elegir, el respaldo automático y los gestos; P66–P78, de la 0.12.0, recorren los avisos de cada dos horas, la barra nueva, la plática con fuentes, aprobar y deshacer, los recuerdos, la Biblioteca, leer una foto con permiso, los ajustes de Claude, el tablero, las veinte funciones, un papel con órdenes escondidas y el compañero con ropa y cuarto; P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
 | `npm run demo` | Vista previa en un solo archivo, con las letras dentro: `dist-web/nemi-demo.html`. |
 | `npm run iconos` | Vuelve a dibujar el icono, el icono de aviso y la pantalla de inicio (`assets/*.png`) con la geometría del agave y los colores de la paleta. Solo hace falta si cambia alguno de los dos. |
 | `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
@@ -177,6 +186,8 @@ Reglas que no se rompen:
 - La voz se reconoce **en el teléfono** (`requiresOnDeviceRecognition`). No se graba ni se envía audio. Si el teléfono no puede, se usa el teclado.
 - **Cámara y fotos (0.13.0):** el permiso de cámara se pide hasta que tocas «Tomar una foto». La foto se lee **dentro del teléfono** (lector de letras ML Kit de Google, con su modelo incluido en el APK: no descarga nada). La foto no se guarda: se guarda el texto leído, que puedes corregir. Ese lector trae una pieza que manda estadísticas de uso a Google cuando hay internet; Nemi le quita su camino de salida (`herramientas/sin-telemetria.plugin.cjs`) y el flujo de GitHub falla si reaparece. En «Nemi» (sin permiso de internet) no puede salir nada de todos modos. Mandar una foto a Claude sigue siendo aparte, opcional y con aviso («Releer con Claude»).
 - **Respaldo automático (0.13.0):** apagado de fábrica. Si lo enciendes, la contraseña queda en el almacén seguro del teléfono (no en la base ni en el respaldo) y cada 7 días, al abrir la app, se deja un archivo cifrado nuevo en la carpeta que elegiste. No sube nada y no borra respaldos anteriores.
+- **Widgets (0.14.0):** para dibujarlos con la app cerrada, Nemi deja en el almacén seguro del teléfono una «foto» chica con hoy y los dos días siguientes (cuántos pendientes, los primeros títulos, y el compañero). **Con «ocultar contenido» encendido —así viene— esa foto no guarda ningún título ni el nombre del compañero**, y el widget solo dice cuántos hay. La librería de widgets entrega la imagen a la pantalla de inicio por una pieza de solo lectura que Android exige «exportada»; cada imagen lleva un nombre al azar de 64 letras que hace de contraseña. Los widgets no agregan permisos ni salen a internet. Ojo: un widget está en tu pantalla de inicio, a la vista de quien tome tu teléfono desbloqueado.
+- **Guía de avisos (0.14.0):** «Haz que tus avisos lleguen» solo abre ajustes del teléfono y programa un aviso de prueba local. No manda nada a ningún lado. Nemi no puede comprobar los ajustes de MagicOS: «Ya lo hice» es tu palabra.
 - Calendario: **solo lectura** (`WRITE_CALENDAR` bloqueado). Se leen horarios del calendario que elijas; los títulos no se guardan ni se muestran. No se reserva nada.
 - Avisos: por defecto el aviso no muestra el título de la tarea («Tienes un recordatorio») ni el nombre del hábito («Tienes un hábito por hoy»). Se cambia en Ajustes o desde el formulario del hábito.
 - Reportes, patrones y las veintiuna funciones del asistente se calculan en el teléfono con los datos de la propia app. Un modelo de lenguaje (Claude) solo entra si el dueño lo enciende, y aun así las fuentes, la certeza y lo que se propone lo deciden las reglas.
@@ -204,6 +215,8 @@ El compañero ahora contesta. **Funciona completo sin internet**: busca en tus p
 | Qué puede hacer | Contestar y **proponer** pendientes, recordatorios y recuerdos. Todo espera tu **Aprobar**. No manda mensajes, no escribe en tu calendario y no borra |
 | Quién decide la certeza | Las reglas de Nemi («Verificado», «Probable», «No verificado»), no Claude |
 
+Desde la **0.14.0** la respuesta de Claude **se ve llegar poco a poco** en la plática, y las instrucciones fijas se marcan para que la API las guarde unos minutos y cobre una fracción por releerlas. La cuenta de gasto que ves en el Tablero cuenta esa memoria de más, nunca de menos. Si la transmisión se corta a la mitad, lo que se alcanzó a ver se descarta y contesta el teléfono.
+
 Nada de esto se ha probado con una llave real: aquí no hay llave ni salida a la API. Está en la lista «Por probar en el teléfono (0.12.0)» de `ESTADO_MOVIL.md`.
 
 ## Qué se le puede decir (0.11.0)
@@ -223,6 +236,21 @@ Todo se entiende **dentro del teléfono**, con reglas: sin internet y sin enviar
 Desde la 0.13.0, diciendo la palabra **meta** al principio se crea una meta: «nueva meta leer 240 páginas de Pedro Páramo para el 15 de marzo», «crea una meta: ahorrar 5 mil pesos antes del 30 de junio», «mi meta es correr 100 km para fin de año». Se abre el formulario con lo que entendió; lo que no dijiste (el número o la fecha) te lo pide ahí. «Para marzo», sin día, no se toma como fecha.
 
 Lo que **no** entiende todavía: metas dichas sin la palabra «meta» («quiero ahorrar 5000 pesos para marzo») y horarios de tal a tal hora («junta de 10:00 a 11:00», «trabajo de 9 a 5 pm»). Ahí pregunta en vez de adivinar, y ofrece guardar la frase como nota. «Trabajo de 9 a 5», sin más, queda como pendiente de hoy sin alarma.
+
+## Dependencia y archivos agregados en 0.14.0
+
+| Qué | Para qué | Licencia |
+|---|---|---|
+| `react-native-android-widget` **0.25.0** (versión exacta; la 0.26 es para React Native 0.88 y aquí se usa 0.83) | Los tres widgets de la pantalla de inicio. Agrega al APK sus tres receptores, un servicio para listas y la pieza que entrega la imagen del widget. **No agrega permisos** | MIT |
+| `expo/fetch` | Recibir la respuesta de Claude por partes. **Ya venía dentro de Expo**: no es un paquete nuevo | MIT |
+| `nucleo/widget.ts`, `widgets/` (`dibujos.tsx`, `tarea.tsx`, `registro.ts`), `nativo/widgets.ts`, `nativo/enlaces.ts`, `pantallas/Widgets.tsx` | La «foto» que leen los widgets, cómo se dibujan, la tarea que los pinta con la app cerrada, la dirección `nemi://dictar` y la pantalla que los enseña | Propio del proyecto |
+| `herramientas/imagenes-de-widgets.mjs`, `assets/widgets/*.png` | Las tres imágenes de muestra que el teléfono enseña al elegir un widget | Propio del proyecto |
+| `nucleo/llegada.ts`, `nativo/llegada.ts`, `pantallas/Llegada.tsx` | La guía «Haz que tus avisos lleguen» y su aviso de prueba | Propio del proyecto |
+| `nucleo/plan.ts` | El plan «después de…, haré…, en…» de un hábito, y entenderlo dicho de corrido | Propio del proyecto |
+| `nucleo/flujo.ts` | Armar la respuesta de Claude conforme llega | Propio del proyecto |
+| `nucleo/comienzo.ts` | «Nuevo comienzo»: lunes, primero de mes, año nuevo y 7 de enero | Propio del proyecto |
+| Revisión nueva en `apk-android.yml` | La compilación falla si el APK no declara los tres widgets | Propio del proyecto |
+| Sin migración | El plan de un hábito vive en el historial (orden `habito_plan`); el ritmo de avisos y la guía, en la tabla de ajustes. La estructura de datos sigue en la **7** | — |
 
 ## Dependencias y archivos agregados en 0.13.0
 

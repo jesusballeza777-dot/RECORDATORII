@@ -11,7 +11,7 @@ export const textoDeDiaCorto = (dia: string, hoy: string): string => mayuscula(d
 /** La versión de Nemi que se ve en pantalla y que queda escrita en cada respaldo. Una prueba la compara con package.json. */
 /** El nombre de la app. Antes se llamó AXIOM Personal; por dentro varios nombres técnicos conservan esa palabra. */
 export const NOMBRE_DE_LA_APP = "Nemi";
-export const VERSION_DE_AXIOM = "0.13.0";
+export const VERSION_DE_AXIOM = "0.14.0";
 
 export interface Marco {
   hoy: string;
@@ -88,6 +88,14 @@ export function textoDeMovimiento(mov: Movimiento, m: Marco, metas: Record<strin
         .join("\n");
     case "habito_archivar":
       return despues.archivado ? "Se archivó" : "Se recuperó";
+    case "habito_plan": {
+      // El plan «después de…, en…» (0.14.0). Se dice qué pasó y, si hay plan, cuándo quedó.
+      const plan = (x: unknown): { cuando?: unknown; donde?: unknown } | null => (typeof x === "object" && x !== null ? (x as { cuando?: unknown; donde?: unknown }) : null);
+      const nuevo = plan(despues.plan);
+      if (!nuevo) return "Se quitó el plan";
+      const frase = [nuevo.cuando, nuevo.donde].filter((p) => typeof p === "string" && p).join(", ");
+      return `${plan(antes.plan) ? "Se cambió el plan" : "Se puso un plan"}${frase ? `: ${frase}` : ""}`;
+    }
     case "marcar":
       return `Hecho el ${dia(despues.dia)}${ORIGEN[mov.origen ?? ""] ?? ""}${despues.nota ? ` · ${String(despues.nota)}` : ""}`;
     case "desmarcar":

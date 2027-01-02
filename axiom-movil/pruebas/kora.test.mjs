@@ -800,12 +800,13 @@ test("K40 de 8:30 a 10 de la noche, cada tres horas, siempre: seis avisos al dí
 test("K41 con pendientes, el aviso dice lo que sigue; y con «ocultar contenido» no nombra nada", () => {
   const fichas = [{ titulo: "Dentista", dia: DIA, aviso: a("17:00") }, { titulo: "Comprar tóner", dia: DIA, aviso: null }];
   const x = entradaDePulsos({ fichas });
-  assert.deepEqual(textoDePulso(x, DIA, "08:30", 0), { titulo: "Buenos días: hoy tienes 2 pendientes", cuerpo: "Primero: Dentista, a las 17:00." });
+  // (0.14.0) El día de la prueba es lunes: el aviso de la mañana empieza con el «nuevo comienzo». Un martes va sin él.
+  assert.deepEqual(textoDePulso(x, DIA, "08:30", 0), { titulo: "Buenos días: hoy tienes 2 pendientes", cuerpo: "Semana nueva. Primero: Dentista, a las 17:00." });
   assert.deepEqual(textoDePulso(x, DIA, "11:30", 0), { titulo: "Sigue: Dentista", cuerpo: "A las 17:00. Pipo te avisa a su hora." });
   assert.deepEqual(textoDePulso(x, DIA, "20:30", 0), { titulo: "Te queda 1 pendiente por hoy", cuerpo: "Por ejemplo: Comprar tóner." });
   const oculto = entradaDePulsos({ fichas, ocultar: true });
   for (const h of HORAS_DE_PULSO) assert.doesNotMatch(JSON.stringify(textoDePulso(oculto, DIA, h, 0)), /Dentista|tóner/, h);
-  assert.equal(textoDePulso(entradaDePulsos({ habitos: [{ id: "h", nombre: "Leer", ritmo: "diario", veces: 7 }] }), DIA, "08:30", 0).cuerpo, "Hoy no tienes pendientes. Te espera un hábito.");
+  assert.equal(textoDePulso(entradaDePulsos({ habitos: [{ id: "h", nombre: "Leer", ritmo: "diario", veces: 7 }] }), DIA, "08:30", 0).cuerpo, "Semana nueva. Hoy no tienes pendientes. Te espera un hábito.");
 });
 
 test("K42 a las diez suena uno solo: el repaso si queda algo por marcar, y si no, el cierre del día", () => {
@@ -831,13 +832,13 @@ test("K43 la vuelta de avisos encarga los de cada tres horas, no los duplica y l
   await conciliarHabitos(b, t, a("07:01"));
   assert.equal(t.llamadas.programar, llamadas, "una segunda vuelta no vuelve a encargar nada");
   const antes = t.lista().find((id) => id.includes(`:${DIA}:0830-`));
-  assert.deepEqual([t.guardados.get(antes).titulo, t.guardados.get(antes).cuerpo], ["Buenos días, de parte de Pipo", "Hoy no tienes pendientes. Buen día para adelantar algo."]);
+  assert.deepEqual([t.guardados.get(antes).titulo, t.guardados.get(antes).cuerpo], ["Buenos días, de parte de Pipo", "Semana nueva. Hoy no tienes pendientes. Buen día para adelantar algo."] /* (0.14.0) es lunes */);
   ejecutar(b, "f1", { tipo: "alta", titulo: "Dentista", dia: DIA, aviso: a("17:00"), meta: null, origen: "voz", zona: ZONA }, a("07:02"));
   await conciliarHabitos(b, t, a("07:03"));
   const despues = t.lista().find((id) => id.includes(`:${DIA}:0830-`));
   assert.notEqual(despues, antes, "el aviso viejo se retiró");
   // De fábrica Nemi oculta el contenido en los avisos: dice cuántos, no cuáles.
-  assert.deepEqual([t.guardados.get(despues).titulo, t.guardados.get(despues).cuerpo], ["Buenos días, de parte de Pipo", "Hoy tienes 1 pendiente. Toca para verlo."]);
+  assert.deepEqual([t.guardados.get(despues).titulo, t.guardados.get(despues).cuerpo], ["Buenos días, de parte de Pipo", "Semana nueva. Hoy tienes 1 pendiente. Toca para verlo."]);
   guardarAjuste(b, "ocultarContenido", false, a("07:03"));
   await conciliarHabitos(b, t, a("07:03"));
   assert.equal(t.guardados.get(t.lista().find((id) => id.includes(`:${DIA}:0830-`))).titulo, "Buenos días: hoy tienes 1 pendiente");

@@ -124,6 +124,8 @@ export interface Medios {
   /** El instante de ahora (se lee al empezar y otra vez al terminar: Claude puede tardar). */
   ahora: () => string;
   zona: string;
+  /** Para enseñar la respuesta de Claude mientras llega. Solo es para la vista. */
+  alAvance?: (texto: string) => void;
 }
 
 export interface Contestado {
@@ -161,7 +163,7 @@ export async function preguntar(b: Base, cruda: string, clave: string, m: Medios
   let modelo: Modelo | null = null;
   let falla: Resultado["falla"] = null;
   if (ruta.claude && !traeSecreto && m.llamar && claudeListo(b, m)) {
-    const r = await conClaude(s, cruda, clave, ruta, { llamar: m.llamar, reloj: m.reloj, preferencia: aj.modeloDeClaude, disponible: disponibleDeClaude(b, inicio, m.zona).disponible, previas: hilo });
+    const r = await conClaude(s, cruda, clave, ruta, { llamar: m.llamar, reloj: m.reloj, preferencia: aj.modeloDeClaude, disponible: disponibleDeClaude(b, inicio, m.zona).disponible, previas: hilo, alAvance: m.alAvance });
     respuesta = r.respuesta;
     micros = r.micros;
     modelo = r.modelo;

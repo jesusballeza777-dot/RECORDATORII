@@ -188,8 +188,22 @@ export function svgDeAgave(total: number, hechas: number, tamano: number, c: Col
 
 // --- El enlace del widget «Dictar» -------------------------------------------------------------------------------------------
 
-/** `nemi://dictar` (o `nemiprueba://dictar`): abre Nemi escuchando. Cualquier otra dirección no hace nada. */
-export const enlaceDeDictar = (esquema: string): string => `${esquema}://dictar`;
+/**
+ * `nemi://dictar` (o `nemiprueba://dictar`): abre Nemi escuchando. Cualquier otra dirección no hace nada.
+ * `marca` (el instante en que se dibujó el widget) hace distinta cada dirección: así Nemi puede distinguir un toque
+ * nuevo de la misma dirección que Android vuelve a entregar cuando restaura la app (ver `atenderEnlaceInicial`).
+ */
+export const enlaceDeDictar = (esquema: string, marca = ""): string => `${esquema}://dictar${marca ? `?t=${encodeURIComponent(marca)}` : ""}`;
+
+/**
+ * ¿Se atiende la dirección con la que Android dice que se abrió la app? Android guarda esa dirección mientras la app
+ * siga en «recientes» y la vuelve a entregar si restaura la app (por ejemplo, después de cerrarla por memoria): sin
+ * este candado, el micrófono se abriría solo mucho después del toque. Regla: la dirección de arranque se atiende una
+ * sola vez; si es la misma que la última atendida, se ignora. Un toque con la app ya abierta no pasa por aquí.
+ */
+export function atenderEnlaceInicial(url: string | null | undefined, ultimaAtendida: string | null | undefined): boolean {
+  return typeof url === "string" && url.trim() !== "" && url.trim() !== (ultimaAtendida ?? "").trim();
+}
 export function esEnlaceDeDictar(url: string | null | undefined): boolean {
   return typeof url === "string" && /^nemi(prueba)?:\/\/dictar\/?(\?.*)?$/i.test(url.trim());
 }

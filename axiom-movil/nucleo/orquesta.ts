@@ -9,7 +9,9 @@ import { diaValido, horaLocal, localAUTC } from "../dominio/fechas.ts";
 import { AVISO_DE_ORDENES, LINEA_DE_LA_VIDA, traeOrdenes, type Ruta } from "./asistente.ts";
 import { certezaDe, ordenarCitas } from "./certeza.ts";
 import { proponerAccion, revisarPropuesta, type AccionPropuesta, type Propuesta } from "./guardian.ts";
-import { bloquesDe, HERRAMIENTAS, instruccionesDe, mensajeCon, type Herramienta } from "./instrucciones.ts";
+import { textoDeAvance } from "./flujo.ts";
+import { bloquesParaRegresar } from "./peticion.ts";
+import { bloquesDe, HERRAMIENTAS, instruccionesFijas, mensajeCon, momentoDe, type Herramienta } from "./instrucciones.ts";
 import { CERTEZA_DE_FUENTE, enSegundaPersona, NOMBRE_DE_SECRETO, valorarRecuerdo } from "./memoria.ts";
 import { costoEnMicros, esfuerzoPara, modeloPara, salidaMaximaPara, TIEMPO_MAXIMO_MS, TOPE_POR_RESPUESTA, VUELTAS_MAXIMAS, type Esfuerzo, type Modelo, type Preferencia, type Uso } from "./modelos.ts";
 import { buscarFuentes, respuestaDe, type Cita, type Respuesta, type Saber } from "./saber.ts";
@@ -25,7 +27,10 @@ export interface Mensaje {
 
 export interface Llamada {
   modelo: Modelo;
+  /** Las instrucciones que no cambian entre preguntas. */
   sistema: string;
+  /** Lo que cambia cada vez (el día y la hora). Va aparte para que lo fijo se pueda guardar en la memoria de la API. */
+  momento?: string;
   mensajes: Mensaje[];
   herramientas: readonly Herramienta[];
   salidaMaxima: number;
@@ -38,7 +43,8 @@ export type MotivoDeFalla = "sin_red" | "llave" | "saldo" | "permiso" | "limite"
 
 export type Contestacion = { ok: true; bloques: Bloque[]; paro: string; uso: Uso } | { ok: false; motivo: MotivoDeFalla; detalle?: string };
 
-export type Llamar = (l: Llamada) => Promise<Contestacion>;
+/** `alTexto`, si se da, recibe lo que va escrito de la respuesta conforme llega. Quien no sabe mandar por partes lo ignora. */
+export type Llamar = (l: Llamada, alTexto?: (texto: string) => void) => Promise<Contestacion>;
 
 /** Por qué no pudo Claude, en pocas palabras. Sirve para el registro y para cuando no hay respuesta de respaldo. */
 export const CAUSA_DE_FALLA: Record<MotivoDeFalla, string> = {
@@ -77,6 +83,8 @@ export interface Opciones {
   disponible: number;
   /** Los últimos renglones de la plática, del más viejo al más nuevo, para no perder el hilo. */
   previas?: readonly { rol: "persona" | "nemi"; texto: string }[];
+  /** Para enseñar la respuesta mientras llega. Es solo para la vista: lo que cuenta es lo que se regresa al final. */
+  alAvance?: (texto: string) => void;
 }
 
 export interface Resultado {
@@ -129,7 +137,8 @@ export async function conClaude(s: Saber, frase: string, clave: string, ruta: Ru
 
   const tarea = pedido.motivo;
   const modelo = modeloPara(tarea, o.preferencia);
-  const sistema = instruccionesDe({ nombre: s.nombre, hoy: s.hoy, hora: horaLocal(s.ahora, s.zona), lineaDeLaVida: LINEA_DE_LA_VIDA });
+  const sistema = instruccionesFijas({ nombre: s.nombre, lineaDeLaVida: LINEA_DE_LA_VIDA });
+  const momento = momentoDe({ hoy: s.hoy, hora: horaLocal(s.ahora, s.zona) });
   const mensajes: Mensaje[] = [...previasComoMensajes(o.previas), { role: "user", content: mensajeCon(s, frase, fuentes, tarea !== "papel") }];
   const inicio = o.reloj();
   const tope = Math.min(TOPE_POR_RESPUESTA, o.disponible);
@@ -213,7 +222,9 @@ export async function conClaude(s: Saber, frase: string, clave: string, ruta: Ru
   for (let vuelta = 0; vuelta < VUELTAS_MAXIMAS; vuelta++) {
     const restante = TIEMPO_MAXIMO_MS - (o.reloj() - inicio);
     if (restante <= 1_000 || micros >= tope) break;
-    const r = await o.llamar({ modelo, sistema, mensajes, herramientas: HERRAMIENTAS, salidaMaxima: salidaMaximaPara(tarea), esfuerzo: esfuerzoPara(tarea), plazo: restante });
+    const yaDicho = dicho;
+    const alTexto = o.alAvance ? (t: string): void => o.alAvance!(textoDeAvance([yaDicho, t].filter(Boolean).join("\n\n"))) : undefined;
+    const r = await o.llamar({ modelo, sistema, momento, mensajes, herramientas: HERRAMIENTAS, salidaMaxima: salidaMaximaPara(tarea), esfuerzo: esfuerzoPara(tarea), plazo: restante }, alTexto);
     llamadas++;
     if (!r.ok) {
       if (!dicho) return { ...sinClaude(r.motivo, TEXTO_DE_FALLA[r.motivo], micros, llamadas, modelo), fuentesEnviadas: fuentes.length };
@@ -224,9 +235,11 @@ export async function conClaude(s: Saber, frase: string, clave: string, ruta: Ru
     const textos = r.bloques.filter((b): b is { type: "text"; text: string } => b.type === "text" && typeof (b as { text?: unknown }).text === "string").map((b) => b.text.trim());
     if (textos.join("")) dicho = [dicho, ...textos].filter(Boolean).join("\n\n");
     if (r.paro === "max_tokens") cortada = true;
-    const usos = r.bloques.filter((b): b is { type: "tool_use"; id: string; name: string; input: unknown } => b.type === "tool_use" && typeof (b as { id?: unknown }).id === "string");
+    // Si a media respuesta contestó otro modelo, lo de antes del cambio no se regresa ni se ejecuta (así lo pide la API).
+    const deVuelta = bloquesParaRegresar(r.bloques);
+    const usos = deVuelta.filter((b): b is { type: "tool_use"; id: string; name: string; input: unknown } => b.type === "tool_use" && typeof (b as { id?: unknown }).id === "string");
     if (r.paro !== "tool_use" || !usos.length) break;
-    mensajes.push({ role: "assistant", content: r.bloques });
+    mensajes.push({ role: "assistant", content: deVuelta });
     mensajes.push({
       role: "user",
       content: usos.map((u) => {

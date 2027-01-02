@@ -1670,7 +1670,7 @@ caso("P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nem
   await revisar("Ajustes");
   await dice(pg, "«Nemi nota»");
   await toca(pg, "abrir-diagnostico");
-  await dice(pg, "0.13.0 (vista previa)");
+  await dice(pg, "0.14.0 (vista previa)");
   await revisar("Diagnóstico");
   await toca(pg, "regresar");
   await toca(pg, "abrir-respaldo");
@@ -3337,6 +3337,8 @@ caso("P87 de fábrica el compañero avisa una o dos veces al día: a las 8:30 si
   await dice(pg, "Avisos de tu compañero");
   await dice(pg, "A las 8:30 de la mañana, lo de tu día. A las 5:30 de la tarde, solo si todavía queda algo.");
   igual(await pg.getByTestId("ajuste-ritmo-pocos").getAttribute("aria-checked"), "true", "«Uno o dos al día» viene elegido");
+  await toca(pg, "mensaje-cerrar");
+  await pg.getByTestId("ajuste-ritmo-detalle").scrollIntoViewIfNeeded();
   await foto(pg, "144-pocos-avisos");
   await toca(pg, "ajuste-ritmo-tres_horas");
   await dice(pg, "De 8:30 de la mañana a 10 de la noche: seis al día.");
@@ -3459,6 +3461,9 @@ caso("P89 el plan de un hábito: «Después de desayunar, leer, en la sala» se 
   await dice(pg, "Si llego muy cansado, entonces leo solo dos páginas.");
   // Todo quedó en el historial; el plan no marca el hábito ni crea pendientes.
   igual((await cuenta12(pg, "SELECT COUNT(*) n FROM historial WHERE tipo='habito_plan'"))[0].n, 4, "ponerlo, cambiarlo, quitarlo y regresarlo");
+  // El historial del hábito lo cuenta con palabras, no como «Cambio registrado».
+  for (const t of ["Se puso un plan: Después de desayunar, en la sala", "Se cambió el plan: Después de desayunar, en la sala", "Se quitó el plan"]) await dice(pg, t);
+  await noDice(pg, "Cambio registrado");
   igual([(await cuenta12(pg, "SELECT COUNT(*) n FROM marca"))[0].n, (await cuenta12(pg, "SELECT COUNT(*) n FROM ficha"))[0].n], [0, 0], "ni marcas ni pendientes");
   await pg.close();
 });
@@ -3528,15 +3533,23 @@ caso("P91 los widgets: la pantalla enseña cómo se ven con tus datos; de fábri
   await pg.close();
 });
 
-caso("P92 el widget «Dictar» abre Nemi escuchando: con la app cerrada o abierta, y una dirección desconocida no hace nada", async (abrir) => {
+caso("P92 el widget «Dictar» abre Nemi escuchando: con la app cerrada o abierta; la misma dirección no lo abre dos veces y una desconocida no hace nada", async (abrir, ir) => {
   // Con la app cerrada: se abre con la dirección y llega directo a escuchar.
-  const pg = await abrir("enlace=nemi://dictar");
+  const pg = await abrir("enlace=nemi://dictar?t=1");
   await dice(pg, "Escuchando");
   const entro = await pg.evaluate(() => window.axiom.decir("comprar pan hoy", {}));
   if (!entro) throw new Error("El micrófono no tenía sesión abierta al llegar desde el widget");
   await dice(pg, "Entendí esto.");
   await toca(pg, "previa-guardar");
   await dice(pg, "Guardado en Hoy");
+  // Android vuelve a entregar la misma dirección cuando restaura la app: el micrófono NO se abre solo otra vez.
+  await ir(pg, "enlace=nemi://dictar?t=1");
+  await pg.waitForTimeout(700);
+  await noDice(pg, "Escuchando");
+  igual(await pg.getByTestId("voz-texto").count(), 0, "se queda en Hoy");
+  // Un toque nuevo (el widget se volvió a dibujar y trae otra marca) sí lo abre.
+  await ir(pg, "enlace=nemi://dictar?t=2");
+  await dice(pg, "Escuchando");
   await pg.close();
   // Con la app ya abierta en otra pantalla.
   const abierta = await abrir();
@@ -3551,6 +3564,40 @@ caso("P92 el widget «Dictar» abre Nemi escuchando: con la app cerrada o abiert
   await dice(otra, "Te queda una para hoy");
   igual(await otra.getByTestId("voz-texto").count(), 0, "se queda en Hoy: la pantalla de voz no se abrió");
   await otra.close();
+});
+
+caso("P93 la respuesta de Claude se ve llegar poco a poco: el texto crece, sin marcas de fuente a medias, y al final queda la respuesta completa con su fuente", async (abrir) => {
+  const pg = await abrir("datos=kora&claude=simulado");
+  await irA(pg, "Platicar");
+  // Se anota todo lo que la pantalla fue enseñando mientras llegaba la respuesta.
+  await pg.evaluate(() => {
+    window.__avances = [];
+    new MutationObserver(() => {
+      const e = document.querySelector('[data-testid="charla-avance"]');
+      const t = e ? e.innerText.trim() : "";
+      if (t && window.__avances.at(-1) !== t) window.__avances.push(t);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  await pregunta(pg, "¿Cuál es el teléfono de siniestros?", "Contestó Claude. La certeza la calculó Nemi.");
+  const avances = await pg.evaluate(() => window.__avances);
+  if (avances.length < 2) throw new Error("La respuesta no se vio llegar por partes: " + JSON.stringify(avances));
+  for (let i = 1; i < avances.length; i++) if (!avances[i].startsWith(avances[i - 1])) throw new Error(`El texto a medias no fue creciendo: «${avances[i - 1]}» → «${avances[i]}»`);
+  for (const t of avances) if (/\[c?\d*\]?$|\[c\d+\]/.test(t)) throw new Error("Se enseñó una marca de fuente a medias: " + t);
+  if (!avances.at(-1).startsWith("Según lo que guardaste:")) throw new Error("Lo que se fue enseñando no era la respuesta: " + avances.at(-1));
+  // Al terminar, lo de «a medias» desaparece y queda la respuesta de siempre, con su fuente y su certeza.
+  igual(await pg.getByTestId("charla-avance").count(), 0, "ya no hay texto a medias");
+  await primerTurno(pg).getByTestId("con-claude").waitFor();
+  const turno = await primerTurno(pg).innerText();
+  if (!turno.includes(avances.at(-1))) throw new Error("La respuesta final no es la que se vio llegar: " + turno);
+  if (!turno.includes("Póliza del auto, página 2")) throw new Error("La respuesta final no trae su fuente: " + turno);
+  // Las instrucciones fijas viajan aparte de la fecha y la hora, para que la API las pueda guardar.
+  const l = await pg.evaluate(() => { const x = window.axiom.claude.llamadas.at(-1); return { sistema: x.sistema, momento: x.momento }; });
+  if (/Hoy es|2027-01-04/.test(l.sistema)) throw new Error("La fecha se coló en las instrucciones fijas");
+  igual(l.momento, "Hoy es lunes 4 de enero (2027-01-04) y son las 08:00.", "lo del momento");
+  // Una propuesta que llega por partes también espera tu sí.
+  await pregunta(pg, "Proponme un pendiente para revisar la póliza", "Lo dejé listo para que lo apruebes");
+  igual((await cuenta12(pg, "SELECT COUNT(*) n FROM ficha WHERE titulo='Revisar lo que platicamos'"))[0].n, 0, "nada guardado sin aprobar");
+  await pg.close();
 });
 
 servidor.listen(0, async () => {

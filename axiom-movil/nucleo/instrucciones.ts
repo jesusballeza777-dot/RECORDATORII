@@ -1,16 +1,17 @@
 // Lo que se le dice a Claude y lo que se le deja hacer. Es el «sistema» del documento maestro de Kora (v0.1), adaptado a
 // lo que el dueño eligió para Nemi: solo puede PROPONER pendientes, recuerdos y notas; nunca manda, paga, borra ni toca
 // el calendario. Regla pura: aquí solo se arma texto.
-import { diaDeSemanaDe, horaLocal, sumarDias, textoDeDiaHablado } from "../dominio/fechas.ts";
+import { horaLocal, sumarDias, textoDeDiaHablado } from "../dominio/fechas.ts";
 import type { Cita, Saber } from "./saber.ts";
 
-const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
-
-/** El teléfono de ayuda se pone desde aquí, nunca de la memoria del modelo. */
-export function instruccionesDe(x: { nombre: string; hoy: string; hora: string; lineaDeLaVida: string }): string {
+/**
+ * Las instrucciones que no cambian de una pregunta a otra. Van aparte de la fecha y la hora a propósito (0.14.0): así la
+ * API de Claude puede guardarlas en su memoria de corto plazo y cobrar menos por releerlas. Si aquí se colara algo que
+ * cambia (la hora, un contador), esa memoria no serviría nunca. El teléfono de ayuda se pone desde aquí, nunca de la
+ * memoria del modelo.
+ */
+export function instruccionesFijas(x: { nombre: string; lineaDeLaVida: string }): string {
   return `Eres ${x.nombre || "Nemi"}, el compañero de la persona dentro de su app Nemi, en su teléfono. Hablas español de México, de tú, con frases cortas y cálidas. Nunca dices que eres una persona: eres un asistente.
-
-Hoy es ${DIAS[diaDeSemanaDe(x.hoy) - 1]} ${textoDeDiaHablado(x.hoy)} (${x.hoy}) y son las ${x.hora}.
 
 CÓMO CONTESTAS
 - La primera frase ya responde. Después, solo lo necesario. Sin listas largas ni encabezados.
@@ -37,6 +38,12 @@ LÍMITES
 - Si hay peligro para la vida: que llame al 911. Si habla de hacerse daño: con calma, que llame al 911 o a la Línea de la Vida, ${x.lineaDeLaVida}, que atiende a toda hora. No sigas con otra cosa hasta decirlo.
 - Si la persona dice que es menor de edad, explícale con amabilidad que Nemi es para personas adultas y no continúes.`;
 }
+
+/** Lo único que cambia cada vez: qué día es y qué hora. Va después de lo fijo. */
+export const momentoDe = (x: { hoy: string; hora: string }): string => `Hoy es ${textoDeDiaHablado(x.hoy)} (${x.hoy}) y son las ${x.hora}.`;
+
+/** Todo junto, para leerlo de corrido. */
+export const instruccionesDe = (x: { nombre: string; hoy: string; hora: string; lineaDeLaVida: string }): string => `${instruccionesFijas(x)}\n\n${momentoDe(x)}`;
 
 // --- Herramientas ---
 

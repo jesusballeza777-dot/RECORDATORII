@@ -181,6 +181,8 @@ export function Charla() {
   const { color, s } = useTema();
   const [texto, ponerTexto] = useState("");
   const [pensando, ponerPensando] = useState<string | null>(null);
+  /** Lo que Claude lleva escrito mientras llega su respuesta. Es solo para verlo: lo que queda guardado llega al final. */
+  const [avance, ponerAvance] = useState("");
   const [escucha, ponerEscucha] = useState<string | null>(null);
   const [falloDeVoz, ponerFalloDeVoz] = useState("");
   const sesion = useRef<string | null>(null);
@@ -206,10 +208,12 @@ export function Charla() {
       if (!frase || pensando) return;
       ponerTexto("");
       ponerPensando(frase);
+      ponerAvance("");
       try {
-        await a.preguntar(frase, nuevaClave());
+        await a.preguntar(frase, nuevaClave(), ponerAvance);
       } finally {
         ponerPensando(null);
+        ponerAvance("");
       }
     },
     [a, pensando],
@@ -273,6 +277,11 @@ export function Charla() {
 
       <View testID="charla-saludo" style={[s.panel, { gap: 8 }]}>
         <Text style={s.fuerte}>{saludo.saludo}.</Text>
+        {!!saludo.comienzo && (
+          <Text style={s.txt} testID="charla-comienzo">
+            {saludo.comienzo}
+          </Text>
+        )}
         <Text style={s.txt} testID="charla-resumen">{saludo.texto}</Text>
         {!!turnos.length && !!saludo.sugerencias.length && (
           <View style={s.envuelve}>
@@ -298,7 +307,13 @@ export function Charla() {
       {!!pensando && (
         <View testID="charla-pensando" style={{ gap: 8 }}>
           <Text style={[s.fuerte, { alignSelf: "flex-end", backgroundColor: color.acentoSuave, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, maxWidth: "92%", overflow: "hidden" }]}>{pensando}</Text>
-          <Text style={s.txt}>{nombre} lo está viendo…</Text>
+          {avance ? (
+            <Text testID="charla-avance" accessibilityLiveRegion="polite" style={s.txt}>
+              {avance}
+            </Text>
+          ) : (
+            <Text style={s.txt}>{nombre} lo está viendo…</Text>
+          )}
         </View>
       )}
 

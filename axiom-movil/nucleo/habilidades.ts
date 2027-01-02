@@ -4,6 +4,7 @@
 import { diaDeSemanaDe, diasDeUnDiaAOtro, horaLocal, lunesDe, sumarDias, textoDeDiaHablado } from "../dominio/fechas.ts";
 import { textoPlano } from "../dominio/texto.ts";
 import { avanceDe } from "./avance.ts";
+import { nuevoComienzo } from "./comienzo.ts";
 import { NO_LO_ENCONTRE } from "./certeza.ts";
 import { conversionDe, cuentaDe, diaCompleto, diaConPlazo, diaDeLaSemana, faltaDicha, FECHAS_CONOCIDAS } from "./cuentas.ts";
 import { resumenDelDia } from "./dia.ts";
@@ -674,13 +675,14 @@ const H21: Habilidad = {
  * dueño: «Saludando y mi resumen»). Es lo mismo que contesta «¿Cómo viene mi día?», más la fecha más cercana de lo
  * guardado si cae en los próximos cuatro días. No guarda nada.
  */
-export function saludoDelDia(s: Saber): { saludo: string; texto: string; sugerencias: string[] } {
+export function saludoDelDia(s: Saber): { saludo: string; comienzo: string | null; texto: string; sugerencias: string[] } {
   const hora = horaLocal(s.ahora, s.zona);
   const saludo = hora < "12:00" ? "Buenos días" : hora < "19:00" ? "Buenas tardes" : "Buenas noches";
   const r = H01.hacer(s, "mi día", "mi dia", "saludo");
   const plazo = plazosGuardados(s, 4)[0];
   const ojo = plazo ? ` Ojo: ${diaDicho(plazo.dia, s.hoy)} hay una fecha en lo que guardaste: ${cortar(plazo.frase, 80).replace(/[.\s]+$/, "")}.` : "";
-  return { saludo, texto: `${r?.texto ?? ""}${ojo}`.trim(), sugerencias: (r?.sugerencias ?? []).slice(0, 3) };
+  // (0.14.0) En un «nuevo comienzo» (lunes, primero de mes, año nuevo) lo dice aparte, antes del resumen.
+  return { saludo, comienzo: nuevoComienzo(s.hoy)?.frase ?? null, texto: `${r?.texto ?? ""}${ojo}`.trim(), sugerencias: (r?.sugerencias ?? []).slice(0, 3) };
 }
 
 /** Todas, en el orden en que se prueban: primero las que piden algo muy concreto. */
