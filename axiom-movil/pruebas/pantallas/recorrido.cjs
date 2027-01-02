@@ -47,6 +47,16 @@ async function dice(pg, texto, si = true) {
   }
 }
 const noDice = (pg, texto) => dice(pg, texto, false);
+/** Vigila si una pieza que dura un instante (chispas, confeti, corazones) llega a aparecer. Se pregunta con `vio`. */
+const vigila = (pg, id) =>
+  pg.evaluate((i) => {
+    window.__visto = window.__visto || {};
+    window.__visto[i] = !!document.querySelector(`[data-testid="${i}"]`);
+    new MutationObserver(() => {
+      if (document.querySelector(`[data-testid="${i}"]`)) window.__visto[i] = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  }, id);
+const vio = (pg, id) => pg.evaluate((i) => !!(window.__visto && window.__visto[i]), id);
 const igual = (a, b, que) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${que}: esperaba ${JSON.stringify(b)} y hubo ${JSON.stringify(a)}`);
 };
@@ -1171,11 +1181,14 @@ caso("P37 Hoy en 412×892 con 3 pendientes y 4 hábitos: encabezado, «Lo que si
   await cuatroHabitos(pg);
   await cuenta(pg, "1 de 7");
   await dice(pg, "Te quedan seis para hoy");
-  igual(await pg.getByTestId("agave").getAttribute("aria-label"), "1 de 7 cumplidas hoy", "el agave dice la cifra al lector de pantalla");
+  // 0.16.0: el dueño pidió quitar el dibujo de pencas del encabezado. La cifra y la frase siguen diciendo lo mismo.
+  igual(await pg.getByTestId("agave").count(), 0, "el encabezado ya no lleva el dibujo de pencas");
+  igual(await pg.getByTestId("plan-del-dia").getAttribute("aria-label"), "1 de 7 cumplidas hoy. Te quedan seis para hoy", "el encabezado dice la cifra al lector de pantalla");
   const [encabezado, tarjeta, hecho, mover, otros, barra, habitos] = await Promise.all(["encabezado-de-hoy", "lo-que-sigue", "ficha-Ir al banco-marcar", "sigue-mover", "otros-dias", "pestana-Hoy", "habitos-de-hoy"].map((id) => caja(pg, id)));
   igual(await pg.evaluate(() => document.querySelector('[data-testid="encabezado-de-hoy"]').closest("[class]").ownerDocument.scrollingElement.scrollTop), 0, "sin deslizar");
   if (encabezado.y !== 0) throw new Error(`El encabezado debe llegar al borde de arriba y empieza en ${encabezado.y}`);
-  if (encabezado.h < 310 || encabezado.h > 380) throw new Error(`El encabezado mide ${Math.round(encabezado.h)} de alto y debe andar cerca de 350`);
+  // 0.16.0: sin el dibujo de pencas el encabezado ya no necesita 350 de alto; mide lo que su texto (cerca de 285).
+  if (encabezado.h < 250 || encabezado.h > 320) throw new Error(`El encabezado mide ${Math.round(encabezado.h)} de alto y debe andar cerca de 285`);
   // La tarjeta se monta sobre el encabezado y se ve completa, con Hecho y Mover enteros y del mismo tamaño.
   if (!(tarjeta.y < encabezado.b && tarjeta.b > encabezado.b)) throw new Error("La tarjeta «Lo que sigue» no va montada sobre el encabezado");
   for (const [que, c] of [["la tarjeta «Lo que sigue»", tarjeta], ["el botón Hecho", hecho], ["el botón Mover", mover], ["los hábitos de hoy", habitos], ["«Quedaron 2 de otros días»", otros]]) {
@@ -1567,10 +1580,14 @@ caso("P45 crece con los días: sube de nivel con festejo y su sonido; un día si
     await toca(pg, "habito-Tomar agua-marcar");
     await dice(pg, "Hecho hoy · Tomar agua");
     if (d === "08") igual(await pg.getByTestId("festejo").count(), 0, "con 18 de energía todavía no sube");
+    if (d === "08") await vigila(pg, "confeti");
     await toca(pg, "habito-Leer-marcar");
     await dice(pg, "Hecho hoy · Leer");
   }
   igual(await pg.getByTestId("festejo").count(), 1, "al llegar a 20 de energía aparece el festejo");
+  igual(await vio(pg, "confeti"), true, "0.16.0: al subir de nivel cae confeti");
+  await pg.waitForTimeout(1100);
+  igual(await pg.getByTestId("confeti").count(), 0, "el confeti se va solo en menos de un segundo");
   igual((await sonidos(pg)).slice(-2), ["premio", "nivel"], "la marca que sube de nivel suena distinto");
   await etiqueta(pg, "companero-de-hoy", "Ajolote, nivel 2.", "empieza");
   await foto(pg, "66-hoy-sube-de-nivel");
@@ -1670,7 +1687,7 @@ caso("P47 la app se llama Nemi en todo lo que se lee, el respaldo sale como .nem
   await revisar("Ajustes");
   await dice(pg, "«Nemi nota»");
   await toca(pg, "abrir-diagnostico");
-  await dice(pg, "0.15.0 (vista previa)");
+  await dice(pg, "0.16.0 (vista previa)");
   await revisar("Diagnóstico");
   await toca(pg, "regresar");
   await toca(pg, "abrir-respaldo");
@@ -2651,7 +2668,7 @@ caso("P72 leer una foto con Claude: antes de mandarla dice qué sale del teléfo
   await pg.evaluate(() => { window.axiom.papeles.aElegir = { nombre: "recibo_de_luz.jpg", clase: "foto" }; });
   await toca(pg, "papel-elegir");
   await dice(pg, "Sale de tu teléfono: el archivo «recibo_de_luz.jpg»");
-  await dice(pg, "Costo aproximado: $0.02 USD");
+  await dice(pg, "Costo aproximado: $0.0011 USD"); // 0.15.0: con el modelo chico (antes $0.02 con el mediano)
   igual(await pg.getByTestId("papel-titulo").inputValue(), "Recibo de luz", "propone un nombre a partir del archivo");
   await cabeYSeToca(pg, "El permiso de lectura");
   await foto(pg, "120-permiso-de-lectura");
@@ -2921,12 +2938,13 @@ caso("P78 mi compañero con todo: su nombre, los días contigo, el ropero (se po
   await foto(pg, "132-ropero");
   await toca(pg, "ropa-gorra");
   igual(await pg.getByTestId("puesta-gorra").count(), 0, "tocarla otra vez se la quita");
-  await pg.getByTestId("cuarto").waitFor();
+  // 0.16.0: su cuarto ya no es un dibujo quieto al final de la pantalla: es la escena viva de arriba (P99 la recorre).
+  await pg.getByTestId("escena").waitFor();
   const cuarto = await textoDe(pg, "cuarto-cuenta");
   const [, tiene, de] = /Su cuarto tiene (\d+) de (\d+) cosas/.exec(cuarto) ?? [];
   if (!(Number(tiene) >= 1 && Number(de) >= 10 && Number(tiene) < Number(de))) throw new Error("El cuarto no empieza con algo y por llenar: " + cuarto);
   await cabeYSeToca(pg, "El compañero con ropero y cuarto");
-  await pg.getByTestId("cuarto").scrollIntoViewIfNeeded();
+  await pg.getByTestId("escena").scrollIntoViewIfNeeded();
   await foto(pg, "133-cuarto");
   // En la plática y en el tablero es él, con su nombre y su ropa.
   await toca(pg, "regresar");
@@ -2953,7 +2971,7 @@ caso("P78 mi compañero con todo: su nombre, los días contigo, el ropero (se po
     await pg.setViewportSize({ width: 320, height: 568 });
     await toca(pg, "regresar");
     await toca(pg, "abrir-companero");
-    await pg.getByTestId("cuarto").waitFor();
+    await pg.getByTestId("escena").waitFor();
     await cabeYSeToca(pg, `El compañero en 320, ${tema === "dark" ? "de noche" : "de día"}`);
   }
   await foto(pg, "134-companero-chico-noche");
@@ -3754,6 +3772,195 @@ caso("P98 las anclas nuevas del plan («Al salir del trabajo», «Después del g
   await dice(pg2, "va con Claude Haiku, el más económico");
   igual(await pg2.getByTestId("claude-modelo-automatico").count(), 0, "ya no hay selector de modelo");
   await pg2.close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 0.16.0 · Más definición, su cuarto y su patio vivos, y más movimiento
+// ---------------------------------------------------------------------------------------------------------------------
+const cajaDeLaEscena = (pg, id) => pg.getByTestId(id).first().boundingBox();
+
+caso("P99 el hogar del compañero: su cuarto y el patio de juego; se le acaricia, va por la pelota, camina a donde tocas y mira el columpio; nada de eso se guarda y el lugar se recuerda", async (abrir) => {
+  let pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
+  await toca(pg, "mensaje-cerrar").catch(() => {});
+  await toca(pg, "pestana-Hoy");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-companero");
+  await pg.getByTestId("escena").waitFor();
+  const historial = async () => (await cuenta12(pg, "SELECT COUNT(*) n FROM historial"))[0].n;
+  const antes = await historial();
+  // Empieza en su cuarto, con la luz de la mañana (son las 8:00) y lo que ya se ganó.
+  igual(await pg.getByTestId("lugar-cuarto").getAttribute("aria-checked"), "true", "empieza en su cuarto");
+  await etiqueta(pg, "escena", "El cuarto de Pipo, de mañana. Tiene ", "empieza");
+  igual(await textoDe(pg, "escena-dice"), "Toca a Pipo, la pelota o el piso.", "dice qué se puede tocar");
+  igual(await pg.getByTestId("escena-muebles").count(), 1, "sus muebles ganados están en la escena");
+  // El compañero se dibuja con trazos (uno por color), no con cientos de cuadritos sueltos.
+  const figuras = await pg.evaluate(() => { const svg = document.querySelector('[data-testid="escena"] [data-testid^="criatura-"] svg'); return { trazos: svg.querySelectorAll("path").length, cuadros: svg.querySelectorAll("rect").length, caja: svg.getAttribute("viewBox") }; });
+  igual(figuras.caja, "0 0 64 64", "el compañero mide 64 × 64");
+  if (!(figuras.trazos >= 5 && figuras.trazos <= 20 && figuras.cuadros === 0)) throw new Error("El compañero no se pinta con un trazo por color: " + JSON.stringify(figuras));
+  // El primer día todavía no tiene pelota en su cuarto: lo dice sin regañar.
+  igual(await pg.getByTestId("escena-pelota").count(), 0, "el primer día no hay pelota en el cuarto");
+  await toca(pg, "escena-jugar");
+  igual(await textoDe(pg, "escena-dice"), "Pipo todavía no tiene pelota en su cuarto: llega a los 3 días contigo. En el patio hay un balón.", "sin pelota, dice cuándo llega");
+  // Acariciarlo: salen tres corazones que se van solos, y a la tercera dice otra cosa.
+  await vigila(pg, "escena-corazon");
+  await toca(pg, "escena-acariciar");
+  igual(await textoDe(pg, "escena-dice"), "A Pipo le gustó el cariño.", "la caricia se dice con palabras");
+  igual(await vio(pg, "escena-corazon"), true, "salen corazones");
+  await pg.waitForTimeout(1000);
+  igual(await pg.getByTestId("escena-corazon").count(), 0, "los corazones se van solos");
+  await toca(pg, "escena-acariciar");
+  await toca(pg, "escena-acariciar");
+  igual(await textoDe(pg, "escena-dice"), "Pipo está feliz de que estés aquí.", "a la tercera caricia");
+  await pg.waitForTimeout(900);
+  await foto(pg, "160-su-cuarto-vivo");
+  // El patio de juego: sol, nubes, mariposa, columpio y balón.
+  await toca(pg, "lugar-patio");
+  await etiqueta(pg, "escena", "El patio de juego de Pipo, de mañana: un árbol, un columpio, un arenero y un balón.");
+  for (const pieza of ["escena-sol", "escena-mariposa", "escena-columpio", "escena-pelota"]) igual(await pg.getByTestId(pieza).count(), 1, pieza + " está en el patio");
+  igual(await pg.getByTestId("escena-luna").count(), 0, "de día no hay luna");
+  igual(await pg.getByTestId("escena-muebles").count(), 0, "los muebles son de su cuarto");
+  // Jugar pelota: él va por ella y la manda al otro lado.
+  const pelota0 = await cajaDeLaEscena(pg, "escena-pelota");
+  await toca(pg, "escena-jugar");
+  igual(await textoDe(pg, "escena-dice"), "Pipo fue por la pelota.", "jugar se dice con palabras");
+  await pg.waitForTimeout(2600);
+  const pelota1 = await cajaDeLaEscena(pg, "escena-pelota");
+  const escena = await cajaDeLaEscena(pg, "escena");
+  if (!(Math.abs(pelota1.x - pelota0.x) > 40)) throw new Error(`La pelota no salió volando: estaba en ${Math.round(pelota0.x)} y quedó en ${Math.round(pelota1.x)}`);
+  if (!(pelota1.x >= escena.x && pelota1.x + pelota1.width <= escena.x + escena.width + 1)) throw new Error("La pelota se salió de la escena");
+  // Tocar el piso: camina hasta ahí. Tocar la pelota en el dibujo también es jugar, y tocarlo a él es una caricia.
+  const criatura = () => cajaDeLaEscena(pg, "criatura-ajolote");
+  await pg.mouse.click(escena.x + escena.width - 14, escena.y + escena.height - 6);
+  igual(await textoDe(pg, "escena-dice"), "Pipo caminó hasta ahí.", "tocar el piso");
+  await pg.waitForTimeout(2600);
+  const aLaDerecha = await criatura();
+  await pg.mouse.click(escena.x + 14, escena.y + escena.height - 6);
+  await pg.waitForTimeout(3200);
+  const aLaIzquierda = await criatura();
+  if (!(aLaDerecha.x - aLaIzquierda.x > 60)) throw new Error(`No caminó de un lado a otro: ${Math.round(aLaDerecha.x)} → ${Math.round(aLaIzquierda.x)}`);
+  if (!(aLaIzquierda.x >= escena.x - 1 && aLaDerecha.x + aLaDerecha.width <= escena.x + escena.width + 1)) throw new Error("El compañero se salió de la escena");
+  const el = await criatura();
+  await pg.mouse.click(el.x + el.width / 2, el.y + el.height / 2);
+  if (!/cariño|feliz de que estés/.test(await textoDe(pg, "escena-dice"))) throw new Error("Tocarlo a él no fue una caricia: " + (await textoDe(pg, "escena-dice")));
+  const columpio = await cajaDeLaEscena(pg, "escena-columpio");
+  await pg.mouse.click(columpio.x + columpio.width / 2, columpio.y + columpio.height * 0.6);
+  igual(await textoDe(pg, "escena-dice"), "Pipo mira cómo vuela el columpio.", "tocar el columpio");
+  const bola = await cajaDeLaEscena(pg, "escena-pelota");
+  await pg.mouse.click(bola.x + bola.width / 2, bola.y + bola.height / 2);
+  if (!/pelota/.test(await textoDe(pg, "escena-dice"))) throw new Error("Tocar la pelota no fue jugar: " + (await textoDe(pg, "escena-dice")));
+  await pg.waitForTimeout(2400);
+  await foto(pg, "161-patio-de-juego");
+  // Tocar el cielo no hace nada. Y nada de esto es una orden: el historial quedó igual.
+  const dicho = await textoDe(pg, "escena-dice");
+  await pg.mouse.click(escena.x + escena.width / 2, escena.y + 4);
+  igual(await textoDe(pg, "escena-dice"), dicho, "tocar el cielo no cambia nada");
+  igual(await historial(), antes, "acariciar, jugar y pasear no se guardan en el historial");
+  await cabeYSeToca(pg, "El compañero en su patio");
+  await pg.close();
+  // Al volver a abrir sigue en el patio. A las 6:30 de la tarde, la luz del atardecer.
+  pg = await abrir("datos=completo", "2027-01-05T00:30:00Z");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-companero");
+  await pg.getByTestId("escena").waitFor();
+  igual(await pg.getByTestId("lugar-patio").getAttribute("aria-checked"), "true", "se acuerda de que estaba en el patio");
+  await etiqueta(pg, "escena", "El patio de juego de Pipo, al atardecer:", "empieza");
+  await pg.waitForTimeout(500);
+  await foto(pg, "162-patio-al-atardecer");
+  await pg.close();
+  // De noche (10:30 pm): luna y estrellas, sin mariposa. En su cuarto, la luz de noche.
+  pg = await abrir("datos=completo", "2027-01-05T04:30:00Z");
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-companero");
+  await pg.getByTestId("escena").waitFor();
+  await etiqueta(pg, "escena", "El patio de juego de Pipo, de noche:", "empieza");
+  igual(await pg.getByTestId("escena-luna").count(), 1, "de noche sale la luna");
+  igual(await pg.getByTestId("escena-sol").count(), 0, "y no hay sol");
+  igual(await pg.getByTestId("escena-mariposa").count(), 0, "la mariposa duerme");
+  await pg.waitForTimeout(500);
+  await foto(pg, "163-patio-de-noche");
+  await toca(pg, "lugar-cuarto");
+  await etiqueta(pg, "escena", "El cuarto de Pipo, de noche. Tiene ", "empieza");
+  await pg.waitForTimeout(400);
+  await foto(pg, "164-su-cuarto-de-noche");
+  // En pantalla chica y con el tema de noche cabe y todo se puede tocar.
+  await pg.emulateMedia({ colorScheme: "dark" });
+  await pg.setViewportSize({ width: 320, height: 568 });
+  await toca(pg, "regresar");
+  await toca(pg, "abrir-companero");
+  await pg.getByTestId("escena").waitFor();
+  await cabeYSeToca(pg, "La escena en 320 de noche");
+});
+
+caso("P100 con «reducir movimiento» la escena no se mueve: no pasea solo, la pelota y él aparecen donde iban, no hay corazones, y todo se sigue diciendo con palabras", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
+  await toca(pg, "mensaje-cerrar").catch(() => {});
+  await pg.emulateMedia({ reducedMotion: "reduce" });
+  await pg.reload();
+  await toca(pg, "ajustes");
+  await toca(pg, "abrir-companero");
+  await pg.getByTestId("escena").waitFor();
+  await toca(pg, "lugar-patio");
+  const donde = async (id) => { const c = await cajaDeLaEscena(pg, id); return Math.round(c.x); };
+  const quieto = await donde("criatura-ajolote");
+  const columpio = await pg.getByTestId("escena-columpio").evaluate((e) => getComputedStyle(e).transform);
+  const mariposa = await donde("escena-mariposa");
+  await pg.waitForTimeout(6000);
+  igual(await donde("criatura-ajolote"), quieto, "no sale a pasear solo");
+  igual(await pg.getByTestId("escena-columpio").evaluate((e) => getComputedStyle(e).transform), columpio, "el columpio no se mece");
+  igual(await donde("escena-mariposa"), mariposa, "la mariposa no vuela");
+  // Acariciar: se dice, sin corazones.
+  await vigila(pg, "escena-corazon");
+  await toca(pg, "escena-acariciar");
+  igual(await textoDe(pg, "escena-dice"), "A Pipo le gustó el cariño.", "la caricia se dice igual");
+  await pg.waitForTimeout(300);
+  igual(await vio(pg, "escena-corazon"), false, "sin corazones que vuelen");
+  // Jugar: la pelota y él aparecen donde iban, de inmediato.
+  const pelota0 = await donde("escena-pelota");
+  await toca(pg, "escena-jugar");
+  await pg.waitForTimeout(150);
+  const pelota1 = await donde("escena-pelota");
+  if (!(Math.abs(pelota1 - pelota0) > 40)) throw new Error(`La pelota no cambió de lugar: ${pelota0} → ${pelota1}`);
+  await pg.waitForTimeout(800);
+  igual(await donde("escena-pelota"), pelota1, "y ahí se queda: no rebota");
+  igual(await textoDe(pg, "escena-dice"), "Pipo fue por la pelota.", "jugar se dice igual");
+});
+
+caso("P101 más movimiento: al completar saltan chispas que se van solas, y con «reducir movimiento» no salen; los dibujos de 64 se ven en Hoy, en la plática, en el tablero y flotando", async (abrir) => {
+  const pg = await abrir("datos=completo");
+  await eligeDesdeElGlobo(pg, "ajolote", "Pipo");
+  await toca(pg, "mensaje-cerrar").catch(() => {});
+  await toca(pg, "pestana-Hoy");
+  await vigila(pg, "chispas");
+  /** El primer pendiente o hábito de Hoy que todavía no está hecho. */
+  const sinHacer = async () => {
+    const id = await pg.evaluate(() => [...document.querySelectorAll('[data-testid$="-marcar"]')].find((e) => e.getAttribute("aria-checked") !== "true")?.getAttribute("data-testid") ?? null);
+    if (!id) throw new Error("En Hoy no hay nada por completar");
+    return id;
+  };
+  await toca(pg, await sinHacer());
+  await pg.waitForTimeout(120);
+  igual(await vio(pg, "chispas"), true, "al completar saltan chispas");
+  await foto(pg, "165-chispas-al-completar");
+  await pg.waitForTimeout(800);
+  igual(await pg.getByTestId("chispas").count(), 0, "las chispas se van solas");
+  // El compañero flotante, el de la plática y el del tablero son el mismo dibujo de 64.
+  const cajas = async () => pg.evaluate(() => [...document.querySelectorAll('[data-testid^="criatura-"] svg')].map((s) => s.getAttribute("viewBox")));
+  igual([...new Set(await cajas())], ["0 0 64 64"], "flotando mide 64");
+  await irA(pg, "Platicar");
+  igual([...new Set(await cajas())], ["0 0 64 64"], "en la plática mide 64");
+  await irA(pg, "Tablero");
+  igual([...new Set(await cajas())], ["0 0 64 64"], "en el tablero mide 64");
+  await foto(pg, "166-tablero-con-dibujo-de-64");
+  // Con «reducir movimiento» no hay chispas.
+  await pg.emulateMedia({ reducedMotion: "reduce" });
+  await pg.reload();
+  await toca(pg, "pestana-Hoy");
+  await vigila(pg, "chispas");
+  await toca(pg, await sinHacer());
+  await pg.waitForTimeout(400);
+  igual(await vio(pg, "chispas"), false, "con «reducir movimiento» no salen chispas");
 });
 
 servidor.listen(0, async () => {

@@ -35,6 +35,10 @@ export function alAbrirConEnlace(atender: (url: string) => void): () => void {
       }
     })();
   }
-  const sub = Linking.addEventListener("url", (e) => atender(e.url));
+  const sub = Linking.addEventListener("url", (e) => {
+    // También se anota como atendida: si Android restaura la app con esta misma dirección, el micrófono no se abre solo.
+    void SecureStore.setItemAsync(CLAVE, e.url).catch(() => undefined);
+    atender(e.url);
+  });
   return () => sub.remove();
 }

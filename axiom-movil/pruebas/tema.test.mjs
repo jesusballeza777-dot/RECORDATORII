@@ -187,35 +187,72 @@ test("M140 icono y arranque: los archivos existen, la configuración los usa y s
   assert.equal(readFileSync(new URL(c.android.adaptiveIcon.foregroundImage, AQUI)).readUInt32BE(16), 1024);
 });
 
-test("M141 movimiento: ninguna animación pasa de 300 ms y lo único que se repite es el micrófono mientras escucha y el compañero mientras respira", () => {
+// 0.16.0 · El dueño pidió «quiero más movimientos llamativos» y un compañero «casi como una mascota virtual dinámica».
+// Esta prueba decía «ninguna animación pasa de 300 ms y lo único que se repite es el micrófono y el compañero que
+// respira». Las reglas nuevas, que son las que ahora revisa:
+// - Lo que responde a un toque sigue en 300 ms como mucho (MS).
+// - Los festejos (chispas, confeti, la barra que se llena) ocurren una vez y duran menos de un segundo (MS_DE_FIESTA).
+// - Se repite lo de antes (micrófono y respiración, con useLatido) y el ambiente de la escena del compañero (useCiclo),
+//   que solo se usa en interfaz/escena.tsx y siempre con «… && mueve».
+// - Ninguna pantalla anima por su cuenta: el movimiento vive en vivo.tsx, gestos.tsx y escena.tsx.
+test("M141 movimiento: un toque responde en 300 ms, un festejo dura menos de un segundo y ocurre una vez, y lo único que se repite es el micrófono, la respiración y el ambiente de la escena del compañero", () => {
   const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const vivo = sinComentarios(leer("interfaz/vivo.tsx"));
-  assert.match(vivo, /export const MS = 300;/, "el tope del plan es 300 ms");
-  // Todo el movimiento vive en interfaz/vivo.tsx y, desde la 0.10.0, en interfaz/gestos.tsx (los gestos del compañero,
-  // que tienen sus propias reglas en M284): ninguna pantalla anima por su cuenta.
-  for (const ruta of PANTALLAS.filter((r) => r !== "interfaz/vivo.tsx" && r !== "interfaz/gestos.tsx")) {
+  const escena = sinComentarios(leer("interfaz/escena.tsx"));
+  assert.match(vivo, /export const MS = 300;/, "el tope de lo que responde a un toque es 300 ms");
+  assert.match(vivo, /export const MS_DE_FIESTA = 900;/, "un festejo dura menos de un segundo");
+  const CON_MOVIMIENTO = ["interfaz/vivo.tsx", "interfaz/gestos.tsx", "interfaz/escena.tsx"];
+  for (const ruta of PANTALLAS.filter((r) => !CON_MOVIMIENTO.includes(r))) {
     assert.equal(/Animated\.(timing|spring|loop|decay)|LayoutAnimation/.test(sinComentarios(leer(ruta))), false, `${ruta} anima por su cuenta`);
   }
-  assert.equal(/Animated\.(spring|decay)/.test(vivo), false, "un resorte no tiene duración fija");
-  const duraciones = [...vivo.matchAll(/duration: ([A-Za-z0-9_.]+)/g)].map((m) => m[1]);
-  assert.ok(duraciones.length >= 5);
+  for (const [nombre, texto] of [["vivo", vivo], ["escena", escena]]) assert.equal(/Animated\.(spring|decay)|LayoutAnimation|setInterval/.test(texto), false, `${nombre}: un resorte o un intervalo no tienen duración fija`);
+  // Las duraciones de vivo.tsx: número de 300 o menos, MS, el ciclo («ms») o un festejo.
+  const duraciones = [...vivo.matchAll(/duration: ([A-Za-z0-9_. -]+)[,}]/g)].map((m) => m[1].trim());
+  assert.ok(duraciones.length >= 8);
+  const festejos = [];
   for (const d of duraciones) {
-    if (d === "MS") continue;
-    if (d === "ms") continue; // el latido del micrófono: se revisa abajo
-    assert.ok(Number(d) > 0 && Number(d) <= 300, `una animación dura ${d} ms`);
+    if (d === "MS" || d === "ms") continue;
+    if (/^MS_DE_FIESTA( - \d+)?$/.test(d)) {
+      festejos.push(d);
+      continue;
+    }
+    assert.ok(Number(d) > 0 && Number(d) <= 900, `una animación dura ${d} ms`);
+    if (Number(d) > 300) festejos.push(d);
   }
+  // Festejos: el confeti, la barra que se llena y las chispas. Ni uno más sin pensarlo.
+  assert.deepEqual(festejos.sort(), ["520", "MS_DE_FIESTA", "MS_DE_FIESTA - 300"]);
+  // Las chispas salen al completar, nunca al desmarcar, y quien no puede moverse no las ve.
+  const chispas = vivo.slice(vivo.indexOf("export function Chispas("), vivo.indexOf("\n}\n", vivo.indexOf("export function Chispas(")));
+  assert.ok(/if \(!mueve\) return;/.test(chispas), "las chispas respetan «reducir movimiento»");
+  assert.match(sinComentarios(leer("interfaz/piezas.tsx")), /if \(!hecha\) chispear\(e\);/);
+  assert.match(sinComentarios(leer("pantallas/Hoy.tsx")), /if \(hecho\) desmarcarHabito\(a, v\.h, a\.hoy\);\s+else \{\s+chispear\(e\);/);
   for (const espera of [...vivo.matchAll(/delay: ([A-Za-z0-9_.]+)/g)].map((m) => m[1])) assert.ok(["desfase", "espera"].includes(espera), `espera desconocida: ${espera}`);
-  // Un solo ciclo sin fin, dentro de useLatido, y cada uso exige «escuchando» (o, desde la 0.9.0, que el compañero esté
-  // despierto: el dueño pidió una app más viva) y siempre que el teléfono permita movimiento.
-  assert.equal((vivo.match(/Animated\.loop\(/g) ?? []).length, 1);
+  // Dos ciclos sin fin y nada más: el latido (micrófono y respiración) y el ambiente de la escena.
+  assert.equal((vivo.match(/Animated\.loop\(/g) ?? []).length, 2);
+  assert.equal((escena.match(/Animated\.loop\(/g) ?? []).length, 0, "la escena no arma ciclos por su cuenta: usa useCiclo");
   const latido = vivo.slice(vivo.indexOf("function useLatido("), vivo.indexOf("\n}\n", vivo.indexOf("function useLatido(")));
-  assert.ok(latido.includes("Animated.loop(") && latido.includes("duration: ms"), "el ciclo vive en useLatido");
-  assert.equal(duraciones.filter((d) => d === "ms").length, 2, "«ms» solo se usa en el latido");
+  const ciclo = vivo.slice(vivo.indexOf("export function useCiclo("), vivo.indexOf("\n}\n", vivo.indexOf("export function useCiclo(")));
+  assert.ok(latido.includes("Animated.loop(") && latido.includes("duration: ms"), "un ciclo vive en useLatido");
+  assert.ok(ciclo.includes("Animated.loop(") && ciclo.includes("duration: ms") && ciclo.includes("if (!activo)"), "el otro vive en useCiclo y se apaga");
+  assert.equal(duraciones.filter((d) => d === "ms").length, 3, "«ms» solo se usa en los dos ciclos");
   const usos = [...vivo.matchAll(/useLatido\((\d+), ([^,)]+)[,)]/g)];
   assert.ok(usos.length >= 2);
   for (const [, ms, cuando] of usos) {
     assert.ok(/^(escucha|activa|respira) && mueve$/.test(cuando.trim()), `un latido corre sin que el micrófono escuche ni el compañero respire: ${cuando}`);
     assert.ok(Number(ms) <= 700, `un latido de ${ms} ms se siente lento`);
+  }
+  // El ambiente solo se usa en la escena del compañero, y cada uso pregunta si el teléfono permite movimiento.
+  assert.equal(/useCiclo\(/.test(vivo.replace("export function useCiclo(", "")), false, "vivo.tsx no usa el ciclo de ambiente");
+  for (const ruta of PANTALLAS.filter((r) => r !== "interfaz/vivo.tsx" && r !== "interfaz/escena.tsx")) assert.equal(/useCiclo\(/.test(sinComentarios(leer(ruta))), false, `${ruta} usa el ciclo de ambiente`);
+  const ambientes = [...escena.matchAll(/useCiclo\((\d+), ([^;]+)\);/g)];
+  assert.ok(ambientes.length >= 4, "nubes, mariposa, columpio y sueño");
+  for (const [, , cuando] of ambientes) assert.ok(/ && mueve$/.test(cuando.trim()), `un ambiente corre con «reducir movimiento»: ${cuando}`);
+  // En la escena: caminar, patear y los corazones terminan solos (nada pasa de un segundo, salvo caminar, que depende de la distancia).
+  assert.match(escena, /const mueve = useMovimiento\(\);/);
+  for (const d of [...escena.matchAll(/duration: ([A-Za-z0-9_.]+)/g)].map((m) => m[1])) assert.ok(d === "ms" || d === "PASITO" || (Number(d) > 0 && Number(d) <= 900), `en la escena algo dura ${d}`);
+  for (const f of ["const acariciar = useCallback", "const jugar = useCallback", "const caminar = useCallback"]) {
+    const desde = escena.indexOf(f);
+    assert.ok(desde >= 0 && /if \(!mueve/.test(escena.slice(desde, escena.indexOf("\n  );", desde) > 0 ? escena.indexOf("\n  );", desde) : escena.indexOf("\n  }, [", desde))), `${f}: no respeta «reducir movimiento»`);
   }
   // La entrada de cada fila espera poco: nunca más de 300 ms entre escalonado y animación.
   assert.match(vivo, /const espera = Math\.min\(i, \d\) \* \d+;/);

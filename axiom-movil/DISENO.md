@@ -68,6 +68,8 @@ Dos familias, dentro de la app (no se descargan), con licencia SIL OFL en `asset
 
 ## 4. El agave del día
 
+> **Desde la 0.16.0 el encabezado de Hoy ya no lleva este dibujo**: el dueño pidió quitarlo («El diseño que parece de agave… al principio elimínala»). Quedan la cifra y la frase. Lo que sigue describe cómo fue de la 0.8.0 a la 0.15.0 y cómo se sigue dibujando en el **widget de Hoy**, que no se tocó. Ver «Hoy sin el dibujo de pencas», al final.
+
 Es la pieza que identifica a Nemi. Sustituye al anillo.
 
 - **Una penca por cada cosa que toca hoy.** Se llenan de izquierda a derecha. La que sigue va en cempasúchil; las que faltan, tenues.
@@ -308,3 +310,53 @@ Reglas nuevas para quien cambie esto:
 - **El plan de un hábito se escribe con fichas y se lee como frase.** Seis momentos de un toque llenan el «cuándo»; debajo, el lugar. Lo de «qué podría estorbar» está más abajo y es opcional: quien no lo quiere ni lo ve como obligación. Ya guardado no es un formulario: es una frase en la ficha del hábito, con «Cambiar» y «Quitar».
 - **La respuesta de Claude que llega** ocupa el lugar de «lo está viendo…», con la misma letra de una respuesta y sin las marcas de fuente; al terminar, se cambia por la respuesta completa con sus fuentes y su certeza. No parpadea ni trae cursor: respeta «reducir movimiento» porque no hay animación, solo texto que crece.
 - **Avisos en Ajustes:** un interruptor y, debajo, dos opciones («Uno o dos al día», «Cada tres horas») con una línea que explica la elegida. Apagados, las opciones se esconden.
+
+## Lo que llegó con las diez respuestas (0.15.0)
+
+- **El widget de Hoy enseña los títulos.** El dueño los quiso ver. Es un interruptor propio de la pantalla «Widgets» («Mostrar los títulos»), encendido de fábrica; apagado, el widget dice cuántos y no cuáles, y tampoco el nombre del compañero.
+- **«Tu calendario» es una tarjeta en el detalle de un pendiente con hora**, con un solo botón: abre la app de calendario del teléfono con el evento ya escrito. Nemi no dice «apuntado»: quien guarda es el dueño, allá.
+- **Lo que llega desde otra app se anuncia con una nota** («Llegó un texto desde otra app. Revísalo antes de guardar.») y entra a la revisión de siempre. Nunca se guarda solo.
+- **El diario del compañero** va en el reporte de la semana: tres o cuatro renglones en primera persona, con lo que sí pasó. Sin regaños y sin adornos que no salgan de los datos.
+- **Claude no se elige:** la pantalla dice qué modelo usa y por qué (el más económico). Un control menos.
+
+## Más definición, su cuarto, su patio y más movimiento (0.16.0)
+
+El dueño pidió: «la estética me gusta y los colores son más o menos los que me gustan, pero… quiero más movimientos llamativos. Y los personajes… mayor definición… Hazlo más amplios, igual los objetos. Diséñales su habitación, diséñales un patio de juego… casi como una mascota virtual dinámica». Los colores y la letra no se tocaron.
+
+### Los dibujos
+
+- **Los compañeros miden 64 × 64** (antes 32 × 32) y los premios 32 × 32 (antes 16 × 16). No se estiraron: se volvieron a dibujar con el mismo molde, así que son los mismos diez personajes con curvas suaves, ojos redondos con iris y dos brillos, chapas redondas y contorno delgado. El molde está en `herramientas/arte64/` y escribe `nucleo/criaturas.ts`.
+- **El ojo cerrado es un arco** y **la lágrima es una gota**: con más cuadritos, los gestos se leen mejor.
+- **La ropa y los muebles se afinan al doble** (`nucleo/afinar.ts`): se dibujaron en la rejilla de 32 y al pintarlos se redondean las esquinas y se adelgaza el contorno. Son los mismos dibujos, más finos; no se volvieron a dibujar uno por uno.
+- **Un trazo por color.** Un compañero de 64 son cientos de cuadritos; se pintan juntos por color (menos de veinte figuras), en la app y en el widget. No cambia cómo se ve: cambia lo que le cuesta al teléfono.
+- **Tamaños:** siempre múltiplos del dibujo para que cada cuadrito mida lo mismo. Flotando y en Hoy, 64; en el tablero, 96; el huevo, 192; en su escena, lo que dé el ancho del teléfono.
+
+### Su hogar: el cuarto y el patio de juego
+
+- **La pantalla del compañero empieza con su hogar**, no con una estampa: dos pestañas («Su cuarto», «Patio de juego») y una escena de 160 × 104 cuadritos donde él vive. Debajo, lo que acaba de pasar dicho con palabras y dos botones («Acariciar», «Jugar pelota») que hacen lo mismo que tocar el dibujo.
+- **Su cuarto** tiene pared tapizada, duela, un reloj y un rayo de luz que entra por la ventana. Los muebles son los de siempre y se siguen ganando igual (con nivel, retos, logros y días contigo): la escena solo enseña lo ganado.
+- **El patio** tiene un manzano, una cerca, lomas al fondo, un arenero con su cubeta, un columpio, un caminito de piedras y un balón. Todo está desde el primer día: el patio no se «desbloquea».
+- **La luz es la de tu hora**: mañana, tarde, atardecer y noche. De noche salen la luna y las estrellas, la mariposa duerme y el cuarto se pone azul.
+- **Qué hace él:** pasea solo de un lado a otro con brinquitos, voltea hacia donde camina, va a donde tocas el piso, recibe caricias (tres corazones), va por la pelota y la manda al otro lado, y mira el columpio cuando lo empujas.
+- **Qué NO hay, a propósito:** hambre, castigos, monedas, tienda ni nada que se pierda por no entrar. Acariciarlo o jugar no suma energía ni cambia sus barras; eso solo lo mueve lo que cumples (reglas 5 y 6). Es un lugar para verlo contento, no una segunda lista de pendientes.
+- **Dormido no se le despierta:** cualquier toque dice «duerme, mañana juegan» y salen sus zetas.
+- **Para quien no ve el dibujo:** la escena se describe («El cuarto de Pipo, de noche. Tiene 4 de 13 cosas: …») y cada suceso se dice con palabras.
+
+### Hoy sin el dibujo de pencas
+
+- A media auditoría el dueño pidió quitar «el diseño que parece de agave» del principio. Se quitó el abanico de pencas del encabezado de Hoy.
+- **Quedan la cifra grande («1 de 7») y la frase («Te quedan seis para hoy»)**, que siempre dijeron lo mismo que el dibujo. El lector de pantalla las oye igual.
+- **El encabezado mide lo que su texto** (unos 285 en un teléfono alto, antes 350): la tarjeta «Lo que sigue» sube y la lista gana ese espacio.
+- **Cuando el compañero no flota**, se para sobre la tarjeta a la derecha de la cifra, donde estaba el dibujo (antes iba a la izquierda, debajo de la frase).
+- **No se tocaron** (falta que el dueño diga): el widget de Hoy, el icono, la pantalla de arranque y el adorno chico de las metas.
+
+### El movimiento
+
+Reglas nuevas (las revisa la prueba M141, que se volvió a escribir):
+
+- **Lo que responde a un toque**: 300 ms como mucho, igual que antes.
+- **Los festejos ocurren una vez y duran menos de un segundo**: chispas de cuadritos donde tocaste al completar algo (nunca al desmarcar), confeti al subir de nivel, y las barras de avance que se llenan desde la izquierda.
+- **La pestaña a la que llegas rebota** y se subraya; las pantallas entran subiendo un poco más que antes.
+- **Lo único que se repite**: el micrófono mientras escucha, el compañero mientras respira y el ambiente de su escena (nubes, columpio, mariposa, zetas), que solo corre con la escena a la vista.
+- **Nada vibra** y nada bloquea un toque. Con «reducir movimiento» en el teléfono no hay festejos ni ambiente: el compañero aparece donde iba y la frase dice lo que pasó.
+- El movimiento vive en tres archivos (`interfaz/vivo.tsx`, `gestos.tsx`, `escena.tsx`); ninguna pantalla anima por su cuenta.

@@ -13,3 +13,4 @@ evidencia/pantallas/FALLO-*.png
 # La llave abierta del proyecto SI se guarda (ver firma/LEEME.md). Cualquier otra llave, no.
 !firma/nemi-abierta.jks
 evidencia/simulaciones/FALLO-*.png
+__pycache__/

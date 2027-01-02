@@ -1,4 +1,4 @@
-// Hoy, de arriba abajo: (a) encabezado en agave hondo con la cifra del día y el agave; (b) la tarjeta «Lo que sigue»
+// Hoy, de arriba abajo: (a) encabezado en azul hondo con la cifra del día y su frase (sin dibujo desde la 0.16.0); (b) la tarjeta «Lo que sigue»
 // montada sobre el encabezado; (c) lo demás de hoy en filas finas; (d) los hábitos de hoy en círculos;
 // (e) una sola fila para lo que quedó de otros días; (f) como mucho UN aviso. Nada se mueve solo: tú decides.
 import React, { useMemo, useState } from "react";
@@ -19,8 +19,7 @@ import { CompaneroDeHoy } from "./Companero";
 import { useAxiom } from "../interfaz/tienda";
 import { aprendidasDe, claseDeFicha } from "../nucleo/clases";
 import { EtiquetaDeClase } from "../interfaz/clases";
-import { Agave, Salto } from "../interfaz/vivo";
-import { lienzoDelAgave } from "../nucleo/agave";
+import { Salto, chispear } from "../interfaz/vivo";
 import { TarjetaDeHallazgo, useHallazgos } from "./Reporte";
 import { DIAS_ENTRE_RESPALDOS } from "./Ajustes";
 
@@ -61,7 +60,7 @@ function CirculoDeHabito({ v, ancho }: { v: HabitoVivo; ancho: `${number}%` }) {
         accessibilityState={{ checked: hecho }}
         accessibilityLabel={`${hecho ? "Quitar la marca de hoy" : "Marcar hoy"}: ${v.h.nombre}. ${textoDeSemana(v.e)}`}
         testID={"habito-" + v.h.nombre + "-marcar"}
-        onPress={() => (hecho ? desmarcarHabito(a, v.h, a.hoy) : marcarHabito(a, v.h, a.hoy, "teclado"))}
+        onPress={(e) => { if (hecho) desmarcarHabito(a, v.h, a.hoy); else { chispear(e); marcarHabito(a, v.h, a.hoy, "teclado"); } }}
         hitSlop={4}
         style={({ pressed }) => ({ width: 64, height: 64, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
       >
@@ -110,7 +109,6 @@ export function Hoy() {
     : (vivos
         .filter((v) => !v.e.hechoHoy && habitoCuentaHoy(v.h, marcados.get(v.h.id) ?? new Set(), a.hoy, hoyLocal(v.h.creado, a.zona)))
         .sort((x, y) => (x.h.hora ?? "99").localeCompare(y.h.hora ?? "99"))[0] ?? null);
-  const hayLaQueSigue = !!sigue || !!habitoQueSigue;
   const resto = r.porHacer.filter((f) => f.id !== sigue?.id);
   const avisoDeSigue = avisoDeFicha(sigue ?? { aviso: null }, sigue ? a.avisos[sigue.id] : null, marco);
 
@@ -173,11 +171,9 @@ export function Hoy() {
     .filter((x) => x.tipo === "repetido" || x.tipo === "habito_hoy" || x.tipo === "aplazado" || x.tipo === "carga")
     .filter((x) => !descartes[x.clave] || descartes[x.clave]! <= sumarDias(a.hoy, -7))[0];
 
-  // Medidas del encabezado: el agave crece con la pantalla y la cifra se achica en pantallas angostas.
+  // Medidas del encabezado: la cifra se achica en pantallas angostas. Desde la 0.16.0 ya no lleva el dibujo de pencas
+  // (el dueño pidió quitarlo): quedan la cifra y la frase, que siempre dijeron lo mismo que el dibujo.
   const ancho = Math.min(ventana.width, ANCHO_MAXIMO);
-  const tamano = Math.round(Math.max(92, Math.min(150, (ancho - 150) * 0.58)));
-  const lienzo = lienzoDelAgave(tamano);
-  const centroDelAgave = ancho - Math.round(tamano * 0.9);
   const dosCifras = cuenta.total >= 10;
   // La cifra se achica en pantallas angostas y también con el teléfono acostado, para que «Lo que sigue» quepa entero.
   const cifra = Math.round(Math.min(letra.cifra, ancho * (dosCifras ? 0.15 : 0.185), ventana.height * 0.14));
@@ -187,15 +183,16 @@ export function Hoy() {
   // Hasta cuatro hábitos se reparten el ancho; con más, van de cuatro en cuatro (de tres en pantallas angostas).
   const porFila = ancho < 350 ? 3 : 4;
   const anchoDeCirculo: `${number}%` = `${100 / (habitosDeHoy.length <= porFila ? Math.max(habitosDeHoy.length, 3) : porFila)}%`;
-  // El encabezado mide unos 350 en un teléfono alto y se encoge en pantallas bajas para no comerse la lista.
+  // Sin el dibujo, el encabezado mide lo que mide su texto (unos 285 en un teléfono alto): la lista gana ese espacio.
   // Con el teléfono acostado («bajo») la frase va en el mismo renglón que la cifra: así «Lo que sigue» se ve entero.
   const bajo = ventana.height < 500;
-  const altoDeCifra = ventana.height >= 800 ? 186 : ventana.height >= 700 ? 156 : bajo ? 0 : 122;
   const holgura = bajo ? 12 : 22;
-  // El compañero se para sobre la tarjeta «Lo que sigue», debajo de la frase. Solo se pinta si cabe sin tocar el texto:
-  // se mide lo que ocupa el texto de verdad (cambia con la letra grande del teléfono) y se elige 64, 48 o nada.
-  const libre = altoDelTexto > 0 && !bajo ? Math.max(altoDeCifra, altoDelTexto) - altoDelTexto + holgura - 4 - ORILLA_DEL_COMPANERO - 4 : 0;
-  const alturaDelCompanero = libre >= 64 ? 64 : libre >= 48 ? 48 : 0;
+  // El compañero (cuando no flota) se para sobre la tarjeta «Lo que sigue», a la derecha de la cifra, donde estaba el
+  // dibujo. Solo se pinta si cabe junto al texto: el texto le deja su lugar y debe ser al menos tan alto como él.
+  const LADO_DEL_COMPANERO = 64; // 64 o nada: a 48 los cuadritos de un dibujo de 64 salen disparejos
+  const lugarDelCompanero = LADO_DEL_COMPANERO + ORILLA_DEL_COMPANERO + 8;
+  const cabeElCompanero = !bajo && ancho >= 300 && altoDelTexto >= LADO_DEL_COMPANERO - 4;
+  const alturaDelCompanero = cabeElCompanero ? LADO_DEL_COMPANERO : 0;
   const frase = (
     <Text testID="resumen-del-dia" maxFontSizeMultiplier={1.5} style={{ flexShrink: 1, color: color.suaveEnHondo, fontSize: letra.cuerpo, lineHeight: 21, fontFamily: F.regular, marginTop: bajo ? 0 : 4, marginLeft: bajo ? 8 : 0 }}>
       {fraseDelDia(cuenta)}
@@ -207,9 +204,6 @@ export function Hoy() {
       {/* (a) Encabezado: llega hasta el borde de arriba, detrás de la barra de estado. */}
       <View testID="encabezado-de-hoy" style={{ backgroundColor: color.hondo, paddingTop: margen.top + 4, paddingBottom: MONTADA + holgura, overflow: "hidden" }}>
         <View style={{ width: "100%", maxWidth: ANCHO_MAXIMO, alignSelf: "center", paddingHorizontal: MARGEN }}>
-          <View style={{ position: "absolute", left: centroDelAgave - lienzo.cx, bottom: -holgura - 8 - (lienzo.alto - lienzo.cy) }}>
-            <Agave total={cuenta.total} hechas={cuenta.hechas} tamano={tamano} hayLaQueSigue={hayLaQueSigue} nombre={etiqueta} />
-          </View>
           <View style={[s.linea, { justifyContent: "space-between", minHeight: 48 }]}>
             <Text numberOfLines={1} testID="fecha-de-hoy" style={{ flexShrink: 1, color: color.sobreHondo, fontSize: letra.cuerpo, fontFamily: F.semi }}>
               {fecha}
@@ -223,7 +217,7 @@ export function Hoy() {
               </Pressable>
             </View>
           </View>
-          <View accessible accessibilityRole="header" accessibilityLabel={`${etiqueta}. ${fraseDelDia(cuenta)}`} testID="plan-del-dia" style={{ marginTop: bajo ? 0 : 6, minHeight: altoDeCifra, maxWidth: Math.max(150, centroDelAgave - tamano * 0.42 - MARGEN), justifyContent: "flex-start" }}>
+          <View accessible accessibilityRole="header" accessibilityLabel={`${etiqueta}. ${fraseDelDia(cuenta)}`} testID="plan-del-dia" style={{ marginTop: bajo ? 0 : 6, maxWidth: !bajo && !a.ajustes.burbuja ? ancho - 2 * MARGEN - lugarDelCompanero : undefined, justifyContent: "flex-start" }}>
            <View onLayout={(e) => setAltoDelTexto(Math.round(e.nativeEvent.layout.height))}>
             {vacio ? (
               <Text maxFontSizeMultiplier={1.3} style={{ color: color.sobreHondo, fontSize: letra.titulo, lineHeight: 42, fontFamily: F.titulo, letterSpacing: -0.6, marginTop: 10 }}>
@@ -253,7 +247,7 @@ export function Hoy() {
           {/* Va al final para quedar encima y recibir el toque. En pantallas bajas o con letra muy grande no cabe y no se pinta. */}
           {/* Si el compañero flota (0.10.0), aquí no se repite: se pinta solo cuando el flotante está guardado. */}
           {alturaDelCompanero > 0 && !a.ajustes.burbuja && (
-            <View style={{ position: "absolute", left: MARGEN - ORILLA_DEL_COMPANERO / 2, bottom: -holgura + 4 }}>
+            <View style={{ position: "absolute", right: MARGEN - ORILLA_DEL_COMPANERO / 2, bottom: -holgura + 4 }}>
               <CompaneroDeHoy lado={alturaDelCompanero} />
             </View>
           )}
@@ -297,7 +291,7 @@ export function Hoy() {
               )}
               <View style={[s.linea, { gap: 10 }]}>
                 <View style={{ flex: 1 }}>
-                  <Boton t="Hecho" nombre={`Hecho: ${sigue.titulo}`} prueba={"ficha-" + sigue.titulo + "-marcar"} icono={<Check size={20} color={color.sobre} strokeWidth={2.6} />} fn={() => marcar(sigue)} />
+                  <Boton t="Hecho" nombre={`Hecho: ${sigue.titulo}`} prueba={"ficha-" + sigue.titulo + "-marcar"} icono={<Check size={20} color={color.sobre} strokeWidth={2.6} />} festeja fn={() => marcar(sigue)} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Boton tono="claro" t="Mover" nombre={`Mover a otro día: ${sigue.titulo}`} prueba="sigue-mover" icono={<Clock size={20} color={color.acento} />} fn={() => mover(sigue)} />

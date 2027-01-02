@@ -1,5 +1,5 @@
 // La ficha: todo lo que se puede hacer con un pendiente y su historial. Solo se muestran los campos que aplican.
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { hoyLocal, horaLocal, sumarDias, textoDeDiaCompleto, textoDeInstante } from "../dominio/fechas";
 import { fichaPorId, historialDeFicha } from "../datos/consultas";
@@ -28,6 +28,7 @@ export function DetalleDeFicha({ id }: { id: string }) {
   const { color, s } = useTema();
   const a = useAxiom();
   // Se lee de la base cada vez que cambian los datos: también muestra fichas canceladas.
+  const abriendoCalendario = useRef(false);
   const f = useMemo(() => fichaPorId(a.base, id), [a.base, id, a.datos]);
   const historial = useMemo(() => historialDeFicha(a.base, id), [a.base, id, a.datos]);
   const [panel, ponerPanel] = useState<Panel>(null);
@@ -224,9 +225,13 @@ export function DetalleDeFicha({ id }: { id: string }) {
             t="Apuntar en mi calendario"
             prueba="ficha-calendario"
             fn={() => {
-              void abrirCalendarioCon(evento).then((abrio) =>
-                a.decir(abrio ? { texto: `Se abrió tu calendario con «${evento.titulo}». Guárdalo ahí para que quede apuntado.`, tono: "ok" } : { texto: "No se pudo abrir tu calendario. Revisa que el teléfono tenga una app de calendario.", tono: "error" }),
-              );
+              // Un toque a la vez: el teléfono contesta hasta que se regresa del calendario, y dos toques abrirían dos.
+              if (abriendoCalendario.current) return;
+              abriendoCalendario.current = true;
+              void abrirCalendarioCon(evento).then((abrio) => {
+                abriendoCalendario.current = false;
+                a.decir(abrio ? { texto: `Se abrió tu calendario con «${evento.titulo}». Guárdalo ahí para que quede apuntado.`, tono: "ok" } : { texto: "No se pudo abrir tu calendario. Revisa que el teléfono tenga una app de calendario.", tono: "error" });
+              });
             }}
           />
         </View>

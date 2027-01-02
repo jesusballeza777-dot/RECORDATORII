@@ -12,7 +12,7 @@
 import type { ExpoConfig } from "expo/config";
 
 /** Debe coincidir con package.json y con nucleo/textos.ts (lo comprueba la prueba M220). */
-export const VERSION = "0.15.0";
+export const VERSION = "0.16.0";
 
 export const VARIANTES = ["desarrollo", "local", "nube"] as const;
 export type Variante = (typeof VARIANTES)[number];
@@ -81,6 +81,8 @@ export function configuracion(env: Entorno): ExpoConfig {
     ["expo-image-picker", { cameraPermission: "Toma la foto de un recibo o de un papel para guardarlo.", photosPermission: "Elige la foto de un papel para guardarlo.", microphonePermission: "Dicta pendientes al tocar el micrófono." }],
     // El lector de letras (modules/nemi-lector) no manda estadísticas a nadie: se le quita su camino de salida.
     "./herramientas/sin-telemetria.plugin.cjs",
+    // Lo que llega de afuera (compartir, widget «Dictar») no se pierde si Android había cerrado la app, ni se repite.
+    "./herramientas/llegada.plugin.cjs",
     // Los widgets de la pantalla de inicio (0.14.0). Los nombres son los de nucleo/widget.ts (WIDGETS). El teléfono
     // los repinta solo cada media hora (el mínimo que Android permite) y Nemi, cada vez que algo cambia.
     [

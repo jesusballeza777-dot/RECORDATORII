@@ -163,8 +163,8 @@ export function Tablero() {
         {especie ? (
           <>
             <View style={[s.linea, { gap: 14 }]}>
-              <View style={{ width: 84, height: 84, alignItems: "center", justifyContent: "center" }}>
-                <Criatura especie={especie.clave} etapa={c.etapa} animo={c.animo} lado={84} energia={c.energia} gesto={a.gesto} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} prendas={ropaDe(d, a.ajustes, c, a.hoy)} />
+              <View style={{ width: 96, height: 96, alignItems: "center", justifyContent: "center" }}>
+                <Criatura especie={especie.clave} etapa={c.etapa} animo={c.animo} lado={96} energia={c.energia} gesto={a.gesto} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} prendas={ropaDe(d, a.ajustes, c, a.hoy)} />
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text testID="tablero-nombre" style={s.h}>

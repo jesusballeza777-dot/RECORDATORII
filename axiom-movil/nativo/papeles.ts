@@ -6,6 +6,7 @@
 import { File } from "expo-file-system";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
+import { Image } from "react-native";
 import { LADO_DE_FOTO, MAXIMO_DE_FOTO, MAXIMO_DE_PDF, type ArchivoParaLeer } from "../nucleo/peticion";
 
 export type PapelElegido =
@@ -20,9 +21,20 @@ const ES_FOTO = /\.(jpe?g|png|webp|heic|heif)$/i;
 /** El ancho con el que se lee una foto dentro del teléfono: letras chicas legibles sin llenar la memoria. */
 const LADO_PARA_LEER = 2400;
 
+/** ¿La foto es más ancha que lo que se lee? Cuando no se sabe su ancho se mide; si no se puede medir, vale `siNoSeSabe`. */
+async function esAncha(uri: string, siNoSeSabe: boolean): Promise<boolean> {
+  try {
+    const { width } = await Image.getSize(uri);
+    return width > 0 ? width > LADO_PARA_LEER : siNoSeSabe;
+  } catch {
+    return siNoSeSabe;
+  }
+}
+
 /**
  * Una foto lista para las dos lecturas: una copia para leerla aquí (`uri`) y otra, más chica, por si la persona
- * aprueba mandarla a Claude (`archivo`). Una foto chica no se agranda.
+ * aprueba mandarla a Claude (`archivo`). Una foto chica no se agranda: `pesada` solo debe ser cierto si la foto es
+ * más ancha que `LADO_PARA_LEER` (el cambio de tamaño agranda sin preguntar).
  */
 async function prepararFoto(origen: string, nombre: string, pesada: boolean): Promise<PapelElegido> {
   const paraLeer = await manipulateAsync(origen, pesada ? [{ resize: { width: LADO_PARA_LEER } }] : [], { compress: 0.9, format: SaveFormat.JPEG });
@@ -65,7 +77,8 @@ export async function elegirFoto(): Promise<PapelElegido> {
 /** Una foto que otra app compartió con Nemi (0.15.0): ya es una copia en la carpeta temporal de Nemi. */
 export async function fotoCompartida(uri: string): Promise<PapelElegido> {
   try {
-    return await prepararFoto(uri, nombreDeFoto(), true);
+    // Una captura de pantalla compartida suele ser angosta: se mide antes, para no agrandarla (0.16.0).
+    return await prepararFoto(uri, nombreDeFoto(), await esAncha(uri, true));
   } catch {
     return { ok: false, motivo: "error" };
   }
@@ -89,8 +102,8 @@ export async function elegirPapel(): Promise<PapelElegido> {
       return { ok: true, nombre, clase: "pdf", archivo: { clase: "pdf", tipo: "application/pdf", base64: await archivo.base64() }, bytes: archivo.size };
     }
     if (tipo.startsWith("image/") || ES_FOTO.test(nombre)) {
-      // Sin saber su tamaño en puntos, una foto que pesa más de 1.5 MB se trata como grande.
-      return await prepararFoto(archivo.uri, nombre, archivo.size > 1_500_000);
+      // Se mide su ancho; si no se puede, una foto que pesa más de 1.5 MB se trata como grande.
+      return await prepararFoto(archivo.uri, nombre, await esAncha(archivo.uri, archivo.size > 1_500_000));
     }
     if (tipo.startsWith("text/") || ES_TEXTO.test(nombre)) {
       if (archivo.size > MAXIMO_DE_TEXTO) return { ok: false, motivo: "grande" };

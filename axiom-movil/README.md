@@ -1,4 +1,4 @@
-# Nemi · móvil 0.14.0
+# Nemi · móvil 0.16.0
 
 > Hasta la 0.8.0 esta app se llamó «AXIOM Personal». El dueño pidió un nombre más tranquilo y amigable: desde la 0.9.0 es **Nemi** (del náhuatl *nemi*, «vivir»). La carpeta se sigue llamando `axiom-movil/` y por dentro quedan nombres como `axiom.db` o `AXIOM_VARIANTE`: cambiarlos no le sirve a nadie y rompería respaldos y compilaciones. El programa de escritorio de la carpeta de arriba **sigue siendo AXIOM** y no se tocó.
 
@@ -8,7 +8,7 @@ La prueba central: tocar el micrófono, decir **«Agrega a mis pendientes de hoy
 
 > Dónde vamos, qué se probó de verdad y qué falta: **[ESTADO_MOVIL.md](ESTADO_MOVIL.md)**. Léelo antes de continuar el trabajo.
 >
-> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** («el agave del día», desde la 0.9.0 el compañero y los objetivos, desde la 0.10.0 cuidarlo, que flote y lo que dice, y desde la 0.11.0 la paleta «Agave suave» y la voz que se ve).
+> Cómo se ve, de dónde salió cada idea y qué reglas cuidar al cambiar el diseño: **[DISENO.md](DISENO.md)** («el agave del día», desde la 0.9.0 el compañero y los objetivos, desde la 0.10.0 cuidarlo, que flote y lo que dice, desde la 0.11.0 la paleta «Agave suave» y la voz que se ve, y desde la 0.16.0 los dibujos de 64 × 64, su cuarto, su patio de juego y las reglas nuevas de movimiento).
 
 ## Probarla en cinco minutos, sin teléfono
 
@@ -63,6 +63,23 @@ En la demo contesta solo el teléfono («Contesto dentro de tu teléfono. Nada s
 3. Regresa y toca **Widgets para tu pantalla de inicio**: ahí están **Dictar**, **Hoy** y **Mi compañero**, dibujados con tus datos de ese momento.
 4. Engrane → **Hábitos** → abre uno → **¿Cuándo y dónde lo vas a hacer?** Toca un momento («Después de desayunar»), escribe un lugar y **Guardar plan**. Queda como frase: «Después de desayunar, leer, en la sala.»
 5. Toca el **micrófono**, escribe **Después de cenar voy a leer en la sala** y toca **Revisar y guardar**: si ya tienes un hábito de leer, pregunta **«¿Es tu plan para «Leer»?»**.
+
+**Lo nuevo de la 0.15.0.** En la demo no hay calendario ni otras apps: se enseña cómo se vería.
+
+1. Engrane → **Widgets para tu pantalla de inicio**: el de **Hoy** ya enseña los títulos. El interruptor **Mostrar los títulos** los esconde.
+2. Abre un pendiente que tenga hora: abajo está **Tu calendario** con el botón para abrir tu app de calendario con el evento ya escrito. En el teléfono, tú tocas Guardar allá.
+3. Engrane → **Reporte** de la semana: ahí está el **Diario** de tu compañero, con lo que sí pasó esa semana.
+4. Busca sin la palabra exacta: «doctor» encuentra lo que guardaste como «médico», y «polisa del auto» (con el error de dedo) encuentra la póliza del carro.
+5. Engrane → **Asistente** → **Claude**: ya no se elige modelo; dice cuál usa (el más económico).
+
+**Lo nuevo de la 0.16.0: más definición, su cuarto, su patio y más movimiento.**
+
+1. Toca al **compañero** (o engrane → **Tu compañero**). Arriba está su **hogar**: dos pestañas, **Su cuarto** y **Patio de juego**.
+2. En el dibujo: **tócalo a él** (caricia, salen corazones), **toca el piso** (camina hasta ahí), **toca la pelota** (va por ella y la patea) y, en el patio, **toca el columpio**. Los botones **Acariciar** y **Jugar pelota** hacen lo mismo.
+3. Déjalo un momento: **pasea solo**. En el patio pasan las nubes y vuela una mariposa.
+4. La luz cambia con tu hora: abre la demo de noche y verás la luna y las estrellas.
+5. **Hoy ya no lleva el dibujo de pencas** arriba: quedan la cifra y la frase, y la lista sube. Completa un pendiente: saltan **chispas** donde tocaste. Al subir de nivel cae **confeti**. Las barras de avance se llenan desde la izquierda y la pestaña a la que llegas rebota.
+6. Si tu teléfono tiene activado «reducir movimiento» (o «quitar animaciones»), nada de eso se mueve y todo se sigue diciendo con palabras.
 
 ## Instalarla en un teléfono Android
 
@@ -131,13 +148,13 @@ Hoy el repositorio es público. No trae datos reales, pero cualquiera puede ver 
 | Comando | Qué hace |
 |---|---|
 | `npm run tipos` | Revisa los tipos de TypeScript. |
-| `npm test` | 387 pruebas (desde la 0.14.0, G01–G24 de avisos, plan de hábitos, guía de avisos, widgets, Claude por partes y nuevo comienzo; desde la 0.13.0, F01–F19 de fotos, recibos, rutina, saludo, meta por voz, reto, respaldo automático y gestos; desde la 0.12.0, K01–K74 del asistente y V01–V15 de la ropa y el cuarto) de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
+| `npm test` | 409 pruebas (desde la 0.16.0, D01–D12 del afinado de dibujos, los dos lugares, la luz según la hora, a dónde camina, qué pasa al tocar y lo que llega de afuera; desde la 0.15.0, Q01–Q10 de Haiku, títulos del widget, calendario, compartir, diario y búsqueda; desde la 0.14.0, G01–G24 de avisos, plan de hábitos, guía de avisos, widgets, Claude por partes y nuevo comienzo; desde la 0.13.0, F01–F19 de fotos, recibos, rutina, saludo, meta por voz, reto, respaldo automático y gestos; desde la 0.12.0, K01–K74 del asistente y V01–V15 de la ropa y el cuarto) de reglas, datos, colores de los dos temas, letras, gramática, respaldo, hábitos, frases, reportes, cimientos, el agave del día y, desde la 0.9.0, objetivos con días, compañero, repaso y dibujos (Node, SQLite en memoria y sin cifrado). |
 | `npm run simular` | 25 simulaciones (desde la 0.11.0, S64 y S65: 38,000 frases dichas de prisa y 690 con números que no son horas) y con historias al azar repetibles: vida diaria, órdenes mal formadas, frases, tiempo y zonas, actualización desde el piloto, carga, meses de hábitos, avisos y reportes, y el compañero (30 historias de 90 días: nunca pierde energía). Tarda unos 5 minutos. |
 | `npm run mono` | Recorridos al azar sobre la vista previa (toques, texto, dictados, reaperturas). Requiere `npm run previa` antes. `SEMILLA=7 MONOS=1` repite una historia. |
 | `npm run bundle` | Empaqueta el código para Android. No es un instalador. |
 | `npm run revisar` | Los tres anteriores, en ese orden. |
 | `npm run previa` | Compila la vista previa de navegador en `dist-web/`. |
-| `npm run pantallas` | 93 recorridos automáticos sobre la vista previa (P87–P93, de la 0.14.0, recorren los avisos, la guía con su aviso de prueba, el plan de un hábito a mano y por voz, los widgets, la dirección de «Dictar» y la respuesta de Claude por partes; P79–P86, de la 0.13.0, recorren la foto de un recibo, la rutina del gym, la foto desde el micrófono, la meta por voz, el saludo, el reto a elegir, el respaldo automático y los gestos; P66–P78, de la 0.12.0, recorren los avisos de cada dos horas, la barra nueva, la plática con fuentes, aprobar y deshacer, los recuerdos, la Biblioteca, leer una foto con permiso, los ajustes de Claude, el tablero, las veinte funciones, un papel con órdenes escondidas y el compañero con ropa y cuarto; P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
+| `npm run pantallas` | 101 recorridos automáticos sobre la vista previa (P99–P101, de la 0.16.0, recorren el cuarto y el patio, «reducir movimiento» y las chispas; P94–P98, de la 0.15.0, el calendario, lo compartido, el diario, la búsqueda y las anclas; P87–P93, de la 0.14.0, recorren los avisos, la guía con su aviso de prueba, el plan de un hábito a mano y por voz, los widgets, la dirección de «Dictar» y la respuesta de Claude por partes; P79–P86, de la 0.13.0, recorren la foto de un recibo, la rutina del gym, la foto desde el micrófono, la meta por voz, el saludo, el reto a elegir, el respaldo automático y los gestos; P66–P78, de la 0.12.0, recorren los avisos de cada dos horas, la barra nueva, la plática con fuentes, aprobar y deshacer, los recuerdos, la Biblioteca, leer una foto con permiso, los ajustes de Claude, el tablero, las veinte funciones, un papel con órdenes escondidas y el compañero con ropa y cuarto; P53–P65, de la 0.11.0, recorren la voz que entiende, las preguntas, posponer, el cierre de la noche, el filtro por tipo y «Lo que Nemi sabe de ti»; P48–P52, de la 0.10.0, recorren el flotante, los mensajes, el cuidado, «Mi avance» y el dictado con días; P37–P41 miden Hoy en 412×892, los dos temas, cinco tamaños con letra al 130 %, zonas de toque y movimiento; P42–P47 recorren el compañero, los objetivos, los premios, los niveles, el repaso y el nombre nuevo); deja capturas en `evidencia/pantallas/`. `SOLO=P37,P39 npm run pantallas` corre solo esos. Usa el Playwright del proyecto de escritorio (carpeta de arriba, `npm ci`). |
 | `npm run demo` | Vista previa en un solo archivo, con las letras dentro: `dist-web/nemi-demo.html`. |
 | `npm run iconos` | Vuelve a dibujar el icono, el icono de aviso y la pantalla de inicio (`assets/*.png`) con la geometría del agave y los colores de la paleta. Solo hace falta si cambia alguno de los dos. |
 | `npx expo export --platform ios --output-dir dist-ios` | Empaqueta el código para iOS. |
@@ -156,7 +173,7 @@ nucleo/      Reglas puras: no conocen reloj, pantalla ni base. Reciben la hora c
              cofre (cifrado del respaldo: scrypt + AES-256-GCM)
 datos/       SQLite. migraciones (numeradas) · ordenes (la puerta para escribir) · consultas · capturar · conciliar · respaldo (exportar y restaurar)
 nativo/      Adaptadores del teléfono: base, voz, avisos, calendario, reloj, archivos, sonidos. Los *.web.ts son dobles para la vista previa.
-interfaz/    paletas (los colores de día y de noche, el único lugar donde viven) · tema (letras, tamaños y estilos por tema) · piezas · vivo (agave, orbe de voz, anillo y movimiento) · selectores · tienda (estado de la app) · criatura (pinta los cuadritos) · companero.
+interfaz/    paletas (los colores de día y de noche, el único lugar donde viven) · tema (letras, tamaños y estilos por tema) · piezas · vivo (orbe de voz, anillo, chispas, confeti y movimiento) · escena (el cuarto y el patio del compañero) · selectores · tienda (estado de la app) · criatura (pinta los cuadritos) · companero.
 pantallas/   Hoy · Agenda · Voz · Metas · Logros · DetalleDeFicha · NuevaTarea · Ajustes · Respaldo · Habitos · Notas · Reporte
              Companero (y elegirlo) · Objetivos (catálogo y formulario con días y hora) · Repaso («¿Cumpliste hoy?»)
 assets/      Letras (Bricolage Grotesque y Figtree, con su licencia), iconos y los dos sonidos.
@@ -188,6 +205,9 @@ Reglas que no se rompen:
 - **Respaldo automático (0.13.0):** apagado de fábrica. Si lo enciendes, la contraseña queda en el almacén seguro del teléfono (no en la base ni en el respaldo) y cada 7 días, al abrir la app, se deja un archivo cifrado nuevo en la carpeta que elegiste. No sube nada y no borra respaldos anteriores.
 - **Widgets (0.14.0):** para dibujarlos con la app cerrada, Nemi deja en el almacén seguro del teléfono una «foto» chica con hoy y los dos días siguientes (cuántos pendientes, los primeros títulos, y el compañero). **Con «ocultar contenido» encendido —así viene— esa foto no guarda ningún título ni el nombre del compañero**, y el widget solo dice cuántos hay. La librería de widgets entrega la imagen a la pantalla de inicio por una pieza de solo lectura que Android exige «exportada»; cada imagen lleva un nombre al azar de 64 letras que hace de contraseña. Los widgets no agregan permisos ni salen a internet. Ojo: un widget está en tu pantalla de inicio, a la vista de quien tome tu teléfono desbloqueado.
 - **Guía de avisos (0.14.0):** «Haz que tus avisos lleguen» solo abre ajustes del teléfono y programa un aviso de prueba local. No manda nada a ningún lado. Nemi no puede comprobar los ajustes de MagicOS: «Ya lo hice» es tu palabra.
+- **Compartir hacia Nemi (0.15.0):** Nemi aparece en el menú «Compartir» de otras apps para recibir **un texto o una foto**. Lo recibido entra a la revisión de siempre y no se guarda solo; no se manda a ningún lado. Nemi no lee nada de la otra app: solo lo que tú eliges compartir.
+- **Apuntar en tu calendario (0.15.0):** Nemi **no escribe** en tu calendario. Abre tu app de calendario con el evento ya llenado y tú decides si lo guardas.
+- **Su cuarto y su patio (0.16.0):** acariciarlo, jugar o pasearlo no se guarda en ningún lado. Lo único que se recuerda es en cuál de los dos lugares lo dejaste.
 - Calendario: **solo lectura** (`WRITE_CALENDAR` bloqueado). Se leen horarios del calendario que elijas; los títulos no se guardan ni se muestran. No se reserva nada.
 - Avisos: por defecto el aviso no muestra el título de la tarea («Tienes un recordatorio») ni el nombre del hábito («Tienes un hábito por hoy»). Se cambia en Ajustes o desde el formulario del hábito.
 - Reportes, patrones y las veintiuna funciones del asistente se calculan en el teléfono con los datos de la propia app. Un modelo de lenguaje (Claude) solo entra si el dueño lo enciende, y aun así las fuentes, la certeza y lo que se propone lo deciden las reglas.
@@ -217,6 +237,8 @@ El compañero ahora contesta. **Funciona completo sin internet**: busca en tus p
 
 Desde la **0.14.0** la respuesta de Claude **se ve llegar poco a poco** en la plática, y las instrucciones fijas se marcan para que la API las guarde unos minutos y cobre una fracción por releerlas. La cuenta de gasto que ves en el Tablero cuenta esa memoria de más, nunca de menos. Si la transmisión se corta a la mitad, lo que se alcanzó a ver se descarta y contesta el teléfono.
 
+Desde la **0.15.0**, por pedido del dueño, **todo lo que va a Claude usa el modelo más económico (Claude Haiku 5.5)**: contestar, leer fotos y PDF, todo. Ya no se elige modelo. Una pregunta normal cuesta fracciones de centavo; leer un recibo, alrededor de una décima de centavo de dólar.
+
 Nada de esto se ha probado con una llave real: aquí no hay llave ni salida a la API. Está en la lista «Por probar en el teléfono (0.12.0)» de `ESTADO_MOVIL.md`.
 
 ## Qué se le puede decir (0.11.0)
@@ -236,6 +258,30 @@ Todo se entiende **dentro del teléfono**, con reglas: sin internet y sin enviar
 Desde la 0.13.0, diciendo la palabra **meta** al principio se crea una meta: «nueva meta leer 240 páginas de Pedro Páramo para el 15 de marzo», «crea una meta: ahorrar 5 mil pesos antes del 30 de junio», «mi meta es correr 100 km para fin de año». Se abre el formulario con lo que entendió; lo que no dijiste (el número o la fecha) te lo pide ahí. «Para marzo», sin día, no se toma como fecha.
 
 Lo que **no** entiende todavía: metas dichas sin la palabra «meta» («quiero ahorrar 5000 pesos para marzo») y horarios de tal a tal hora («junta de 10:00 a 11:00», «trabajo de 9 a 5 pm»). Ahí pregunta en vez de adivinar, y ofrece guardar la frase como nota. «Trabajo de 9 a 5», sin más, queda como pendiente de hoy sin alarma.
+
+## Archivos agregados en 0.16.0 (sin dependencias nuevas)
+
+| Qué | Para qué |
+|---|---|
+| `herramientas/arte64/` (`lienzo.py`, `pulir.py`, `generar.py`, `hoja.py`, `hoja_premios.py`, `escenas.py`) | El molde que dibuja a los compañeros a 64 × 64 y los premios a 32 × 32 (usa las mismas especies de `arte32`), y el que dibuja el cuarto, el patio y lo que se mueve. Python con Pillow, solo para quien cambie los dibujos: `python3 herramientas/arte64/generar.py --escribir` y `python3 herramientas/arte64/escenas.py --escribir` |
+| `nucleo/criaturas.ts` (vuelto a generar), `nucleo/escenas.ts` (nuevo, generado) | Los dibujos como datos. No se editan a mano |
+| `nucleo/afinar.ts` | Dobla un dibujo de cuadritos redondeando esquinas y adelgazando el contorno: así se ven la ropa y los muebles |
+| `nucleo/escena.ts` | Las reglas del hogar del compañero: la luz según la hora, dónde se para, a dónde pasea, qué se tocó y qué dice. Pura, sin azar ni reloj |
+| `interfaz/escena.tsx` | La escena viva (`Hogar`) |
+| `interfaz/vivo.tsx` | Piezas nuevas de movimiento: chispas, confeti, rebote de pestaña, barra que se llena y el ciclo de ambiente |
+| `herramientas/llegada.plugin.cjs` | Cambia la pantalla principal de Android al compilar: lo último que llega de afuera (compartir, widget «Dictar») es lo que vale aunque Android hubiera cerrado la app, y lo ya atendido no regresa. Salió de la revisión; sin probar en un teléfono |
+| Ajuste nuevo `lugar_del_companero` | En cuál de los dos lugares se quedó. Viaja en el respaldo. **Sin migración**: la estructura de datos sigue en la 7 |
+
+## Archivos agregados en 0.15.0 (sin paquetes nuevos)
+
+| Qué | Para qué |
+|---|---|
+| `nucleo/modelos.ts` | Un solo modelo para todo lo de Claude (el más económico) y su cuenta de costo, con la tarifa mayor cuando la entrada pasa de 100 mil unidades |
+| `nucleo/cita.ts`, `nativo/calendario.ts` (`abrirCalendarioCon`) | Armar el evento y abrir la app de calendario del teléfono con él. Usa `expo-calendar`, que ya estaba; **no pide permiso de escritura** |
+| `nucleo/compartido.ts`, `nativo/compartido.ts`, `modules/nemi-lector` (Kotlin) | Recibir un texto o una foto desde «Compartir» de otra app. En `app.config.ts`, dos filtros nuevos (`SEND` de texto y de imagen) |
+| `nucleo/diario.ts` | El diario semanal del compañero, escrito con reglas dentro del teléfono |
+| `nucleo/busqueda.ts` | Más sinónimos y tolerancia a errores de dedo |
+| Revisión nueva en `apk-android.yml` | La compilación falla si el APK no declara que recibe textos y fotos compartidos |
 
 ## Dependencia y archivos agregados en 0.14.0
 

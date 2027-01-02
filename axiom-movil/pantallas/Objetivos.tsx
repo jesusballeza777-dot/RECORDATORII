@@ -142,8 +142,8 @@ export function NuevoObjetivo({ clave: cual }: { clave: string }) {
     <>
       <Encabezado titulo="Nuevo objetivo" atras={a.cerrar} />
       <View style={[s.heroe, s.linea, { gap: 14 }]}>
-        <Escenario lado={72}>
-          <Premio premio={o.premio} lado={48} />
+        <Escenario lado={80}>
+          <Premio premio={o.premio} lado={64} />
         </Escenario>
         <View style={{ flex: 1, gap: 2 }}>
           <Text testID="objetivo-titulo" style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontFamily: F.titulo, letterSpacing: -0.4 }}>{limpio || o.nombre}</Text>

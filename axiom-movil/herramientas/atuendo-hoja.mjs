@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { ESPECIES } from "../nucleo/criaturas.ts";
 import { caraSegunAnimo, tramosDe } from "../nucleo/pixeles.ts";
-import { CUARTO, PRENDAS, ajusteDe, cuartoDe, tramosDelAtuendo, tramosDelCuarto } from "../nucleo/atuendo.ts";
+import { CUARTO, PRENDAS, ajusteDe, cuartoDe, tramosFinosDelAtuendo, tramosDelCuarto } from "../nucleo/atuendo.ts";
 
 const CARPETA = process.argv[2] ?? join(tmpdir(), "atuendo");
 mkdirSync(CARPETA, { recursive: true });
@@ -51,7 +51,7 @@ function guardar(l, nombre) {
 const FONDO = "#E4EFEA";
 const CELDA = "#F9FAF4";
 /** El compañero con esa ropa: sus cuadritos y, encima, los de las prendas. */
-const vestido = (e, etapa, claves, cara = "tranquilo") => [...tramosDe(caraSegunAnimo(e.formas[etapa], cara), e.colores), ...tramosDelAtuendo(claves, e.formas[etapa], ajusteDe(e.clave, etapa))];
+const vestido = (e, etapa, claves, cara = "tranquilo") => [...tramosDe(caraSegunAnimo(e.formas[etapa], cara), e.colores), ...tramosFinosDelAtuendo(claves, e.formas[etapa], ajusteDe(e.clave, etapa))];
 
 // (a) Las diez especies en sus tres etapas con un atuendo completo. Cinco especies por hoja, para que se vean grandes.
 const ATUENDOS = [
@@ -64,8 +64,8 @@ const ATUENDOS = [
   ["fiesta", "lentes", "collar"],
 ];
 function hojaDeEspecies(claves, nombre, cara) {
-  const px = 8;
-  const lado = 32 * px;
+  const px = 4;
+  const lado = 64 * px;
   const margen = 8;
   [ESPECIES.slice(0, 5), ESPECIES.slice(5)].forEach((grupo, n) => {
     const l = lienzo(grupo.length * (lado + margen) + margen, 3 * (lado + margen) + margen, FONDO);
@@ -82,11 +82,14 @@ function hojaDeEspecies(claves, nombre, cara) {
 }
 ATUENDOS.forEach((claves, i) => hojaDeEspecies(claves, `especies-${i + 1}-${claves[0]}`));
 hojaDeEspecies(ATUENDOS[1], "dormidos", "dormido");
+hojaDeEspecies([], "tristes", "triste");
+hojaDeEspecies([], "cerrados", "dormido");
+hojaDeEspecies([], "cansados", "cansado");
 
 // (b) Cada prenda sola (como en el ropero) y puesta en un joven de cada especie, por turnos.
 {
-  const px = 8;
-  const lado = 32 * px;
+  const px = 4;
+  const lado = 64 * px;
   const margen = 8;
   const porFila = 5;
   const filas = Math.ceil(PRENDAS.length / porFila);

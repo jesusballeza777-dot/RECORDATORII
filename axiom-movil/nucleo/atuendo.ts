@@ -9,7 +9,8 @@
 // alrededor de los ojos de cada personaje y lo del cuello se estira a su ancho, para que quede bien en los 30 dibujos.
 import { diasDeUnDiaAOtro } from "../dominio/fechas.ts";
 import type { Dibujo, Etapa } from "./criaturas.ts";
-import { coronillaDe, ojosDe, tramosDe, type Ojo, type Tramo } from "./pixeles.ts";
+import { afinar } from "./afinar.ts";
+import { coronillaDe, ojosDe, reducir, tramosDe, type Ojo, type Tramo } from "./pixeles.ts";
 
 // ───────────────────────── Lo que se ha logrado ─────────────────────────
 
@@ -494,6 +495,32 @@ export function tramosDelAtuendo(claves: readonly string[], filas: readonly stri
     for (const t of tramosDe(lugar.filas, p.dibujo.colores)) salida.push({ ...t, x: t.x + lugar.x, y: t.y + lugar.y });
   }
   return salida;
+}
+
+/** La rejilla en la que se acomoda la ropa: la mitad de la del compañero (que desde la 0.16.0 mide 64). */
+export const LADO_DE_ROPA = 32;
+
+/**
+ * La ropa sobre un compañero de 64 × 64. Se acomoda en la rejilla de 32 (sobre el dibujo reducido a la mitad, con las
+ * mismas reglas de siempre) y luego se dobla redondeando sus escaleras y adelgazando su contorno, para que tenga el
+ * mismo trazo que el compañero. Devuelve tramos en la rejilla de 64.
+ */
+export function tramosFinosDelAtuendo(claves: readonly string[], filas: readonly string[], ajuste?: AjusteDeForma | null): Tramo[] {
+  const chicos = tramosDelAtuendo(claves, reducir(filas), ajuste);
+  if (!chicos.length) return [];
+  const contornos = new Set<string>();
+  for (const c of claves) {
+    const k = PRENDA_DE.get(c)?.dibujo.colores.K;
+    if (k) contornos.add(k);
+  }
+  return afinar(chicos, LADO_DE_ROPA, LADO_DE_ROPA, contornos);
+}
+
+/** Un dibujo suelto (una prenda, un mueble) al doble de definición: su ancho y alto finos y sus tramos. */
+export function dibujoFino(d: Dibujo): { ancho: number; alto: number; tramos: Tramo[] } {
+  const ancho = d.filas[0]?.length ?? 0;
+  const alto = d.filas.length;
+  return { ancho: ancho * 2, alto: alto * 2, tramos: afinar(tramosDe(d.filas, d.colores), ancho, alto, new Set(d.colores.K ? [d.colores.K] : [])) };
 }
 
 // ───────────────────────── Su cuarto ─────────────────────────

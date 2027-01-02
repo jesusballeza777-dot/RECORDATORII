@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import { textoDeDiaCompleto, textoDeDiaHablado } from "../dominio/fechas";
+import { horaLocal, textoDeDiaCompleto, textoDeDiaHablado } from "../dominio/fechas";
 import { NOMBRE_DE_RANURA, PRENDAS, RANURAS, alternarPrenda, cuartoDe, escribirAtuendo, leerAtuendo, loQueSigue, prendaDe, prendasGanadas, prendasPuestas } from "../nucleo/atuendo";
 import { ATRIBUTOS, CUALIDAD_DE_PREMIO } from "../nucleo/catalogo";
 import { ENERGIA_POR_MARCA, ENERGIA_POR_PENDIENTE, ENERGIA_POR_SEMANA, NIVEL_DE_CORONA, NOMBRE_DE_ETAPA, fraseDeAnimo, type EtapaDelCompanero } from "../nucleo/companero";
@@ -15,7 +15,8 @@ import { ESPECIES } from "../nucleo/criaturas";
 import { NOMBRE_DE_PREMIO } from "../nucleo/premios";
 import { sonar } from "../nativo/sonidos";
 import { nuevaClave } from "../nativo/reloj";
-import { Cuarto, Prenda } from "../interfaz/atuendo";
+import { Prenda } from "../interfaz/atuendo";
+import { Hogar } from "../interfaz/escena";
 import { entradaDeAtuendo, especieDe, nombreDelCompanero, planDeCuidado, ropaDe } from "../interfaz/companero";
 import { Criatura, Premio } from "../interfaz/criatura";
 import { Barra, Boton, Campo, Chip, Encabezado, Nota, Seccion } from "../interfaz/piezas";
@@ -156,8 +157,8 @@ export function Companero() {
       <>
         <Encabezado titulo="Tu compañero" atras={salir} />
         <View style={[s.heroe, { alignItems: "center" }]}>
-          <Escenario lado={176} redondo={radio.heroe}>
-            <Criatura especie="" etapa={0} animo="tranquilo" lado={160} nombre="Un huevo: todavía no eliges compañero" />
+          <Escenario lado={208} redondo={radio.heroe}>
+            <Criatura especie="" etapa={0} animo="tranquilo" lado={192} nombre="Un huevo: todavía no eliges compañero" />
           </Escenario>
           <Text style={{ color: color.tinta, fontSize: 24, lineHeight: 29, fontFamily: F.titulo, textAlign: "center" }}>Todavía es un huevo</Text>
           <Text style={[s.txt, { textAlign: "center" }]}>Elige a quién quieres de compañero. Lo que ya cumpliste cuenta desde ahora: ya tiene {c.energia} de energía.</Text>
@@ -203,10 +204,8 @@ export function Companero() {
   return (
     <>
       <Encabezado titulo="Tu compañero" atras={salir} />
+      <Hogar lugar={a.ajustes.lugar} alCambiarLugar={(l) => a.ajustar("lugar", l)} hora={horaLocal(a.ahora, a.zona)} objetos={cuarto} nombre={nombre} especie={especie.clave} etapa={c.etapa} animo={c.animo} energia={c.energia} gesto={a.gesto} cansado={cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={cuidado.estado === "radiante"} prendas={ropa} />
       <View style={[s.heroe, { alignItems: "center" }]}>
-        <Escenario lado={176} redondo={radio.heroe}>
-          <Criatura especie={especie.clave} etapa={c.etapa} animo={c.animo} lado={160} energia={c.energia} gesto={a.gesto} cansado={cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={cuidado.estado === "radiante"} prendas={ropa} nombre={`${nombre}, ${especie.nombre.toLowerCase()} ${NOMBRE_DE_ETAPA[c.etapa]!.toLowerCase()}`} />
-        </Escenario>
         <Text testID="companero-nombre" style={{ color: color.tinta, fontSize: letra.sigue, lineHeight: 34, fontFamily: F.titulo, letterSpacing: -0.5, textAlign: "center" }}>
           {nombre}
         </Text>
@@ -370,7 +369,6 @@ export function Companero() {
       </View>
 
       <Seccion t="Su cuarto" />
-      <Cuarto objetos={cuarto} nombre={nombre} especie={especie.clave} etapa={c.etapa} animo={c.animo} prendas={ropa} corona={c.nivel >= NIVEL_DE_CORONA} cansado={cuidado.estado === "cansado"} />
       <Text testID="cuarto-cuenta" style={s.fuerte}>{`Su cuarto tiene ${enCuarto} de ${cuarto.length} cosas`}</Text>
       <Text testID="cuarto-sigue" style={s.txt}>{loQueSigue(cuarto, logrado) || "Ya lo tiene todo. ¡Qué cuarto tan bonito!"} Se va llenando con lo que cumples.</Text>
 

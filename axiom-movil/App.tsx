@@ -10,7 +10,7 @@ import { useLetras } from "./nativo/letras";
 import { Boton, Nota, Opciones } from "./interfaz/piezas";
 import { ALTO_DE_BARRA, ANCHO_MAXIMO, F, letra, MARGEN, ProveedorDeTema, usePreferenciaDeTema, useTema } from "./interfaz/tema";
 import { PESTANAS, Proveedor, SECCIONES, useAxiom, type Pestana, type PestanaConSecciones, type Seccion } from "./interfaz/tienda";
-import { Entrada, Orbe } from "./interfaz/vivo";
+import { Chispas, Confeti, Entrada, Orbe, Rebote } from "./interfaz/vivo";
 import { Burbuja } from "./interfaz/burbuja";
 import { DISCO_DE_BURBUJA, ORILLA_DE_BURBUJA, leerLugar } from "./nucleo/burbuja";
 import { Hoy } from "./pantallas/Hoy";
@@ -246,6 +246,11 @@ function Marco() {
         </View>
       )}
 
+      {/* Confeti al subir de nivel (0.16.0): cae una vez, no estorba ningún toque y se va solo. */}
+      <Confeti senal={a.festejo ? a.festejo.nivel : null} />
+      {/* Chispas donde se tocó al completar algo. */}
+      <Chispas />
+
       {/* El compañero flotante: encima de la página y del mensaje, nunca sobre la barra. */}
       {flota && <Burbuja arriba={margen.top} abajo={Math.max(barra + SALIENTE_DEL_MICROFONO, barra + (m ? altoDelMensaje + 12 : 0))} />}
 
@@ -266,12 +271,13 @@ function Marco() {
                       </Orbe>
                     </View>
                   ) : (
-                    <>
+                    <Rebote activa={activa}>
                       <Icono size={23} color={activa ? color.acento : color.suave} strokeWidth={activa ? 2.3 : 1.9} />
                       <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: activa ? color.acento : color.suave, fontSize: letra.minima, fontFamily: activa ? F.negrita : F.semi }}>
                         {p}
                       </Text>
-                    </>
+                      <View style={{ position: "absolute", bottom: -7, width: activa ? 18 : 0, height: 3, borderRadius: 2, backgroundColor: color.acento }} />
+                    </Rebote>
                   )}
                 </Pressable>
               );

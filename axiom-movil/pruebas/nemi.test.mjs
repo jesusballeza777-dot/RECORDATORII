@@ -391,14 +391,16 @@ test("M270 «Deshacer» también deshace el premio: nada del compañero se guard
 
 // --- Los dibujos --------------------------------------------------------------------------------------------------------
 
-test("M271 dibujos: diez compañeros con tres etapas de 32×32, el huevo y un premio de 16×16 por cada premio del catálogo; cada cara tiene sus dos ojos", async () => {
+test("M271 dibujos: diez compañeros con tres etapas de 64×64, el huevo y un premio de 32×32 por cada premio del catálogo; cada cara tiene sus dos ojos", async () => {
   // Hasta la 0.9.1 eran de 16×16 (premios de 8×8) y un ojo eran dos «E» en vertical. El dueño pidió más detalle:
-  // desde la 0.10.0 son de 32×32 (premios de 16×16) y un ojo es un bloque de 2 o 3 de ancho por 3 o 4 de alto.
+  // desde la 0.10.0 fueron de 32×32 (premios de 16×16). En la 0.16.0 pidió «mucha más definición»: ahora son de 64×64
+  // (premios de 32×32), un ojo es un bloque redondeado de 4 a 6 de ancho por 6 a 8 de alto con iris «e» y brillos «W»,
+  // el ojo cerrado es un arco y la lágrima es una gota.
   const { ESPECIES, HUEVO, PREMIOS, LADO, LADO_DE_PREMIO } = await import("../nucleo/criaturas.ts");
   const { caraSegunAnimo, coronillaDe, ojosDe, tramosDe } = await import("../nucleo/pixeles.ts");
   const { NOMBRE_DE_PREMIO } = await import("../nucleo/premios.ts");
-  assert.equal(LADO, 32);
-  assert.equal(LADO_DE_PREMIO, 16);
+  assert.equal(LADO, 64);
+  assert.equal(LADO_DE_PREMIO, 32);
   assert.deepEqual(ESPECIES.map((e) => e.clave), ["ajolote", "colibri", "xolo", "jaguar", "conejo", "tlacuache", "tortuga", "tecolote", "monarca", "nopal"]);
   assert.equal(new Set(ESPECIES.map((e) => e.nombre)).size, 10);
   const revisar = (dibujo, lado, quien) => {
@@ -419,7 +421,7 @@ test("M271 dibujos: diez compañeros con tres etapas de 32×32, el huevo y un pr
     assert.ok(pintados[0] < pintados[1] && pintados[1] < pintados[2], `${e.clave}: cada etapa es más grande que la anterior (${pintados.join(", ")})`);
     e.formas.forEach((filas, i) => {
       const quien = `${e.clave} etapa ${i}`;
-      revisar({ filas, colores: e.colores }, 32, quien);
+      revisar({ filas, colores: e.colores }, 64, quien);
       assert.equal(cuenta(filas, "T"), 0, `${quien}: la «T» es de la lágrima y no se dibuja`);
       const ojos = ojosDe(filas);
       assert.equal(ojos.length, 2, `${quien}: debe tener dos ojos y tiene ${ojos.length}`);
@@ -427,50 +429,62 @@ test("M271 dibujos: diez compañeros con tres etapas de 32×32, el huevo y un pr
       let deOjos = 0;
       for (const o of ojos) {
         const [ancho, alto] = [o.x1 - o.x0 + 1, o.y1 - o.y0 + 1];
-        assert.ok(ancho >= 2 && ancho <= 3 && alto >= 3 && alto <= 4, `${quien}: un ojo mide ${ancho}×${alto}`);
-        // El bloque del ojo está completo: todo es «E», salvo el brillo «W».
-        for (let y = o.y0; y <= o.y1; y++) for (let x = o.x0; x <= o.x1; x++) assert.ok("EW".includes(filas[y][x]), `${quien}: el ojo tiene un hueco en ${x},${y}`);
-        deOjos += ancho * alto;
+        assert.ok(ancho >= 4 && ancho <= 6 && alto >= 6 && alto <= 8, `${quien}: un ojo mide ${ancho}×${alto}`);
+        // El bloque del ojo está completo: todo es «E», «e» o «W», salvo sus cuatro esquinas, que van redondeadas.
+        for (let y = o.y0; y <= o.y1; y++)
+          for (let x = o.x0; x <= o.x1; x++) {
+            const esquina = (x === o.x0 || x === o.x1) && (y === o.y0 || y === o.y1);
+            if (esquina) assert.ok(!"EWe".includes(filas[y][x]), `${quien}: la esquina ${x},${y} del ojo no está redondeada`);
+            else assert.ok("EWe".includes(filas[y][x]), `${quien}: el ojo tiene un hueco en ${x},${y}`);
+          }
+        deOjos += ancho * alto - 4;
         // Bajo cada ojo hay piel: ahí cae la lágrima.
-        assert.ok(!".KEW".includes(filas[o.y1 + 1][o.x0]), `${quien}: bajo el ojo no hay piel`);
+        assert.ok(!".KEWe".includes(filas[o.y1 + 2][o.x0 + 1]), `${quien}: bajo el ojo no hay piel`);
       }
-      assert.equal(cuenta(filas, "E") + cuenta(filas, "W"), deOjos, `${quien}: «E» y «W» solo se usan en los ojos`);
+      assert.equal(cuenta(filas, "E") + cuenta(filas, "W") + cuenta(filas, "e"), deOjos, `${quien}: «E», «e» y «W» solo se usan en los ojos`);
       // Cada cara conserva el tamaño y cambia el dibujo; feliz y tranquilo son el dibujo tal cual.
       for (const cara of ["triste", "dormido", "cansado", "parpadeo"]) {
         const otra = caraSegunAnimo(filas, cara);
-        assert.equal(otra.length, 32);
-        assert.ok(otra.every((f) => f.length === 32));
+        assert.equal(otra.length, 64);
+        assert.ok(otra.every((f) => f.length === 64));
         assert.notDeepEqual(otra, filas, `${quien}: ${cara} se ve igual que contento`);
-        revisar({ filas: otra, colores: { ...e.colores, T: "#6FB7E9" } }, 32, `${quien} ${cara}`);
+        revisar({ filas: otra, colores: { ...e.colores, T: "#6FB7E9" } }, 64, `${quien} ${cara}`);
       }
       assert.deepEqual(caraSegunAnimo(filas, "feliz"), filas);
       assert.deepEqual(caraSegunAnimo(filas, "tranquilo"), filas);
-      // Dormido y parpadeo: de cada ojo queda solo la raya de abajo. Cansado: queda la mitad de abajo, sin brillo.
-      for (const cara of ["dormido", "parpadeo"]) assert.deepEqual(ojosDe(caraSegunAnimo(filas, cara)).map((o) => o.y1 - o.y0 + 1), [1, 1], `${quien}: ${cara} tiene los ojos cerrados`);
+      // Dormido y parpadeo: de cada ojo queda un arco (la raya de abajo y sus dos puntas), sin iris ni brillo, en los
+      // dos renglones de abajo de donde estaba el ojo. Cansado: queda la mitad de abajo, sin brillo.
+      for (const cara of ["dormido", "parpadeo"]) {
+        const cerrada = caraSegunAnimo(filas, cara);
+        assert.equal(cuenta(cerrada, "W") + cuenta(cerrada, "e"), 0, `${quien}: ${cara} no deja brillo ni iris`);
+        assert.equal(cuenta(cerrada, "E"), ojos.reduce((n, o) => n + (o.x1 - o.x0 + 1), 0), `${quien}: ${cara} deja un arco por ojo`);
+        cerrada.forEach((f, y) => [...f].forEach((l, x) => l === "E" && assert.ok(ojos.some((o) => x >= o.x0 && x <= o.x1 && y >= o.y1 - 1 && y <= o.y1), `${quien}: ${cara} pinta fuera del ojo`)));
+      }
       const cansado = caraSegunAnimo(filas, "cansado");
       assert.ok(ojosDe(cansado).every((o, k) => o.y1 - o.y0 + 1 < ojos[k].y1 - ojos[k].y0 + 1 && o.y1 === ojos[k].y1), `${quien}: cansado entrecierra los ojos`);
       assert.equal(cuenta(cansado, "W"), 0, `${quien}: un ojo entrecerrado no brilla`);
       // El parpadeo no cambia nada más que los ojos (las chapitas se quedan); triste, dormido y cansado las pierden.
       assert.equal(cuenta(caraSegunAnimo(filas, "parpadeo"), "P"), cuenta(filas, "P"), `${quien}: parpadear no quita las chapitas`);
       for (const cara of ["triste", "dormido", "cansado"]) assert.equal(cuenta(caraSegunAnimo(filas, cara), "P"), 0, `${quien}: ${cara} no lleva chapitas`);
-      assert.equal(cuenta(caraSegunAnimo(filas, "triste"), "T"), 2, `${quien}: triste lleva su lágrima de dos cuadritos`);
+      const gota = cuenta(caraSegunAnimo(filas, "triste"), "T");
+      assert.ok(gota >= 4 && gota <= 7, `${quien}: triste lleva su lágrima (una gota de hasta siete cuadritos) y tiene ${gota}`);
       // La corona se apoya a media cabeza, sobre cuadritos pintados y dentro del dibujo.
       const cima = coronillaDe(filas);
       assert.ok(cima.y >= 0 && cima.y < ojos[0].y0 && cima.x > ojos[0].x1 && cima.x <= ojos[1].x0, `${quien}: la corona quedaría en ${cima.x},${cima.y}`);
     });
   }
-  revisar(HUEVO, 32, "huevo");
+  revisar(HUEVO, 64, "huevo");
   for (const clave of PREMIOS_DEL_CATALOGO) {
     assert.ok(PREMIOS[clave], `falta el dibujo del premio ${clave}`);
     assert.ok(NOMBRE_DE_PREMIO[clave], `falta el nombre del premio ${clave}`);
   }
   for (const [clave, dibujo] of Object.entries(PREMIOS)) {
-    revisar(dibujo, 16, "premio " + clave);
+    revisar(dibujo, 32, "premio " + clave);
     assert.ok(NOMBRE_DE_PREMIO[clave], `el premio ${clave} no tiene nombre`);
   }
-  // La corona (nivel 10) es un premio que se lleva puesto: ancha, baja y con la base en el renglón 12.
+  // La corona (nivel 10) es un premio que se lleva puesto: ancha, baja y con la base en el renglón 24 (de 32).
   const corona = PREMIOS.corona.filas;
   const pintadas = corona.map((f, y) => (f.replaceAll(".", "").length ? y : -1)).filter((y) => y >= 0);
-  assert.equal(pintadas[pintadas.length - 1], 12, "la base de la corona");
-  assert.ok(pintadas.length <= 9, "la corona es baja");
+  assert.equal(pintadas[pintadas.length - 1], 24, "la base de la corona");
+  assert.ok(pintadas.length <= 18, "la corona es baja");
 });

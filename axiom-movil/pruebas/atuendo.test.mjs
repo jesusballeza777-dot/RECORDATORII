@@ -2,8 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ESPECIES, LADO } from "../nucleo/criaturas.ts";
-import { ojosDe } from "../nucleo/pixeles.ts";
+import { ESPECIES, LADO as LADO_DEL_DIBUJO } from "../nucleo/criaturas.ts";
+import { ojosDe, reducir } from "../nucleo/pixeles.ts";
 import {
   CUARTO,
   NOMBRE_DE_RANURA,
@@ -25,13 +25,19 @@ import {
   prendasPuestas,
   tramosDelAtuendo,
   tramosDelCuarto,
+  LADO_DE_ROPA,
 } from "../nucleo/atuendo.ts";
+
+// Desde la 0.16.0 los compañeros miden 64 × 64. La ropa y el cuarto siguen sus reglas de siempre en la rejilla de 32:
+// el dibujo se reduce a la mitad para acomodarla (nucleo/pixeles.ts → reducir) y luego se dibuja al doble.
+const LADO = LADO_DE_ROPA;
+assert.equal(LADO_DEL_DIBUJO, 2 * LADO_DE_ROPA);
 
 const NADA = { nivel: 1, retos: 0, dias: 1, logros: 0 };
 const TODO = { nivel: 99, retos: 99, dias: 999, logros: 99 };
 const COLOR = /^#[0-9A-F]{6}$/;
 /** Las 30 combinaciones de especie y etapa. */
-const FORMAS = ESPECIES.flatMap((e) => [0, 1, 2].map((etapa) => ({ e, etapa, filas: e.formas[etapa], ajuste: ajusteDe(e.clave, etapa), de: `${e.clave} ${["cría", "joven", "grande"][etapa]}` })));
+const FORMAS = ESPECIES.flatMap((e) => [0, 1, 2].map((etapa) => ({ e, etapa, filas: reducir(e.formas[etapa]), ajuste: ajusteDe(e.clave, etapa), de: `${e.clave} ${["cría", "joven", "grande"][etapa]}` })));
 const deRanura = (r) => PRENDAS.filter((p) => p.ranura === r);
 
 /** Un dibujo bien hecho: renglones del mismo largo y cada letra con su color. */
@@ -249,7 +255,7 @@ test("V11 la ropa puesta se pinta dentro del lienzo, en su lugar y en orden: cue
     const ojos = ojosDe(filas);
     assert.ok(Math.min(...renglones) < ojos[0].y0 && Math.max(...renglones) > ojos[0].y1, `${de}: la ropa no rodea la cara`);
   }
-  const filas = ESPECIES[0].formas[1];
+  const filas = reducir(ESPECIES[0].formas[1]);
   const ajuste = ajusteDe(ESPECIES[0].clave, 1);
   assert.deepEqual(tramosDelAtuendo([], filas, ajuste), []);
   assert.deepEqual(tramosDelAtuendo(["no_existe"], filas, ajuste), []);
@@ -332,5 +338,5 @@ test("V15 nucleo/atuendo.ts es regla pura: no conoce React, el reloj ni la base"
   const fuente = readFileSync(new URL("../nucleo/atuendo.ts", import.meta.url), "utf8").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(fuente, /\bDate\b|from "react|expo-|\.\.\/datos\/|\.\.\/interfaz\/|Math\.random/);
   const importa = [...fuente.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(importa.sort(), ["../dominio/fechas.ts", "./criaturas.ts", "./pixeles.ts"]);
+  assert.deepEqual(importa.sort(), ["../dominio/fechas.ts", "./afinar.ts", "./criaturas.ts", "./pixeles.ts"]);
 });

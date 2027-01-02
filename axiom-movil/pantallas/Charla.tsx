@@ -261,8 +261,8 @@ export function Charla() {
     <>
       <View style={[s.linea, { gap: 12, alignItems: "center" }]}>
         {!!especie && (
-          <View style={{ width: 56, height: 56, alignItems: "center", justifyContent: "center" }}>
-            <Criatura especie={especie.clave} etapa={c.etapa} animo={c.animo} lado={56} energia={c.energia} gesto={a.gesto} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} prendas={ropaDe(a.datos, a.ajustes, c, a.hoy)} />
+          <View style={{ width: 64, height: 64, alignItems: "center", justifyContent: "center" }}>
+            <Criatura especie={especie.clave} etapa={c.etapa} animo={c.animo} lado={64} energia={c.energia} gesto={a.gesto} cansado={a.cuidado.estado === "cansado"} corona={c.nivel >= NIVEL_DE_CORONA} radiante={a.cuidado.estado === "radiante"} prendas={ropaDe(a.datos, a.ajustes, c, a.hoy)} />
           </View>
         )}
         <View style={{ flex: 1, minWidth: 0 }}>

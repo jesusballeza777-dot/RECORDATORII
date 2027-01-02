@@ -324,11 +324,14 @@ test("G15 con «ocultar contenido» la foto no guarda ningún título ni el nomb
 test("G16 los dibujos del widget son SVG completos y el enlace de «Dictar» solo abre el dictado", () => {
   assert.deepEqual([...WIDGETS], ["Dictar", "Hoy", "Companero"]);
   const ajolote = svgDeCompanero("ajolote", 1, "feliz", 64);
-  assert.match(ajolote, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="64" height="64" viewBox="0 0 32 32"/);
-  assert.ok((ajolote.match(/<rect /g) ?? []).length > 40 && ajolote.endsWith("</svg>"));
+  assert.match(ajolote, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="64" height="64" viewBox="0 0 64 64"/); // 0.16.0: el compañero mide 64 × 64
+  // 0.16.0: un trazo por color (antes un rectángulo por tramo): el dibujo de 64 pesa menos que el de 32 de antes.
+  const trazos = (ajolote.match(/<path /g) ?? []).length;
+  assert.ok(trazos >= 5 && trazos <= 20 && !ajolote.includes("<rect") && ajolote.endsWith("</svg>"), `${trazos} trazos`);
+  assert.ok(ajolote.length < 12_000, `el dibujo del widget pesa ${ajolote.length} letras`);
   assert.notEqual(svgDeCompanero("ajolote", 1, "dormido", 64), ajolote, "dormido se dibuja distinto");
-  assert.match(svgDeCompanero(null, 0, "tranquilo", 64), /viewBox="0 0 16 16"|viewBox="0 0 32 32"/, "sin compañero, el huevo");
-  for (const e of ESPECIES) for (const etapa of [0, 1, 2]) assert.ok(svgDeCompanero(e.clave, etapa, "triste", 48).includes("<rect"), e.clave);
+  assert.match(svgDeCompanero(null, 0, "tranquilo", 64), /viewBox="0 0 64 64"/, "sin compañero, el huevo");
+  for (const e of ESPECIES) for (const etapa of [0, 1, 2]) assert.ok(svgDeCompanero(e.clave, etapa, "triste", 48).includes("<path"), e.clave);
   const colores = { cumplida: "#9DD0D8", falta: "#2C7C8A", sigue: "#F4C56E", borde: "#1F6977" };
   const agave = svgDeAgave(5, 2, 34, colores);
   assert.equal((agave.match(/<path /g) ?? []).length, 5);

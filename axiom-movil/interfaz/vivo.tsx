@@ -1,20 +1,27 @@
 // Las piezas que se dibujan y se mueven: el agave, el micrófono, el anillo de una meta, las entradas y los toques.
-// Solo dibujan; no deciden nada. Reglas del movimiento (plan 1.0, fase 1):
-// - Nada dura más de 300 ms y nada bloquea un toque. Nada gira ni flota para siempre.
-// - Con «reducir movimiento» activado en el teléfono, no hay animación.
+// Solo dibujan; no deciden nada. Reglas del movimiento (plan 1.0, fase 1, y lo que el dueño pidió en la 0.16.0:
+// «quiero más movimientos llamativos»):
+// - Lo que responde a un toque (botones, filas que entran, la palomita) dura 300 ms como mucho y nunca bloquea un toque.
+// - Los festejos (chispas al completar, confeti al subir de nivel, la barra que se llena) ocurren UNA vez y duran
+//   menos de un segundo (MS_DE_FIESTA). No vibran: solo se ven.
+// - Lo único que se repite: el micrófono mientras escucha, el compañero mientras respira y, desde la 0.16.0, el
+//   ambiente de su cuarto y su patio (nubes, columpio, mariposa) mientras esa escena está a la vista.
+// - Con «reducir movimiento» activado en el teléfono, no hay animación: ni festejos ni ambiente.
 // - Lo único que late es el micrófono mientras escucha (ahí el movimiento es información) y, desde la 0.9.0, el compañero
 //   mientras está despierto: respira apenas un cuadrito. Los dos usan el mismo ciclo y los dos se detienen con «reducir movimiento».
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
-import { bordeDelAgave, lienzoDelAgave, pencasDelAgave, repartoDePencas, type EstadoDePenca } from "../nucleo/agave";
+import { pencasDelAgave } from "../nucleo/agave";
 import { useTema } from "./tema";
 
 const NATIVO = Platform.OS !== "web";
 const sinToques = { pointerEvents: "none" } as const;
 const oculto = { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } as const;
-/** El tope de cualquier animación de la app. */
+/** El tope de lo que responde a un toque. */
 export const MS = 300;
+/** El tope de un festejo, que ocurre una sola vez. */
+export const MS_DE_FIESTA = 900;
 
 // «Reducir movimiento» se pregunta UNA vez, al cargar la app, y se recuerda: así cada pieza lo sabe desde su primer
 // dibujo y nada alcanza a moverse ni un instante. Si la persona lo cambia con la app abierta, todas se enteran.
@@ -60,59 +67,25 @@ function useLatido(ms: number, activo: boolean, desfase = 0): Animated.Value {
   return v;
 }
 
-// --- Agave ---
-
 /**
- * El agave de Hoy: una penca por cada cosa que toca hoy. Se llenan de izquierda a derecha; la que sigue va en cempasúchil
- * y las que faltan, atenuadas. La cuenta y la geometría vienen de nucleo/agave.ts (puras y probadas).
- * La cifra SIEMPRE va escrita al lado: el dibujo acompaña, no sustituye. `nombre` es lo que oye el lector de pantalla.
- * `sobre` es el color de la superficie donde se dibuja: el borde entre pencas lleva ese color.
+ * Un valor que corre de 0 a 1 y vuelve a empezar mientras `activo`: el ambiente de la escena del compañero (las nubes
+ * que pasan, el columpio, la mariposa). Quien lo usa pide siempre «… && mueve»: con «reducir movimiento» se queda en 0.
  */
-export function Agave({ total, hechas, tamano, hayLaQueSigue, nombre, sobre }: { total: number; hechas: number; tamano: number; hayLaQueSigue: boolean; nombre: string; sobre?: string }) {
-  const { color } = useTema();
-  const fondo = sobre ?? color.hondo;
-  const lienzo = useMemo(() => lienzoDelAgave(tamano), [tamano]);
-  const pencas = useMemo(() => pencasDelAgave(total, hechas, tamano, hayLaQueSigue), [total, hechas, tamano, hayLaQueSigue]);
-  const relleno: Record<EstadoDePenca, string> = { cumplida: color.pencaCumplida, sigue: color.calido, falta: color.pencaFalta, tenue: color.pencaFalta };
-  // La penca se pinta al cumplir: la que acaba de llenarse conserva un instante su color anterior (cempasúchil), que se
-  // desvanece en 300 ms y deja ver el de «cumplida». Nunca bloquea un toque y no ocurre con «reducir movimiento».
-  const mueve = useMovimiento();
-  const llenas = repartoDePencas(total, hechas).llenas;
-  const antes = useRef(llenas);
-  const [pintando, ponerPintando] = useState<number | null>(null);
-  const velo = useRef(new Animated.Value(0)).current;
+export function useCiclo(ms: number, activo: boolean): Animated.Value {
+  const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const previas = antes.current;
-    antes.current = llenas;
-    if (!mueve || llenas !== previas + 1) return;
-    ponerPintando(previas);
-    velo.setValue(1);
-    const anim = Animated.timing(velo, { toValue: 0, duration: MS, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVO });
-    anim.start(({ finished }) => finished && ponerPintando(null));
-    return () => anim.stop();
-  }, [llenas, mueve, velo]);
-  const recien = pintando === null ? undefined : pencas.find((p) => p.i === pintando);
-  return (
-    <View accessible accessibilityRole="image" accessibilityLabel={nombre} testID="agave" style={[sinToques, { width: lienzo.ancho, height: lienzo.alto }]}>
-      <Svg width={lienzo.ancho} height={lienzo.alto}>
-        {pencas.map((p) => (
-          <G key={p.i} transform={`translate(${lienzo.cx + p.x} ${lienzo.cy + p.y}) rotate(${p.angulo})`}>
-            <Path d={p.trazo} fill={relleno[p.estado]} stroke={fondo} strokeWidth={bordeDelAgave(tamano)} strokeLinejoin="round" />
-          </G>
-        ))}
-      </Svg>
-      {recien && (
-        <Animated.View style={{ position: "absolute", left: 0, top: 0, opacity: velo }}>
-          <Svg width={lienzo.ancho} height={lienzo.alto}>
-            <G transform={`translate(${lienzo.cx + recien.x} ${lienzo.cy + recien.y}) rotate(${recien.angulo})`}>
-              <Path d={recien.trazo} fill={color.calido} stroke={fondo} strokeWidth={bordeDelAgave(tamano)} strokeLinejoin="round" />
-            </G>
-          </Svg>
-        </Animated.View>
-      )}
-    </View>
-  );
+    if (!activo) {
+      v.setValue(0);
+      return;
+    }
+    const ciclo = Animated.loop(Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: NATIVO }));
+    ciclo.start();
+    return () => ciclo.stop();
+  }, [v, ms, activo]);
+  return v;
 }
+
+// --- Agave ---
 
 /** Un agave pequeño de adorno (la figura de una meta): mismas pencas, en los tonos del acento sobre agave claro. */
 export function Glifo({ semilla, tamano = 44 }: { semilla: string; tamano?: number }) {
@@ -223,12 +196,12 @@ export function Entrada({ i = 0, children, style }: { i?: number; children: Reac
       return;
     }
     const espera = Math.min(i, 4) * 20;
-    const anim = Animated.timing(v, { toValue: 1, duration: 220, delay: espera, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVO });
+    const anim = Animated.timing(v, { toValue: 1, duration: 220, delay: espera, easing: Easing.out(Easing.back(1.4)), useNativeDriver: NATIVO });
     anim.start();
     return () => anim.stop();
   }, [v, i, mueve]);
   return (
-    <Animated.View testID="entrada" style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
+    <Animated.View testID="entrada" style={[style, { opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1], extrapolate: "clamp" }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>
       {children}
     </Animated.View>
   );
@@ -261,6 +234,147 @@ export function Salto({ senal, children }: { senal: boolean; children: ReactNode
     previa.current = senal;
   }, [senal, v, mueve]);
   return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
+}
+
+/** Las direcciones en que salen las chispas. */
+const RUMBOS: readonly (readonly [number, number])[] = [[0, -1], [0.6, -0.8], [1, -0.2], [0.9, 0.5], [0.3, 1], [-0.3, 1], [-0.9, 0.5], [-1, -0.2], [-0.6, -0.8], [0, 0.6]];
+
+// Quien completa algo avisa dónde fue el toque, y las chispas salen de ahí. No van en la fila porque en Hoy la fila
+// completada se retira de la lista: el festejo tiene que sobrevivirla.
+let alChispear: ((donde: { x: number; y: number }) => void) | null = null;
+
+/** Suelta chispas donde se tocó. Se llama al completar un pendiente o marcar un hábito; nunca al desmarcar. */
+export function chispear(e: GestureResponderEvent): void {
+  const n = e.nativeEvent as unknown as { pageX?: number; pageY?: number };
+  if (typeof n.pageX === "number" && typeof n.pageY === "number") alChispear?.({ x: n.pageX, y: n.pageY });
+}
+
+/**
+ * Las chispas de cuadritos al completar: salen una vez del punto tocado, no estorban ningún toque y se van solas.
+ * Va una sola vez, encima de todo (App.tsx). No vibra: solo se ve. Con «reducir movimiento» no sale nada.
+ */
+export function Chispas() {
+  const mueve = useMovimiento();
+  const { color } = useTema();
+  const v = useRef(new Animated.Value(1)).current;
+  const [donde, ponerDonde] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!mueve) return;
+    alChispear = (p) => {
+      v.setValue(0);
+      ponerDonde(p);
+      Animated.timing(v, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVO }).start(({ finished }) => finished && ponerDonde(null));
+    };
+    return () => {
+      alChispear = null;
+    };
+  }, [mueve, v]);
+  if (!donde) return null;
+  const tintas = [color.acento, color.calido, color.acentoMedio, color.ambar];
+  return (
+    <View testID="chispas" {...sinToques} {...oculto} style={{ position: "absolute", left: donde.x, top: donde.y, width: 0, height: 0 }}>
+      {RUMBOS.map(([dx, dy], i) => {
+        const lejos = i % 2 ? 30 : 44;
+        const lado = i % 3 ? 6 : 8;
+        return (
+          <Animated.View
+            key={i}
+            style={{
+              position: "absolute",
+              left: -lado / 2,
+              top: -lado / 2,
+              width: lado,
+              height: lado,
+              backgroundColor: tintas[i % tintas.length],
+              opacity: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
+              transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [dx * 10, dx * lejos] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [dy * 10, dy * lejos + 8] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ["0deg", i % 2 ? "90deg" : "-90deg"] }) }],
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/** Rebota cuando `activa` pasa a verdadero: el ícono de la pestaña a la que acabas de llegar. */
+export function Rebote({ activa, children }: { activa: boolean; children: ReactNode }) {
+  const mueve = useMovimiento();
+  const v = useRef(new Animated.Value(1)).current;
+  const previa = useRef(activa);
+  useEffect(() => {
+    if (activa && !previa.current && mueve) {
+      v.setValue(0);
+      Animated.timing(v, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(3)), useNativeDriver: NATIVO }).start();
+    }
+    previa.current = activa;
+  }, [activa, v, mueve]);
+  return <Animated.View style={{ alignItems: "center", gap: 3, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [7, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }}>{children}</Animated.View>;
+}
+
+/**
+ * El relleno de una barra de avance: crece desde la izquierda al aparecer y cada vez que cambia. `p` va de 0 a 100.
+ * El número que dice lo mismo siempre va escrito al lado: esto solo lo hace verse.
+ */
+export function Relleno({ p, alto, color: tinta }: { p: number; alto: number; color: string }) {
+  const mueve = useMovimiento();
+  const v = useRef(new Animated.Value(mueve && p > 0 ? 0 : 1)).current;
+  const previa = useRef(0);
+  useEffect(() => {
+    if (mueve && p > 0 && p !== previa.current) {
+      v.setValue(Math.min(1, previa.current / p));
+      Animated.timing(v, { toValue: 1, duration: MS_DE_FIESTA - 300, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVO }).start();
+    } else v.setValue(1);
+    previa.current = p;
+  }, [p, v, mueve]);
+  return <Animated.View style={{ height: alto, borderRadius: alto / 2, width: `${p}%`, backgroundColor: tinta, transformOrigin: "left", transform: [{ scaleX: v }] }} />;
+}
+
+/** Cuántos papelitos caen. Sus colores son los del tema. */
+const PAPELITOS = 26;
+
+/**
+ * Confeti de cuadritos que cae una vez cuando `senal` cambia a un valor nuevo (subir de nivel, crecer). Cubre lo que
+ * envuelve, no estorba ningún toque y dura menos de un segundo.
+ */
+export function Confeti({ senal }: { senal: string | number | null }) {
+  const mueve = useMovimiento();
+  const { color } = useTema();
+  const v = useRef(new Animated.Value(0)).current;
+  const previa = useRef(senal);
+  const [cae, ponerCae] = useState(false);
+  useEffect(() => {
+    if (senal !== null && senal !== previa.current && mueve) {
+      v.setValue(0);
+      ponerCae(true);
+      Animated.timing(v, { toValue: 1, duration: MS_DE_FIESTA, easing: Easing.in(Easing.quad), useNativeDriver: NATIVO }).start(() => ponerCae(false));
+    }
+    previa.current = senal;
+  }, [senal, v, mueve]);
+  if (!cae) return null;
+  const tintas = [color.acento, color.calido, color.ambar, color.acentoMedio, color.pencaCumplida];
+  return (
+    <View testID="confeti" {...sinToques} {...oculto} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, overflow: "hidden" }}>
+      {Array.from({ length: PAPELITOS }, (_, i) => {
+        const lado = 6 + (i % 3) * 2;
+        const deriva = ((i * 37) % 60) - 30;
+        return (
+          <Animated.View
+            key={i}
+            style={{
+              position: "absolute",
+              left: `${(i * 53) % 100}%`,
+              top: -12 - ((i * 29) % 70),
+              width: lado,
+              height: lado,
+              backgroundColor: tintas[i % tintas.length],
+              opacity: v.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 1, 0] }),
+              transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, 420 + ((i * 41) % 180)] }) }, { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, deriva] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ["0deg", i % 2 ? "220deg" : "-220deg"] }) }],
+            }}
+          />
+        );
+      })}
+    </View>
+  );
 }
 
 // --- El compañero ---

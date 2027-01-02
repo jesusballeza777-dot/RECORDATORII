@@ -5,7 +5,7 @@ import { Pressable, Text, TextInput, View, type TextInputProps } from "react-nat
 import { Check, ChevronLeft } from "lucide-react-native";
 import type { Paleta } from "./paletas";
 import { F, letra, useTema } from "./tema";
-import { Salto, Toque } from "./vivo";
+import { Relleno, Salto, Toque, chispear } from "./vivo";
 
 type Tono = "principal" | "claro" | "linea" | "peligro";
 
@@ -13,7 +13,7 @@ const fondoDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.acento : 
 const letraDe = (c: Paleta, t: Tono): string => (t === "principal" ? c.sobre : t === "claro" ? c.acento : t === "peligro" ? c.rojo : c.tinta);
 const bordeDe = (c: Paleta, t: Tono): string => (t === "linea" ? c.contorno : fondoDe(c, t));
 
-export function Boton({ t, fn, tono = "principal", icono, apagado = false, nombre, prueba }: { t: string; fn: () => void; tono?: Tono; icono?: ReactNode; apagado?: boolean; nombre?: string; prueba?: string }) {
+export function Boton({ t, fn, tono = "principal", icono, apagado = false, nombre, prueba, festeja = false }: { t: string; fn: () => void; tono?: Tono; icono?: ReactNode; apagado?: boolean; nombre?: string; prueba?: string; /** Suelta chispas al tocarlo: el «Hecho» de lo que sigue. */ festeja?: boolean }) {
   const { color, s } = useTema();
   return (
     <Toque
@@ -22,7 +22,10 @@ export function Boton({ t, fn, tono = "principal", icono, apagado = false, nombr
       accessibilityState={{ disabled: apagado }}
       disabled={apagado}
       testID={prueba}
-      onPress={fn}
+      onPress={(e) => {
+        if (festeja) chispear(e);
+        fn();
+      }}
       style={[s.boton, { backgroundColor: fondoDe(color, tono), borderWidth: 1.25, borderColor: bordeDe(color, tono), opacity: apagado ? 0.4 : 1 }]}
     >
       {!!icono && <View>{icono}</View>}
@@ -54,7 +57,7 @@ export function Barra({ p, nombre }: { p: number | null; nombre: string }) {
   const ancho = Math.max(0, Math.min(100, p ?? 0));
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={nombre} accessibilityValue={p === null ? { text: "Sin datos" } : { min: 0, max: 100, now: p }} style={{ height: 8, borderRadius: 4, backgroundColor: color.riel, overflow: "hidden" }}>
-      <View style={{ height: 8, borderRadius: 4, width: `${ancho}%`, backgroundColor: color.acento }} />
+      <Relleno p={ancho} alto={8} color={color.acento} />
     </View>
   );
 }
@@ -132,7 +135,7 @@ export function Fila({ titulo, detalle, hecha, alMarcar, alAbrir, alerta, childr
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: color.linea }} testID={prueba}>
       <View style={[s.linea, { gap: 0 }]}>
-        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hecha }} accessibilityLabel={(hecha ? "Marcar como pendiente: " : "Completar: ") + titulo} testID={prueba ? prueba + "-marcar" : undefined} onPress={alMarcar} hitSlop={4} style={({ pressed }) => ({ width: 48, minHeight: 56, marginLeft: -8, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.5 : 1 })}>
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hecha }} accessibilityLabel={(hecha ? "Marcar como pendiente: " : "Completar: ") + titulo} testID={prueba ? prueba + "-marcar" : undefined} onPress={(e) => { if (!hecha) chispear(e); alMarcar(); }} hitSlop={4} style={({ pressed }) => ({ width: 48, minHeight: 56, marginLeft: -8, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.5 : 1 })}>
           <Salto senal={hecha}>
             <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", borderWidth: hecha ? 0 : 1.75, borderColor: color.contorno, backgroundColor: hecha ? color.acento : "transparent" }}>
               {hecha && <Check size={16} color={color.sobre} strokeWidth={3} />}

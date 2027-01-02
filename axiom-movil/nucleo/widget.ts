@@ -6,7 +6,7 @@
 import { hoyLocal, horaLocal, sumarDias, textoDeDia } from "../dominio/fechas.ts";
 import { cuentaDelDia, fraseDelDia, lienzoDelAgave, pencasDelAgave, bordeDelAgave, type HabitoContable } from "./agave.ts";
 import { ESPECIES, HUEVO } from "./criaturas.ts";
-import { caraSegunAnimo, tramosDe } from "./pixeles.ts";
+import { caraSegunAnimo, tramosDe, trazosDe } from "./pixeles.ts";
 import type { Animo } from "./companero.ts";
 
 export const DIAS_DE_FOTO = 3;
@@ -154,15 +154,18 @@ export function vistaDeCompanero(foto: FotoDeWidget | null, ahora: string): Vist
 
 // --- Dibujos en SVG (el widget no puede usar las piezas de la app) ----------------------------------------------------------
 
-/** El compañero en cuadritos, como un SVG de `lado` puntos. Sin especie conocida, el huevo. */
+/**
+ * El compañero en cuadritos, como un SVG de `lado` puntos. Sin especie conocida, el huevo.
+ * Un trazo por color (0.16.0): con el dibujo de 64 × 64 serían cientos de rectángulos y el texto del widget pesaría el triple.
+ */
 export function svgDeCompanero(especie: string | null, etapa: 0 | 1 | 2, animo: Animo, lado: number): string {
   const e = ESPECIES.find((x) => x.clave === especie);
   const filas = e ? caraSegunAnimo(e.formas[etapa], animo) : HUEVO.filas;
   const n = filas.length;
-  const rects = tramosDe(filas, e ? e.colores : HUEVO.colores)
-    .map((t) => `<rect x="${t.x}" y="${t.y}" width="${t.ancho}" height="1" fill="${t.color}"/>`)
+  const trazos = trazosDe(tramosDe(filas, e ? e.colores : HUEVO.colores))
+    .map((t) => `<path d="${t.d}" fill="${t.color}"/>`)
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">${rects}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">${trazos}</svg>`;
 }
 
 export interface ColoresDeAgave {

@@ -227,6 +227,7 @@ test("M168 lo que es de este teléfono no viaja: el borrador, el calendario eleg
     // Desde la 0.12.0: la ropa del compañero, los avisos cada tres horas y lo de Claude, todo de fábrica (nada de esto venía en el respaldo).
     // 0.15.0: los títulos en el widget, encendidos de fábrica.
     titulosEnWidget: true,
+    lugar: "cuarto", // 0.16.0: dónde se quedó el compañero (su cuarto o el patio de juego)
     atuendo: "", companeroDesde: "", pulsos: true, claude: false, modeloDeClaude: "automatico", topeDeClaude: 300, permisoDeClaude: "",
     // Desde la 0.13.0: el respaldo automático, apagado de fábrica en el teléfono nuevo (lo del viejo no vino).
     respaldoAuto: false, carpetaDeRespaldo: "", intentoDeRespaldo: "", falloDeRespaldo: "",
