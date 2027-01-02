@@ -1,6 +1,6 @@
 # ESTADO_MOVIL · Nemi (antes «AXIOM Personal»)
 
-Última actualización: 2 de enero de 2027 · versión 0.16.0 · rama `claude/jolly-feynman-g9ohu7`
+Última actualización: 2 de enero de 2027 · versión 0.17.0 · rama `claude/jolly-feynman-g9ohu7`
 
 Este archivo es la memoria del proyecto móvil. Quien continúe (persona o asistente) debe leerlo completo antes de tocar código, junto con `README.md`, `DISENO.md`, `AXIOM_Prompt_Maestro_Claude_Code.md` y **el plan vigente: `referencias/AXIOM_Plan_1.0.md`** (de la 0.6.0 a la 1.0, por fases; su PDF con las pantallas dibujadas es `referencias/AXIOM-Plan-de-mejora.pdf`).
 
@@ -27,6 +27,8 @@ En la **0.14.0** (sección 4 quindecies) se aplicó una **investigación externa
 En la **0.15.0** (sección 4 sexdecies) se hizo lo que el dueño contestó en diez preguntas: **todo lo de Claude usa Haiku** (el modelo más económico), el widget de Hoy **enseña los títulos**, un pendiente con hora se puede **abrir en el calendario del teléfono** ya escrito (Nemi no escribe en el calendario), Nemi **recibe textos y fotos que otra app le comparte**, el compañero lleva un **diario semanal** y la búsqueda perdona sinónimos y errores de dedo.
 
 En la **0.16.0** (sección 4 septdecies) el dueño pidió más definición, más movimiento, la habitación del compañero y un patio de juego, y auditar todo. Los compañeros pasaron a **64×64** (los mismos diez, vueltos a dibujar), tienen **su cuarto y su patio**, donde pasean, se les acaricia y juegan pelota, con la luz de la hora; hay chispas, confeti y barras que se llenan; **Hoy ya no lleva el dibujo de pencas**; y una revisión independiente encontró diez defectos que se corrigieron (los más serios, en «Compartir → Nemi»). **Sigue sin instalarse en un teléfono.**
+
+En la **0.17.0** (sección 4 octodecies) el dueño pidió «casi casi un juego dinámico con el personaje… excepcional». Se investigó y se hicieron **tres juegos propios con su compañero** —«A brincar», «Lluvia de fruta» y «Pares»— con medallas, reto de hoy y un empujón por lo que se cumple en el día. Jugar no cambia sus barras ni su energía; cada partida terminada queda en el historial, sin tabla ni migración nuevas. Después pidió **«audítalo y mejora»**: se auditó dos veces con revisión independiente (funciones, rendimiento, memoria, interrupciones, tamaños de pantalla y lo que solo pasa en Android) y se corrigió lo encontrado. **Nadie los ha jugado en un teléfono.**
 
 ## 2. Diagnóstico con el que se empezó
 
@@ -1464,6 +1466,228 @@ Detalle: `evidencia/resultados-0.16.0.txt` y `evidencia/resultados-0.15.0.txt`. 
 2. **Instalar en el Honor** con la guía «Haz que tus avisos lleguen» y recorrer la lista de arriba.
 3. Con las respuestas del dueño: el icono y el widget sin pencas, redibujar ropa y muebles, y más cosas para el cuarto y el patio.
 
+## 4 octodecies. 0.17.0: los juegos del compañero — «A brincar», «Lluvia de fruta» y «Pares» (2-ene-2027)
+
+El dueño escribió: **«Quiero que hagas casi caís un juego dinámico con el personaje y sea increíble investiga uno similar y hazlo excepcional»**.
+
+Cómo lo leí (es mi interpretación): un juego de verdad, de los que se juegan con el dedo, donde el protagonista es su compañero; que se sienta vivo y dé ganas de repetir; investigando antes cómo lo hacen los que ya existen. Los juegos que hay son la referencia de «qué tan bueno», no algo que copiar: **los tres juegos, sus dibujos y sus pistas son propios de Nemi**.
+
+### Lo que se investigó y qué se tomó
+
+- **Las mascotas virtuales con mini-juegos**: lo que las hace durar es tener varios juegos cortos, fáciles de entender en segundos, con marcas que vencer. → Tres juegos distintos (uno de reflejos, uno de moverse, uno tranquilo), cada uno con medallas.
+- **Las apps de autocuidado con mascota**: lo que cumples en la vida real le da fuerza a la mascota, con un tono amable y sin anuncios. → El «empujón»: lo que cumples hoy da ventaja en el juego. No al revés.
+- **Cómo se hace que un juego «se sienta»** (lo que en el oficio llaman *juice*): estirarse y aplastarse, polvo, destellos, una sacudida breve, un letrero que sube; con medida. → Todo eso está, y se apaga con «reducir movimiento».
+- **Qué hace justo a un juego de correr**: avisar lo que viene, que el primer obstáculo sea suave, descansos, que la velocidad suba poco a poco y que toda pista se pueda pasar; probarlo con jugadores simulados. → Las pistas se arman midiendo el rato que queda para brincar, y un jugador de prueba las recorre.
+
+Las fuentes están al final de esta sección.
+
+### Lo nuevo
+
+- **Un botón «Jugar con Pipo»** en la pantalla del compañero, debajo de su hogar. Abre **Juegos**: quién juega, cuántas medallas lleva (de nueve), el **reto de hoy** y los tres juegos con su mejor marca.
+- **A brincar.** Corre solo por el patio y se brinca tocando el botón grande o el dibujo; un segundo toque en el aire da otro brinco. Hay macetas, cubetas, troncos, nopales y pájaros (por debajo de ellos se pasa sin brincar); estrellas que valen puntos, un corazón extra, una burbuja que aguanta un golpe y un imán que atrae estrellas. Pasar rozando da «¡Por poquito! +10». Cada vez va más rápido.
+- **Lluvia de fruta.** En su patio, con una canasta en la cabeza, un minuto. Va a donde pones el dedo. Cada cinco seguidas valen más (×2, ×3, ×4), la estrella dorada vale cinco y el abejorro lo aturde y corta la racha.
+- **Pares.** Dieciséis cartas, ocho parejas, sin reloj. Cien puntos si no hay errores.
+- **Medallas** de bronce, plata y oro en cada juego, **mejor marca** y lo que falta para la siguiente.
+- **Reto de hoy**: uno de siete, rota con los días («Llega a 300 metros», «Atrapa 12 seguidas», «Termina Pares en 14 intentos o menos»…). No da premio: queda la palomita.
+- **El empujón**: por cada cosa que cumples hoy (pendiente u objetivo), hasta dos: un corazón más en «A brincar» o cinco segundos más en «Lluvia de fruta».
+- **El compañero es el tuyo**: con su especie, su etapa, su ropa y su corona. El patio tiene la luz de tu hora.
+- **Cada partida terminada queda en el historial.** Una que se deja a medias no se guarda.
+- **Pausa de verdad**: con el botón de pausa, con la flecha de regresar, con el botón de atrás del teléfono, y sola si la app se va al fondo. Al seguir, cuenta **«3, 2, 1»** antes de moverse.
+- **La primera vez** que alguien juega «A brincar», un letrero le dice **«¡Toca ahora!»** justo cuando conviene brincar lo primero que viene.
+
+### Decisiones
+
+151. **Tres juegos chicos en vez de uno grande.** Uno de reflejos, uno de moverse y uno tranquilo: así hay algo para cada momento, y «Pares» sirve también con «reducir movimiento». Cada uno se entiende en una pantalla de tres renglones.
+152. **Jugar NO cambia al compañero**: ni energía, ni barras, ni ánimo, ni objetivos (reglas 5 y 6; y en la 0.16.0 ya se había decidido lo mismo para acariciarlo). Una prueba lo revisa (J11) y un recorrido también (P102).
+153. **Al revés sí: lo que cumples hoy ayuda en el juego** (hasta dos empujones). Es el único puente, y va en el sentido que le conviene al dueño: primero lo real, luego el juego.
+154. **No hay monedas, tienda, anuncios, vidas que se recargan con el tiempo ni rachas diarias que se rompen.** Se juega cuando se quiere y no se pierde nada por no jugar. El reto de hoy no da premio: si diera, competiría con los pendientes.
+155. **La partida se guarda por la puerta de escritura, solo en el historial** (orden `partida`: juego, puntos, día y uno o dos datos del juego). **Sin tabla nueva y sin migración**: la estructura sigue en la 7, igual que el reto de la semana. Repetir la orden no duplica; no tiene «Deshacer» porque no cambia nada más (es un apunte, como una marca en un marcador).
+156. **Solo se apunta el día en que se juega** (con un día de holgura por la zona horaria) y con topes: una orden rara no entra.
+157. **Las reglas de los juegos son puras**: no miran el reloj ni usan el azar del teléfono. Todo sale de una semilla (el día, el juego y cuántas van), así una prueba repite una partida entera.
+158. **Toda pista de «A brincar» se puede pasar.** Los grupos de obstáculos se arman midiendo cuánto rato queda para brincarlos y siempre dejan margen (más al principio, menos después). Un jugador de prueba que brinca a tiempo recorre 24 pistas un minuto entero sin un golpe (J02); al afinar se probaron 300 pistas de dos minutos.
+159. **El botón de brincar responde al tocar, no al soltar.** Un botón común espera a que el dedo se levante (y en la vista previa ni siquiera alcanzaba a avisar con un toque rápido): en un juego de brincar eso se siente. Por eso el botón y el dibujo atienden el toque directo. Lo encontró el recorrido P102.
+160. **Un solo motor, y solo mientras se juega** (`useBucle` en `interfaz/juego.tsx`). Es la única excepción a la regla de movimiento de la 0.16.0 («nada se repite salvo…»). Se apaga al pausar, al terminar, al salir, y si la app se va al fondo se pone en pausa sola. Si el teléfono se atora un momento, el juego no se adelanta de golpe.
+161. **Con «reducir movimiento» se juega igual, pero sin adornos**: sin polvo, destellos, sacudidas, estirones ni confeti. No se bloquean los juegos: quien entra eligió jugar, y el menú se lo avisa.
+162. **En los juegos el compañero no flota encima**: ya está jugando y la burbuja taparía la pista.
+163. **Dejar una partida a medias y volver a empezar da otra pista y otras cartas**, también si se cierra la app y se vuelve a abrir. Si no, bastaría asomarse a las cartas de «Pares», salir y volver para sacar cien. Las reglas siguen sin mirar el reloj: la hora en que se toca «Empezar» solo escoge cuál partida toca.
+164. **Sonido solo al final y solo si mejoraste**: el de «premio» con marca nueva y el de «nivel» con medalla nueva, si los sonidos están encendidos. Nada suena ni vibra durante la partida (regla 10).
+165. **Las medallas no salen en «Logros» ni le dan ropa al compañero.** Viven en el menú de juegos. Si el dueño quiere que el oro dé algo (un mueble, una prenda), se decide con él (pregunta 6).
+166. **El abejorro nunca estorba una fruta.** Cae a un lado de toda la fruta que viene (nunca en medio) y apartado: justo debajo de una fruta no pica, y para ir de una fruta a la siguiente nunca hay que cruzarlo. Pica a quien se pasa de largo o se le arrima. Salió de la revisión: antes, una de cada cien frutas obligaba a escoger entre perderla o dejarse picar.
+167. **Las medallas se midieron, no se adivinaron.** «Lluvia de fruta»: 60, 160 y 300 puntos (sin fallar salen unos 430; atrapando nueve de cada diez, unos 300; siete de cada diez, unos 120). «Pares»: oro con 12 intentos o menos, plata con 15, bronce con 20 (con memoria perfecta salen 12 o 13; pedir 9, como estaba, era pedir suerte). «A brincar»: 250, 700 y 1,500.
+168. **Solo se guarda una partida que cuadra con su juego**: los puntos de «A brincar» tienen que salir de sus metros, estrellas y «por poquito»; los de «Pares», de sus intentos; y «Lluvia de fruta» tiene tope. Una orden inventada no deja marca.
+170. **Cada compañero juega con su estatura.** Una cría ocupa la mitad de abajo de su cuadro: la canasta de «Lluvia de fruta» va en su cabeza (antes flotaba arriba de ella) y en «A brincar» choca con su cuerpo de verdad, no con el cuadro entero. Las pistas se siguen armando para el más alto, así que lo que pasa el grande lo pasa cualquiera; las estrellas se juntan igual de fácil con cualquier estatura. Una cría tiene un poquito más de margen con los pájaros: es a su favor y se dejó así.
+171. **A media partida, «atrás» pone pausa** (botón del teléfono, gesto desde la orilla o flecha de arriba) en «A brincar» y «Lluvia de fruta». Un roce en la orilla no debe tirar la partida; desde la pausa sí se sale. En «Pares», que no corre, atrás sale como siempre.
+172. **Al volver de una pausa se cuenta «3, 2, 1»** (segundo y medio): nada arranca de golpe. Una partida nueva no espera.
+173. **El dedo se mide contra la orilla del tablero**, no contra «lo que quedó debajo del dedo». En Android lo segundo se mide contra el letrero o el botón que toque el dedo, y el compañero se iría a otro lado. Manda el primer dedo que tocó.
+174. **Un toque hasta siete centésimas antes de caer es el brinco que sigue**, completo y desde el piso; antes se gastaba en un segundo brinco a ras del suelo que no libraba nada. Más arriba, el toque sigue siendo el segundo brinco.
+175. **El pájaro vuela más alto (38) y la caja del más alto creció (31)**: ningún compañero grande lo atraviesa a la vista, ni dando pasitos. Lo que se perdona rozando es parecido para todos.
+176. **Las reglas avanzan a pasos iguales y el dibujo se adelanta lo que sobró del último paso**: el camino avanza lo mismo en cada cuadro en pantallas de 60, 90 o 120 cuadros por segundo (el Honor 400 es de 120). Sin eso, uno de cada cinco cuadros daría un tironcito.
+177. **Un golpe detiene todo seis centésimas**: se nota sin sonido ni vibración. Con «reducir movimiento» no se detiene, y el parpadeo de «recién golpeado» se cambia por media tinta fija.
+178. **«Empezar» va arriba de las instrucciones**: en una pantalla chica quedaba escondido debajo. Y en pantalla angosta el letrero chico de «A brincar» solo dice los metros.
+179. **Menos trabajo por cuadro para el teléfono**: todas las cosas de «A brincar» van en una sola capa que se recorre con el camino (una maceta se acomoda una vez, no sesenta veces por segundo); los números del marcador se repintan unas siete veces por segundo y por piezas; las alas solo se mueven si hay un pájaro a la vista.
+180. **El jugador de prueba ahora también enseña**: es el que decide cuándo sale el «¡Toca ahora!» de la primera partida. Fuera de eso no juega por nadie.
+169. **Cada dedo que toca, brinca** (aunque el otro siga apoyado), y como mucho un brinco por cuadro: si el teléfono se atora un instante, dos toques siguen siendo brinco y segundo brinco.
+
+### Pruebas que cambiaron (y por qué)
+
+Ninguna se debilitó.
+
+- **M141** (movimiento): decía que lo único que se repite es el micrófono, la respiración y el ambiente de la escena. Un juego se mueve cuadro por cuadro, así que se agregó UNA excepción y la misma prueba la vigila: `interfaz/juego.tsx` es el único archivo que puede pedir cuadros, con un motor que se apaga, y sin animaciones sueltas ni intervalos. Todo lo demás que revisaba sigue igual.
+- **P47** (recorrido): el número de versión.
+
+- **J14** (estatura): cuando el pájaro subió y la caja del más alto creció (decisión 175), se cambiaron sus números (26 → 31, pájaro de 32 a 38). Revisa lo mismo.
+- **P102** (recorrido): al seguir después de una pausa ahora espera la cuenta «3, 2, 1» antes de pedir que los puntos avancen. Además comprueba cosas nuevas: la flecha de regresar pone pausa, la app al fondo pone pausa sola, y al volver no arranca sola.
+
+Pruebas nuevas: **J01 a J17 y J05b** (`pruebas/diecisiete.test.mjs`, dieciocho), las simulaciones **S66 a S70** (`pruebas/simulaciones/juegos.sim.mjs`: 120 pistas de dos minutos, jugadores descuidados, 200 lluvias completas, 1,500 partidas guardadas, buenas y malas, y cada brinco posible de cada grupo de obstáculos) y los recorridos **P102** («A brincar» de principio a fin), **P103** («Lluvia de fruta»), **P104** («Pares», medalla de oro y reto) y **P105** («reducir movimiento»).
+
+### La auditoría: lo que se encontró y se corrigió
+
+Además de las pruebas, una **revisión independiente** leyó todo el código nuevo y jugó miles de partidas con sus propios programas. Encontró siete defectos y varios riesgos. Se corrigió todo menos tres cosas menores, que se anotan abajo.
+
+**Defectos (los siete corregidos):**
+
+1. **El abejorro sí caía sobre fruta que había que atrapar.** Una de cada cien frutas obligaba a escoger entre perderla o dejarse picar (pasaba en dos de cada tres partidas). **Corregido** (decisión 166). Comprobado con 1,200 lluvias completas: ninguna fruta perdida y ningún piquete yendo derecho por la fruta.
+2. **Al terminar, los efectos se quedaban congelados sobre el resultado**: pedacitos del golpe, el dibujo corrido dos puntos y, la mitad de las veces, el compañero a medio parpadeo (se veía en la foto 170). **Corregido**: el tablero queda limpio antes de enseñar el resultado, y el recorrido P102 lo comprueba.
+3. **El oro de «Pares» no se podía ganar con memoria**: pedía 9 intentos, y con memoria perfecta eso sale una vez de cada diez mil. **Corregido** (decisión 167).
+4. **Dos toques muy seguidos brincaban menos que uno** (el segundo brinco frenaba al primero). **Corregido**; la prueba J04 lo revisa.
+5. **Había pruebas que no podían fallar o no probaban lo que decían**: una comparaba una cosa consigo misma; la de «Lluvia de fruta» aceptaba 75% de fruta atrapada, y por eso no vio el defecto 1; nada probaba el «por poquito», la burbuja, el corazón, el imán ni el piquete. **Corregido**: la prueba del reto recorre 1,100 días seguidos (fin de mes, fin de año y 29 de febrero); J07 ahora exige toda la fruta y cero piquetes; J05b es nueva.
+6. **El marcador decía «1 estrellas».** Corregido.
+7. **Las nubes de «A brincar» daban un brinquito** cada cierto tramo. Corregido.
+
+**Riesgos que también se corrigieron:**
+
+- Arrastrar en «Lluvia de fruta» podía mover la página en vez del compañero. **Corregido en el código; solo el teléfono lo confirma.**
+- Un segundo dedo no brincaba si el primero seguía apoyado. **Corregido** (decisión 169); solo el teléfono lo confirma.
+- Con lector de pantalla no se alcanzaba «Pausa» y «Lluvia de fruta» no se podía jugar. Ahora el dibujo se describe aparte y la franja se puede mover con los gestos de subir y bajar.
+- Cada letrero («+5», «×2») volvía a pintar todo el tablero. Ahora solo se pinta el letrero.
+- Se podían guardar partidas imposibles (un millón de puntos en «Pares»). **Corregido** (decisión 168).
+- Cerrando la app y abriéndola salían las mismas cartas. **Corregido** (decisión 163).
+- El tronco de los primeros segundos dejaba menos rato para brincarlo del que la regla promete. Ahora el tronco llega desde el segundo 14 y el nopal desde el 18; la prueba J05 mide cada cosa la primera vez que sale.
+- Atravesar un pájaro recién golpeado podía contar como «por poquito». Corregido.
+- «Primera partida…» se repetía si la anterior había quedado en cero. Corregido.
+
+**Lo que NO se cambió (dicho para que conste):**
+
+- ~~Al quitar la pausa, el juego sigue de inmediato, sin cuenta regresiva.~~ Esto sí se cambió después, en la segunda auditoría (decisión 172).
+- **Las partidas se leen todas del historial cada vez.** Con cientos no se nota; con miles convendría un índice, que pide una migración.
+- Una partida se acepta con **un día de diferencia** (por las zonas horarias): en teoría se podría apuntar una para mañana. Solo la pantalla manda estas órdenes y siempre manda hoy.
+
+**Lo que encontré yo al probar:**
+
+- **El botón de brincar no respondía** a un toque rápido en la vista previa (decisión 159). Lo encontraron los recorridos P102 y P105.
+- **El confeti de la medalla nunca salía**: nacía junto con el resultado y no notaba el momento. Lo encontró el recorrido P104.
+- El resultado de «Pares» quedaba debajo de las cartas y había que bajar para verlo: ahora va arriba.
+- **La canasta flotaba arriba de la cabeza** de una cría o de un joven (se veía en las fotos de «Lluvia de fruta»): el juego medía el cuadro del dibujo y no al compañero. **Corregido** (decisión 170); la prueba J14 revisa las treinta figuras (diez compañeros en sus tres edades).
+- Se dejaron más dibujos listos de cada cosa de los que una pista llega a poner a la vez (la simulación S66 lo mide).
+
+### La segunda auditoría: «Audítalo y mejora» (2-ene-2027)
+
+Con todo lo anterior ya corregido, el dueño escribió: **«Audita lo y mejora. Si no sabes que mejorar investiga la mejor auditoria para que funcione perfecto»**. Se investigó cómo se audita un juego de teléfono y se armó esta lista; cada punto se midió o se revisó.
+
+| Qué se audita | Cómo se hizo aquí | Qué salió |
+|---|---|---|
+| Que funcione (reglas) | Las pruebas J y las simulaciones S; más una segunda revisión independiente que jugó miles de partidas con sus propios programas | Las reglas aguantan. Dos faltas de justicia en «A brincar» (abajo), corregidas |
+| Rendimiento | Cuadros por segundo en la vista previa con el procesador frenado 4 y 6 veces; qué cambia en pantalla cada segundo; qué funciones gastan el tiempo | «Lluvia de fruta»: 60 cuadros aun frenado ×6. «A brincar»: 60 normal, 59 frenado ×4, 44 frenado ×6. Las reglas gastan menos de un milisegundo por cuadro. Se aligeró «A brincar» (decisión 179) |
+| Memoria | Doce partidas seguidas, midiendo después de limpiar | No crece: 46.9 MB antes, 48.7 después de doce; los mismos 537 elementos en pantalla |
+| Interrupciones | La app se va al fondo a media partida y vuelve | Se pone en pausa sola y sigue en pausa al volver. Ahora el recorrido P102 lo comprueba |
+| Tamaños de pantalla | Cinco tamaños, de 320×568 a tableta | En pantallas de 320 y 360 de ancho, **«Empezar» quedaba escondido**; corregido (decisión 178). Los controles sí cabían |
+| Muchos datos | Hasta 20,000 partidas guardadas | Leerlas tarda 1 ms con mil, 5 ms con cinco mil y 20 ms con veinte mil (en esta computadora; un teléfono tarda varias veces más). No se cambió: ver abajo |
+| Accesibilidad | Lista básica de accesibilidad en juegos | Nada depende solo del color; «Pares» no pide rapidez; «reducir movimiento» ya no parpadea (decisión 177). **No hay** ajuste de velocidad del juego (pregunta al dueño) |
+| «Sensación» del brinco | Lo que recomienda el oficio: perdonar el toque adelantado | El toque antes de caer ya se perdonaba solo después de dos brincos; ahora también después de uno (decisión 174) |
+| Lo que solo pasa en el teléfono | La segunda revisión leyó el código de Android de React Native | Tres cosas que el navegador no puede enseñar (abajo), corregidas en el código. **Solo el teléfono las confirma** |
+
+**Lo que encontró la segunda revisión independiente y se corrigió:**
+
+1. **(Grave, solo en Android) El dedo en «Lluvia de fruta» se mediría mal.** En el teléfono, la posición del dedo se mide contra lo que quede debajo (el letrero «Desliza aquí», el botón de pausa), no contra el tablero: el compañero se iría una cuarta parte del patio a la izquierda del dedo. En el navegador no pasa, por eso los recorridos no lo vieron. **Corregido** (decisión 173); la cuenta es una función aparte con su prueba (J17).
+2. **El botón de atrás o un roce en la orilla tiraba la partida sin avisar.** **Corregido** (decisión 171).
+3. **En pantallas de 90 y 120 cuadros el movimiento daría tironcitos** (uno de cada tres o cinco cuadros avanzaba el doble o nada). **Corregido** (decisión 176).
+4. **Un toque un instante antes de caer se desperdiciaba** en un brinquito que chocaba. **Corregido** (decisión 174); prueba J15.
+5. **Los compañeros grandes atravesaban al pájaro a la vista** sin que contara golpe. **Corregido** (decisión 175); prueba J16.
+6. Con «reducir movimiento» el golpe seguía parpadeando. **Corregido** (decisión 177).
+7. Al girar el teléfono en pausa, el dibujo se quedaba con el tamaño anterior hasta seguir. **Corregido**: se vuelve a acomodar.
+8. La burbuja y el «¡Por poquito!» salían muy arriba de una cría. **Corregido**: van con su estatura.
+9. Cada `movimiento` de cada cosa es un aviso aparte al teléfono. **Reducido** (decisión 179): en la vista previa, lo que cambia por segundo en «A brincar» bajó de unos 700 a unos 580 en los primeros segundos, y baja más con la pista llena.
+10. La explicación del jugador de prueba decía al revés qué es «descuido». Corregida.
+
+Lo que la revisión comprobó y está bien: la estatura de cada compañero no hace imposible ninguna pista (250 pistas de 150 segundos, cero golpes), el rato para brincar cumple lo prometido en 723 grupos probados a la fuerza, la fruta se alcanza con las 16 estaturas, no se guarda dos veces, nada queda corriendo al salir, y medianoche o un refresco de datos no reinician una partida.
+
+**Lo que NO se cambió (dicho para que conste):**
+
+- **Todo el tablero se vuelve a armar cada 15 segundos** (cuando la app actualiza su reloj) y al ganar o perder la burbuja. En la vista previa no se nota; en el teléfono puede ser un tironcito cada 15 segundos. Arreglarlo pide separar el dibujo en una pieza que no dependa del reloj; se deja para después de medir en el teléfono.
+- **Las partidas se leen todas cada vez** (tabla de arriba). Un atajo que recuerde lo ya leído es posible sin migración, pero un error ahí enseñaría marcas equivocadas después de restaurar un respaldo; con los tiempos medidos no vale el riesgo todavía.
+- **La barra de abajo sigue a un toque** durante la partida: tocar «Hoy» o «Plan» sale del juego sin guardar.
+- **La orientación no está fija**: la app gira si el teléfono gira. Con el teléfono acostado, «Empezar» queda debajo del dibujo y hay que bajar para tocarlo (al jugar, los controles sí caben).
+- **El abejorro perdona de más a los compañeros anchos** (tortuga, mariposa, nopal grandes): puede pasar junto a su orilla sin picar. Es a favor del jugador.
+- **Nitidez en el teléfono**: los cuadritos de los dibujos no caen en pixeles enteros de la pantalla; pueden verse un poco suaves. Solo se ve en el teléfono.
+- **No hay ajuste de velocidad** ni modo más lento.
+
+### Resultados reales (2-ene-2027, Linux, Node 24)
+
+Todo ejecutado en esta sesión. La auditoría completa se corrió tres veces: sobre la primera versión de los juegos, después de la primera revisión independiente y, al final, después de la segunda.
+
+| Qué se corrió | Resultado | Sobre qué código |
+|---|---|---|
+| `npm run revisar` (tipos, pruebas y paquete de Android) | **427 de 427 pruebas pasan**; el paquete de Android se arma (2,715 módulos) | El final |
+| `npm run pantallas` (recorridos en la vista previa) | **105 de 105 pasan** | El final |
+| `npm run simular` | **30 de 30 pasan** (S70 es nueva) | El final menos un ajuste visual (\*) |
+| `MONOS=12 PASOS=400 npm run mono` (toques al azar) | **12 de 12**: 4,800 pasos, 2,799 toques, 366 reaperturas, sin un error | El final menos un ajuste visual (\*) |
+| Cuadros por segundo, 25 s por juego, navegador sin cabeza | Normal: 60 y 60. Frenado ×4: «A brincar» 58 (60 mientras se juega), «Lluvia de fruta» 60. Frenado ×6: «A brincar» 56.5 (59 mientras se juega; antes de las mejoras 44), «Lluvia de fruta» 60 | El final |
+| Memoria, doce partidas seguidas | 46.9 MB antes, 48.8 MB después; 538 elementos en pantalla desde la tercera partida: no crece | El final |
+| La app se va al fondo a media partida | Los dos juegos se pausan solos y siguen en pausa al volver | El final |
+| Cinco tamaños de pantalla | «Empezar», el tablero y el control caben sin bajar en 320×568, 360×640, 412×892 y tableta. **Con el teléfono acostado (740×360) «Empezar» queda abajo y hay que bajar**; los controles sí caben al jugar | El final |
+| `node herramientas/demo.cjs` | La demo se arma y abre como archivo, con los tres juegos | El final |
+
+(\*) Después de las simulaciones y del mono solo cambiaron dos cosas: un comentario y que el letrero «Desliza aquí» ya no se pueda marcar con el ratón. Las reglas de los juegos y los datos no cambiaron; las pruebas, el paquete y los 105 recorridos sí se repitieron después de ese ajuste.
+
+Lo que **no** se pudo ejecutar aquí: nada en un teléfono. Las tres correcciones que solo importan en Android (el dedo en «Lluvia de fruta», el botón de atrás y el movimiento parejo a 120 cuadros) están **por probar en el teléfono**.
+
+### Lo que falló o no se hizo (dicho sin rodeos)
+
+- **Nadie ha jugado esto en un teléfono.** Se jugó en la vista previa de navegador, con el ratón y con recorridos automáticos. Qué tan fluido corre, qué tan rápido responde el dedo y si el tamaño de los botones es cómodo solo lo dice el Honor.
+- **No tiene música ni sonidos durante la partida** (decisión 164).
+- **El compañero no tiene dibujos de «corriendo» o «brincando»**: es su dibujo de siempre, que da pasitos, se estira y se aplasta. Dibujarle poses nuevas a los diez (en tres etapas) es trabajo aparte.
+- **Las medallas no dan nada fuera de los juegos** (decisión 165).
+- **Los juegos no salen en el widget ni en el tablero.**
+- **El rendimiento se midió en un navegador con el procesador frenado**, no en el teléfono: da una idea, no una garantía.
+- **La dificultad se afinó con jugadores simulados**, que son más parejos que una persona. Si se siente muy fácil o muy difícil, se ajusta con dos números.
+- Todo lo pendiente de las versiones anteriores sigue pendiente.
+
+### Por probar en el teléfono (0.17.0)
+
+- **Que «A brincar» corra fluido** (sin tirones) en el Honor, de día y de noche, y con el compañero vestido.
+- **Que el brinco salga en cuanto tocas**, con el botón grande y tocando el dibujo; y el segundo brinco en el aire.
+- **«Lluvia de fruta»**: que siga al dedo al arrastrar en la franja y al tocar el dibujo, **y que la página no se deslice** mientras arrastras.
+- Que al **recibir una llamada o cambiar de app** a media partida, al volver esté **en pausa**.
+- Que el **botón de atrás** y el **gesto desde la orilla**, a media partida, pongan **pausa** (y desde la pausa, salgan sin guardar).
+- **Lo más importante de «Lluvia de fruta»**: poner el dedo sobre el letrero «Desliza aquí» y arrastrar de orilla a orilla: el compañero debe quedar **debajo del dedo** todo el tiempo. Y arrastrar sobre el dibujo pasando por el botón de pausa.
+- Que el movimiento se vea **parejo** (sin tironcitos) con la pantalla a 120 cuadros, y si hay un tirón **cada 15 segundos**.
+- Que al seguir después de la pausa salga la cuenta **«3, 2, 1»**.
+- Que los dibujos de los juegos se vean **nítidos** (no borrosos).
+- Los **sonidos** de marca nueva y de medalla (y que no suenen con los sonidos apagados).
+- Con **«quitar animaciones»** del teléfono: que se juegue sin destellos ni sacudidas.
+- En **pantalla chica o letra grande**: que el tablero y el botón de brincar quepan sin tener que bajar.
+- Con **TalkBack**: que «Brincar» se pueda activar y que las cartas de «Pares» digan su dibujo.
+
+### Lo que sigue
+
+1. **Ver la demo** (`dist-web/nemi-demo.html`) y jugar los tres: decir cuál gusta más y qué cambiar.
+2. **Instalar en el Honor** y recorrer la lista de arriba.
+3. Con las respuestas del dueño (sección 9): poses de correr y brincar, más juegos, qué dan las medallas y si la dificultad queda.
+
+### Fuentes de la investigación (consultadas el 2-ene-2027)
+
+- Cómo se audita un juego de teléfono (funciones, rendimiento, interrupciones, tamaños, facilidad de uso): https://qawerk.com/blog/mobile-game-testing-detailed-qa-checklist/ · https://kobiton.com/guides/mobile-game-testing-checklist-pre-launch-success/ · https://snoopgame.com/?p=6251 · https://www.testim.io/blog/mobile-app-testing-checklist
+- Accesibilidad en juegos (lista básica): https://gameaccessibilityguidelines.com/basic/ · https://gameaccessibilityguidelines.com/why-and-how/
+- Perdonar el toque adelantado y otras ayudas del brinco: https://gamemaker.io/fr/blog/flynn-advanced-jump-mechanics · https://www.gamespot.com/articles/celeste-dev-explains-how-they-made-their-game-feel/1100-6474775/ · https://devforum.roblox.com/t/coyote-time-and-jump-buffer-for-platformer-games/2809273
+- Rendimiento en React Native: https://reactnative.dev/docs/performance
+
+- Diseño de mascotas virtuales y mini-juegos: https://arxiv.org/pdf/2605.07960 · https://bbb04.lcwc.ac.uk/?p=2620 · https://appstorelegends.blogspot.com/2025/07/smolsies-my-cute-pet-house-complete.html
+- Apps de autocuidado con mascota: https://www.bustle.com/wellness/finch-app-review-features-price · https://www.engadget.com/apps/this-self-care-virtual-pet-is-helping-me-get-my-act-together-160027169.html · https://apps.apple.com/app/1528595748
+- Cómo se hace que un juego «se sienta»: https://www.gameanalytics.com/blog/squeezing-more-juice-out-of-your-game-design · https://www.gamedeveloper.com/design/3-game-juice-techniques-from-slime-road · https://www.slashskill.com/game-feel-and-juice-the-complete-guide-to-making-your-game-satisfying/ · https://itch.io/blog/1059831/making-a-game-feel-juicy-with-simple-effects
+- Juegos de correr justos y dificultad: https://seanking11.github.io/gamebootcamp/modules/04-endless-runner · https://gamedeveloper.com/design/studying-gameplay-progression-on-runners · https://cdn.aaai.org/ojs/12846/12846-52-16362-1-2-20201228.pdf · https://game-ace.com/blog/how-to-develop-an-endless-runner-game-in-unreal-engine/
+
+No se encontró una fuente que analizara a fondo un juego de mascota en particular; lo tomado son principios generales, no niveles ni personajes de nadie.
+
 ## 5. Decisiones tomadas (y por qué)
 
 1. **No se rehízo el proyecto.** Se conservó Expo 55, React Native 0.83, TypeScript estricto, SQLite, la carpeta `dominio/` y el archivo de base `personal-piloto-v1.db`. `motor.ts` quedó como fachada para que las pruebas del piloto sigan valiendo.
@@ -1533,6 +1757,7 @@ Nuevos:
 - 0.10.0: `nucleo/cuidado.ts`, `nucleo/retos.ts`, `nucleo/historia.ts`, `nucleo/mensajes.ts`, `nucleo/curiosos.ts`, `nucleo/burbuja.ts`, `datos/companero.ts`, `interfaz/burbuja.tsx`, `interfaz/gestos.tsx`, `interfaz/mensajes.ts`, `pantallas/Avance.tsx`, `pruebas/cuidado.test.mjs`, `pruebas/simulaciones/cuidado.sim.mjs`, `herramientas/arte32/*`, `evidencia/resultados-0.10.0.txt`. Reescritos: `nucleo/criaturas.ts` y `nucleo/pixeles.ts` (32×32), `pantallas/Companero.tsx`
 - 0.12.0: `nucleo/` asistente, habilidades, saber, busqueda, trozos, extraer, cuentas, certeza, guardian, memoria, huella, orquesta, instrucciones, peticion, modelos, pulsos, tablero, atuendo · `datos/` saber, platica, charla, aprobar · `nativo/` claude, secreto, papeles (y sus dobles `.web.ts`) · `interfaz/atuendo.tsx` · `pantallas/` Charla, Biblioteca, Recuerdos, Tablero, Claude, Funciones · `pruebas/kora.test.mjs`, `pruebas/atuendo.test.mjs` · `herramientas/atuendo-hoja.mjs` · `evidencia/resultados-0.12.0.txt`
 - 0.14.0: `nucleo/` pulsos (ritmo «pocos»), plan, llegada, widget, flujo, comienzo · `widgets/` dibujos, tarea, registro (y `registro.web.ts`) · `nativo/` llegada, widgets, enlaces (con sus dobles `*.web.ts`) · `pantallas/` Llegada, Widgets · `herramientas/imagenes-de-widgets.mjs`, `assets/widgets/*.png` · `pruebas/catorce.test.mjs` (G01–G24) · recorridos P87–P93 · `evidencia/resultados-0.14.0.txt`
+- 0.17.0: `nucleo/` carrera, cosecha, pares, juegos, arteDeJuego (generado) · `herramientas/arte64/juego.py` · `interfaz/juego.tsx` · `pantallas/Juegos.tsx` · `pruebas/diecisiete.test.mjs`, `pruebas/simulaciones/juegos.sim.mjs` · `evidencia/resultados-0.17.0.txt`, fotos 167 a 175; orden nueva `partida` en `datos/ordenes.ts`, `forma.ts` y `consultas.ts` (sin migración)
 - `pruebas/` apoyo.mjs, 7 archivos `*.test.mjs`, `pantallas/recorrido.cjs`
 - `herramientas/demo.cjs`, `tipos/sql-js.d.ts`
 - `evidencia/resultados-0.2.0.txt`, `evidencia/pantallas/*.png`, este archivo
@@ -1594,6 +1819,8 @@ Nuevos:
 | Más de 60 avisos futuros a la vez | Mitigado con el tope y la confirmación con el teléfono (decisión 14). El comportamiento real de iOS y Android con muchos avisos **no se ha visto en un teléfono**. |
 | Eventos de todo el día y cambio de horario en el calendario real | Corregido en reglas y simulado; falta verlo con un calendario real en Android e iPhone. |
 | Años de historia hacen más lenta cada lectura | Medido (94 ms con 20,000 tareas en esta máquina). Sin corregir; ver observaciones de la sección 4 bis. |
+| **Los juegos (0.17.0) solo se han jugado en un navegador** | Abierto. Qué tan fluido corren en el Honor, si el compañero queda debajo del dedo en «Lluvia de fruta» (en Android el dedo se mide distinto que en el navegador; se corrigió leyendo el código de Android, sin poder probarlo) y si hay un tirón cada 15 segundos solo se sabe en el teléfono. Si se traban: primero separar el dibujo del reloj de la app, luego bajar los adornos (polvo y destellos), y medir. |
+| Muchas partidas guardadas hacen más lenta la lectura | Sin medir en teléfono. Cada partida es un renglón del historial y se leen todas al abrir. Con miles convendría un índice (pide una migración). |
 | El prompt maestro menciona el nombre de pila del dueño y el repositorio es público | Avisado al dueño (ya aparecía en `ESTADO.md`); decidir si se queda. |
 
 ## 8. Primer paso de la siguiente sesión
@@ -1604,13 +1831,27 @@ Nuevos:
 4. Si quiere Claude: cuenta en la Consola de Claude, una llave y **escribirla él mismo en Nemi** (Ajustes › Asistente › Claude), con el archivo **Nemi-con-Claude-apk**. **Nunca pedirle la llave por chat ni escribirla en el código.** Con llave: comprobar la respuesta por partes y que la segunda pregunta lea de la memoria de la API.
 5. **Calendario**: desde la 0.15.0 Nemi abre el calendario del teléfono con el evento escrito (decisión 130). Escribir por su cuenta sigue prohibido en esta entrega.
 6. El asistente solo puede proponer **recordatorios y pendientes en Nemi**. No mandar correos ni mensajes, no borrar. No publicar en tiendas. No subir de versión de Expo junto con funciones nuevas.
+8. **Los juegos (0.17.0)**: esperar lo que el dueño diga después de jugarlos (sección 9). Siguen siendo propios de Nemi: no copiar nombres, personajes, niveles ni el aspecto de ningún juego que exista. Jugar no debe cambiar barras, energía ni objetivos sin que el dueño lo pida. Las reglas viven en `nucleo/carrera.ts`, `cosecha.ts`, `pares.ts` y `juegos.ts`; la dificultad se ajusta ahí y se comprueba con `pruebas/diecisiete.test.mjs` y `pruebas/simulaciones/juegos.sim.mjs` (si una pista deja de poder pasarse, fallan).
 7. **Lo visual de la 0.16.0**: esperar lo que el dueño conteste (sección 9) sobre el icono y el widget sin pencas, redibujar ropa y muebles, y qué más quiere en el cuarto y el patio. El arte debe seguir siendo propio de Nemi: no copiar personajes, escenarios ni mecánicas de ningún juego que exista.
 
 Antes de cerrar cualquier cambio: `npm run revisar`, `npm run simular`, `npm run previa && npm run pantallas && npm run mono`, **abrir las capturas**, punto de Git y este archivo actualizado. Nunca reconstruir `dist-web` mientras corren `pantallas` o `mono`.
 
 ## 9. Preguntas para el dueño
 
-Las diez de la 0.14.0 se contestaron y dieron la 0.15.0 (sección 4 sexdecies). Las diez de ahora, sobre la 0.16.0:
+Las diez de la 0.14.0 se contestaron y dieron la 0.15.0 (sección 4 sexdecies). Las diez de ahora, sobre los juegos de la 0.17.0:
+
+1. ¿Ya jugaste los tres en la demo? ¿Cuál te gustó más: «A brincar», «Lluvia de fruta» o «Pares»?
+2. «A brincar»: ¿se siente muy fácil, bien o muy difícil? ¿Y «Lluvia de fruta»?
+3. Tu compañero corre con su dibujo de siempre (da pasitos y se estira). ¿Le dibujo poses de correr y de brincar?
+4. Durante la partida no suena nada (solo al final, si mejoraste). ¿Quieres sonidos cortitos al brincar y al atrapar, o se queda en silencio?
+5. ¿Qué otro juego te gustaría con él: subir plataformas, un laberinto, uno de ritmo, un rompecabezas, u otro que me digas?
+6. Las medallas hoy solo se ven en el menú de juegos. ¿Quieres que el oro le dé algo (una prenda, un trofeo en su cuarto), o así está bien?
+7. Durante la partida la barra de abajo (Hoy, Plan, micrófono…) sigue a la mano y un toque ahí sale del juego. ¿La escondo mientras juegas?
+8. Los juegos están en la pantalla del compañero. ¿Los quieres también a un toque desde Hoy o desde el compañero que flota?
+9. ¿Quieres un modo «con calma» (todo más lento, para jugar sin prisa), aunque no dé medallas?
+10. ¿Instalamos ya Nemi en tu Honor para ver cómo corren los juegos en el teléfono?
+
+Siguen abiertas las diez de la 0.16.0:
 
 1. ¿Instalamos Nemi en tu Honor ahora, o sigues viendo la demo primero?
 2. Quité el dibujo de pencas de arriba de Hoy. ¿Lo quito también del **widget de Hoy**, del **icono** y de la **pantalla de arranque**? Si sí: ¿el icono nuevo sería tu compañero, la letra N, o algo distinto?
