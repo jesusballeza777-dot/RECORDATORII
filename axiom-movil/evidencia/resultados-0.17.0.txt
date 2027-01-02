@@ -655,3 +655,8 @@ tableta-800x1280 alto 1280, ancho 800
 
 == node herramientas/demo.cjs ==
 dist-web/nemi-demo.html · 5.0 MB. Abierta como archivo (file://) a 412×892: se elige al compañero, sale el botón «Jugar con Pipo»; en «A brincar» la primera vez sale «¡Toca ahora!»; la flecha de regresar a media partida pone pausa; al seguir cuenta «3»; en «Lluvia de fruta» arrastrar por la franja no marca el texto; sin errores de la app.
+
+== GitHub ==
+d6c0543 · APK de Android · corrida 53275426452 · success (Nemi-apk, Nemi-con-Claude-apk y Nemi-PRUEBA-apk de 28 MB)
+d6c0543 · Instalador de Windows · corrida 53275426457 · success
+(El punto que sigue a d6c0543 solo agrega estas líneas.)
