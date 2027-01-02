@@ -51,7 +51,8 @@ test('T242 (programa) Rapidez mide con mis datos sin guardar nada, y con datos d
     await expect(x(tarjeta, 'medir-ficticios')).toBeDisabled();
     await expect(resultado).toHaveAttribute('data-con', 'ficticios', { timeout: 60_000 });
     await expect(x(tarjeta, 'rapidez-avance')).toHaveCount(0);
-    await expect(x(tarjeta, 'rapidez-volumen')).toContainText(/^Medido con datos de ejemplo: 2\d\d pendientes y 2,\d{3} renglones de historial\. Guardar un pendiente con un avance tardó [\d.]+ milésimas de segundo\.$/);
+    // «1 milésima» va en singular (textos.ts): en una máquina rápida la medición puede dar exactamente 1.
+    await expect(x(tarjeta, 'rapidez-volumen')).toContainText(/^Medido con datos de ejemplo: 2\d\d pendientes y 2,\d{3} renglones de historial\. Guardar un pendiente con un avance tardó [\d.]+ milésimas? de segundo\.$/);
     await expect(x(tarjeta, 'rapidez-veredicto')).toContainText('Todo responde en menos de un segundo');
     await expect(resultado.locator('tbody tr')).toHaveCount(PANTALLAS_MEDIDAS.length);
     await expect(x(tarjeta, 'medir-ficticios')).toBeEnabled();
