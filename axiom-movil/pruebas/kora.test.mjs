@@ -776,7 +776,9 @@ test("K37 lo que se le manda a Claude está bien formado, y lo que contesta se t
 // El aviso de cada tres horas
 // ---------------------------------------------------------------------------------------------------------------------
 
-const entradaDePulsos = (extra = {}) => ({ ahora: a("07:00"), zona: ZONA, activos: true, ocultar: false, nombre: "Pipo", fichas: [], habitos: [], marcas: [], diasConRepaso: new Set(), horaDeRepaso: "22:00", ...extra });
+// (0.14.0) De fábrica ahora son «uno o dos al día» (pruebas G01 a G03). Estas, K40 a K44, siguen describiendo el ritmo de
+// «cada tres horas», que el dueño puede elegir en Ajustes: por eso lo piden de forma explícita.
+const entradaDePulsos = (extra = {}) => ({ ahora: a("07:00"), zona: ZONA, activos: true, ritmo: "tres_horas", ocultar: false, nombre: "Pipo", fichas: [], habitos: [], marcas: [], diasConRepaso: new Set(), horaDeRepaso: "22:00", ...extra });
 
 // (0.13.0) El dueño los espació: de cada dos horas (ocho al día) a cada tres (seis al día). Por eso cambian las cuentas.
 test("K40 de 8:30 a 10 de la noche, cada tres horas, siempre: seis avisos al día aunque no haya nada pendiente", () => {
@@ -819,6 +821,7 @@ test("K42 a las diez suena uno solo: el repaso si queda algo por marcar, y si no
 
 test("K43 la vuelta de avisos encarga los de cada tres horas, no los duplica y los renueva cuando cambia lo que hay que decir", async () => {
   const b = base();
+  guardarAjuste(b, "ritmoDeAvisos", "tres_horas", a("07:00")); // (0.14.0) de fábrica son «uno o dos al día»; esta prueba describe «cada tres horas»
   const t = telefono();
   guardarAjuste(b, "nombreDelCompanero", "Pipo", a("07:00"));
   const r1 = await conciliarHabitos(b, t, a("07:00"));
@@ -848,6 +851,7 @@ test("K43 la vuelta de avisos encarga los de cada tres horas, no los duplica y l
 
 test("K44 el repaso y los avisos de cada tres horas conviven, y apagar unos no toca a los otros", async () => {
   const b = base();
+  guardarAjuste(b, "ritmoDeAvisos", "tres_horas", a("07:00")); // (0.14.0) de fábrica son «uno o dos al día»; esta prueba describe «cada tres horas»
   const t = telefono();
   ejecutar(b, "h1", { tipo: "habito", nombre: "Leer", ritmo: "diario", veces: 7 }, a("07:00"));
   await conciliarHabitos(b, t, a("07:00"));

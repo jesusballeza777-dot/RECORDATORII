@@ -6,6 +6,7 @@ import { hoyLocal, horaLocal, sumarDias, textoDeDiaCompleto } from "../dominio/f
 import { abrirSesion, cancelarSesion, claveDeTarea, coincidencia, proponer, recibir, textoRecuperable, type FalloDeVoz, type Propuesta, type Sesion } from "../nucleo/captura";
 import { aprendidasDe, claseDe, claseDeFicha, nombreDeClase, type Clase } from "../nucleo/clases";
 import { objetivoParecido } from "../nucleo/dichos";
+import { frasesDePlan } from "../nucleo/plan";
 import { FRASES_DE_EJEMPLO, sugerenciasDeVoz } from "../nucleo/sugerencias";
 import { corregir, esCorregible, type Corregible } from "../nucleo/correccion";
 import type { Borrador } from "../nucleo/entender";
@@ -791,6 +792,32 @@ export function Voz() {
           <Boton tono="linea" t="Descartar" fn={limpiar} />
         </View>
       )}
+
+      {p?.tipo === "plan" && (() => {
+        const h = a.datos.habitos.find((y) => y.id === p.habito);
+        const plan = { cuando: p.cuando, donde: p.donde, obstaculo: "", salida: "" };
+        return (
+          <View style={s.propuesta} testID="propuesta-plan">
+            <Text style={s.marca}>¿Es tu plan para «{h?.nombre ?? "tu hábito"}»?</Text>
+            <Text style={s.h}>{frasesDePlan(h?.nombre ?? "hacerlo", plan)[0]}</Text>
+            <Text style={s.txt}>Decidir desde antes cuándo y dónde ayuda a que sí ocurra. No marca nada ni crea avisos.</Text>
+            <Boton
+              t="Sí, guardar el plan"
+              prueba="plan-confirmar"
+              fn={() => {
+                if (!a.orden({ tipo: "habito_plan", id: p.habito, plan }, sesion ? "plan:" + sesion.id : undefined)) return;
+                a.ajustar("borrador", "");
+                ponerTexto("");
+                ponerSesion(null);
+                limpiar();
+                a.decir({ texto: `Plan guardado · ${h?.nombre ?? "hábito"}`, tono: "ok", accion: { t: "Ver", fn: () => a.abrir({ tipo: "habito", id: p.habito }) } });
+              }}
+            />
+            <Boton tono="linea" t="No, es un pendiente" prueba="plan-es-pendiente" fn={() => analizar(texto, true)} />
+            <Boton tono="linea" t="Descartar" fn={limpiar} />
+          </View>
+        );
+      })()}
 
       {p?.tipo === "sin_meta" && (
         <Nota tono="alerta" t={`Suena a un avance, pero no tienes una meta que se mida en ${p.unidad}.`}>

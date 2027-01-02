@@ -84,7 +84,26 @@ export function Ajustes() {
       <Seccion t="Voz" />
       <Interruptor prueba="ajuste-revisar" titulo="Revisar siempre antes de guardar" detalle="Si lo enciendes, ningún dictado se guarda sin tu confirmación." valor={a.ajustes.revisarSiempre} alCambiar={(v) => a.ajustar("revisarSiempre", v)} />
       <Seccion t="Avisos" />
-      <Interruptor prueba="ajuste-pulsos" titulo="Un aviso cada tres horas" detalle={a.ajustes.pulsos ? "De 8:30 de la mañana a 10 de la noche tu compañero te dice cómo vas: lo que sigue, lo que falta o una palabra de ánimo. Nunca marca nada por ti." : "Apagado. Siguen sonando los avisos de tus pendientes, de tus hábitos y el repaso."} valor={a.ajustes.pulsos} alCambiar={(v) => a.ajustar("pulsos", v)} />
+      <Interruptor prueba="ajuste-pulsos" titulo="Avisos de tu compañero" detalle={a.ajustes.pulsos ? "Tu compañero te dice cómo vas. Nunca marca nada por ti." : "Apagado. Siguen sonando los avisos de tus pendientes, de tus hábitos y el repaso."} valor={a.ajustes.pulsos} alCambiar={(v) => a.ajustar("pulsos", v)} />
+      {a.ajustes.pulsos && (
+        <>
+          <Opciones
+            nombre="Cuántos avisos"
+            prueba="ajuste-ritmo"
+            valor={a.ajustes.ritmoDeAvisos}
+            alElegir={(v) => a.ajustar("ritmoDeAvisos", v)}
+            opciones={[
+              { v: "pocos", t: "Uno o dos al día" },
+              { v: "tres_horas", t: "Cada tres horas" },
+            ]}
+          />
+          <Text style={s.txt} testID="ajuste-ritmo-detalle">
+            {a.ajustes.ritmoDeAvisos === "pocos"
+              ? "A las 8:30 de la mañana, lo de tu día. A las 5:30 de la tarde, solo si todavía queda algo. Si pasas tres días sin abrir Nemi, deja de avisar hasta que vuelvas."
+              : "De 8:30 de la mañana a 10 de la noche: seis al día. Dice lo que sigue, lo que falta o una palabra de ánimo."}
+          </Text>
+        </>
+      )}
       <Interruptor prueba="ajuste-ocultar" titulo="Ocultar el contenido de los avisos" detalle={a.ajustes.ocultarContenido ? "El aviso solo dice «Tienes un recordatorio» o «Tienes un hábito por hoy». Nadie lee tu tarea en la pantalla bloqueada." : "El aviso muestra el título de la tarea, también con la pantalla bloqueada."} valor={a.ajustes.ocultarContenido} alCambiar={(v) => a.ajustar("ocultarContenido", v)} />
       {permiso && <Nota tono={permiso === "denegado" ? "alerta" : "info"} t={PERMISO[permiso]} />}
       {fallidos > 0 && (

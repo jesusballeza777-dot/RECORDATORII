@@ -70,9 +70,11 @@ export function habitoDeRecordatorio(clave: string): string | null {
 }
 
 /** El texto del aviso: el nombre del hábito tal cual («Meditar 30 minutos»). Con «ocultar contenido» no dice cuál. */
-export function textoDeRecordatorio(h: { nombre: string; detalle: string | null } | null, ocultar: boolean): { titulo: string; cuerpo: string } {
+/** (0.14.0) Si el hábito tiene plan, el aviso recuerda cuándo y dónde se decidió hacerlo: «Después de cenar, en la sala». */
+export function textoDeRecordatorio(h: { nombre: string; detalle: string | null; plan?: { cuando: string; donde: string } | null } | null, ocultar: boolean): { titulo: string; cuerpo: string } {
   if (ocultar || !h) return { titulo: "Nemi", cuerpo: "Tienes un hábito por hoy. Toca para verlo." };
-  return { titulo: h.nombre, cuerpo: h.detalle ? `${h.detalle} · Hábito de Nemi. Toca para marcarlo.` : "Hábito de Nemi. Toca para marcarlo." };
+  const plan = h.plan?.cuando ? `${h.plan.cuando}${h.plan.donde ? `, ${h.plan.donde}` : ""}` : "Hábito de Nemi";
+  return { titulo: h.nombre, cuerpo: `${h.detalle ? `${h.detalle} · ` : ""}${plan}. Toca para marcarlo.` };
 }
 
 // --- El repaso del día ---------------------------------------------------------------------------------------------------

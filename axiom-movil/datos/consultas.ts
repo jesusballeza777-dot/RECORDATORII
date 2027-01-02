@@ -2,6 +2,7 @@
 import { valorVigente } from "../nucleo/medicion.ts";
 import { textoPlano } from "../dominio/texto.ts";
 import type { Accion } from "../nucleo/avisos.ts";
+import { limpiarPlan, type PlanDeHabito } from "../nucleo/plan.ts";
 import type { Apunte, Aviso, Base, CuidadoGuardado, EstadoDeAviso, Ficha, Habito, Lectura, Marca, Meta, Movimiento, Olvido, Papel, Recuerdo, Trozo } from "./base.ts";
 
 export interface Todo {
@@ -20,6 +21,8 @@ export interface Todo {
   cuidados: CuidadoLeido[];
   /** El reto elegido en cada semana, por su lunes. Sale del historial: la última elección de cada semana manda. */
   retos: Record<string, string>;
+  /** El plan «si-entonces» de cada hábito, por su id. Sale del historial: el último de cada hábito manda. */
+  planes: Record<string, PlanDeHabito>;
   /** Papeles vigentes de la biblioteca (sin los archivados ni los borrados), del más nuevo al más viejo. Sin su texto. */
   papeles: Papel[];
   /** Lo que Nemi recuerda (sin lo olvidado ni lo borrado), de lo más nuevo a lo más viejo. */
@@ -74,6 +77,25 @@ export function retosElegidos(b: Base): Record<string, string> {
   return salida;
 }
 
+/**
+ * El plan «si-entonces» de cada hábito. No tiene tabla propia: cada cambio es un renglón del historial (tipo
+ * «habito_plan») y el último de cada hábito es el que vale. Un plan quitado (null) deja al hábito sin plan.
+ */
+export function planesDeHabitos(b: Base): Record<string, PlanDeHabito> {
+  const salida: Record<string, PlanDeHabito> = {};
+  for (const f of b.getAllSync<{ habito: string | null; despues: string | null }>("SELECT habito, despues FROM historial WHERE tipo='habito_plan' ORDER BY id")) {
+    if (!f.habito) continue;
+    try {
+      const plan = limpiarPlan((JSON.parse(f.despues ?? "null") as { plan?: Record<string, unknown> | null } | null)?.plan ?? null);
+      if (plan) salida[f.habito] = plan;
+      else delete salida[f.habito];
+    } catch {
+      // Un renglón ilegible no cambia nada: ese hábito se queda con el plan que tenía.
+    }
+  }
+  return salida;
+}
+
 export function leer(b: Base): Todo {
   const lecturas = b.getAllSync<Lectura>("SELECT * FROM lectura ORDER BY id");
   return {
@@ -88,6 +110,7 @@ export function leer(b: Base): Todo {
     habitosDeAntes: habitosArchivados(b),
     cuidados: cuidadosVigentes(b),
     retos: retosElegidos(b),
+    planes: planesDeHabitos(b),
     papeles: b.getAllSync<Papel>("SELECT * FROM papel WHERE archivado=0 AND borrado=0 ORDER BY creado DESC, rowid DESC"),
     recuerdos: b.getAllSync<Recuerdo>("SELECT * FROM recuerdo WHERE archivado=0 AND borrado=0 ORDER BY creado DESC, rowid DESC"),
     olvidos: b.getAllSync<Olvido>("SELECT * FROM olvido WHERE quitado=0 ORDER BY rowid"),
@@ -240,6 +263,8 @@ export interface Ajustes {
   companeroDesde: string;
   /** Los avisos de cada tres horas, de la hora en que empieza el día a la hora en que cierra (0.12.0). Encendidos de fábrica. */
   pulsos: boolean;
+  /** Cuántos: «pocos» (uno o dos al día, de fábrica desde la 0.14.0) o «tres_horas» (seis al día, como en la 0.13.0). */
+  ritmoDeAvisos: "pocos" | "tres_horas";
   /** Usar a Claude por internet cuando haya una llave guardada en ESTE teléfono. Apagado de fábrica; no viaja en el respaldo. */
   claude: boolean;
   /** Qué tan capaz (y caro) es el Claude que contesta: «automatico» sigue la tabla del documento de Kora. */
@@ -262,7 +287,7 @@ export interface Ajustes {
 /** 22:00 desde la 0.9.1: a las 21:30 el dueño ya tiene su aviso de «Meditar 30 minutos» y pidió no juntarlos. */
 export const REPASO_DE_FABRICA = "22:00";
 
-const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude", respaldoAuto: "respaldo_auto", carpetaDeRespaldo: "carpeta_de_respaldo", intentoDeRespaldo: "intento_de_respaldo", falloDeRespaldo: "fallo_de_respaldo" };
+const CLAVES: Record<keyof Ajustes, string> = { revisarSiempre: "revisar_siempre", ocultarContenido: "ocultar_contenido", calendario: "calendario", borrador: "borrador", ultimoRespaldo: "ultimo_respaldo", descartes: "descartes", tema: "tema", companero: "companero", nombreDelCompanero: "nombre_del_companero", sonidos: "sonidos", repaso: "repaso", burbuja: "burbuja", lugarDeBurbuja: "lugar_de_burbuja", turno: "turno_de_mensaje", atuendo: "atuendo", companeroDesde: "companero_desde", pulsos: "pulsos", ritmoDeAvisos: "ritmo_de_avisos", claude: "claude", modeloDeClaude: "modelo_de_claude", topeDeClaude: "tope_de_claude", permisoDeClaude: "permiso_de_claude", respaldoAuto: "respaldo_auto", carpetaDeRespaldo: "carpeta_de_respaldo", intentoDeRespaldo: "intento_de_respaldo", falloDeRespaldo: "fallo_de_respaldo" };
 
 /** Tope de fábrica del gasto mensual en Claude: tres dólares. */
 export const TOPE_DE_CLAUDE_DE_FABRICA = 300;
@@ -289,6 +314,7 @@ export function leerAjustes(b: Base): Ajustes {
     atuendo: v[CLAVES.atuendo] ?? "",
     companeroDesde: /^\d{4}-\d{2}-\d{2}$/.test(v[CLAVES.companeroDesde] ?? "") ? v[CLAVES.companeroDesde]! : "",
     pulsos: v[CLAVES.pulsos] !== "0",
+    ritmoDeAvisos: v[CLAVES.ritmoDeAvisos] === "tres_horas" ? "tres_horas" : "pocos",
     claude: v[CLAVES.claude] === "1",
     modeloDeClaude: v[CLAVES.modeloDeClaude] === "rapido" ? "rapido" : v[CLAVES.modeloDeClaude] === "capaz" ? "capaz" : "automatico",
     topeDeClaude: /^\d{1,6}$/.test(v[CLAVES.topeDeClaude] ?? "") ? Number(v[CLAVES.topeDeClaude]) : TOPE_DE_CLAUDE_DE_FABRICA,

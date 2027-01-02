@@ -326,7 +326,7 @@ export function Proveedor({ base, vistaInicial, children }: { base: Base; vistaI
         ponerMensaje({ texto: "No se pudo guardar el ajuste.", tono: "error" });
       }
       refrescar();
-      if (clave === "ocultarContenido" || clave === "repaso" || clave === "pulsos" || clave === "nombreDelCompanero") conciliar();
+      if (clave === "ocultarContenido" || clave === "repaso" || clave === "pulsos" || clave === "ritmoDeAvisos" || clave === "nombreDelCompanero") conciliar();
     },
     [base, refrescar, conciliar],
   );

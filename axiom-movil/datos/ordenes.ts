@@ -9,7 +9,8 @@ import { esClase } from "../nucleo/clases.ts";
 import { CUALIDAD_DE_PREMIO } from "../nucleo/catalogo.ts";
 import { estadoDelCompanero } from "../nucleo/companero.ts";
 import { entradaDelCompanero } from "./companero.ts";
-import { leer, premiosDe, retosElegidos } from "./consultas.ts";
+import { leer, planesDeHabitos, premiosDe, retosElegidos } from "./consultas.ts";
+import { faltaEnPlan, limpiarPlan } from "../nucleo/plan.ts";
 import { CLAVES_DE_RETO, type ClaveDeReto } from "../nucleo/retos.ts";
 import { huellaDe } from "../nucleo/huella.ts";
 import { letrasDe, limpiarPagina, MAXIMO_DE_LETRAS, MAXIMO_DE_PAGINAS, trocear } from "../nucleo/trozos.ts";
@@ -50,6 +51,8 @@ export type Orden =
   | { tipo: "habito"; nombre: string; ritmo: Ritmo; veces: number; detalle?: string | null; hora?: string | null; dias?: string | null; clase?: string | null; origen?: Origen }
   | { tipo: "habito_editar"; id: string; version?: number; cambios: CamposDeHabito }
   | { tipo: "habito_archivar"; id: string; archivado: boolean }
+  /** El plan «si-entonces» de un hábito (0.14.0). Con null se quita. No tiene tabla: queda en el historial, como el reto. */
+  | { tipo: "habito_plan"; id: string; plan: { cuando: string; donde?: string | null; obstaculo?: string | null; salida?: string | null } | null }
   /** «Hoy sí lo hice». Una sola marca vigente por hábito y día: repetirla no suma. */
   | { tipo: "marcar"; habito: string; dia: string; nota?: string | null; origen?: Origen }
   /** Quita la marca de ese día. La marca no se borra: queda anulada y en el historial. */
@@ -507,6 +510,20 @@ function aplicar(b: Base, orden: string, o: Orden, ahora: string): Renglon | nul
       if (!!h.archivado === o.archivado) return null;
       b.runSync("UPDATE habito SET archivado=?, version=version+1 WHERE id=?", o.archivado ? 1 : 0, h.id);
       return { habito: h.id, antes: { archivado: h.archivado }, despues: { archivado: o.archivado ? 1 : 0 } };
+    }
+
+    case "habito_plan": {
+      const h = habitoDe(b, o.id);
+      if (h.archivado) falla("cambio", "Ese hábito está archivado. Recupéralo para ponerle un plan.", { actual: h });
+      const plan = limpiarPlan(o.plan);
+      // Un plan que llega vacío no es «quitar el plan»: para quitarlo se manda null, a propósito.
+      const falta = plan ? faltaEnPlan(plan) : o.plan ? "Dime después de qué lo vas a hacer. Por ejemplo: «Después de desayunar»." : null;
+      if (falta) falla("invalida", falta);
+      const antes = planesDeHabitos(b)[h.id] ?? null;
+      if (JSON.stringify(antes) === JSON.stringify(plan)) return null;
+      // Sube la versión del hábito para que sus avisos ya encargados se renueven con el plan nuevo (llevan la versión en su clave).
+      b.runSync("UPDATE habito SET version=version+1 WHERE id=?", h.id);
+      return { habito: h.id, antes: { plan: antes }, despues: { plan } };
     }
 
     case "marcar": {

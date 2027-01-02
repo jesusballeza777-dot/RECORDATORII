@@ -8,6 +8,7 @@ import type { Habito } from "../datos/base";
 import { leerHora } from "../nucleo/entrada";
 import { diasDe, escribirDias, textoDeFalta, textoDeRacha, textoDeRitmo, textoDeSemana, type EstadoDeHabito, type Ritmo } from "../nucleo/habitos";
 import { objetivoDe, textoDePremio } from "../nucleo/catalogo";
+import { ANCLAS, LARGO_DE_PLAN, faltaEnPlan, frasesDePlan, limpiarPlan, senalDePlan, type PlanDeHabito } from "../nucleo/plan";
 import { PREFIJO_DE_HABITO } from "../nucleo/recordatorios";
 import { cuando, textoDeMovimiento } from "../nucleo/textos";
 import { textoPlano } from "../dominio/texto";
@@ -68,7 +69,7 @@ export function Semana({ e, alTocar, nombre }: { e: EstadoDeHabito; alTocar?: (d
   );
 }
 
-const detalleDe = ({ h, e }: HabitoVivo): string => [textoDeSemana(e), h.detalle, h.hora ? "Aviso " + h.hora : null].filter(Boolean).join(" · ");
+const detalleDe = ({ h, e }: HabitoVivo, plan?: PlanDeHabito | null): string => [textoDeSemana(e), h.detalle, senalDePlan(plan), h.hora ? "Aviso " + h.hora : null].filter(Boolean).join(" · ");
 
 /** Un hábito en una lista: el círculo lo marca hoy (o quita la marca); tocar el texto abre su detalle. */
 export function FilaDeHabito({ v }: { v: HabitoVivo }) {
@@ -77,7 +78,7 @@ export function FilaDeHabito({ v }: { v: HabitoVivo }) {
     <Fila
       prueba={"habito-" + v.h.nombre}
       titulo={v.h.nombre}
-      detalle={detalleDe(v)}
+      detalle={detalleDe(v, a.datos.planes[v.h.id])}
       hecha={v.e.hechoHoy}
       alMarcar={() => (v.e.hechoHoy ? desmarcarHabito(a, v.h, a.hoy) : marcarHabito(a, v.h, a.hoy, "teclado"))}
       alAbrir={() => a.abrir({ tipo: "habito", id: v.h.id })}
@@ -232,6 +233,92 @@ function Campos({ f, poner, dosHoras }: { f: Forma; poner: (c: Partial<Forma>) =
   );
 }
 
+const PLAN_VACIO: PlanDeHabito = { cuando: "", donde: "", obstaculo: "", salida: "" };
+
+/** Los campos del plan «si-entonces». `corto` deja solo cuándo y dónde (al crear un hábito); el resto se pone después. */
+function CamposDePlan({ p, poner, corto = false }: { p: PlanDeHabito; poner: (c: Partial<PlanDeHabito>) => void; corto?: boolean }) {
+  const { s } = useTema();
+  return (
+    <>
+      <View style={[s.linea, { flexWrap: "wrap", gap: 8 }]}>
+        {ANCLAS.map((t, i) => (
+          <Chip key={t} t={t} prueba={"plan-ancla-" + i} activo={p.cuando === t} fn={() => poner({ cuando: p.cuando === t ? "" : t })} />
+        ))}
+      </View>
+      <Campo nombre="Después de qué lo harás" testID="plan-cuando" placeholder="Después de qué, por ejemplo después de desayunar" value={p.cuando} maxLength={LARGO_DE_PLAN} onChangeText={(cuando) => poner({ cuando })} />
+      <Campo nombre="Dónde lo harás" testID="plan-donde" placeholder="Dónde, por ejemplo en la sala (si quieres)" value={p.donde} maxLength={LARGO_DE_PLAN} onChangeText={(donde) => poner({ donde })} />
+      {!corto && (
+        <>
+          <Text style={s.txt}>Si quieres, piensa en lo que podría estorbar y en qué harás ese día. Mejor poco que nada.</Text>
+          <Campo nombre="Qué podría estorbar" testID="plan-obstaculo" placeholder="Si… por ejemplo, llego muy cansado" value={p.obstaculo} maxLength={LARGO_DE_PLAN} onChangeText={(obstaculo) => poner({ obstaculo })} />
+          <Campo nombre="Qué harás entonces" testID="plan-salida" placeholder="Entonces… por ejemplo, leo solo dos páginas" value={p.salida} maxLength={LARGO_DE_PLAN} onChangeText={(salida) => poner({ salida })} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** El plan de un hábito en su ficha: se lee como una frase completa y se cambia o se quita ahí mismo. */
+function PlanDelHabito({ h }: { h: Habito }) {
+  const { s } = useTema();
+  const a = useAxiom();
+  const plan = a.datos.planes[h.id] ?? null;
+  const [p, ponerP] = useState<PlanDeHabito | null>(null);
+  const [error, ponerError] = useState("");
+
+  function guardar() {
+    if (!p) return;
+    const limpio = limpiarPlan(p);
+    const falta = limpio ? faltaEnPlan(limpio) : "Dime después de qué lo vas a hacer. Por ejemplo: «Después de desayunar».";
+    if (falta) return ponerError(falta);
+    const i = a.intentar({ tipo: "habito_plan", id: h.id, plan: limpio });
+    if (!i.ok) return ponerError(i.error.message);
+    ponerP(null);
+    a.decir({ texto: i.r.sinCambios ? "El plan ya estaba así." : "Plan guardado.", tono: "ok", ...(i.r.sinCambios ? {} : { accion: { t: "Deshacer", fn: () => a.orden({ tipo: "habito_plan", id: h.id, plan }) } }) });
+  }
+
+  if (p) {
+    return (
+      <View style={s.panel} testID="plan-forma">
+        <Text style={s.marca}>Tu plan</Text>
+        <Text style={s.txt}>Decidir desde antes cuándo y dónde ayuda a que sí ocurra.</Text>
+        <CamposDePlan p={p} poner={(c) => { ponerP({ ...p, ...c }); ponerError(""); }} />
+        {!!error && <Nota tono="error" t={error} />}
+        <Boton t="Guardar el plan" prueba="plan-guardar" fn={guardar} />
+        <Boton tono="linea" t="No cambiar nada" fn={() => { ponerP(null); ponerError(""); }} />
+      </View>
+    );
+  }
+  if (!plan) {
+    return (
+      <View style={s.panel} testID="plan-vacio">
+        <Text style={s.marca}>Tu plan</Text>
+        <Text style={s.txt}>¿Cuándo y dónde lo vas a hacer? Decidirlo desde antes ayuda a que sí ocurra. Es opcional.</Text>
+        <Boton tono="claro" t="Hacer mi plan" prueba="plan-hacer" fn={() => ponerP(PLAN_VACIO)} />
+      </View>
+    );
+  }
+  return (
+    <View style={s.panel} testID="plan-del-habito">
+      <Text style={s.marca}>Tu plan</Text>
+      {frasesDePlan(h.nombre, plan).map((t, i) => (
+        <Text key={i} testID={"plan-frase-" + i} style={i ? s.txt : s.fuerte}>{t}</Text>
+      ))}
+      <View style={[s.linea, { gap: 8, flexWrap: "wrap" }]}>
+        <Chip t="Cambiar el plan" prueba="plan-cambiar" fn={() => ponerP(plan)} />
+        <Chip
+          t="Quitar el plan"
+          prueba="plan-quitar"
+          fn={() => {
+            if (!a.orden({ tipo: "habito_plan", id: h.id, plan: null })) return;
+            a.decir({ texto: "Plan quitado. El hábito sigue igual.", tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "habito_plan", id: h.id, plan }) } });
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
 /** Revisa la forma y la deja lista para guardar, o dice qué falta. */
 function leerForma(f: Forma): { ok: true; nombre: string; ritmo: Ritmo; veces: number; detalle: string | null; hora: string | null; dias: string | null } | { ok: false; mensaje: string } {
   const nombre = f.nombre.replace(/\s+/g, " ").trim();
@@ -248,15 +335,23 @@ export function NuevoHabito({ inicial }: { inicial?: HabitoInicial }) {
   const a = useAxiom();
   const [clave] = useClave();
   const [f, ponerF] = useState<Forma>({ nombre: inicial?.nombre ?? "", ritmo: inicial?.ritmo ?? "diario", veces: inicial?.veces ?? 7, detalle: "", conAviso: !!inicial?.hora || !!inicial?.dosHoras?.length, hora: inicial?.hora ?? "", dias: inicial?.dias ?? [] });
+  const [plan, ponerPlan] = useState<PlanDeHabito>(PLAN_VACIO);
   const [error, ponerError] = useState("");
   const repetido = a.datos.habitos.find((h) => textoPlano(h.nombre).trim() === textoPlano(f.nombre).replace(/\s+/g, " ").trim());
 
   function guardar() {
     const leida = leerForma(f);
     if (!leida.ok) return ponerError(leida.mensaje);
+    // El plan es opcional: vacío no estorba. Si se empezó a llenar, tiene que quedar completo antes de guardar nada.
+    const suPlan = limpiarPlan(plan);
+    const falta = suPlan ? faltaEnPlan(suPlan) : null;
+    if (falta) return ponerError(falta);
     const i = a.intentar({ tipo: "habito", nombre: leida.nombre, ritmo: leida.ritmo, veces: leida.veces, detalle: leida.detalle, hora: leida.hora, dias: leida.dias, origen: inicial?.origen ?? "teclado" }, clave);
     if (!i.ok) return ponerError(i.error.message);
+    // El hábito ya quedó. Su plan va en una orden aparte: si esa fallara, se dice y el hábito se conserva.
+    const conPlan = suPlan ? a.orden({ tipo: "habito_plan", id: clave, plan: suPlan }, clave + ":plan") : null;
     a.cerrar();
+    if (suPlan && !conPlan) return;
     a.decir({ texto: `Hábito creado · ${leida.nombre} · ${textoDeRitmo(leida).toLowerCase()}`, tono: "ok", accion: { t: "Deshacer", fn: () => a.orden({ tipo: "habito_archivar", id: clave, archivado: true }) } });
   }
 
@@ -265,6 +360,9 @@ export function NuevoHabito({ inicial }: { inicial?: HabitoInicial }) {
       <Encabezado titulo="Nuevo hábito" atras={a.cerrar} />
       {!!inicial && <Text style={s.txt}>Esto fue lo que entendí. Revísalo y guárdalo.</Text>}
       <Campos f={f} poner={(c) => { ponerF({ ...f, ...c }); ponerError(""); }} dosHoras={inicial?.dosHoras} />
+      <Seccion t="¿Cuándo lo vas a hacer? (opcional)" />
+      <Text style={s.txt}>Pegarlo a algo que ya haces todos los días ayuda a que sí ocurra.</Text>
+      <CamposDePlan corto p={plan} poner={(c) => { ponerPlan({ ...plan, ...c }); ponerError(""); }} />
       {!!repetido && <Nota tono="alerta" t={`Ya tienes un hábito llamado «${repetido.nombre}». Puedes crear otro igual si de verdad lo quieres.`} />}
       {!!error && <Nota tono="error" t={error} />}
       <Boton t="Guardar hábito" prueba="habito-guardar" fn={guardar} />
@@ -348,6 +446,8 @@ export function DetalleDeHabito({ id }: { id: string }) {
             }
           />
         ))}
+
+      {!f && <PlanDelHabito h={h} />}
 
       {f ? (
         <>

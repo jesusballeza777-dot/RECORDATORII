@@ -1,7 +1,8 @@
 // La sesión de dictado: una identidad estable desde que se toca el micrófono y una propuesta que todavía no es un efecto.
 // Reglas puras. El borrador vive aquí; la operación confirmada vive en datos/ordenes.ts.
 import { leerPreguntaDeAgenda, responder, type RespuestaDeAgenda } from "./preguntas.ts";
-import { leerApunte, leerDicho, type HabitoNombrado, type Periodo } from "./dichos.ts";
+import { objetivoParecido, leerApunte, leerDicho, type HabitoNombrado, type Periodo } from "./dichos.ts";
+import { leerPlanDicho } from "./plan.ts";
 import type { Ritmo } from "./habitos.ts";
 import { hoyLocal, horaLocal, sumarDias } from "../dominio/fechas.ts";
 import { entender, esDirecta, leerOrden, mismoTitulo, MENSAJES, type Borrador, type OpcionDeHora } from "./entender.ts";
@@ -132,6 +133,8 @@ export type Propuesta =
   | { tipo: "elegir_habito"; candidatos: string[]; dia: string; nota: string | null }
   /** El libro (o el detalle) de un hábito. */
   | { tipo: "detalle"; habito: string; detalle: string; directa: boolean }
+  /** «Después de cenar voy a leer en la sala», cuando ya existe ese hábito: se propone como su plan. Nunca se guarda solo. */
+  | { tipo: "plan"; habito: string; cuando: string; donde: string }
   | { tipo: "duda"; mensaje: string };
 
 /** La tarea vigente con el mismo título ese día, si la hay. Una repetición técnica no llega aquí: comparte la clave. */
@@ -156,6 +159,11 @@ export function proponer(s: Sesion, dictado: string, c: Contexto, completo = s.o
   // Preguntas sobre lo guardado: se contestan aquí mismo, sin guardar nada.
   const pregunta = c.soloPendiente ? null : leerPreguntaDeAgenda(texto, c.ahora, c.zona);
   if (pregunta) return { tipo: "respuesta", ...responder(pregunta, c.fichas, c.ahora, c.zona) };
+  // «Después de desayunar voy a leer en la sala»: si ya hay un hábito que se llama así, se ofrece como su plan. Si no
+  // hay ninguno (o hay dos parecidos), no se adivina: la frase sigue su camino de siempre.
+  const planDicho = c.soloPendiente || !c.habitos?.length ? null : leerPlanDicho(dictado);
+  const delPlan = planDicho ? objetivoParecido(planDicho.accion, c.habitos ?? []) : null;
+  if (planDicho && delPlan) return { tipo: "plan", habito: delPlan, cuando: planDicho.cuando, donde: planDicho.donde };
   // Notas, hábitos y preguntas. Lo que no sea nada de eso sigue su camino de siempre: un pendiente.
   const leido = c.soloPendiente ? null : leerDicho(texto, { habitos: c.habitos ?? [], hoy: s.dia, ahora: s.inicio, zona: s.zona });
   // Una nota se guarda con las palabras tal como se dijeron: «el curso dura 20 horas», «Juan 3:16». El oído no la toca.

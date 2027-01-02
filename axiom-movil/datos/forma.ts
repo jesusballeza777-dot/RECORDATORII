@@ -7,7 +7,7 @@ import { ErrorDeAxiom } from "./base.ts";
 export const LIMITES = { clave: 200, paso: 220, nota: 2000, motivo: 220, nombre: 64, unidad: 24, detalle: 120, apunte: 2000, papel: 120, recuerdo: 400, olvido: 120 } as const;
 
 export const ORIGENES = ["voz", "teclado", "aviso", "sistema", "asistente"] as const;
-const TIPOS = ["alta", "cerrar", "abrir", "deshacer", "canal", "meta", "lectura", "editar", "mover", "aviso", "cancelar", "recuperar", "reabrir", "medir", "corregir", "habito", "habito_editar", "habito_archivar", "marcar", "desmarcar", "apunte", "apunte_editar", "apunte_archivar", "cuidar", "descuidar", "reto", "papel", "papel_titulo", "papel_archivar", "papel_borrar", "recuerdo", "recuerdo_editar", "recuerdo_archivar", "recuerdo_borrar", "olvido", "olvido_quitar"];
+const TIPOS = ["alta", "cerrar", "abrir", "deshacer", "canal", "meta", "lectura", "editar", "mover", "aviso", "cancelar", "recuperar", "reabrir", "medir", "corregir", "habito", "habito_editar", "habito_archivar", "habito_plan", "marcar", "desmarcar", "apunte", "apunte_editar", "apunte_archivar", "cuidar", "descuidar", "reto", "papel", "papel_titulo", "papel_archivar", "papel_borrar", "recuerdo", "recuerdo_editar", "recuerdo_archivar", "recuerdo_borrar", "olvido", "olvido_quitar"];
 const RITMOS = ["diario", "laborables", "semanal"];
 
 const MAL_FORMADA = "No pude guardar eso: faltan datos o no tienen la forma esperada.";
@@ -50,6 +50,7 @@ const REGLAS: Record<string, (o: Campos) => boolean> = {
     return opcional(c.nombre, esTexto) && opcional(c.ritmo, uno(RITMOS)) && opcional(c.veces, (x) => Number.isSafeInteger(x)) && opcional(c.detalle, textoONulo) && opcional(c.hora, textoONulo) && opcional(c.dias, textoONulo) && opcional(c.clase, textoONulo);
   },
   habito_archivar: (o) => esTexto(o.id) && typeof o.archivado === "boolean",
+  habito_plan: (o) => esTexto(o.id) && (o.plan === null || (esObjeto(o.plan) && esTexto(o.plan.cuando) && opcional(o.plan.donde, textoONulo) && opcional(o.plan.obstaculo, textoONulo) && opcional(o.plan.salida, textoONulo))),
   marcar: (o) => esTexto(o.habito) && esTexto(o.dia) && opcional(o.nota, textoONulo) && opcional(o.origen, uno(ORIGENES)),
   desmarcar: (o) => esTexto(o.habito) && esTexto(o.dia),
   apunte: (o) => esTexto(o.texto) && esTexto(o.dia) && opcional(o.origen, uno(ORIGENES)),

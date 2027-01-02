@@ -5,7 +5,7 @@ import { esDeHabito, recordatoriosDe, repasosDe, textoDeRecordatorio, TEXTO_DE_R
 import { pulsosDe, type Pulso } from "../nucleo/pulsos.ts";
 import { hoyLocal, sumarDias } from "../dominio/fechas.ts";
 import type { Base, Ficha, Habito } from "./base.ts";
-import { anotarAviso, colaDeAvisos, fichaPorId, leerAjustes } from "./consultas.ts";
+import { planesDeHabitos, anotarAviso, colaDeAvisos, fichaPorId, leerAjustes } from "./consultas.ts";
 
 export interface Telefono {
   /** Claves de los avisos que el teléfono tiene programados ahora. */
@@ -88,6 +88,7 @@ export async function conciliarHabitos(b: Base, t: Telefono, ahora: () => string
     ahora: ahora(),
     zona,
     activos: ajustes.pulsos,
+    ritmo: ajustes.ritmoDeAvisos,
     ocultar,
     nombre: ajustes.nombreDelCompanero,
     fichas: b.getAllSync<{ titulo: string; dia: string; aviso: string | null }>("SELECT titulo, dia, aviso FROM ficha WHERE cancelada=0 AND hecha=0 AND dia>=? AND dia<=? ORDER BY rowid", hoy, sumarDias(hoy, 3)),
@@ -96,6 +97,7 @@ export async function conciliarHabitos(b: Base, t: Telefono, ahora: () => string
     diasConRepaso: new Set(repasos.map((r) => r.dia)),
     horaDeRepaso: ajustes.repaso || null,
   });
+  const planes = planesDeHabitos(b);
   const textoDePulso = new Map(pulsos.map((p) => [p.id, { titulo: p.titulo, cuerpo: p.cuerpo }]));
   const pedidos = [...recordatoriosDe(habitos, marcas, ahora(), zona, ocultar), ...repasos, ...pulsos];
   const queridos = new Set(pedidos.map((p) => p.id));
@@ -113,7 +115,8 @@ export async function conciliarHabitos(b: Base, t: Telefono, ahora: () => string
     if (hay.has(p.id) || error) continue;
     try {
       if (p.instante <= ahora()) continue;
-      const habito = habitos.find((h) => h.id === p.habito);
+      const sinPlan = habitos.find((h) => h.id === p.habito);
+      const habito = sinPlan ? { ...sinPlan, plan: planes[sinPlan.id] ?? null } : undefined;
       const pulso = textoDePulso.get(p.id);
       await t.programar(pulso ? { id: p.id, instante: p.instante, ficha: null, ocultar, pulso } : habito ? { id: p.id, instante: p.instante, ficha: null, ocultar, habito } : { id: p.id, instante: p.instante, ficha: null, ocultar, repaso: true });
     } catch (e) {
