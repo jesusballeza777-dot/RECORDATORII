@@ -375,17 +375,20 @@ El dueño pidió: «quiero que hagas casi casi un juego dinámico con el persona
 ### A brincar
 
 - Corre solo por el patio; se brinca **tocando el botón grande o el dibujo**. Un segundo toque en el aire da un segundo brinco.
+- **Perdona el toque adelantado**: hasta siete centésimas antes de caer, el toque es el brinco que sigue (completo), no un brinquito a ras del piso.
+- **La primera vez** que alguien juega, un letrero dice «¡Toca ahora!» justo cuando conviene brincar lo primero que viene.
 - **El botón responde al tocar, no al soltar**: en un juego de brincar, esas centésimas se sienten. Por eso no es un botón común. Cada dedo que llega brinca, aunque el otro siga apoyado.
 - **Cada compañero juega con su estatura**: la canasta va en su cabeza (una cría la lleva más abajo) y choca con su cuerpo, no con el cuadro de su dibujo.
 - **Al terminar, el dibujo queda limpio**: sin pedacitos, sin sacudida y con el compañero entero, antes de enseñar el resultado.
 - Fondo en tres capas que corren a distinta velocidad (lomas, cerca y suelo), nubes lentas y el sol o la luna.
-- Lo que se brinca: maceta, cubeta, tronco, nopal; el pájaro vuela y se pasa por debajo. Lo que ayuda: estrellas, corazón, burbuja (aguanta un golpe) e imán (atrae estrellas).
-- **Se siente vivo**: se estira al subir y se aplasta al caer, levanta polvo, las estrellas sueltan destellos, un golpe sacude el dibujo un instante y pasar rozando dice «¡Por poquito! +10».
+- Lo que se brinca: maceta, cubeta, tronco, nopal; el pájaro vuela y se pasa por debajo (vuela más alto que el dibujo del compañero más grande: nadie lo atraviesa a la vista). Lo que ayuda: estrellas, corazón, burbuja (aguanta un golpe) e imán (atrae estrellas).
+- **Se siente vivo**: se estira al subir y se aplasta al caer, levanta polvo, las estrellas sueltan destellos, un golpe detiene todo seis centésimas y sacude el dibujo, y pasar rozando dice «¡Por poquito! +10».
 - **Es justo**: la primera cosa tarda más de dos segundos, la dificultad sube poco a poco, y cada grupo de obstáculos deja siempre un rato para brincarlo (una prueba lo juega un minuto entero en 24 pistas sin un golpe).
 
 ### Lluvia de fruta
 
-- En su patio de siempre, con la canasta en la cabeza. **Va a donde pones el dedo**: en el dibujo o en la franja ancha de abajo («Desliza aquí»), caminando, no de golpe.
+- En su patio de siempre, con la canasta en la cabeza. **Va a donde pones el dedo**: en el dibujo o en la franja ancha de abajo («Desliza aquí»), caminando, no de golpe. El dedo se mide contra la orilla del tablero (no contra el letrero o el botón que quede debajo), y manda el primer dedo que tocó.
+- A los cinco segundos del final avisa «¡Últimos 5!».
 - Dura un minuto. Cada cinco seguidas valen más (×2, ×3, ×4); la estrella dorada vale cinco. El abejorro lo aturde un momento y corta la racha.
 - **El abejorro nunca estorba una fruta**: cae a un lado de todas las que vienen, apartado. Justo debajo de una fruta no pica; pica a quien se pasa de largo o se le arrima.
 - Arriba se ven los puntos, el tiempo que queda y el multiplicador.
@@ -395,6 +398,12 @@ El dueño pidió: «quiero que hagas casi casi un juego dinámico con el persona
 - Dieciséis cartas con los dibujos de los premios. **Sin reloj y sin nada que se mueva solo**: sirve igual con «reducir movimiento».
 - Lo que no es pareja se queda a la vista un momento (menos de un segundo) y se esconde; si tocas otra carta antes, se esconde ya.
 - Cien puntos si no hay un solo error; seis menos por cada intento de más. **Oro con 12 intentos o menos**, plata con 15 y bronce con 20: el oro se gana con memoria, no con suerte.
+
+### Pausa y regreso
+
+- **«Atrás» a media partida pone pausa** (botón del teléfono, gesto desde la orilla o la flecha de arriba) en los dos juegos que corren; desde la pausa se sale. Si la app se va al fondo, se pausa sola.
+- **Al seguir cuenta «3, 2, 1»**: nada arranca de golpe.
+- **«Empezar» va arriba de las instrucciones**, para que se vea sin bajar en una pantalla chica.
 
 ### Medallas, reto y empujón
 
@@ -407,6 +416,8 @@ El dueño pidió: «quiero que hagas casi casi un juego dinámico con el persona
 ### El movimiento (regla nueva)
 
 - Un juego se mueve cuadro por cuadro. Es la **única excepción** a «nada se repite»: vive en `interfaz/juego.tsx`, con un solo motor que corre **solo mientras se juega** y se apaga al pausar, al terminar, al salir y cuando la app se va al fondo (ahí se pone en pausa sola).
-- Con «reducir movimiento» el menú lo avisa. «A brincar» y «Lluvia de fruta» se juegan igual (son de moverse), pero **sin polvo, destellos, sacudidas ni estirones**; el confeti tampoco sale.
+- Con «reducir movimiento» el menú lo avisa. «A brincar» y «Lluvia de fruta» se juegan igual (son de moverse), pero **sin polvo, destellos, sacudidas ni estirones**; el confeti tampoco sale, el golpe no detiene nada y el «recién golpeado» se ve a media tinta fija en vez de parpadear.
+- **Las reglas avanzan a pasos iguales y el dibujo se adelanta lo que sobró del último paso**: el camino avanza lo mismo en cada cuadro, en pantallas de 60, 90 o 120 cuadros por segundo.
+- **Poco trabajo por cuadro**: las cosas de «A brincar» van en una sola capa que se recorre con el camino; el marcador se repinta por piezas, unas siete veces por segundo; las alas solo se mueven si hay un pájaro a la vista.
 - Para quien no ve el dibujo: cada tablero se describe con una frase, y aparte quedan la pausa, los puntos y los corazones con su etiqueta; «Brincar» se activa como cualquier botón; la franja de «Lluvia de fruta» se mueve con los gestos de subir y bajar; cada carta dice su número y su dibujo, y el resultado se anuncia.
 

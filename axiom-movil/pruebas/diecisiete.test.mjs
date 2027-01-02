@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { COSAS_DE_JUEGO, FRANJAS } from "../nucleo/arteDeJuego.ts";
 import { AIRE, EL, MEDIDAS, PASO, PISTA, cajaDeEl, cuerpoDe, esObstaculo, holguraEn, margenDe, metrosDe, nuevaCarrera, pasoDeCarrera, puntosDeCarrera, puntosPor, robotDeCarrera } from "../nucleo/carrera.ts";
-import { HUERTO, LADO_DE_FRUTA, LEJOS_DEL_ABEJORRO, RECOLECTOR, bordeDeCanasta, multiplicadorDe, nuevaCosecha, pasoDeCosecha, quedaDe, robotDeCosecha } from "../nucleo/cosecha.ts";
+import { HUERTO, LADO_DE_FRUTA, LEJOS_DEL_ABEJORRO, RECOLECTOR, bordeDeCanasta, xDelDedo, multiplicadorDe, nuevaCosecha, pasoDeCosecha, quedaDe, robotDeCosecha } from "../nucleo/cosecha.ts";
 import { ESPECIES, PREMIOS } from "../nucleo/criaturas.ts";
 import { estadoDelCompanero } from "../nucleo/companero.ts";
 import { JUEGOS, MEDALLAS_POSIBLES, esJuego, estaturaDe, fraseDeResultado, impulsosDe, juegoDe, leerPartida, marcasDe, medallaDe, medallasGanadas, partidaCreible, retoCumplido, retoDe, retosCumplidos, semillaDe, semillaDePartida, siguienteMedalla, textoDeImpulso } from "../nucleo/juegos.ts";
@@ -632,25 +632,25 @@ test("J14 cada compañero juega con su estatura: la canasta va en su cabeza, cho
   assert.equal(estaturaDe(["....", "...."]), 1, "un dibujo vacío no rompe nada");
   assert.equal(estaturaDe([]), 1);
   // A brincar: la caja del cuerpo nunca pasa de la que arma las pistas, y nunca es ridícula.
-  assert.equal(cuerpoDe(36), 26);
+  assert.equal(cuerpoDe(36), 31);
   assert.ok(cuerpoDe(17.4) >= 10 && cuerpoDe(17.4) < 16);
-  assert.equal(nuevaCarrera(1, 1, 0, 99).alto, 26);
+  assert.equal(nuevaCarrera(1, 1, 0, 99).alto, 31);
   assert.equal(nuevaCarrera(1, 1, 0, 3).alto, 10);
-  assert.equal(nuevaCarrera(1, 1).alto, 26);
+  assert.equal(nuevaCarrera(1, 1).alto, 31);
   assert.ok(cajaDeEl(0, 12).h1 < cajaDeEl(0).h1 && cajaDeEl(0, 12).h0 === cajaDeEl(0).h0, "la caja baja por arriba; los pies no cambian");
   // Un pájaro que al más alto le pega brincando de más, al bajito le pasa por encima: chocan con su cuerpo de verdad.
   const golpes = (alto) => {
     let n = 0;
     for (let toque = 0; toque < 90; toque++) {
       const e = nuevaCarrera(1, 1, 0, alto);
-      e.cosas.push({ n: 999, tipo: "pajaro", x: 130, h: 32, viva: true, cerca: 99 });
+      e.cosas.push({ n: 999, tipo: "pajaro", x: 130, h: 38, viva: true, cerca: 99 });
       if (pasosCon(e, 200, toque).includes("golpe")) n++;
     }
     return n;
   };
-  assert.ok(golpes(12) < golpes(26) && golpes(26) > 0, `al bajito le pegan ${golpes(12)} de 90 brincos y al alto ${golpes(26)}`);
+  assert.ok(golpes(12) < golpes(31) && golpes(31) > 0, `al bajito le pegan ${golpes(12)} de 90 brincos y al alto ${golpes(31)}`);
   // Y con cualquier estatura, quien brinca a tiempo pasa todo y junta lo mismo (lo bueno se junta con la caja grande).
-  for (const alto of [12, 23]) {
+  for (const alto of [12, 28]) {
     for (const semilla of SEMILLAS.slice(0, 6)) {
       const alta = correr(semilla, 45, (e) => robotDeCarrera(e), 1);
       const e = nuevaCarrera(semilla, 1, 0, alto);
@@ -682,6 +682,94 @@ test("J14 cada compañero juega con su estatura: la canasta va en su cabeza, cho
       assert.ok(e.atrapadas > 80);
     }
   }
+});
+
+test("J15 A brincar: un toque centésimas antes de caer del primer brinco es el brinco que sigue, no un segundo brinco a ras del piso", () => {
+  // A 110 de velocidad, un nopal puesto donde se libra brincando justo al caer del brinco anterior.
+  const jugar = (segundoToque, x) => {
+    const e = nuevaCarrera(1, 1);
+    e.t = (110 - 80) / 1.1;
+    e.proximo = Infinity;
+    if (x !== null) e.cosas.push({ n: 1, tipo: "nopal", x, h: 0, viva: true, cerca: 99 });
+    const r = { golpe: false, dobles: 0, cae: -1, tope: 0 };
+    for (let i = 0; i < 260; i++) {
+      pasoDeCarrera(e, i === 0 || i === segundoToque);
+      for (const s of e.sucesos) {
+        if (s.tipo === "golpe") r.golpe = true;
+        if (s.tipo === "doble") r.dobles++;
+        if (s.tipo === "aterriza" && r.cae < 0) r.cae = i;
+      }
+      e.sucesos.length = 0;
+      if (i > segundoToque) r.tope = Math.max(r.tope, e.h);
+    }
+    return r;
+  };
+  const cae = jugar(-1, null).cae;
+  assert.ok(cae > 60 && cae < 90, `el primer brinco cae en el paso ${cae}`);
+  for (const x of [137, 145]) {
+    assert.equal(jugar(cae, x).golpe, false, "brincando justo al caer se libra");
+    // Desde seis centésimas antes de caer: vale igual que tocar al caer (antes daba un brinquito que chocaba).
+    for (let antes = 1; antes <= 7; antes++) {
+      const r = jugar(cae - antes, x);
+      assert.equal(r.golpe, false, `tocar ${antes} pasos antes de caer (nopal en ${x}) no debe chocar`);
+      assert.equal(r.dobles, 0, "y no se gasta como segundo brinco");
+      assert.ok(r.tope > 30, `el brinco que sale es completo (subió ${r.tope.toFixed(1)})`);
+    }
+  }
+  // Más arriba sigue siendo lo de siempre: un segundo brinco en el aire.
+  assert.equal(jugar(Math.round(cae / 2), null).dobles, 1, "a media altura el toque es el segundo brinco");
+  assert.equal(jugar(cae - 20, null).dobles, 1, "bajando pero todavía alto, también");
+});
+
+test("J16 A brincar: nadie atraviesa al pájaro a la vista: ni el compañero más grande, dando pasitos, alcanza su dibujo", () => {
+  // A qué altura vuela: la de un pájaro de una pista de verdad.
+  let vuelo = null;
+  for (let semilla = 1; semilla < 40 && vuelo === null; semilla++) {
+    const e = nuevaCarrera(semilla, 1);
+    while (!e.fin && e.t < 60 && vuelo === null) {
+      pasoDeCarrera(e, robotDeCarrera(e));
+      e.sucesos.length = 0;
+      vuelo = e.cosas.find((c) => c.tipo === "pajaro")?.h ?? null;
+    }
+  }
+  assert.ok(vuelo !== null, "en un minuto sale algún pájaro");
+  // Dónde empieza el dibujo del pájaro (sus dos alas traen filas vacías abajo) y hasta dónde llega cada compañero.
+  const porCuadrito = MEDIDAS.pajaro.alto / COSAS_DE_JUEGO.pajaro.filas.length;
+  const vacias = (d) => {
+    let n = 0;
+    for (let r = d.filas.length - 1; r >= 0 && !/[^. ]/.test(d.filas[r]); r--) n++;
+    return n;
+  };
+  const empieza = vuelo + Math.min(vacias(COSAS_DE_JUEGO.pajaro), vacias(COSAS_DE_JUEGO.pajaro2)) * porCuadrito;
+  const PASITO = 1.4;
+  for (const e of ESPECIES) {
+    for (const forma of e.formas) {
+      const llega = EL.lado * estaturaDe(forma) + PASITO;
+      assert.ok(llega < empieza, `${e.clave}: su dibujo llega a ${llega.toFixed(1)} y el del pájaro empieza en ${empieza}`);
+    }
+  }
+  // Y la regla va con el dibujo: parado, el más alto no choca; con un brinco, sí.
+  assert.ok(cajaDeEl(0).h1 < vuelo, "la caja del más alto pasa por debajo");
+  const pasa = (toca) => {
+    const e = nuevaCarrera(1, 1);
+    e.proximo = Infinity;
+    e.cosas.push({ n: 1, tipo: "pajaro", x: 90, h: vuelo, viva: true, cerca: 99 });
+    return pasosCon(e, 160, toca).includes("golpe");
+  };
+  assert.equal(pasa(-1), false, "sin brincar se pasa");
+  assert.ok([20, 30, 40].some((k) => pasa(k)), "brincando debajo, se choca");
+});
+
+test("J17 Lluvia de fruta: el dedo se mide contra el tablero, no contra lo que haya debajo del dedo", () => {
+  // En el teléfono, lo que toca el dedo puede ser un letrero: por eso se usa su lugar en la pantalla menos la orilla.
+  assert.equal(xDelDedo(24, 24, 2), 0);
+  assert.equal(xDelDedo(24 + 160, 24, 2), 80);
+  assert.equal(xDelDedo(24 + 320, 24, 2), HUERTO.ancho);
+  assert.equal(xDelDedo(0, 24, 2), 0, "a la izquierda del tablero: la orilla");
+  assert.equal(xDelDedo(9999, 24, 2), HUERTO.ancho, "a la derecha: la otra orilla");
+  assert.equal(xDelDedo(100, 20, 2.5), 32);
+  assert.equal(xDelDedo(Number.NaN, 24, 2), null, "sin dato no se inventa un lugar");
+  assert.equal(xDelDedo(100, 24, 0), null);
 });
 
 test("J12 los dibujos de los juegos: cada cosa tiene el suyo al doble de su medida, y los fondos se repiten a lo ancho de la pista", () => {

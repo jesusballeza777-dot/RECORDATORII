@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { nuevaCarrera, pasoDeCarrera, puntosDeCarrera, robotDeCarrera } from "../../nucleo/carrera.ts";
+import { MEDIDAS, PASO, cajaDeEl, esObstaculo, holguraEn, nuevaCarrera, pasoDeCarrera, puntosDeCarrera, robotDeCarrera } from "../../nucleo/carrera.ts";
 import { nuevaCosecha, pasoDeCosecha, robotDeCosecha } from "../../nucleo/cosecha.ts";
 import { estadoDelCompanero } from "../../nucleo/companero.ts";
 import { JUEGOS, marcasDe, medallaDe, retosCumplidos } from "../../nucleo/juegos.ts";
@@ -52,7 +52,7 @@ test(`S66 A brincar: ${PISTAS} pistas de ${SEGUNDOS} segundos con quien brinca a
   let masLarga = 0;
   for (let s = 1; s <= PISTAS; s++) {
     // De las tres estaturas: grande, joven y cría.
-    const e = nuevaCarrera(s * 7919 + 13, 1, 0, [26, 23, 12][s % 3]);
+    const e = nuevaCarrera(s * 7919 + 13, 1, 0, [31, 28, 12][s % 3]);
     let golpes = 0;
     while (!e.fin && e.t < SEGUNDOS) {
       pasoDeCarrera(e, robotDeCarrera(e));
@@ -249,4 +249,69 @@ test("S69 mil quinientas partidas al azar por la puerta de escritura, buenas y m
   const otra = base();
   restaurar(otra, leerContenido(texto), a("13:05"));
   assert.deepEqual(leer(otra).partidas, conDano);
+});
+
+test("S70 A brincar, con el paso de verdad: cada grupo de obstáculos deja para brincarlo al menos el rato que la regla promete", () => {
+  // Las otras pruebas juegan «a la mitad del rato bueno» o lo calculan con la parábola ideal. Aquí se prueba a la
+  // fuerza: para cada grupo que sale en ocho pistas, se brinca en cada paso posible con el motor de verdad y se
+  // cuentan los pasos en que se libra. Ese rato tiene que ser, al menos, dos veces la holgura de ese momento.
+  const cajaDe = (c) => {
+    const m = MEDIDAS[c.tipo];
+    const x0 = c.x + m.caja.dx;
+    const h1 = c.h + m.alto - m.caja.dy;
+    return { x0, x1: x0 + m.caja.ancho, h0: h1 - m.caja.alto, h1 };
+  };
+  const yo = cajaDeEl(0);
+  let grupos = 0;
+  let peor = Infinity;
+  const clases = new Set();
+  for (let s = 0; s < 8; s++) {
+    const e = nuevaCarrera(s * 7919 + 9, 3);
+    const medidos = new Set();
+    while (!e.fin && e.t < 70) {
+      const delante = e.cosas
+        .filter((c) => c.viva && esObstaculo(c.tipo) && cajaDe(c).x1 > yo.x0)
+        .sort((a, b) => a.x - b.x);
+      if (delante.length && e.h <= 0 && e.vh <= 0) {
+        const g = [delante[0]];
+        for (let i = 1; i < delante.length; i++) {
+          if (cajaDe(delante[i]).x0 - cajaDe(delante[i - 1]).x1 < e.v * 0.55) g.push(delante[i]);
+          else break;
+        }
+        const falta = (cajaDe(g[0]).x0 - yo.x1) / e.v;
+        if (!medidos.has(g[0].n) && falta < 0.9 && falta > 0.75 && g.some((c) => c.h === 0)) {
+          medidos.add(g[0].n);
+          const ids = new Set(g.map((c) => c.n));
+          const tope = Math.round(Math.max(...g.filter((c) => c.h === 0).map((c) => (cajaDe(c).x0 - yo.x1) / e.v)) / PASO) + 2;
+          const libra = [];
+          for (let d = 0; d <= tope; d++) {
+            const c = structuredClone(e);
+            c.vidas = 99;
+            c.proximo = Infinity;
+            c.sucesos = [];
+            let golpe = false;
+            for (let k = 0; k < 400 && !golpe; k++) {
+              pasoDeCarrera(c, k === d);
+              golpe = c.sucesos.some((x) => x.tipo === "golpe");
+              c.sucesos.length = 0;
+              if (!c.cosas.some((x) => ids.has(x.n) && x.viva && cajaDe(x).x1 > yo.x0)) break;
+            }
+            if (!golpe) libra.push(d);
+          }
+          const rato = libra.length ? libra[libra.length - 1] - libra[0] + 1 : 0;
+          const pide = (2 * holguraEn(e.t)) / PASO;
+          const nombre = g.map((c) => c.tipo).join("+");
+          assert.ok(rato >= pide - 1, `pista ${s}, segundo ${e.t.toFixed(1)}, ${nombre}: se puede brincar durante ${rato} pasos y la regla pide ${pide.toFixed(1)}`);
+          peor = Math.min(peor, rato / pide);
+          clases.add(nombre);
+          grupos++;
+        }
+      }
+      pasoDeCarrera(e, robotDeCarrera(e));
+      e.sucesos.length = 0;
+    }
+  }
+  assert.ok(grupos > 150, `se midieron ${grupos} grupos`);
+  assert.ok(clases.size >= 6, `de ${clases.size} clases: ${[...clases].join(", ")}`);
+  assert.ok(peor >= 0.95, `el más apretado deja ${peor.toFixed(2)} veces lo prometido`);
 });

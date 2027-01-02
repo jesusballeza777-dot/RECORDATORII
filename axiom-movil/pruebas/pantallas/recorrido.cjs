@@ -4038,6 +4038,10 @@ caso("P102 A brincar: el menú de juegos, empezar, brincar, pausar y seguir; al 
   await pg.waitForTimeout(800);
   igual(await puntosDelJuego(pg), enPausa, "en pausa no avanza");
   await toca(pg, "juego-seguir");
+  // Al volver no arranca de golpe: cuenta «3, 2, 1», y mientras cuenta nada avanza.
+  await pg.getByTestId("juego-cuenta").waitFor();
+  igual(await puntosDelJuego(pg), enPausa, "durante la cuenta no avanza");
+  await pg.getByTestId("juego-cuenta").waitFor({ state: "detached", timeout: 5000 });
   await esperaPuntos(pg, enPausa);
   // Sin brincar más, choca y termina. El resultado dice los puntos, una frase y el detalle.
   await pg.getByTestId("juego-resultado").waitFor({ timeout: 45000 });
@@ -4058,6 +4062,27 @@ caso("P102 A brincar: el menú de juegos, empezar, brincar, pausar y seguir; al 
   await foto(pg, "170-a-brincar-resultado");
   // Otra vez: empieza de cero y, al terminar, son dos partidas.
   await toca(pg, "juego-otra");
+  igual(await pg.getByTestId("juego-cuenta").count(), 0, "una partida nueva empieza sin cuenta");
+  // A media partida, la flecha de regresar pone pausa en vez de tirar la partida (igual que el botón de atrás del teléfono).
+  await toca(pg, "regresar");
+  await pg.getByTestId("juego-pausado").waitFor();
+  igual(await textoDe(pg, "titulo-de-pantalla"), "A brincar", "sigue en el juego, en pausa");
+  await toca(pg, "juego-seguir");
+  await pg.getByTestId("juego-cuenta").waitFor();
+  await pg.getByTestId("juego-cuenta").waitFor({ state: "detached", timeout: 5000 });
+  // Si la app se va al fondo (una llamada, cambiar de app), se pone en pausa sola; y al volver sigue en pausa.
+  const alFondo = (oculta) =>
+    pg.evaluate((o) => {
+      Object.defineProperty(document, "visibilityState", { value: o ? "hidden" : "visible", configurable: true });
+      Object.defineProperty(document, "hidden", { value: o, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, oculta);
+  await alFondo(true);
+  await pg.getByTestId("juego-pausado").waitFor();
+  await alFondo(false);
+  await pg.waitForTimeout(400);
+  igual(await pg.getByTestId("juego-pausado").count(), 1, "al volver no arranca solo");
+  await toca(pg, "juego-seguir");
   await pg.getByTestId("brincar").waitFor();
   igual(await pg.getByTestId("juego-resultado").count(), 0, "el resultado anterior se quita");
   await pg.getByTestId("juego-resultado").waitFor({ timeout: 45000 });

@@ -4,8 +4,8 @@
 // en el historial). Una partida que se deja a medias no se guarda.
 // Jugar no cambia las barras del compañero ni su energía: eso solo lo mueve lo que cumples. Al revés sí: lo que
 // cumples hoy le da un empujón en el juego.
-import React, { useCallback, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { BackHandler, Platform, Pressable, Text, View } from "react-native";
 import { horaLocal, hoyLocal } from "../dominio/fechas";
 import { cuentaDelDia } from "../nucleo/agave";
 import { NIVEL_DE_CORONA } from "../nucleo/companero";
@@ -79,10 +79,10 @@ export function Juegos() {
   const mueve = useMovimiento();
   const partidas = a.datos.partidas;
   const marcas = useMemo(() => marcasDe(partidas, a.hoy), [partidas, a.hoy]);
+  const dias = useMemo(() => retosCumplidos(partidas), [partidas]);
   if (!jugador) return <SinCompanero />;
   const reto = retoDe(a.hoy);
   const cumplido = retoCumplido(partidas, a.hoy);
-  const dias = retosCumplidos(partidas);
   const impulsos = impulsosDe(cumplidas);
   const medallas = medallasGanadas(marcas);
   return (
@@ -196,6 +196,19 @@ export function Juego({ cual }: { cual: ClaveDeJuego }) {
     [a, cual, marca.mejor, marca.veces, partidas],
   );
   const pausar = useCallback(() => ponerFase((f) => (f === "jugando" ? "pausa" : f)), []);
+  // A media partida de un juego que se mueve, «atrás» (el botón del teléfono, el gesto desde la orilla o la flecha de
+  // arriba) pone pausa en vez de salir: un roce en la orilla no debe tirar la partida. Desde la pausa sí se sale.
+  const pausaAlSalir = fase === "jugando" && juego.seMueve;
+  useEffect(() => {
+    // En la vista previa no hay botón de atrás del teléfono.
+    if (!pausaAlSalir || Platform.OS === "web") return;
+    // Se registra al empezar a jugar, después del de la app: el teléfono le pregunta primero a este.
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      pausar();
+      return true;
+    });
+    return () => sub.remove();
+  }, [pausaAlSalir, pausar]);
   const empezar = () => {
     ponerVuelta(arranques++ + ((semillaDe(a.ahora) >>> 4) % 90000));
     ponerResultado(null);
@@ -212,6 +225,8 @@ export function Juego({ cual }: { cual: ClaveDeJuego }) {
   const abajo =
     fase === "listo" ? (
       <View testID="juego-listo" style={s.panel}>
+        {/* «Empezar» va primero: en una pantalla chica quedaba escondido debajo de las instrucciones. */}
+        <Boton t="Empezar" fn={empezar} prueba="juego-empezar" />
         <Text style={s.h}>Cómo se juega</Text>
         {juego.como.map((linea) => (
           <Text key={linea} style={s.txt}>
@@ -226,7 +241,6 @@ export function Juego({ cual }: { cual: ClaveDeJuego }) {
           </View>
         )}
         {juego.seMueve && !mueve && <Text style={s.txt}>Con «reducir movimiento» se juega igual, sin destellos ni sacudidas.</Text>}
-        <Boton t="Empezar" fn={empezar} prueba="juego-empezar" />
       </View>
     ) : fase === "pausa" ? (
       <View testID="juego-pausado" style={s.panel}>
@@ -257,7 +271,7 @@ export function Juego({ cual }: { cual: ClaveDeJuego }) {
 
   return (
     <>
-      <Encabezado titulo={juego.nombre} atras={a.cerrar} />
+      <Encabezado titulo={juego.nombre} atras={pausaAlSalir ? pausar : a.cerrar} />
       <View>
         {cual === "carrera" ? (
           <TableroDeCarrera
@@ -266,6 +280,7 @@ export function Juego({ cual }: { cual: ClaveDeJuego }) {
             semilla={semilla}
             vidas={1 + impulsos}
             marca={marca.mejor}
+            primera={marca.veces === 0}
             partida={partida}
             jugando={jugando}
             mueve={mueve}

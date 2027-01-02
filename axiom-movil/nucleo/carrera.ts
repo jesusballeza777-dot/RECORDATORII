@@ -16,10 +16,12 @@ export const PASO = 1 / 120;
 /** Dónde corre el compañero (la orilla izquierda de su dibujo) y cuánto mide su dibujo. */
 export const EL = { x: 18, lado: 36 } as const;
 /** Su caja de choque dentro del dibujo: más angosta y más baja que el dibujo. Las alturas se miden desde el piso. */
-const CAJA = { dx: 11, ancho: 14, pies: 2, alto: 26 } as const;
+const CAJA = { dx: 11, ancho: 14, pies: 2, alto: 31 } as const;
 const GRAVEDAD = 640;
 const BRINCO = 205;
 const SEGUNDO_BRINCO = 170;
+/** Bajando y a menos de esto del piso, un toque se guarda para el brinco que sigue (faltan unas siete centésimas para caer). */
+const CASI_EN_EL_PISO = 12;
 /** Lo que dura un brinco completo, en segundos. */
 export const AIRE = (2 * BRINCO) / GRAVEDAD;
 const VELOCIDAD = { inicio: 80, sube: 1.1, tope: 150 } as const;
@@ -42,8 +44,11 @@ export const MEDIDAS: Readonly<Record<TipoDeCosa, { ancho: number; alto: number;
 };
 const ES_OBSTACULO: Readonly<Record<TipoDeCosa, boolean>> = { maceta: true, cubeta: true, tronco: true, nopal: true, pajaro: true, estrella: false, corazon: false, iman: false, burbuja: false };
 export const esObstaculo = (t: TipoDeCosa): boolean => ES_OBSTACULO[t];
-/** A qué altura vuela el pájaro (la orilla de abajo de su dibujo): parado se pasa por debajo; brincando, se choca. */
-const VUELO = 32;
+/**
+ * A qué altura vuela el pájaro (la orilla de abajo de su dibujo): parado se pasa por debajo; brincando, se choca.
+ * Más alto que el dibujo del compañero más grande (36) con todo y sus pasitos: nadie lo atraviesa a la vista.
+ */
+const VUELO = 38;
 
 export interface Cosa {
   n: number;
@@ -342,6 +347,10 @@ export function pasoDeCarrera(e: Carrera, brinca: boolean): void {
       e.vh = BRINCO;
       e.brincos = 1;
       e.sucesos.push({ tipo: "brinco" });
+    } else if (e.brincos === 1 && e.vh < 0 && e.h < CASI_EN_EL_PISO) {
+      // Ya casi cae de su primer brinco: ese toque quiere ser el brinco que sigue (completo, desde el piso), no un
+      // segundo brinco a ras del suelo que no libra nada.
+      e.pedido = 0.12;
     } else if (e.brincos < 2) {
       // Nunca frena: dos toques casi juntos, al despegar, suben al menos lo que un solo brinco.
       e.vh = Math.max(e.vh, SEGUNDO_BRINCO);
@@ -458,7 +467,7 @@ export function pasoDeCarrera(e: Carrera, brinca: boolean): void {
 
 /**
  * Un jugador de prueba: decide si toca en este paso. Mira el grupo que viene, calcula cuándo se puede brincar y
- * brinca a la mitad de ese rato. Con `descuido` (en segundos) lo hace antes (positivo) o después (negativo), como una
+ * brinca a la mitad de ese rato. Con `descuido` (en segundos) lo hace después (positivo) o antes (negativo), como una
  * persona. Sirve para comprobar que toda pista se puede pasar y qué tan difícil es; no se usa en la app.
  */
 export function robotDeCarrera(e: Carrera, descuido = 0): boolean {

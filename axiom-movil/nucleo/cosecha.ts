@@ -120,6 +120,16 @@ export const quedaDe = (e: Pick<Cosecha, "t" | "dura">): number => Math.max(0, M
 
 const caida = (t: number): number => Math.min(108, 52 + t);
 const cadaCuanto = (t: number): number => Math.max(0.44, 1 - 0.011 * t);
+/**
+ * A dónde apunta el dedo, en las medidas del juego: su lugar en la pantalla menos la orilla izquierda del tablero.
+ * (No se usa «dónde cayó dentro de lo que tocó»: en el teléfono eso se mide contra el letrero o el botón que quede
+ * debajo del dedo, y el compañero se iría a otro lado.) Sin datos no se inventa un lugar.
+ */
+export function xDelDedo(enPantalla: number, orilla: number, px: number): number | null {
+  if (!Number.isFinite(enPantalla) || !Number.isFinite(orilla) || !(px > 0)) return null;
+  return Math.max(0, Math.min(HUERTO.ancho, (enPantalla - orilla) / px));
+}
+
 /** Dónde queda la orilla de arriba de la canasta de alguien de esa estatura. */
 export const bordeDeCanasta = (cabeza: number): number => HUERTO.piso - cabeza - RECOLECTOR.canasta.alto + 2;
 /** La altura (orilla de arriba de la fruta) a la que entra en la canasta. */
