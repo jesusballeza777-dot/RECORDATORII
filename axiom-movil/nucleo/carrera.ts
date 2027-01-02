@@ -468,7 +468,8 @@ export function pasoDeCarrera(e: Carrera, brinca: boolean): void {
 /**
  * Un jugador de prueba: decide si toca en este paso. Mira el grupo que viene, calcula cuándo se puede brincar y
  * brinca a la mitad de ese rato. Con `descuido` (en segundos) lo hace después (positivo) o antes (negativo), como una
- * persona. Sirve para comprobar que toda pista se puede pasar y qué tan difícil es; no se usa en la app.
+ * persona. Sirve para comprobar que toda pista se puede pasar y qué tan difícil es. En la app no juega por nadie: solo
+ * decide cuándo sale el «¡Toca ahora!» de la primera partida.
  */
 export function robotDeCarrera(e: Carrera, descuido = 0): boolean {
   if (!(e.h <= 0 && e.vh <= 0)) return false;

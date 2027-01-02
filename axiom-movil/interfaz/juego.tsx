@@ -984,8 +984,8 @@ export function TableroDeCosecha({ jugador, momento, semilla, impulsos, partida,
           {...dedo} style={{ alignSelf: "center", width: ancho, minHeight: 132, borderRadius: radio.heroe, borderWidth: 2, borderColor: color.acentoBorde, backgroundColor: color.acentoSuave, alignItems: "center", justifyContent: "center", gap: 4 }}>
           {/* Los letreros van dentro de una caja que no recibe toques: en Android un texto solo sí los recibiría. */}
           <View {...sinToques} style={{ alignItems: "center", gap: 4 }}>
-            <Text style={{ color: color.acento, fontFamily: F.titulo, fontSize: 22, lineHeight: 28 }}>◀  Desliza aquí  ▶</Text>
-            <Text style={[s.txt, { color: color.acento, textAlign: "center" }]}>o toca el dibujo: va a donde pongas el dedo</Text>
+            <Text selectable={false} style={{ color: color.acento, fontFamily: F.titulo, fontSize: 22, lineHeight: 28 }}>◀  Desliza aquí  ▶</Text>
+            <Text selectable={false} style={[s.txt, { color: color.acento, textAlign: "center" }]}>o toca el dibujo: va a donde pongas el dedo</Text>
           </View>
         </View>
       ) : (
